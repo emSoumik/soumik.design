@@ -319,6 +319,7 @@ export function createScene(N, cfg = {}) {
   // the drift: the world wakes behind the day page. no capture into the night, no stage, no lock: the day garden stays
   // live. its flowers as they stand now seed the meadow's first patches
   function startDrift() {
+    if (X.dead) return;
     active = true; X.active = true; X.drift = true; fallOff = null; du = 0;
     root.classList.add('nt5-drift'); sy();
     light.size();
@@ -436,6 +437,7 @@ export function createScene(N, cfg = {}) {
   };
   tog.removeEventListener('click', N.toggle);
   const toggle = (want = !target) => {
+    if (X.dead) return;
     if (want === target) return;
     target = want; X.on = want;
     iconTo = want ? frames.length - 1 : 0; clearTimeout(iconT); stepIcon();
@@ -475,7 +477,7 @@ export function createScene(N, cfg = {}) {
     toggle, X,
     get s() { return s; },
     // the gpu context is gone: stop drawing (the world would keep hiding the day's garden) and give the day back at once
-    halt() { stopLoop?.(); if (active) finish(); target = false; s = 0; darkOn = false; N.dark(false); garden.style.opacity = ''; },
+    halt() { X.dead = true; stopLoop?.(); if (active) finish(); target = false; s = 0; darkOn = false; N.dark(false); garden.style.opacity = ''; },
     debug: {
       // hold the clock at s seconds (for screenshots); go() lets it run again
       async set(v, freeze = true) { D.freeze = freeze; if (!target) toggle(true); for (let i = 0; i < 100 && !X.P; i++) await new Promise(r => setTimeout(r, 30)); s = v; X.dirty = true; },
