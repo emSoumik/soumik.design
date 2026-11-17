@@ -17,6 +17,12 @@
 const KEY = 'feel:muted';
 const AC = window.AudioContext || window.webkitAudioContext;
 const DEV = import.meta.env.DEV;
+// the refined mix (balanced instruments, softer highs, shorter tails under load, a varied tick, more headroom).
+// ?sound=old in dev plays the sound exactly as it was, for an a/b; production always gets the refined one
+const REFINE = !(DEV && new URLSearchParams(location.search).get('sound') === 'old');
+// the master level into the limiter. kept at .7 refined too: feel.measure()'s bursts of ten plants 200 ms apart
+// (room, echo, lvl 1) peak at -13 to -15 dbfs before the limiter, under its -8 db threshold, so it never reduces
+const MASTER = .7;
 
 // D major pentatonic. degree 0 is D5; negative degrees go down, 5 is D6
 const PENTA = [0, 2, 4, 7, 9];
@@ -57,7 +63,9 @@ const VOICE = {
   lily: 'box', mini: 'box', blossom: 'box',
 };
 
-let ctx = null, master = null, verb = null, echo = null, noise = null, tone = null, moodLp = null, meterNode = null;
+let ctx = null, master = null, verb = null, echo = null, noise = null, tone = null, moodLp = null, meterNode = null, lim = null;
+// dev only: true while feel.measure() schedules into an offline context (no voice cap, no cleanup timers)
+let offline = false;
 let muted = false;
 let voices = 0;
 let lastHaptic = 0;
@@ -131,7 +139,7 @@ function unlock() {
       // catches peaks. the compressor's own makeup gain lifts everything ~4.5 dB and caps 0 dBFS in at ~-3 out
       const shelf = ctx.createBiquadFilter();
       shelf.type = 'highshelf'; shelf.frequency.value = 7000; shelf.gain.value = -2;
-      const lim = ctx.createDynamicsCompressor();
+      lim = ctx.createDynamicsCompressor();
       lim.threshold.value = -8; lim.knee.value = 3; lim.ratio.value = 20; lim.attack.value = .002; lim.release.value = .15;
       shelf.connect(lim);
       // dev only: a meter at the very end, read by feel.meter()
@@ -139,7 +147,7 @@ function unlock() {
       else lim.connect(ctx.destination);
       tone = shelf;
       master = ctx.createGain();
-      master.gain.value = .7;
+      master.gain.value = MASTER;
       master.connect(shelf);
       // the room
       // its impulse is built once the tap is handled, so the first press never waits on it (dry until then)
@@ -196,20 +204,24 @@ function sound(fn, w = 0) {
 
 // one voice: an envelope, a place in the stereo field, a send to the room (and the echo, if asked). busy
 // moments drop voices, never glitch; everything is disconnected once it has rung out
-function voice(t, peak, dur, { attack = .003, pan = 0, wet = 1, echo: ech = 0, orn = false } = {}) {
-  if (voices >= (orn ? ORN_VOICES : MAX_VOICES)) return null;
-  voices++;
+// lp (refined only): a gentle lowpass on the voice before its pan and sends, so its top never pokes out
+function voice(t, peak, dur, { attack = .003, pan = 0, wet = 1, echo: ech = 0, orn = false, lp = 0 } = {}) {
+  if (!offline) {
+    if (voices >= (orn ? ORN_VOICES : MAX_VOICES)) return null;
+    voices++;
+  }
   const g = ctx.createGain(), own = [g];
   g.gain.setValueAtTime(.0001, t);
   g.gain.linearRampToValueAtTime(Math.max(.0002, peak * lvl), t + attack);
   g.gain.exponentialRampToValueAtTime(.0001, t + dur);
   let out = g;
-  if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); out = p; own.push(p); }
+  if (REFINE && lp) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; f.Q.value = -3; g.connect(f); out = f; own.push(f); }
+  if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); out.connect(p); out = p; own.push(p); }
   out.connect(master);
   if (wet) { const s = ctx.createGain(); s.gain.value = wet; out.connect(s); s.connect(verb); own.push(s); }
   if (ech) { const s = ctx.createGain(); s.gain.value = ech; out.connect(s); s.connect(echo); own.push(s); }
   g.own = own;
-  setTimeout(() => { voices--; own.forEach((n) => { try { n.disconnect(); } catch (e) {} }); }, (t - ctx.currentTime + dur) * 1000 + 80);
+  if (!offline) setTimeout(() => { voices--; own.forEach((n) => { try { n.disconnect(); } catch (e) {} }); }, (t - ctx.currentTime + dur) * 1000 + 80);
   return g;
 }
 // a node that belongs to a voice, so it's let go with it
@@ -273,19 +285,30 @@ function strike(g, cars, f, t, ratio, from, len) {
 }
 
 // the instruments. each takes (t, f, vol, { dur, pan, wet, echo, orn, bright }); they're matched by ear-proxy:
-// the same peak once trimmed, the same kind of brightness on the attack, only their bodies and decays differ
+// the same loudness once trimmed (refined: the same rms; old: the same peak), the same kind of brightness on the attack, only their bodies and decays differ
+// each instrument's level against the kalimba. old: set by ear. refined: matched on rms over the first 300 ms
+// (feel.measure(): D5, vol .16, dry, 30 hits each; the kalimba sits at -26.2 db rms)
+//   old (.9 / 1.15 / .95):      glass +0.5 db, wood -1.2 db, box -0.1 db against the kalimba
+//   refined (.85 / 1.31 / .96): glass 0.0 db, wood -0.1 db, box 0.0 db
+const TRIM = REFINE ? { kalimba: 1, glass: .85, wood: 1.31, box: .96 } : { kalimba: 1, glass: .9, wood: 1.15, box: .95 };
+// high notes cut through, and turn harsh on phone speakers: refined, a voice is unity up to 880 hz, then
+// about -3 db an octave above it, never under -9 db
+const tilt = f => !REFINE || f <= 880 ? 1 : Math.max(10 ** (-9 / 20), 10 ** (-3 * Math.log2(f / 880) / 20));
+// under load (lvl < 1), ornaments and glass ring shorter, not only quieter; a lone tap is untouched (lvl 1)
+const tail = (o, ring) => REFINE && (o.orn || ring) ? .55 + .45 * lvl : 1;
+
 // a kalimba tine: fm, bright on the pluck, warm as it rings
 function kalimba(t, f, vol, o = {}) {
-  const dur = (o.dur ?? 1.1) * jit(.1);
-  const g = voice(t, vol, dur, o);
+  const dur = (o.dur ?? 1.1) * jit(.1) * tail(o);
+  const g = voice(t, vol * TRIM.kalimba * tilt(f), dur, o);
   if (!g) return;
   const cars = pair(g, f, t, dur, 3);
   strike(g, cars, f, t, 3, (o.bright ?? 1.3) * jit(.15), .12 + Math.random() * .04);
 }
 // glass, like a celesta's bar: a clean ring with a quick shimmer two octaves up
 function glass(t, f, vol, o = {}) {
-  const dur = (o.dur ?? 1.4) * jit(.1);
-  const g = voice(t, vol * .9, dur, o);
+  const dur = (o.dur ?? 1.4) * jit(.1) * tail(o, true);
+  const g = voice(t, vol * TRIM.glass * tilt(f), dur, o);
   if (!g) return;
   const cars = pair(g, f, t, dur, 2);
   partial(g, f * (f > 1400 ? 2 : 4), t, dur * .22, .16 * jit(.2) * (o.bright ?? 1));
@@ -293,8 +316,8 @@ function glass(t, f, vol, o = {}) {
 }
 // wood, a soft marimba: a short warm bar with a mallet's knock two octaves up that's gone at once
 function wood(t, f, vol, o = {}) {
-  const dur = (o.dur ?? .6) * .8 * jit(.1);
-  const g = voice(t, vol * 1.15, dur, { ...o, attack: .004 });
+  const dur = (o.dur ?? .6) * .8 * jit(.1) * tail(o);
+  const g = voice(t, vol * TRIM.wood * tilt(f), dur, { ...o, attack: .004 });
   if (!g) return;
   const cars = pair(g, f, t, dur, 1.5);
   // the bar settles onto its pitch as the mallet leaves it (each carrier keeps its own few cents)
@@ -304,8 +327,8 @@ function wood(t, f, vol, o = {}) {
 }
 // a music box: a near-pure comb with its inharmonic ring
 function box(t, f, vol, o = {}) {
-  const dur = (o.dur ?? .9) * jit(.1);
-  const g = voice(t, vol * .95, dur, o);
+  const dur = (o.dur ?? .9) * jit(.1) * tail(o);
+  const g = voice(t, vol * TRIM.box * tilt(f), dur, o);
   if (!g) return;
   pair(g, f, t, dur, 1);
   partial(g, f * 2.76, t, dur * .4, .2 * (o.bright ?? 1));
@@ -318,7 +341,15 @@ const tine = kalimba;
 function bell(t, f, vol, o = {}) { box(t, f, vol, { dur: .55, ...o }); }
 
 // the plant's other two layers: a fingertip on the note, and the soil it lands in
-function touch(t, pan) { hiss(t, .004 + Math.random() * .002, .05, 'bandpass', 2500 + Math.random() * 1000, 1.2, { attack: .0007, pan, wet: 0 }); }
+let lastTouch = -9;
+function touch(t, pan) {
+  if (!REFINE) { hiss(t, .004 + Math.random() * .002, .05, 'bandpass', 2500 + Math.random() * 1000, 1.2, { attack: .0007, pan, wet: 0 }); return; }
+  // refined: never quite the same tick twice (wider pitch, length and focus), and ~5 db lighter when the last
+  // touch was under 250 ms ago, so a flurry ticks softly
+  const soft = t - lastTouch < .25 ? .56 : 1;
+  lastTouch = t;
+  hiss(t, .003 + Math.random() * .005, .05 * soft, 'bandpass', 2000 * 2 ** (Math.random() * 1.1), 1 + Math.random() * .6, { attack: .0007, pan, wet: 0 });
+}
 function thump(t, pan) {
   const g = voice(t, .05, .11, { attack: .004, pan, wet: .1 });
   if (!g) return;
@@ -327,12 +358,13 @@ function thump(t, pan) {
 }
 // a stem stitch: a low, soft, muted pluck
 function pluck(t, f, vol, pan) {
-  const g = voice(t, vol, .17, { attack: .003, pan, wet: .25, orn: true });
+  const d = .17 * tail({ orn: true });
+  const g = voice(t, vol, d, { attack: .003, pan, wet: .25, orn: true });
   if (!g) return;
   const lp = keep(g, ctx.createBiquadFilter());
   lp.type = 'lowpass'; lp.frequency.setValueAtTime(Math.min(1500, f * 3), t); lp.frequency.exponentialRampToValueAtTime(Math.max(300, f * 1.1), t + .12); lp.Q.value = .7;
   lp.connect(g);
-  osc('triangle', f, t, .17, lp);
+  osc('triangle', f, t, d, lp);
 }
 // the harmony's step, at a phrase's turn: one soft low note with a long release. an event, never a bed
 function mark(t) {
@@ -360,6 +392,40 @@ function bloom(t, i, kind, pan) {
   const f = hiss(t, .34, .02, 'bandpass', 900, 1.1, { attack: .18, pan, wet: .6, echo: .15, orn: true });
   f?.frequency.exponentialRampToValueAtTime(5200, t + .32);
   busy(t + GRID);
+}
+
+// buttons and links: a soft wooden tick-tock, two notes a fifth apart, alternating while you click around
+function ticktock(t) {
+  const now = performance.now();
+  tock = now - lastTap < 900 ? tock + 1 : 0;
+  lastTap = now;
+  const f = tock % 2 ? deg(9) : deg(5);
+  const g = voice(t, .07, .07, { wet: .25 });
+  if (g) { const o = osc('sine', f, t, .07, g); o.frequency.exponentialRampToValueAtTime(f * .72, t + .045); }
+  hiss(t, .012, .025, 'bandpass', 3800, 1.4, { wet: 0 });
+}
+// a planting (feel.plant's sound, at t)
+function planted(t, n, x, o) {
+  const i = nextNote(), pan = panX(x), play = inst(o.kind);
+  // after a pause, a tap sets where the beat is
+  if (t - lastOrn > 1.2) grid0 = t;
+  busy(t); lastPlant = t;
+  if (phrase % 8 === 0) { chord = (chord + 1) % CHORDS.length; mark(t); }
+  touch(t, pan);
+  thump(t, pan);
+  play(t, deg(i), .16 * jit(.15), { pan });
+  if (phrase % 4 === 0) play(t + .012, hz(under(mid(i), CHORDS[chord])), .045, { pan, bright: .6, dur: 1 });
+  for (let k = 1; k < n; k++) play(t + k * .08, deg(i + k), .08, { pan });
+  run = 0; runBase = i + 3;
+  const s = grower(o.id ?? 'anon', o.kind);
+  Object.assign(s, { i, kind: o.kind, stem: 0, petal: 0, done: false, last: t });
+}
+// a sparkle's glint, on the off-beat grid after t. refined: a gentle lowpass so its top never pokes out
+function glint(t, x) {
+  const ch = CHORDS[chord], p = ch.pcs[Math.floor(Math.random() * ch.pcs.length)];
+  const ts = snap(t, HALF);
+  busy(ts);
+  bell(ts, hz(upTo(86 + (Math.random() < .5 ? 0 : 5), p)), .03, { dur: .7, pan: panX(x), wet: 1, echo: .35, orn: true, lp: 5000 });
 }
 
 function haptic(pattern) {
@@ -417,7 +483,8 @@ function grower(id, kind) {
 }
 
 // dev only: peak and rms after the master chain, collected between calls to feel.meter()
-const M = { peak: 0, sum: 0, n: 0, buf: null };
+// plus the limiter's gain reduction (db, positive), kept for the last 2 s
+const M = { peak: 0, sum: 0, n: 0, buf: null, red: [] };
 function startMeter() {
   if (!meterNode) return;
   M.buf = new Float32Array(meterNode.fftSize);
@@ -426,6 +493,11 @@ function startMeter() {
     meterNode.getFloatTimeDomainData(M.buf);
     for (let i = 0; i < M.buf.length; i++) { const v = M.buf[i]; const a = v < 0 ? -v : v; if (a > M.peak) M.peak = a; M.sum += v * v; }
     M.n += M.buf.length;
+    // reduction is a number now; older engines had it as a param
+    const r = lim ? (typeof lim.reduction === 'number' ? lim.reduction : lim.reduction?.value ?? 0) : 0;
+    const now = performance.now();
+    M.red.push([now, Math.abs(r)]);
+    while (M.red.length && now - M.red[0][0] > 2000) M.red.shift();
   }, 40);
 }
 
@@ -446,36 +518,14 @@ function applyMood() {
 export const feel = {
   // buttons and links: a soft wooden tick-tock, two notes a fifth apart, alternating while you click around
   tap() {
-    sound((t) => {
-      const now = performance.now();
-      tock = now - lastTap < 900 ? tock + 1 : 0;
-      lastTap = now;
-      const f = tock % 2 ? deg(9) : deg(5);
-      const g = voice(t, .07, .07, { wet: .25 });
-      if (g) { const o = osc('sine', f, t, .07, g); o.frequency.exponentialRampToValueAtTime(f * .72, t + .045); }
-      hiss(t, .012, .025, 'bandpass', 3800, 1.4, { wet: 0 });
-    }, 1);
+    sound(ticktock, 1);
     haptic(8);
   },
   // a flower is planted: the melody's next note on its family's instrument, a fingertip tick and a thump of
   // soil under it, a quiet chord tone underneath now and then, and a low mark when the harmony moves.
   // o: { kind, id } of the flower, so its growth can follow on from this note
   plant(n = 1, x, o = {}) {
-    sound((t) => {
-      const i = nextNote(), pan = panX(x), play = inst(o.kind);
-      // after a pause, a tap sets where the beat is
-      if (t - lastOrn > 1.2) grid0 = t;
-      busy(t); lastPlant = t;
-      if (phrase % 8 === 0) { chord = (chord + 1) % CHORDS.length; mark(t); }
-      touch(t, pan);
-      thump(t, pan);
-      play(t, deg(i), .16 * jit(.15), { pan });
-      if (phrase % 4 === 0) play(t + .012, hz(under(mid(i), CHORDS[chord])), .045, { pan, bright: .6, dur: 1 });
-      for (let k = 1; k < n; k++) play(t + k * .08, deg(i + k), .08, { pan });
-      run = 0; runBase = i + 3;
-      const s = grower(o.id ?? 'anon', o.kind);
-      Object.assign(s, { i, kind: o.kind, stem: 0, petal: 0, done: false, last: t });
-    }, 1);
+    sound((t) => planted(t, n, x, o), 1);
     haptic(n > 1 ? [10, 40, 6] : 10);
   },
   // while a flower stitches in: low muted plucks walking up its stem, then brighter notes on its own instrument
@@ -541,12 +591,7 @@ export const feel = {
   },
   // its sparkles: a glint high up on a note of the current chord, on the off-beat grid, into the echo
   sparkle(x) {
-    sound((t) => {
-      const ch = CHORDS[chord], p = ch.pcs[Math.floor(Math.random() * ch.pcs.length)];
-      const ts = snap(t, HALF);
-      busy(ts);
-      bell(ts, hz(upTo(86 + (Math.random() < .5 ? 0 : 5), p)), .03, { dur: .7, pan: panX(x), wet: 1, echo: .35, orn: true });
-    });
+    sound((t) => glint(t, x));
   },
   // mochi's bubble opens: a bloop up an octave
   pop() {
@@ -656,11 +701,95 @@ export const feel = {
   },
 };
 
-// dev only: levels after the master chain since the last call, from the console: feel.meter()
+// dev only: levels after the master chain since the last call, from the console: __feel.meter().
+// reductionDb is the limiter's largest gain reduction over the last 2 s (chrome's compressor starts out reading
+// ~16 db that settles over ~5 s, so ignore it for the first few seconds after the first tap).
+// __feel.measure() renders the sounds offline (the same voice code, no speakers) and returns their levels:
+// each instrument and a sparkle, plant, stem pluck and button tap, dry (rms over the first 300 ms, averaged
+// over hits, and peak), then bursts of ten plants 200 ms apart through the room, echo and master chain at
+// lvl 1 (the worst case), with the peak before the limiter and its largest reduction. run it with and without
+// ?sound=old for a before/after
 if (DEV) {
+  const dbOf = v => v > 0 ? +(20 * Math.log10(v)).toFixed(1) : -Infinity;
+  // schedule play(t) at each start into an offline context and render it. room: through the room, echo and
+  // master chain, with the pre-limiter signal on channels 2-3 and the limiter's reduction sampled as it goes
+  async function render(secs, starts, play, room = false) {
+    const sr = 48000, oc = new OfflineAudioContext(room ? 4 : 2, Math.ceil(sr * secs), sr);
+    const was = { ctx, master, verb, echo, noise, lvl, lastTouch, pos, phrase, chord, run, runBase, grid0, lastOrn, lastPlant, tock, lastTap, grows: new Map(grows) };
+    let l = null;
+    const reds = [];
+    try {
+      ctx = oc; noise = null; offline = true; lvl = 1; lastTouch = -9;
+      pos = 0; phrase = 0; chord = 0; grid0 = 0; lastOrn = -9; lastPlant = -9;
+      master = oc.createGain();
+      verb = oc.createGain(); echo = oc.createGain();
+      if (!room) master.connect(oc.destination);
+      else {
+        // the same chain as unlock(), built on the offline context
+        const shelf = oc.createBiquadFilter();
+        shelf.type = 'highshelf'; shelf.frequency.value = 7000; shelf.gain.value = -2;
+        l = oc.createDynamicsCompressor();
+        l.threshold.value = -8; l.knee.value = 3; l.ratio.value = 20; l.attack.value = .002; l.release.value = .15;
+        master.gain.value = MASTER; master.connect(shelf); shelf.connect(l);
+        oc.destination.channelInterpretation = 'discrete';
+        const merge = oc.createChannelMerger(4), a = oc.createChannelSplitter(2), b = oc.createChannelSplitter(2);
+        l.connect(a); shelf.connect(b);
+        a.connect(merge, 0, 0); a.connect(merge, 1, 1); b.connect(merge, 0, 2); b.connect(merge, 1, 3);
+        merge.connect(oc.destination);
+        const conv = oc.createConvolver(); conv.buffer = impulse(oc);
+        verb.gain.value = .28; verb.connect(conv); conv.connect(master);
+        const dl = oc.createDelay(1), lp = oc.createBiquadFilter(), fb = oc.createGain(), ret = oc.createGain();
+        dl.delayTime.value = GRID * 3; lp.type = 'lowpass'; lp.frequency.value = 1800; fb.gain.value = .22; ret.gain.value = .5;
+        echo.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(ret); ret.connect(master);
+        const rs = oc.createGain(); rs.gain.value = .3; lp.connect(rs); rs.connect(verb);
+        // chrome's compressor starts out reading ~16 db of reduction that only settles over a few seconds, so
+        // the burst waits behind a few seconds of silence and the reading starts with it
+        for (let s = starts[0]; s < secs - .02; s += .02) oc.suspend(s).then(() => { reds.push(Math.abs(typeof l.reduction === 'number' ? l.reduction : l.reduction?.value ?? 0)); oc.resume(); });
+      }
+      starts.forEach((t, k) => play(t, k));
+    } finally {
+      offline = false;
+      ({ ctx, master, verb, echo, noise, lvl, lastTouch, pos, phrase, chord, run, runBase, grid0, lastOrn, lastPlant, tock, lastTap } = was);
+      grows.clear(); was.grows.forEach((v, k) => grows.set(k, v));
+    }
+    return { buf: await oc.startRendering(), reds };
+  }
+  // rms over the first win s after each start (power-averaged), and the peak, on channels from..from+1
+  const stats = (buf, starts, win = .3, from = 0) => {
+    const sr = buf.sampleRate, chs = [buf.getChannelData(from), buf.getChannelData(from + 1)];
+    let sum = 0, n = 0, peak = 0;
+    for (const s of starts) {
+      const a = Math.floor(s * sr), b = Math.min(buf.length, a + Math.floor(win * sr));
+      for (const d of chs) for (let i = a; i < b; i++) { sum += d[i] * d[i]; n++; }
+    }
+    for (const d of chs) for (let i = 0; i < d.length; i++) { const v = d[i] < 0 ? -d[i] : d[i]; if (v > peak) peak = v; }
+    return { rms_db: dbOf(Math.sqrt(sum / Math.max(1, n))), peak_db: dbOf(peak) };
+  };
+  feel.measure = async ({ hits = 12, bursts = 5 } = {}) => {
+    const gap = 1.6, starts = Array.from({ length: hits }, (_, k) => .05 + k * gap), secs = .05 + hits * gap;
+    const dry = async play => stats((await render(secs, starts, play)).buf, starts);
+    const out = { mode: REFINE ? 'refined' : 'old', master: MASTER };
+    for (const k of Object.keys(INST)) out[k] = await dry(t => INST[k](t, deg(0), .16));
+    for (const k of ['glass', 'wood', 'box']) out[k].vs_kalimba = +(out[k].rms_db - out.kalimba.rms_db).toFixed(1);
+    out.sparkle = await dry(t => glint(t));
+    out.plant = await dry(t => planted(t, 1, undefined, { kind: 'sunflower' }));
+    out.pluck = await dry(t => pluck(t, deg(-5), .05, 0));
+    out.tap = await dry(t => ticktock(t));
+    // ten plants 200 ms apart, the families taking turns
+    const kinds = ['sunflower', 'forget', 'rose', 'lily'], taps = Array.from({ length: 10 }, (_, k) => 5 + k * .2);
+    out.burst = { pre_peak_db: [], reduction_db: [] };
+    for (let b = 0; b < bursts; b++) {
+      const { buf, reds } = await render(9, taps, (t, k) => planted(t, 1, undefined, { kind: kinds[k % 4] }), true);
+      out.burst.pre_peak_db.push(stats(buf, [], .3, 2).peak_db);
+      out.burst.reduction_db.push(+Math.max(0, ...reds).toFixed(1));
+    }
+    console.table(Object.fromEntries(Object.entries(out).filter(([, v]) => v && v.rms_db != null)));
+    return out;
+  };
   feel.meter = () => {
     const db = v => v > 0 ? +(10 * Math.log10(v)).toFixed(1) : -Infinity;
-    const out = { peakDb: db(M.peak * M.peak), rmsDb: db(M.n ? M.sum / M.n : 0), voices };
+    const red = M.red.reduce((m, [, r]) => Math.max(m, r), 0);
+    const out = { peakDb: db(M.peak * M.peak), rmsDb: db(M.n ? M.sum / M.n : 0), reductionDb: +red.toFixed(1), voices };
     M.peak = 0; M.sum = 0; M.n = 0;
     return out;
   };

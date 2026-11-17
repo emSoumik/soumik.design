@@ -260,7 +260,8 @@ const cases = (await published('work')).map((e) => e.id);
   }
 
   /* ---- the projects live right under the garden */
-  #projects { position: relative; scroll-margin-top: 0; }
+  /* clip sideways: the whyclub lineup slides its phones in from past the edges, and on a phone that would widen the page */
+  #projects { position: relative; scroll-margin-top: 0; overflow-x: clip; }
   /* until work.js mounts, a sample of the section holds its place (blank, then a skeleton once skullet is up).
      the padding and sizes below mirror .wk-* in js/work/work.js so nothing moves when the real thing arrives; :where keeps them under it */
   :where(#projects) { padding: clamp(80px, 14vh, 140px) clamp(16px, 4vw, 48px) calc(clamp(56px, 9vh, 96px) + env(safe-area-inset-bottom));
@@ -310,9 +311,38 @@ const cases = (await published('work')).map((e) => e.id);
     .sk-cap { font-size: 11px; } .sk-cap span { font-size: 12px; }
   }
   /* night mode (data-theme="dark" on html): everything under the garden goes pitch black, not navy */
+  :root[data-theme="dark"] { color-scheme: dark; }
   :root[data-theme="dark"] body { background: #000; }
   :root[data-theme="dark"] .foot { color: rgba(242, 242, 240, .5); }
+  /* the moon: shown by main.js only where the night can run (.snd's grid would beat [hidden] otherwise) */
+  .snd[hidden] { display: none; }
+  .nt-tog svg { width: 22px; height: 22px; display: block; }
+  /* the dock at night: the same pill in dark glass with cream type, the yellow about-me and its avatar as they are by day */
+  :root[data-theme="dark"] .nav::before { background: rgba(16, 17, 22, .9);
+    box-shadow: 0 0 0 1px rgba(246, 239, 210, .14), 0 16px 36px -18px rgba(0, 0, 0, .8); }
+  @media (hover: hover) and (pointer: fine) { :root[data-theme="dark"] .nav::before { background: rgba(16, 17, 22, .72); } }
+  /* at the top the pill is clear, so about me is read on the night itself */
+  :root[data-theme="dark"]:not(.moved):not(.open):not(.tuck) .nav .me { color: var(--ink); }
+  :root[data-theme="dark"] .nav .ic img { mix-blend-mode: normal; }
+  :root[data-theme="dark"] .nav .more .seg + .seg::before { background: rgba(246, 239, 210, .16); }
+  :root[data-theme="dark"] .nav .me::after { box-shadow: inset 0 0 0 1px rgba(246, 239, 210, .2); }
+  :root[data-theme="dark"] .nav :is(.me, .seg):focus-visible { outline-color: #f6efd2; }
+  @media (hover: hover) and (pointer: fine) { :root[data-theme="dark"] .nav .seg:hover { background: rgba(246, 239, 210, .1); } :root[data-theme="dark"] .snd:hover { background: rgba(246, 239, 210, .08); } }
   @media (hover: hover) and (pointer: fine) { :root[data-theme="dark"] .foot a:hover { color: #f2f2f0; } }
+  /* the about card at night: the dock's dark glass and cream type, a dark veil, and the avatar on the dock's yellow */
+  :root[data-theme="dark"] .ab-veil { background: rgba(0, 0, 0, .55); }
+  :root[data-theme="dark"] .ab { color: #f2f2f0; background: rgba(18, 19, 24, .96);
+    box-shadow: 0 0 0 1px rgba(246, 239, 210, .12), inset 0 1px 0 rgba(255, 255, 255, .06), 0 24px 50px -20px rgba(0, 0, 0, .8); }
+  @media (hover: hover) and (pointer: fine) { :root[data-theme="dark"] .ab { background: rgba(18, 19, 24, .82); } }
+  :root[data-theme="dark"] .ab-top img { mix-blend-mode: normal; background: #ffd84d; border-radius: 50%; }
+  :root[data-theme="dark"] .ab-top h2, :root[data-theme="dark"] .ab dt { color: rgba(242, 242, 240, .5); }
+  :root[data-theme="dark"] .ab-top h2 i, :root[data-theme="dark"] .ab p a { color: #f2f2f0; }
+  :root[data-theme="dark"] .ab p { color: rgba(242, 242, 240, .74); }
+  :root[data-theme="dark"] .ab p a { text-decoration-color: rgba(242, 242, 240, .3); }
+  :root[data-theme="dark"] .ab dl { border-top-color: rgba(242, 242, 240, .12); }
+  :root[data-theme="dark"] .ab dd .sep { color: rgba(242, 242, 240, .3); }
+  :root[data-theme="dark"] .ab-x { background: rgba(242, 242, 240, .08); }
+  @media (hover: hover) and (pointer: fine) { :root[data-theme="dark"] .ab-x:hover { background: rgba(242, 242, 240, .14); } }
   .foot { display: flex; justify-content: space-between; gap: 16px; padding: 28px var(--gut) max(22px, env(safe-area-inset-bottom));
     font: 400 10.5px/1.2 var(--mono); color: var(--ink-3); letter-spacing: .02em; }
   .foot nav { display: flex; gap: 14px; }
@@ -389,6 +419,8 @@ const cases = (await published('work')).map((e) => e.id);
     <div class="ui">
       <div class="top in" style="--d:.1s">
         <div class="tr-r">
+          {/* night mode: main.js shows it where webgl2 is there, and fetches the night (js/night/) on idle so a press starts at once */}
+          <button class="snd nt-tog" id="night" type="button" aria-pressed="false" aria-label="Night mode" hidden><svg viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#f5ae1f" d="M4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM3 4h1v1h-1zM7 4h1v1h-1zM3 5h1v1h-1zM7 5h1v1h-1zM3 6h1v1h-1zM7 6h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM5 1h1v1h-1zM5 9h1v1h-1zM1 5h1v1h-1zM9 5h1v1h-1zM2 2h1v1h-1zM8 2h1v1h-1zM2 8h1v1h-1zM8 8h1v1h-1z"/><path fill="#ffc93c" d="M4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM5 0h1v1h-1zM5 10h1v1h-1zM0 5h1v1h-1zM10 5h1v1h-1z"/></svg></button>
           <button class="snd" id="snd" type="button" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/><path class="w1" d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path class="w2" d="M18.2 6.8a7.4 7.4 0 0 1 0 10.4"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button></div>
       </div>
 

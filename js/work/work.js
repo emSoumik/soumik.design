@@ -273,6 +273,23 @@ const STYLE = `
 .wk-lineup li.is-main { width: 17.5cqw; }
 /* a name is only as wide as its word, like the case study's, so the page transition carries it across unstretched */
 .wk-lineup .wk-cap span { width: fit-content; margin-inline: auto; }
+/* the lineup gathers as you scroll to it: home rises into place, the other four slide in from the side they stand on,
+   the outer pair from further out and a beat later. scrubbed by the scroll, so it's done by the time the row is in
+   view and every phone rests at transform none (they carry on into the case study). --k: which side, and how far.
+   no support: the figure's own fade-up stays */
+.wk-lineup li:nth-child(1) { --k: -2; } .wk-lineup li:nth-child(2) { --k: -1; } .wk-lineup li:nth-child(4) { --k: 1; } .wk-lineup li:nth-child(5) { --k: 2; }
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    .wk-armed #work-whyclub .wk-fig[data-wk-r] { opacity: 1; transform: none; transition: none; }
+    .wk-lineup { view-timeline: --lineup; }
+    .wk-lineup li { animation: wk-side auto cubic-bezier(.2, .7, .2, 1) backwards; animation-timeline: --lineup;
+      animation-range: entry calc(12% + var(--o, 0) * 14%) entry calc(84% + var(--o, 0) * 16%); }
+    .wk-lineup li:is(:nth-child(1), :nth-child(5)) { --o: 1; }
+    .wk-lineup li.is-main { animation-name: wk-rise; animation-range: entry 0% entry 72%; }
+    @keyframes wk-side { from { opacity: 0; translate: calc(var(--k) * 42%) 6%; } 40% { opacity: 1; } }
+    @keyframes wk-rise { from { opacity: 0; translate: 0 22%; scale: .94; } 50% { opacity: 1; } }
+  }
+}
 .wk-scr { container-type: inline-size; }
 .wk-glass { position: relative; aspect-ratio: 392 / 848; border-radius: 12.5cqw; overflow: hidden; background: #fff;
   box-shadow: 0 0 0 2.6cqw var(--wk-bezel), 0 0 0 calc(2.6cqw + 1px) var(--wk-bezel-edge), 0 30px 50px -28px var(--wk-shadow); }
@@ -309,6 +326,9 @@ const STYLE = `
   .wk-lineup li.is-main { width: var(--hw); }
   .wk-lineup li:nth-child(1) { order: 4; } .wk-lineup li:nth-child(2) { order: 5; } .wk-lineup li:nth-child(3) { order: 3; }
   .wk-lineup li:nth-child(4) { order: 1; } .wk-lineup li:nth-child(5) { order: 2; }
+  /* here product and bag stand on the left, shop and quick add on the right, so they come in from those sides */
+  .wk-lineup li:nth-child(4) { --k: -2; } .wk-lineup li:nth-child(5) { --k: -1; } .wk-lineup li:nth-child(1) { --k: 1; } .wk-lineup li:nth-child(2) { --k: 2; }
+  .wk-lineup li:is(:nth-child(1), :nth-child(5)) { --o: 0; } .wk-lineup li:is(:nth-child(2), :nth-child(4)) { --o: 1; }
   .wk-lineup .wk-cap { position: absolute; left: 50%; top: calc(50% + var(--hw) * 424 / 392 + 19px); translate: -50% 0; margin: 0; font-size: 0; white-space: nowrap; }
   .wk-lineup .wk-cap span { margin: 0; font: 500 12px/1 var(--wk-serif); color: var(--wk-ink2); }
   .wk-cap { font-size: 11px; } .wk-cap span { font-size: 12px; }

@@ -10,8 +10,8 @@
     "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page",
-    // only video paths hit the worker (range requests); everything else is free static serving
-    "run_worker_first": ["/assets/*.mp4", "/assets/*.webm"]
+    // only video paths (range requests) and the visits counter hit the worker; everything else is free static serving
+    "run_worker_first": ["/assets/*.mp4", "/assets/*.webm", "/api/visits"]
   },
   "observability": { "enabled": true }
 }

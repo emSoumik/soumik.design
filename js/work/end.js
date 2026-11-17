@@ -4,6 +4,7 @@
 // the shared parts (copy, back to the garden, credits) are generic so a dev-only prototype (end-proto.js) can swap in others.
 import { EMAIL, SOCIALS, GITHUB } from '../content.js';
 import { FLOWERS } from '../garden/flora.js';
+import { mountVisits } from './visits/index.js';
 
 const GREENS = { G: '#2f8f3e', g: '#1d6b2c', L: '#45a84f', l: '#86d06c' };
 const out = '<span class="end-ar" aria-hidden="true">↗</span>';
@@ -110,6 +111,7 @@ export function endMarkup() {
           </div>
         </div>
         <div class="end-beds" aria-hidden="true" data-end-grow>${bed()}</div>
+        <div class="end-visits" data-end-visits></div>
         <div class="end-base">
           <p>© ${year()} soumik halder</p>
           <p class="end-made">flowers stitched in pixels</p>
@@ -323,5 +325,7 @@ export function wireEnd(footer, reduced) {
       sw.addEventListener('animationend', () => sw.classList.remove('is-sway'), { once: true });
     });
   }
-  return () => { clearTimeout(timer); ios.forEach((io) => io.disconnect()); offs.forEach((f) => f()); };
+  // the visitor counter under the bed (renders nothing until one is picked)
+  const unvisit = mountVisits(footer.querySelector('[data-end-visits]'), { reduced: reduced.matches });
+  return () => { clearTimeout(timer); unvisit(); ios.forEach((io) => io.disconnect()); offs.forEach((f) => f()); };
 }

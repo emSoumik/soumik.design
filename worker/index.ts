@@ -1,8 +1,15 @@
 // range worker: static assets answer Range with a full 200, which Safari won't play.
-// only the video paths in wrangler.jsonc (run_worker_first) come through here.
+// only the video paths in wrangler.jsonc (run_worker_first) come through here, plus /api/visits.
 
 interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
+  // posthog personal api key (query read) and project id, both secrets
+  POSTHOG_KEY?: string;
+  POSTHOG_PROJECT_ID?: string;
+}
+
+interface Ctx {
+  waitUntil(promise: Promise<unknown>): void;
 }
 
 // workerd global (not in lib.dom)
@@ -81,8 +88,64 @@ async function countBytes(res: Response): Promise<number> {
   }
 }
 
+// home page visits from posthog, for the counter at the bottom of the garden
+const VISITS_SQL =
+  "SELECT count() AS views, count(DISTINCT distinct_id) AS visitors, toString(min(timestamp)) AS since FROM events " +
+  "WHERE event = '$pageview' AND properties.$pathname = '/'";
+const FRESH = 10 * 60 * 1000;
+
+function json(body: string, status: number, cache: string, method: string, extra: Record<string, string> = {}) {
+  const headers = new Headers({ 'Content-Type': 'application/json', 'Cache-Control': cache, ...extra });
+  return new Response(method === 'HEAD' ? null : body, { status, headers });
+}
+
+async function queryVisits(env: Env): Promise<string> {
+  const res = await fetch(`https://us.posthog.com/api/projects/${encodeURIComponent(env.POSTHOG_PROJECT_ID!)}/query/`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${env.POSTHOG_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query: { kind: 'HogQLQuery', query: VISITS_SQL }, name: 'home visits' }),
+    signal: AbortSignal.timeout(9000),
+  });
+  if (!res.ok) throw new Error(`posthog ${res.status}`);
+  const data = (await res.json()) as { results?: unknown[][] };
+  const [views, visitors, since] = data.results?.[0] ?? [];
+  const v = Number(views), u = Number(visitors);
+  if (!Number.isFinite(v) || !Number.isFinite(u) || v < 0 || u < 0) throw new Error('bad rows');
+  return JSON.stringify({ views: v, visitors: u, since: typeof since === 'string' ? since.slice(0, 10) : null });
+}
+
+// the cache drops entries once their own max-age runs out, so store for a day and judge the 10 minutes here;
+// the day-old copy is what we fall back on when posthog is down
+async function visits(request: Request, env: Env, ctx: Ctx): Promise<Response> {
+  const method = request.method;
+  if (method !== 'GET' && method !== 'HEAD') {
+    return json('{"error":"method not allowed"}', 405, 'no-store', method, { Allow: 'GET, HEAD' });
+  }
+  if (!env.POSTHOG_KEY || !env.POSTHOG_PROJECT_ID) return json('{"error":"not configured"}', 503, 'no-store', method);
+
+  const cache = (caches as unknown as { default: Cache }).default;
+  const key = new URL('/api/visits/__cache', request.url).toString();
+  let cached: Response | undefined;
+  try { cached = await cache.match(key); } catch {}
+  const at = Number(cached?.headers.get('X-Fetched-At')) || 0;
+  if (cached && Date.now() - at < FRESH) return json(await cached.text(), 200, 'public, max-age=300', method);
+
+  try {
+    const body = await queryVisits(env);
+    const stored = new Response(body, {
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400', 'X-Fetched-At': String(Date.now()) },
+    });
+    ctx.waitUntil(cache.put(key, stored).catch(() => {}));
+    return json(body, 200, 'public, max-age=300', method);
+  } catch {
+    if (cached) return json(await cached.text(), 200, 'public, max-age=300', method);
+    return json('{"error":"unavailable"}', 502, 'no-store', method);
+  }
+}
+
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: Ctx): Promise<Response> {
+    if (new URL(request.url).pathname === '/api/visits') return visits(request, env, ctx);
     if (request.method !== 'GET' && request.method !== 'HEAD') return env.ASSETS.fetch(request);
 
     const url = new URL(request.url);

@@ -42,6 +42,7 @@ Scroll down and the garden hands over to the projects: WhyClub, Vayu and Font Pr
 | Case studies and the blog | Written in MDX at `/projects/` and `/blog/`, in the same paper, ink and type as the garden. The old `/work/` links redirect. Vayu and Font Preview are built by hand instead: Vayu's watch runs live in HTML with its walk drawn as a map and its film in a player with chapters, and Font Preview has a working Finder and Quick Look you can drive with the keyboard. |
 | The vault | `/vault/`: shaders, components and experiments, one canvas each, every one running live, with a fold that says how it works and why. |
 | The About card | Tap about me in the dock at the bottom (projects sits beside it) and the bee flies over and turns into the card. |
+| Night | The sun in the top bar sets the garden into a night valley: a train crossing the bridge, fireflies, light you plant with a tap. Its code is its own chunk, fetched on idle; the two WebGL2 canvases and the sound are built only when the night starts. Its music is a synthesized pad, so nothing to download. |
 
 The garden also looks after itself. Plant past 40 (24 on a phone) and, after a little while, the oldest flowers unpick one at a time, several seconds apart, until it's back to 40.
 
@@ -69,7 +70,7 @@ npm run dev
 
 Open http://localhost:4321. Edits to the scripts, pages and posts reload the page. `npm run build` makes the real site in `dist/`, and `npm run preview` serves that.
 
-Anything only for your own machine (like the Agentation toolbar or the night prototype) loads behind `import.meta.env.DEV`, so it never reaches the live site. Load it with `import.meta.glob` rather than a plain `import()`: a file that isn't committed would break the remote build, and glob just finds nothing.
+Anything only for your own machine (like the Agentation toolbar, the night's mixer or its licensed track) loads behind `import.meta.env.DEV`, so it never reaches the live site. Load it with `import.meta.glob` rather than a plain `import()`: a file that isn't committed would break the remote build, and glob just finds nothing.
 
 Add `?garden=ink` to the address to see the old watercolour garden, which is still in the repo.
 
@@ -99,6 +100,8 @@ js/                     the home page's scripts, bundled by Astro as they are
   main.js               wires the page together (start here)
   content.js            copy and links: email, socials, project links, the bee's facts
   feel.js               sound design and haptics
+  night/                night mode: index.js mounts it, scene.js tells the story, world.js draws the valley, sound.js and pad.js are its sound
+  work/visits/          the visitor counter's five variants (PICK in index.js; 0 shows nothing)
   garden/
     pixels.js           the pixel garden: planting, growing, the self-clearing loop
     cursor.js           the pastel pixel arrow a mouse gets over the garden, and its click marks
@@ -124,7 +127,7 @@ public/                 served as is, at the same URLs as always
   robots.txt
 assets/readme/          the flower strip at the top of this file (not deployed)
 wrangler.jsonc           Cloudflare Workers config: serves dist/ as static assets, runs the range worker on videos
-worker/index.ts         the range worker (206 partial content for /assets videos); worker/range.test.mjs tests it
+worker/index.ts         the range worker (206 partial content for /assets videos) and /api/visits; worker/range.test.mjs tests the range part
 public/_headers         cache and security headers for static files
 public/_redirects       /work and /projects redirects
 ```
@@ -175,6 +178,8 @@ Markdown images (`![alt](./shot.png)`) are optimised automatically. For more, th
 | How many butterflies | `FLY_MAX` in `js/main.js` |
 | Bring mochi back | set `MOCHI = true` in `js/main.js` |
 | How a case study opens from home and the projects list | `transition` in its frontmatter: `window`, `wake` or `type` (leave it out for a quiet fade). Mark the element it opens out of with `data-pt-src="<slug>"`. The transitions themselves are in `src/components/transitions/PageTransitions.astro`. |
+| How loud the night's music, nature and train are | `NAT`, `TRAIN` and `MIX` in `js/night/sound.js`, the pad's `peak` in `js/night/pad.js`. In dev the night shows a mixer to set them by ear (`t` sends a train). |
+| Which visitor counter shows | `PICK` in `js/work/visits/index.js` (1 to 5; 0 hides it). Try them in dev with `?counter=1`…`5`. |
 | The link preview | the `og:` and `twitter:` tags in `src/pages/index.astro`, and `public/assets/brand/og-card.png` (1200×630) |
 
 </details>
@@ -184,6 +189,8 @@ Markdown images (`![alt](./shot.png)`) are optimised automatically. For more, th
 Planting walks a small melody on a kalimba-like tone. Tapping a flower to change it plays a quick music-box turn when it ripples, or a short bright fizz when it scatters. A growing flower plays a rising run, and its sparkles chime an octave up. Butterflies flutter off with a harp flick, and clearing the garden runs back down the scale.
 
 The speaker button in the top right mutes it, and the page remembers your choice.
+
+At night the sound is the night's own: sparse birds, then crickets, frogs and a gust through the grass, the train as it crosses (the music dips under it), and a slow synthesized pad. In dev, `?music=track` plays the licensed track instead and `?music=off` drops the music; neither ships.
 
 ## accessibility and motion
 
@@ -197,7 +204,7 @@ The site runs on Cloudflare Workers with static assets, connected to this repo t
 
 - `public/_headers` sets caching (`/_astro/*` and fonts are immutable for a year, images a day with stale-while-revalidate) and the security headers. It only applies to static files, not to anything the worker answers.
 - `public/_redirects` has the `/work` and `/projects` redirects.
-- Static assets answer a `Range` request with the whole file and no `Content-Range`, which Safari won't play as video. So `worker/index.ts` runs first for `/assets/*.mp4` and `/assets/*.webm`, returns `206` with the right bytes (streamed, never buffered), and sets its own cache headers (immutable for `name.v2.mp4`-style versioned files). Everything else never touches the worker. Test it with `npm run build && npx wrangler dev --port 8791`, then `node worker/range.test.mjs`.
+- Static assets answer a `Range` request with the whole file and no `Content-Range`, which Safari won't play as video. So `worker/index.ts` runs first for `/assets/*.mp4` and `/assets/*.webm`, returns `206` with the right bytes (streamed, never buffered), and sets its own cache headers (immutable for `name.v2.mp4`-style versioned files). `/api/visits` also runs on the worker: it asks PostHog for the home page's pageviews and unique visitors, caches the answer for 10 minutes and serves the last good one if PostHog fails. It needs two secrets, `npx wrangler secret put POSTHOG_KEY` (a personal API key with Query Read) and `npx wrangler secret put POSTHOG_PROJECT_ID`; for `wrangler dev` put them in `.dev.vars` (git-ignored). Without them it answers 503 and the counter stays hidden. Everything else never touches the worker. Test it with `npm run build && npx wrangler dev --port 8791`, then `node worker/range.test.mjs`.
 - No file in `dist/` can be 25 MiB or more (Cloudflare's limit); keep videos under 20 MB.
 - `npm run preview:cf` builds and serves the site locally the way Cloudflare will; `npm run deploy` is the manual route.
 

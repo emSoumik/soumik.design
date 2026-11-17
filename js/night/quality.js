@@ -1,0 +1,86 @@
+// night · the quality governor. it watches how long frames take (the mean over 2 s windows) and,
+// when the night can't keep up, steps down one rung at a time: the world canvas's resolution first, then the light
+// canvas's, then the number of blades, then the bloom's widest pass. a step that doesn't help (a display capped at
+// 30 Hz, say) is taken back and it stops stepping down. it climbs back only after a long smooth stretch, and waits
+// longer each time a climb fails. phones and small machines start one rung down; a capable laptop stays at the top.
+// ?tier=n pins a rung (0 is full quality)
+const TIERS = [
+  { world: 2, light: 2, blades: 1, bloom: 0 },
+  { world: 1.5, light: 2, blades: 1, bloom: 0 },
+  { world: 1.25, light: 2, blades: 1, bloom: 0 },
+  { world: 1, light: 2, blades: 1, bloom: 0 },
+  { world: 1, light: 1.5, blades: 1, bloom: 0 },
+  { world: 1, light: 1.25, blades: 1, bloom: 0 },
+  { world: 1, light: 1.25, blades: .7, bloom: 0 },
+  { world: 1, light: 1, blades: .5, bloom: 1 },
+];
+// ms per frame: two windows slower than SLOW (or one slower than STALL) step down; FAST for `wait` ms tries a step up
+const SLOW = 21, STALL = 40, FAST = 18, WIN = 2000, SETTLE = 1200, UP_OK = 10000, UP_MAX = 120000;
+
+function createQuality() {
+  const q = new URLSearchParams(location.search), pin = q.has('tier') ? Math.max(0, Math.min(TIERS.length - 1, +q.get('tier') | 0)) : -1;
+  const mobile = innerWidth <= 640 || matchMedia('(pointer: coarse)').matches;
+  const small = (navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4;
+  // what each canvas would use at full quality (the canvases fill it in), so a rung that changes nothing is skipped
+  const base = { world: 2, light: 2 };
+  const subs = new Set();
+  let tier = 0, age = 0, acc = 0, n = 0, last = 0, slowRun = 0, smooth = 0, wait = UP_OK, trial = null, floor = -1;
+
+  const eff = i => { const T = TIERS[i]; return [Math.min(base.world, T.world), Math.min(base.light, T.light), T.blades, T.bloom].join(); };
+  // the next rung down (dir 1) or up (-1) that actually changes something
+  const next = (from, dir) => {
+    const e = eff(from); let i = from;
+    do i += dir; while (i >= 0 && i < TIERS.length && eff(i) === e);
+    return i >= 0 && i < TIERS.length ? i : from;
+  };
+  const go = (i, why) => {
+    if (i === tier) return;
+    const was = tier; tier = i; age = acc = n = slowRun = smooth = 0;
+    console.info(`[q] tier ${was} → ${i} (${why}, ${last.toFixed(1)} ms)`);
+    subs.forEach(f => f(TIERS[tier], tier));
+  };
+
+  const Q = {
+    get tier() { return tier; },
+    get T() { return TIERS[tier]; },
+    base,
+    on(f) { subs.add(f); return () => subs.delete(f); },
+    // a fresh night: start where this device should, and forget what the last one learned
+    reset() {
+      age = acc = n = last = slowRun = smooth = 0; wait = UP_OK; trial = null; floor = -1;
+      go(pin >= 0 ? pin : mobile || small ? next(0, 1) : 0, pin >= 0 ? 'pinned' : 'start');
+    },
+    // once a frame, with the time since the last one (ms)
+    tick(dt) {
+      // a stall (tab away, a scroll back, a texture upload or a shader compiling) says nothing about the steady cost
+      if (pin >= 0 || !(dt > 0) || dt > 120) return;
+      age += dt;
+      if (age < SETTLE) return;
+      acc += dt; n++;
+      if (acc < WIN) return;
+      const m = last = acc / n; acc = n = 0;
+      if (trial) {
+        const t = trial; trial = null;
+        if (t.down && m > t.m * .9) { floor = t.from; go(t.from, 'no gain'); return; }
+        if (!t.down && m > SLOW) { wait = Math.min(UP_MAX, wait * 2); go(t.from, 'climb failed'); return; }
+      }
+      slowRun = m > SLOW ? slowRun + 1 : 0;
+      if ((slowRun >= 2 || m > STALL) && (floor < 0 || tier < floor)) {
+        const i = next(tier, 1);
+        if (i !== tier) { trial = { down: true, from: tier, m }; go(i, 'slow'); }
+        return;
+      }
+      smooth = m < FAST ? smooth + WIN : 0;
+      if (smooth >= wait && tier > 0) {
+        const i = next(tier, -1);
+        if (i !== tier) { trial = { down: false, from: tier, m }; go(i, 'smooth'); }
+      }
+    },
+    state: () => ({ tier, last: +last.toFixed(1), ...TIERS[tier], base: { ...base }, mobile, small, pin, floor }),
+    // debug: force a rung
+    set(i) { go(Math.max(0, Math.min(TIERS.length - 1, i | 0)), 'set'); },
+  };
+  return Q;
+}
+
+export const quality = createQuality();

@@ -27,7 +27,7 @@ const snd = document.getElementById('snd');
 const paintSnd = () => { snd.setAttribute('aria-pressed', String(!feel.muted)); snd.setAttribute('aria-label', feel.muted ? 'Sound off' : 'Sound on'); };
 paintSnd(); feel.onMute(paintSnd);
 snd.addEventListener('click', () => { feel.muted = !feel.muted; if (!feel.muted) feel.hello(); });
-document.addEventListener('click', e => { if (e.target.closest('a, button') && !e.target.closest('.mo, #snd, #clear')) feel.tap(); }, true);
+document.addEventListener('click', e => { if (e.target.closest('a, button') && !e.target.closest('.mo, #snd, #clear, #night')) feel.tap(); }, true);
 
 // ---- garden + bee. pixel flowers by default; ?garden=ink brings back the watercolour
 const canvas = document.getElementById('garden');
@@ -163,6 +163,9 @@ function plant(x, y, slop) {
   }
   if (ink) feel.plant(1);
   planted++; sinceClear++;
+  // a visitor who keeps planting may see the day drift into evening (night/scene.js): build the night behind the page.
+  // not on data saver or 2g, and not on a phone, where two webgl contexts aren't worth a drift that may never come
+  if (planted === 6 && !lean && !touch) whenIdle(() => buildNight());
   nudgeHint();
   showClear();
   const fl = p?.flowers?.length ? p.flowers[Math.floor(Math.random() * p.flowers.length)] : null;
@@ -260,6 +263,33 @@ const whenIdle = f => 'requestIdleCallback' in window ? requestIdleCallback(f, {
 // data saver or 2g: don't spend their data on it until they scroll that way
 if (!lean) addEventListener('load', () => setTimeout(() => whenIdle(mountWork), 5200), { once: true });
 
+// ---- night: the moon in the top bar. its code (js/night/, a chunk of its own) comes down on idle where the connection
+// allows, so a press starts the evening at once; the night itself (two webgl2 canvases and its sound) is only built
+// when it's wanted. after that the scene owns the button. no webgl2, no moon
+const moon = document.getElementById('night');
+let nightChunk = null, night = null;
+const loadNight = () => nightChunk ||= import('./night/index.js');
+function buildNight(mod) {
+  if (night || !moon || moon.hidden) return night;
+  if (!mod) { loadNight().then(m => buildNight(m)).catch(() => {}); return null; }
+  try { night = mod.mountNight(moon); } catch (e) { console.warn('night unavailable', e); moon.hidden = true; }
+  return night;
+}
+if (moon && 'WebGL2RenderingContext' in window) {
+  moon.hidden = false;
+  let mod = null;
+  const prefetch = () => whenIdle(() => loadNight().then(m => { mod = m; }, () => {}));
+  if (!lean) { if (document.readyState === 'complete') prefetch(); else addEventListener('load', prefetch, { once: true }); }
+  // a pointer heading for it, or focus, starts the fetch early
+  ['pointerenter', 'focus'].forEach(t => moon.addEventListener(t, () => loadNight().then(m => { mod = m; }, () => {}), { once: true }));
+  moon.addEventListener('click', async () => {
+    if (night) return;
+    // ready: built and started inside this press, so its sound may start. not yet: wait for it (the press stays honoured)
+    if (!mod) { moon.setAttribute('aria-busy', 'true'); try { mod = await loadNight(); } catch (e) { console.warn('night unavailable', e); moon.hidden = true; return; } finally { moon.removeAttribute('aria-busy'); } }
+    buildNight(mod)?.toggle(true);
+  });
+}
+
 // ---- about: the bee flies over and becomes the panel; mochi steps aside
 // (the dock's about is the bud while it's tucked: then a tap opens the dock, not the card)
 document.querySelectorAll('[data-about]').forEach(b => b.addEventListener('click', e => {
@@ -278,9 +308,9 @@ setTimeout(() => {
 if (location.hash === '#projects') mountWork().then(() => requestAnimationFrame(() => work.scrollIntoView({ behavior: 'auto' })));
 if (location.hash === '#about') setTimeout(() => about.open(document.querySelector('.nav [data-about]')), 1200);
 
-// dev only, never on the live site: the Agentation annotation toolbar, and the night garden prototype when
-// its untracked folder is there. glob finds nothing for a missing file, so the build never breaks over it
+// dev only, never on the live site: the Agentation annotation toolbar when its untracked file is there. glob finds
+// nothing for a missing file, so the build never breaks over it
 if (import.meta.env.DEV) {
-  const local = import.meta.glob(['./agentation-dev.js', './night-prototype/index.js']);
+  const local = import.meta.glob(['./agentation-dev.js']);
   for (const load of Object.values(local)) load().catch(err => console.warn('[dev]', err));
 }
