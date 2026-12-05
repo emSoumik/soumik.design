@@ -1,0 +1,233 @@
+/* the film player both pages share: controls from markup.js, behaviour from core.js. .fp is the root and carries the
+   state classes; .fp-ui is the controls layer (on the home film they're the same element). the look is the home
+   film's; data-fp="case" holds where the case study's copy had drifted, all of it as tokens in one block */
+.fp {
+  --fp-ease: cubic-bezier(.23, 1, .32, 1);
+  --fp-swap: cubic-bezier(.2, 0, 0, 1);
+  --fp-fade: 240ms;
+  --fp-press: .96;
+  --fp-press-t: 150ms;
+  --fp-btn-r: 10px;
+  --fp-icon: drop-shadow(0 1px 1px rgba(0, 0, 0, .28));
+  --fp-time-shadow: 0 1px 2px rgba(0, 0, 0, .32);
+  --fp-left: rgba(255, 255, 255, .64);
+  --fp-scrub-min: 44px;
+  --fp-gap: 3px;
+  --fp-grow: 1.75;
+  --fp-tip-y: 12px;
+  --fp-tip-bg: rgba(16, 16, 18, .86);
+  --fp-tip-ring: inset 0 0 0 1px rgba(255, 255, 255, .1);
+  --fp-chap-shadow: 0 1px 3px rgba(0, 0, 0, .48);
+  --fp-chap-t: 240ms;
+  --fp-menu-gap: 4px;
+  --fp-menu-z: 20;
+  --fp-menu-w: 224px;
+  --fp-menu-r: 12px;
+  --fp-menu-bg: rgba(16, 16, 18, .92);
+  --fp-menu-blur: blur(12px);
+  --fp-menu-shadow: 0 10px 28px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(255, 255, 255, .12);
+  --fp-menu-h: rgba(255, 255, 255, .52);
+  --fp-row: 36px;
+  --fp-row-r: 8px;
+  --fp-row-t: background-color 140ms ease, color 140ms ease;
+  --fp-t-w: 32px;
+  --fp-skip-bg: rgba(0, 0, 0, .48);
+  --fp-skip-t: 650ms;
+  --fp-tip-ease: ease-out;
+}
+.fp[data-fp="case"] {
+  --fp-fade: 300ms;
+  --fp-press: .92;
+  --fp-press-t: 160ms;
+  --fp-btn-r: 0;
+  --fp-icon: drop-shadow(0 1px 1px rgba(0, 0, 0, .25));
+  --fp-time-shadow: 0 1px 2px rgba(0, 0, 0, .3);
+  --fp-left: rgba(255, 255, 255, .62);
+  --fp-scrub-min: 40px;
+  --fp-gap: 2px;
+  --fp-grow: 1.5;
+  --fp-tip-y: 10px;
+  --fp-tip-bg: rgba(0, 0, 0, .7);
+  --fp-tip-ring: none;
+  --fp-chap-shadow: 0 1px 3px rgba(0, 0, 0, .45);
+  --fp-chap-t: 250ms;
+  --fp-menu-gap: 2px;
+  --fp-menu-z: auto;
+  --fp-menu-w: 210px;
+  --fp-menu-r: 10px;
+  --fp-menu-bg: rgba(18, 18, 18, .86);
+  --fp-menu-blur: none;
+  --fp-menu-shadow: 0 8px 24px rgba(0, 0, 0, .3), inset 0 0 0 .5px rgba(255, 255, 255, .12);
+  --fp-menu-h: rgba(255, 255, 255, .5);
+  --fp-row: 34px;
+  --fp-row-r: 6px;
+  --fp-row-t: none;
+  --fp-t-w: 30px;
+  --fp-skip-bg: rgba(0, 0, 0, .45);
+  --fp-skip-t: 700ms;
+  --fp-tip-ease: ease;
+}
+
+.fp-ui { pointer-events: none; color: #fff; font: 500 12px/1 var(--allo); font-variant-numeric: tabular-nums; }
+
+/* the bar: one row on a soft shade (each page draws its own shade), there while paused, scrubbing or touched */
+.fp-bar { position: absolute; inset: auto 0 0; display: flex; align-items: center; padding: 0 6px 2px; opacity: 0; transition: opacity var(--fp-fade) var(--fp-ease); }
+.fp:is(.awake, :not(.playing), .scrub, .menu, :has(.fp-bar :focus-visible)) .fp-bar { opacity: 1; }
+.fp-l, .fp-r { position: relative; display: flex; align-items: center; flex: none; }
+
+/* buttons: 15px white marks in a 44px hit area that you never see */
+.fp-btn {
+  all: unset; box-sizing: border-box; pointer-events: auto; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--fp-btn-r);
+  cursor: pointer; color: rgba(255, 255, 255, .92); transition: color 150ms ease, transform var(--fp-press-t) var(--fp-ease); touch-action: manipulation;
+}
+.fp-btn svg { grid-area: 1 / 1; width: 15px; height: 15px; display: block; filter: var(--fp-icon); }
+.fp-btn:active { transform: scale(var(--fp-press)); }
+.fp-btn:focus-visible { outline: none; }
+.fp-btn:focus-visible svg { outline: 1.5px solid #fff; outline-offset: 5px; border-radius: 3px; }
+@media (hover: hover) and (pointer: fine) { .fp-btn:hover { color: #fff; } }
+.fp-btn[aria-expanded="true"] { color: #fff; }
+
+/* marks that swap cross-fade in place: play/pause, expand/collapse, full screen */
+.fp-btn:is([data-play], [data-exp], [data-full]) svg { transition: opacity 200ms var(--fp-swap), transform 200ms var(--fp-swap), filter 200ms var(--fp-swap); }
+.fp-btn .i-pause, .fp.playing .fp-btn .i-play,
+.fp-btn .i-col, .fp.is-expanded .fp-btn .i-exp,
+.fp-btn .i-unfull, .fp.is-fs .fp-btn .i-full { opacity: 0; transform: scale(.25); filter: blur(2px); pointer-events: none; }
+.fp.playing .fp-btn .i-pause,
+.fp.is-expanded .fp-btn .i-col,
+.fp.is-fs .fp-btn .i-unfull { opacity: 1; transform: scale(1); filter: blur(0); }
+/* the case study's play mark switches at once, and keeps its shadow */
+.fp[data-fp="case"] .fp-btn[data-play] svg { transition: none; transform: none; filter: var(--fp-icon); }
+.fp[data-fp="case"] .fp-btn .i-pause, .fp[data-fp="case"].playing .fp-btn .i-play { display: none; }
+.fp[data-fp="case"].playing .fp-btn .i-pause { display: block; }
+.fp.is-fs [data-exp] { display: none; }
+.fp [data-snd] .on, .fp.loud [data-snd] .off { display: none; }
+.fp.loud [data-snd] .on { display: inline; }
+
+.fp-time { padding: 0 6px; color: rgba(255, 255, 255, .92); white-space: nowrap; text-shadow: var(--fp-time-shadow); }
+.fp-time.is-left { color: var(--fp-left); }
+
+/* the timeline: a hairline cut into its chapters, a touch thicker under the pointer. scale, not transform, so the
+   case study's expand can own transform */
+.fp-scrub { position: relative; pointer-events: auto; flex: 1; align-self: stretch; display: flex; align-items: center; min-width: var(--fp-scrub-min); margin: 0 6px; cursor: pointer; touch-action: none; }
+.fp-scrub:focus-visible { outline: none; }
+.fp-scrub:focus-visible .fp-rail { box-shadow: 0 0 0 3px rgba(255, 255, 255, .35); border-radius: 2px; }
+.fp-rail { display: flex; gap: var(--fp-gap); width: 100%; height: 2px; transition: scale 180ms var(--fp-ease); }
+@media (hover: hover) and (pointer: fine) { .fp-scrub:hover .fp-rail { scale: 1 var(--fp-grow); } }
+.fp.scrub .fp-rail { scale: 1 var(--fp-grow); }
+.fp-seg { position: relative; height: 100%; border-radius: 1px; overflow: hidden; background: rgba(255, 255, 255, .3); }
+.fp-seg i { position: absolute; inset: 0; background: #fff; transform-origin: left; scale: var(--p, 0) 1; }
+.fp-tip {
+  position: absolute; left: 0; bottom: calc(50% + var(--fp-tip-y)); padding: 5px 8px; border-radius: 6px; white-space: pre; background: var(--fp-tip-bg); color: #fff;
+  box-shadow: var(--fp-tip-ring); font: 500 11px/1 var(--allo); font-variant-numeric: tabular-nums; opacity: 0; pointer-events: none; transition: opacity 120ms var(--fp-tip-ease);
+}
+@media (hover: hover) and (pointer: fine) { .fp-scrub:hover .fp-tip { opacity: 1; } }
+.fp.scrub .fp-tip { opacity: 1; }
+
+/* a chapter's name, for a moment, at the foot-left */
+.fp-chap {
+  position: absolute; left: 12px; bottom: 100%; margin-bottom: 2px; white-space: pre; font: 500 12px/1.2 var(--allo); color: #fff; text-shadow: var(--fp-chap-shadow);
+  opacity: 0; translate: 0 4px; transition: opacity var(--fp-chap-t) var(--fp-ease), translate var(--fp-chap-t) var(--fp-ease); pointer-events: none;
+}
+.fp-chap.on { opacity: 1; translate: 0 0; }
+
+/* the chapter list: small, on the picture, above its button */
+.fp-menu {
+  position: absolute; right: 4px; bottom: calc(100% + var(--fp-menu-gap)); z-index: var(--fp-menu-z); pointer-events: auto; min-width: var(--fp-menu-w); padding: 6px;
+  border-radius: var(--fp-menu-r); background: var(--fp-menu-bg); -webkit-backdrop-filter: var(--fp-menu-blur); backdrop-filter: var(--fp-menu-blur); color: #fff;
+  box-shadow: var(--fp-menu-shadow); transform-origin: 100% 100%; transition: opacity 160ms var(--fp-ease), transform 160ms var(--fp-ease);
+}
+@starting-style { .fp-menu { opacity: 0; transform: translateY(4px) scale(.97); } }
+.fp-menu-h { margin: 4px 8px 6px; font: 500 11px/1 var(--allo); color: var(--fp-menu-h); }
+.fp-menu ol { margin: 0; padding: 0; list-style: none; }
+.fp-menu button {
+  all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--fp-row); padding: 0 8px; border-radius: var(--fp-row-r);
+  cursor: pointer; font: 400 13px/1.2 var(--allo); color: rgba(255, 255, 255, .78); white-space: nowrap; touch-action: manipulation; transition: var(--fp-row-t);
+}
+.fp-menu .t { width: var(--fp-t-w); font: 400 11px/1 var(--allo); color: rgba(255, 255, 255, .5); font-variant-numeric: tabular-nums; }
+.fp-menu button[aria-current], .fp-menu button[aria-current] .t { color: #fff; }
+.fp-menu button:focus-visible { outline: none; background: rgba(255, 255, 255, .14); }
+@media (hover: hover) and (pointer: fine) { .fp-menu button:hover { background: rgba(255, 255, 255, .1); color: #fff; } }
+
+/* the middle: the poster pill until it first plays (case study), the badge that answers each press, and the skips */
+.fp-mid { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.fp-mid > * { grid-area: 1 / 1; }
+.fp-poster {
+  display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px 0 12px; border-radius: 99px; background: rgba(0, 0, 0, .42); font: 500 13px/1 var(--allo);
+  transition: opacity 250ms var(--fp-ease);
+}
+.fp-poster svg { width: 13px; height: 13px; }
+.fp.started .fp-poster { opacity: 0; }
+.fp-skip { justify-self: start; margin-left: 14%; padding: 7px 11px; border-radius: 999px; background: var(--fp-skip-bg); font-size: 13px; opacity: 0; }
+.fp-skip.is-fwd { justify-self: end; margin: 0 14% 0 0; }
+.fp-skip.go { animation: fp-skip var(--fp-skip-t) var(--fp-ease); }
+@keyframes fp-skip { 0% { opacity: 0; } 20% { opacity: 1; } 100% { opacity: 0; } }
+
+/* the centre play/pause badge (badge.js): a bare white glyph like apple's players, no disc, a soft shadow so it
+   reads on bright footage */
+.pbadge {
+  display: grid; place-items: center; width: 44px; height: 44px; color: #fff; pointer-events: none;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .22)) drop-shadow(0 2px 14px rgba(0, 0, 0, .28));
+  opacity: 0; will-change: transform, opacity;
+}
+.pbadge > svg {
+  grid-area: 1 / 1; width: 40px; height: 40px; overflow: visible;
+  transition: opacity 180ms cubic-bezier(.23, 1, .32, 1), transform 220ms cubic-bezier(.23, 1, .32, 1), filter 180ms cubic-bezier(.23, 1, .32, 1);
+}
+.pbadge[data-kind="play"] .s, .pbadge[data-kind="pause"] .p { opacity: 0; transform: scale(.6); filter: blur(3px); }
+.pbadge.snap > svg { transition: none; }
+
+/* a phone: a tighter bar, and the list drops under the film as a light sheet instead of covering it (dark again in
+   full screen) */
+@media (max-width: 640px) {
+  .fp {
+    --fp-scrub-m: 0 4px;
+    --fp-sheet-gap: 8px; --fp-sheet-right: 0; --fp-sheet-bg: #fff; --fp-sheet-blur: none; --fp-sheet-ink: #1f1d1b; --fp-sheet-2: rgba(31, 29, 27, .74);
+    --fp-sheet-h: rgba(31, 29, 27, .52); --fp-sheet-3: rgba(31, 29, 27, .5); --fp-sheet-focus: rgba(31, 29, 27, .06); --fp-sheet-font: 14.5px;
+    --fp-sheet-shadow: 0 12px 32px rgba(0, 0, 0, .14), 0 0 0 1px rgba(31, 29, 27, .08);
+  }
+  :root[data-theme="dark"] .fp[data-fp="home"] {
+    --fp-sheet-bg: #141416; --fp-sheet-ink: #f2f2f0; --fp-sheet-2: rgba(242, 242, 240, .74); --fp-sheet-h: rgba(242, 242, 240, .52);
+    --fp-sheet-3: rgba(242, 242, 240, .5); --fp-sheet-focus: rgba(255, 255, 255, .1); --fp-sheet-shadow: 0 12px 32px rgba(0, 0, 0, .65), 0 0 0 1px rgba(255, 255, 255, .14);
+  }
+  .fp.is-fs[data-fp] {
+    --fp-sheet-bg: rgba(20, 20, 22, .94); --fp-sheet-blur: blur(12px); --fp-sheet-ink: #fff; --fp-sheet-2: rgba(255, 255, 255, .78); --fp-sheet-h: rgba(255, 255, 255, .52);
+    --fp-sheet-3: rgba(255, 255, 255, .5); --fp-sheet-focus: rgba(255, 255, 255, .14); --fp-sheet-shadow: 0 12px 32px rgba(0, 0, 0, .7), inset 0 0 0 1px rgba(255, 255, 255, .14);
+  }
+  .fp[data-fp="case"] {
+    --fp-scrub-m: 0 6px 0 4px;
+    --fp-sheet-gap: 6px; --fp-sheet-right: 8px; --fp-sheet-ink: var(--pj-ink, #1f1d1b); --fp-sheet-2: var(--pj-2, rgba(31, 29, 27, .7));
+    --fp-sheet-h: var(--pj-3, rgba(31, 29, 27, .5)); --fp-sheet-3: var(--pj-3, rgba(31, 29, 27, .5)); --fp-sheet-font: 15px;
+    --fp-sheet-shadow: 0 10px 30px rgba(0, 0, 0, .12), 0 0 0 1px rgba(31, 29, 27, .08);
+  }
+  .fp.is-fs[data-fp="case"] {
+    --fp-sheet-bg: rgba(18, 18, 18, .92); --fp-sheet-blur: none; --fp-sheet-h: rgba(255, 255, 255, .5);
+    --fp-sheet-shadow: 0 8px 24px rgba(0, 0, 0, .5), inset 0 0 0 .5px rgba(255, 255, 255, .14);
+  }
+  .fp-bar { padding: 0 2px; }
+  .fp-scrub { margin: var(--fp-scrub-m); }
+  .fp[data-fp="case"] .fp-time.is-left { display: none; }
+  .fp-menu {
+    top: calc(100% + var(--fp-sheet-gap)); bottom: auto; right: var(--fp-sheet-right); min-width: 240px; background: var(--fp-sheet-bg); color: var(--fp-sheet-ink);
+    -webkit-backdrop-filter: var(--fp-sheet-blur); backdrop-filter: var(--fp-sheet-blur); box-shadow: var(--fp-sheet-shadow); transform-origin: 100% 0;
+  }
+  @starting-style { .fp-menu { opacity: 0; transform: translateY(-4px) scale(.97); } }
+  .fp-menu-h { color: var(--fp-sheet-h); }
+  .fp-menu button { min-height: 44px; font-size: var(--fp-sheet-font); color: var(--fp-sheet-2); }
+  .fp-menu .t { color: var(--fp-sheet-3); }
+  .fp-menu button[aria-current], .fp-menu button[aria-current] .t { color: var(--fp-sheet-ink); }
+  .fp-menu button:focus-visible { background: var(--fp-sheet-focus); }
+}
+@media (max-width: 520px) {
+  .fp-time.is-left { display: none; }
+}
+/* a short screen in full screen: the list goes back above its button, and scrolls */
+@media (max-height: 520px) {
+  .fp.is-fs .fp-menu { top: auto; bottom: calc(100% + var(--fp-menu-gap)); max-height: calc(100dvh - 76px); overflow-y: auto; transform-origin: 100% 100%; }
+  @starting-style { .fp.is-fs .fp-menu { opacity: 0; transform: translateY(4px) scale(.97); } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fp-bar, .fp-btn, .fp-btn svg, .fp-rail, .fp-tip, .fp-chap, .fp-menu, .fp-menu button, .fp-poster { transition: none !important; }
+  .fp-skip.go { animation: none !important; }
+  .pbadge > svg { transition: opacity 120ms linear; transform: none !important; filter: none !important; }
+}
