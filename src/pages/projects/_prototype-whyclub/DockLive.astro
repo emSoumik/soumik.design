@@ -138,7 +138,7 @@ const hasCredit = Astro.slots.has('credit');
   /* the credit and the caption, centred under the row; the source is underlined in ink */
   .after :global(.credit.inside) { max-width: 76ch; font: 400 15px/1.6 var(--display); text-wrap: balance; }
   .after :global(.credit.inside a) { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: rgba(31, 29, 27, .4); transition: text-decoration-color .2s; }
-  @media (hover: hover) { .after :global(.credit.inside a:hover) { text-decoration-color: var(--ink); } }
+  @media (hover: hover) and (pointer: fine) { .after :global(.credit.inside a:hover) { text-decoration-color: var(--ink); } }
 
   /* the dock between two columns of notes; the leaders run over all three */
   .board { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 330px minmax(0, 1fr); gap: 16px; }
@@ -184,7 +184,8 @@ const hasCredit = Astro.slots.has('credit');
   .dk:not([data-mode='tour']) .t-tour, .dk:not([data-mode='you']) .t-you, .dk[data-mode='free'] .say { visibility: hidden; }
   .replay { all: unset; position: relative; justify-self: start; height: 44px; cursor: pointer; white-space: nowrap; color: var(--ink-2);
     text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: var(--hair); text-underline-offset: 4px;
-    transition: text-decoration-color 150ms ease, color 150ms ease; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    transition: text-decoration-color 150ms ease, color 150ms ease, transform 160ms cubic-bezier(.23, 1, .32, 1); -webkit-tap-highlight-color: transparent; touch-action: manipulation; transform-origin: left center; }
+  .replay:active { transform: scale(.96); }
   .dk:not([data-mode='free']) .replay { visibility: hidden; }
   @media (hover: hover) and (pointer: fine) { .replay:hover { color: var(--ink); text-decoration-color: var(--ink); } }
 
@@ -266,7 +267,7 @@ const hasCredit = Astro.slots.has('credit');
     .dktop, .meta { padding-left: 0; flex-direction: column; align-items: center; gap: 0; }
     .ask { justify-items: center; min-height: 28px; }
     .say > span { justify-content: center; }
-    .replay { justify-self: center; }
+    .replay { justify-self: center; transform-origin: center; }
     .stp { justify-items: center; text-align: center; }
     .stp .cline { text-wrap: balance; }
     /* the last move reads first, then the glass under it (the readout is hidden from assistive tech, so the order is visual only) */
@@ -301,6 +302,7 @@ const hasCredit = Astro.slots.has('credit');
 
   @media (prefers-reduced-motion: reduce) {
     .live { animation: none; }
+    .replay:active { transform: none; }
     .ul, .mrow, .side, .leaders, .stc, .mk { transition: none; }
     .dk:not([data-mode='free']) .shapes .ul i { animation: none; }
     .dk .stp span, .dk[data-moving='true'] .stp.on span { transform: none; transition: opacity 150ms ease; transition-delay: 0s; }

@@ -1,18 +1,19 @@
 // night · the night garden. One clock, s (seconds into the night), runs the evening and the arrival of
-// the night, so the toggle can turn it round at any moment and everything plays back the way it came:
+// the night, so the toggle can turn it round at any moment and everything plays back the way it came. how the
+// evening runs on it is the take in takes.js:
 //
-//   0 – 1.5 s   the day's flowers fall, in a wave from the toggle; the page is still plain paper
-//   1.15 – 4    the valley is stitched onto the paper like the day garden: big pale stitches, the meadow first,
-//               then the lake and the hills, the far peaks and the sky last, getting finer and deeper until they
-//               are paint. nothing grows or moves in: the whole valley is there, in golden hour
-//   4 – 8.8     the light, as a time lapse (world.js): the sun goes down behind the left flank, gold → rose → blue
-//               hour, the village windows light one by one, the stars come out and the moon rises on the right.
-//               the camera stays put
-//   8.95 s      the first flowers of light grow in the meadow (flowers.js)
+//   0 – 2.7 s   the valley develops out of the white page like a print: the meadow first, through thinning mist.
+//               the day's flowers shiver, shed a few petals and sink into it, in a wave out from the button (0 – 1.5)
+//   .7 – 2.7    the sun comes down the sky in golden hour, slows as it reaches the hills, lingers and sinks behind
+//               the left flank; the type turns cream as it goes (2.7 s)
+//   2.7 – 4.6   an afterglow, then blue hour to night: the windows light, the stars come out, the moon rises on the
+//               right and settles (2.9 – 4.9). the camera stays put
+//   after 4.6   the first flowers of light grow in the meadow (flowers.js); s rests at NIGHT (5.1)
 //   after       the night garden: the grass sways and parts round the pointer, taps grow more light, and the glass
-//               guests arrive as it fills (insects.js). the night's own clock X.t (ms) runs on; s rests at NIGHT
+//               guests arrive as it fills (insects.js). the night's own clock X.t (ms) runs on
 //
-// Toggle back and s runs home at 3.2×: the light sinks, the guests go, the sun comes back up, the flowers rise again.
+// Toggle back and s runs home in the take's back seconds: the light sinks, the guests go, the sun comes back up, the
+// flowers rise again.
 // The drift: after a while of planting in the day garden the world wakes behind the day page (nothing is taken over:
 // the day garden stays live and takes the taps), and s slides over DRIFT.ms to HOLD, sunset, and holds. the toggle
 // carries the night on from there; back from the night it's plain day again.
@@ -26,14 +27,11 @@ import { createFlowers } from './flowers.js';
 import { createInsects } from './insects.js';
 import { createFar } from './far.js';
 import { curve } from './world-art.js';
+import { TAKE, DRIFT as EVE0 } from './takes.js';
 
-export const EVE = 8.8, NIGHT = EVE + 1.6, BACK = 3.2;
-// the fog clears off the valley from REV0 to REV1, once the day's flowers have fallen
-export const REV0 = 1.15, REV1 = 4;
-// the light (T, 0..1 through the palette in world-art.js): golden hour waits under the fog, deepens a little while it
-// clears, then runs sunset (.52), rose (.66), blue hour (.8) and night (1)
-const lightAt = curve([[0, .18], [REV0, .18], [REV1, .31], [5.6, .52], [6.8, .66], [7.85, .8], [EVE, 1]]);
-const devAt = s => sstep(REV0, REV1, s);
+// the drift keeps the first, slow evening: the valley stitched in from REV0 to REV1, its light on lightAt0
+const REV0 = EVE0.dev[0], REV1 = EVE0.dev[1];
+const lightAt0 = curve(EVE0.light), devAt0 = s => sstep(REV0, REV1, s);
 export const sstep = (a, b, v) => { const f = clamp((v - a) / (b - a)); return f * f * (3 - 2 * f); };
 const BUZZ = { tick: 6, land: 8, bloom: [6, 40, 10], perch: 12 };
 // the drift: the evening is earned. it starts once the day garden has had a real stretch of planting (a gap over
@@ -53,13 +51,19 @@ const HOLD = 5.3, FALL0 = 0;
 // the page, the middle carries the valley in, and it settles gently into the light at HOLD. it starts at REV0, as
 // nothing shows before it
 const driftAt = curve([[0, REV0], [.11, 1.5], [.36, 2.45], [.64, 3.55], [.84, 4.55], [1, HOLD]]);
+// the drift's light and stitching at du: the old evening's, slow and from the ground up, whatever the take
+const driftT = du => lightAt0(driftAt(du)), driftDev = du => devAt0(driftAt(du));
+// the next frame, painted: what a press shows at once (the icon, its note) reaches the screen before the night is set up
+const painted = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
 
 const CSS = `
 .nt5-gl { image-rendering: auto; mix-blend-mode: screen; }
 .nt5-world { image-rendering: auto; }
 /* the type and buttons change colour smoothly with the light, not in steps */
 :root.nt5-on .hero .ui, :root.nt5-on .hero .ui * { transition: color .8s ease, background-color .8s ease, border-color .8s ease !important; }
-:root.nt5-on .nt-layer, :root.nt5-on .nt-stage { translate: 0 var(--nt-sy, 0px); }
+/* the night rides the page natively: absolute at the page's top scrolls on the compositor, where a fixed layer moved
+   from a scroll listener lags a frame behind (and restyles the whole page on every scroll) */
+:root.nt5-on .nt-layer, :root.nt5-on .nt-stage { position: absolute; }
 :root.nt5-on .nt-stage { touch-action: pan-y; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 /* the night's one line of help, set like the day's hint just above the dock; it comes once the night is here and goes at the first plant */
 .nt5-hint { position: absolute; left: 50%; bottom: calc(var(--dock, 22px) + 68px); translate: -50% 0; font: 400 12px/1 var(--mono); color: var(--ink-2); white-space: nowrap;
@@ -101,7 +105,7 @@ const CSS = `
 :root.nt5-moon .nt5-halo { opacity: .85; }
 @media (prefers-reduced-motion: reduce) { :root.nt5-on .wm-f rect { transition-delay: 0s; } }
 /* the drift: the world and its light come in behind the day page, which keeps the pointer */
-:root.nt5-drift .nt5-world, :root.nt5-drift .nt5-gl { display: block; translate: 0 var(--nt-sy, 0px); }
+:root.nt5-drift .nt5-world, :root.nt5-drift .nt5-gl { display: block; position: absolute; }
 /* the day's hint and clear sit low, where the meadow comes up: a veil of paper behind them, as thick as the evening
    is deep, keeps the small type readable until the ink turns (the night hides them then) */
 :root.nt5-drift .hero :is(.hint, .clear), :root.nt5-on:not(.nt-dark) .hero :is(.hint, .clear) { border-radius: 99px; color: var(--ink);
@@ -119,8 +123,8 @@ export function createScene(N, cfg = {}) {
   // cells (for the pixel world's lights) are those px / N.cell
   let boxes = [], navBoxes = [], boxesAt = -1;
   const X = {
-    N, light, sound, cfg, reduced, EVE, NIGHT,
-    s: 0, T: lightAt(0), dev: 0, night: 0, t: 0, dt: 16, on: false, active: false,
+    N, light, sound, cfg, reduced, EVE: 0, NIGHT: 0, take: null, ground: false,
+    s: 0, T: 0, dev: 0, night: 0, t: 0, dt: 16, on: false, active: false,
     W: innerWidth, H: innerHeight, mobile: innerWidth <= 640, P: null,
     // downAt: X.t (ms) the current press began, or -1. stillAt: X.t of the last move over 3 px. hold: a press that has
     // stayed put for 450 ms (touch only); it never plants on release
@@ -147,6 +151,20 @@ export function createScene(N, cfg = {}) {
   const world = createWorld(N, X), flies = createFireflies(N, X), flowers = createFlowers(X), insects = createInsects(X), far = createFar(X);
   X.world = world;
   Object.assign(X, { world, flies, flowers, insects });
+  // the take this night plays (takes.js)
+  let lightAt, devAt, EVE, NIGHT, BACK;
+  const use = () => {
+    const tk = TAKE;
+    // devOut: the valley comes in fastest at the press and settles (ease-out), still 0 at s 0 so the way home ends on the page
+    const [d0, d1] = tk.dev, out = s => 1 - (1 - clamp((s - d0) / (d1 - d0))) ** 2;
+    X.take = tk; lightAt = curve(tk.light); devAt = tk.devOut ? out : s => sstep(d0, d1, s);
+    X.EVE = EVE = tk.EVE; X.NIGHT = NIGHT = tk.NIGHT; BACK = NIGHT / tk.back;
+  };
+  use();
+  // the take's s for a light T: the last moment it's still that light (so a flat stretch at the start picks its end)
+  const sAt = T => { let lo = 0, hi = EVE; if (lightAt(hi) <= T) return hi; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (lightAt(m) <= T) lo = m; else hi = m; } return lo; };
+  // gl: the programs are built and drawn once (settled in index.js); until then the clock waits at the press
+  let gl = false;
   // the pointer's own light. a mouse over the meadow carries a faint warm glow low in the grass that fades when it
   // rests; a finger lights the grass under it at once, a little brighter once it's a hold
   // the hint is only in the page while the night is
@@ -230,28 +248,48 @@ export function createScene(N, cfg = {}) {
   // du: how far the drift has come (0..1). fallOff: the day flowers' fall runs at s - fallOff; null while the day garden
   // itself still shows, so the world's copy of it stays hidden. drifted: the day's flowers as the drift found them
   let du = 0, fallOff = 0, drifted = [], veil = -1;
+  // a night carried on from the drift keeps the stitches it had (floor, at floorS), easing off only on the way home
+  let floor = 0, floorS = 1, ever = false;
+  // and eases from the drift's light and valley into the take's over half a second of its clock, where the take is ahead;
+  // turned home before that, the valley thins out from where the drift had it
+  let ease = null;
   const D = { freeze: false };
+  let frameMs = 16;
   const away = () => scrollY > innerHeight * .95;
-  const sy = () => root.style.setProperty('--nt-sy', -scrollY + 'px');
-  addEventListener('scroll', () => { if (active) sy(); }, { passive: true });
+  // while the page scrolls, the scroll gets the gpu: the meadow and the light draw every other frame (their canvases
+  // ride the page on their own), and at display rate again once it stops
+  let scrollAt = -1e9;
+  addEventListener('scroll', () => { scrollAt = performance.now(); }, { passive: true });
 
   function frame(t) {
     if (!active) return false;
     const dt = Math.min(250, lastT ? t - lastT : 16); lastT = t;
     const gone = away();
+    // the programs aren't built yet: the press has shown (the icon turns), the night waits for them (or, turned back
+    // meanwhile, never comes)
+    if (!gl) { if (!target && !X.drift) { finish(); return false; } return; }
     if (!D.freeze) {
-      if (target) { if (!gone) s = Math.min(NIGHT, s + dt / 1000 * (reduced ? 3 : 1)); }
+      // the story never leaps: a frame far longer than this device's usual (the press's first work, a stall) moves it
+      // no further than two usual frames, so a slow phone still runs at its own pace and only the hitch is absorbed
+      const st = Math.min(dt, Math.max(34, 2 * frameMs)); frameMs += (Math.min(dt, 100) - frameMs) * .08;
+      if (target) { if (!gone) s = Math.min(NIGHT, s + st / 1000 * (reduced ? X.take.rm : 1)); }
       // drifting: the evening comes on slowly behind the day, and holds
-      else if (X.drift) { if (!gone) { du = Math.min(1, du + dt / DRIFT.ms); s = driftAt(du); } }
-      // going back: the night holds while the flowers go back into the soil (a few seconds at most), then the sky turns.
+      else if (X.drift) { if (!gone) { du = Math.min(1, du + st / DRIFT.ms); s = sAt(driftT(du)); } }
+      // going back: the night holds while the flowers go back into the soil (a moment at most), then the sky turns.
       // scrolled away, nothing would play, so it doesn't wait
-      else s = Math.max(!gone && flowers.leaving?.() && X.t - leftAt < 3800 ? Math.min(s, NIGHT - .25) : 0, s - dt / 1000 * BACK * (reduced ? 1.6 : 1));
+      else s = Math.max(!gone && flowers.leaving?.() && X.t - leftAt < X.take.hold * 1000 ? Math.min(s, NIGHT - .25) : 0, s - st / 1000 * BACK * (reduced ? 1.6 : 1));
     }
     if (!target && !X.drift && s <= 0) { finish(); return false; }
     // scrolled away (or the tab hidden): nothing draws, and the night's clock stands still
     if (gone) return;
     X.dt = dt; X.t += D.freeze ? 0 : dt; X.frame++;
-    X.s = s; X.T = lightAt(s); X.dev = devAt(s); X.night = clamp((s - EVE) / (NIGHT - EVE));
+    X.s = s; X.night = clamp((s - EVE) / (NIGHT - EVE));
+    if (X.drift) { X.T = driftT(du); X.dev = driftDev(du); }
+    else {
+      X.T = lightAt(s); X.dev = Math.max(devAt(s), floor * clamp(s / floorS));
+      if (ease && s < ease.s) X.dev = Math.min(X.dev, ease.dev * clamp(s / ease.s));
+      else if (ease) { const k = sstep(ease.s, ease.s + .5, s); X.T = lerp(ease.T, X.T, k); X.dev = lerp(Math.min(ease.dev, X.dev), X.dev, k); if (k >= 1) ease = null; }
+    }
     X.P = world.update(X.T);
     if (!X.drift && X.P.dark !== darkOn) { darkOn = X.P.dark; N.dark(darkOn); }
     if (X.t - X.pointer.at > 80) X.pointer.vx *= .85;
@@ -277,7 +315,8 @@ export function createScene(N, cfg = {}) {
     // after input
     const Tq = Math.round(X.T * 2000 + X.dev * 1000);
     if (X.dirty || Tq !== lastTq || X.t - lastWorld >= 125) { lastTq = Tq; lastWorld = X.t; X.dirty = false; world.paint(fallX()); }
-    // the meadow and the light run at display rate
+    // the meadow and the light run at display rate (half of it while the page scrolls)
+    if (t - scrollAt < 150 && X.frame & 1) return;
     world.draw(X);
     // the world fades the day garden over to its copy as the evening starts; while the day garden is the one showing,
     // it stays. reduced motion: the drift comes in as a slow fade of the whole world, so nothing grows
@@ -298,10 +337,18 @@ export function createScene(N, cfg = {}) {
     : fallOff ? Object.create(X, { s: { value: s - fallOff } }) : X;
 
   async function start() {
-    active = true; X.active = true; X.drift = false; fallOff = 0;
+    active = true; X.active = true; X.drift = false; fallOff = 0; floor = 0; ease = null; X.ground = false;
+    use();
+    // the press paints first; the night is set up in the frame after it
+    await painted();
+    // turned back before it began
+    if (!target) { active = false; X.active = false; sound?.stop(); return; }
+    ever = true;
     if (!N.isNight) await N.begin();
+    // lost (or halted) while the page scrolled up to the night: undo what begin did
+    if (X.dead || !active) { finish(); return; }
     // the page keeps scrolling at night: the layers ride with it
-    root.classList.remove('nt-lock'); root.classList.add('nt5-on'); sy();
+    root.classList.remove('nt-lock'); root.classList.add('nt5-on');
     N.fx.clear();
     // the evening is drawn, not loaded: it starts now, and the flowers' pictures arrive while it plays
     light.load();
@@ -320,8 +367,9 @@ export function createScene(N, cfg = {}) {
   // live. its flowers as they stand now seed the meadow's first patches
   function startDrift() {
     if (X.dead) return;
-    active = true; X.active = true; X.drift = true; fallOff = null; du = 0;
-    root.classList.add('nt5-drift'); sy();
+    active = true; X.active = true; X.drift = true; fallOff = null; du = 0; floor = 0; X.ground = true; ever = true;
+    use();
+    root.classList.add('nt5-drift');
     light.size();
     X.W = innerWidth; X.H = innerHeight; X.mobile = innerWidth <= 640;
     Object.assign(P, { down: false, hold: false, downAt: -1, stillAt: 0, at: 0, speed: 0, vx: 0 }); press = still = brush = null;
@@ -333,11 +381,14 @@ export function createScene(N, cfg = {}) {
   // the toggle during a drift: the night takes the page over from where the evening has got to. the day's flowers are
   // read off now and fall from the top, and the meadow is sown round the same roots as the drift's, so no grass jumps
   async function cont() {
+    // the take carries on from the drift's light, and keeps the stitches the drift had sewn
+    s = sAt(driftT(du)); floor = driftDev(du); floorS = Math.max(s, .01);
+    ease = { s, T: driftT(du), dev: driftDev(du) };
     X.drift = false;
     await N.begin();
     // turned back and finished while the page scrolled up: undo the takeover
     if (!active) { root.classList.remove('nt-on', 'nt-lock'); garden.style.visibility = ''; N.isNight = false; return; }
-    root.classList.remove('nt-lock', 'nt5-drift'); root.classList.add('nt5-on'); sy();
+    root.classList.remove('nt-lock', 'nt5-drift'); root.classList.add('nt5-on');
     N.fx.clear();
     world.canvas.style.opacity = '';
     light.load();
@@ -370,7 +421,7 @@ export function createScene(N, cfg = {}) {
     light.clear();
     N.sky.clear(); N.fx.clear();
     root.classList.remove('nt5-on', 'nt5-drift', 'nt-on', 'nt-lock', 'nt-dark');
-    root.style.removeProperty('--nt-sy'); root.style.removeProperty('--nt-veil'); veil = -1; hintEl.classList.remove('on'); hintEl.remove();
+    root.style.removeProperty('--nt-veil'); veil = -1; hintEl.classList.remove('on'); hintEl.remove();
     clearEl.classList.remove('on', 'dig'); clearEl.tabIndex = -1; clearEl.remove();
     garden.style.visibility = '';
     N.setCam(0, 1);
@@ -442,8 +493,9 @@ export function createScene(N, cfg = {}) {
     target = want; X.on = want;
     iconTo = want ? frames.length - 1 : 0; clearTimeout(iconT); stepIcon();
     tog.setAttribute('aria-pressed', String(want)); tog.setAttribute('aria-label', want ? 'Day mode' : 'Night mode');
-    note(want ? 7 : 2, { type: 'sine', dur: .9, gain: .03, bend: want ? -5 : 5 });
-    if (want) { sound?.unlock(); if (!active) start(); else if (X.drift) cont(); }
+    if (want) sound?.unlock();
+    if (sound?.toggle) sound.toggle(want); else note(want ? 4 : 2, { type: 'sine', dur: .7, gain: .022 });
+    if (want) { if (!active) start(); else if (X.drift) cont(); }
     if (!want) { hintEl.classList.remove('on'); leftAt = X.t; }
     sound?.turn?.(want, X);
     for (const p of parts) p.turn?.(want, X);
@@ -455,7 +507,7 @@ export function createScene(N, cfg = {}) {
   // it lifts without having moved, the way the garden itself plants) or the hint's plant-for-me
   let taps = 0, act = 0, lastTap = 0, again = false, tapDown = null;
   const planted = () => {
-    if (active) return;
+    if (active || cfg.drift === false) return;
     const t = performance.now();
     if (lastTap) act += Math.min(t - lastTap, DRIFT.gap);
     lastTap = t; taps++;
@@ -475,10 +527,19 @@ export function createScene(N, cfg = {}) {
 
   return {
     toggle, X,
+    // index.js: the programs are built (the clock may run), and whether a night has ever begun here
+    ready() { gl = true; },
+    started: () => ever,
     get s() { return s; },
     // the gpu context is gone: stop drawing (the world would keep hiding the day's garden) and give the day back at once
     halt() { X.dead = true; stopLoop?.(); if (active) finish(); target = false; s = 0; darkOn = false; N.dark(false); garden.style.opacity = ''; },
     debug: {
+      // dev: the turn again from the day, at once
+      replay() {
+        if (X.dead) return;
+        if (active) { toggle(false); finish(); s = 0; darkOn = false; N.dark(false); }
+        setTimeout(() => toggle(true), 80);
+      },
       // hold the clock at s seconds (for screenshots); go() lets it run again
       async set(v, freeze = true) { D.freeze = freeze; if (!target) toggle(true); for (let i = 0; i < 100 && !X.P; i++) await new Promise(r => setTimeout(r, 30)); s = v; X.dirty = true; },
       go() { D.freeze = false; },

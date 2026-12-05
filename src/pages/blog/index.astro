@@ -4,12 +4,14 @@ import Base from '../../layouts/Base.astro';
 import PostHeader from '../../components/blog/PostHeader.astro';
 import Title from '../../components/blog/Title.astro';
 import { published, day, iso } from '../../lib/content';
+import { cardFor, readMinutes } from '../../lib/og';
 
 const posts = await published('blog');
 // the same count the post page shows
-const minutes = (body = '') => Math.max(1, Math.ceil(body.split(/\s+/).length / 230));
+const minutes = readMinutes;
+const card = await cardFor('blog');
 ---
-<Base noindex={!posts.length} title="Blog" description="Notes from Soumik Halder, a design engineer, on designing things and then building them.">
+<Base noindex={!posts.some((p) => !p.data.draft)} image={card} title="Blog" description="Notes from Soumik Halder, a design engineer, on designing things and then building them.">
   <div class="blog bi">
     <header class="bi-head">
       <p>blog</p>

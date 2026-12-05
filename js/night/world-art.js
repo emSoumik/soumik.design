@@ -214,10 +214,20 @@ export const REVEAL = `
 // that drift as they thin; its tone then darkens out of the paper darks first (paper * (c / paper)^r). the same in
 // the meadow's blades
 uniform float u_stitch;
+// the smooth takes (takes.js): u_wipe.x 1 everywhere at once, 2 from the top down, 3 from the ground up, over a soft
+// band (u_wipe.y: the larger, the narrower); 0 is the fog. 4: outward from u_wipeAt, the sun (xy in px, z: 1 over
+// the distance to the farthest corner), so the light spills from it
+uniform vec2 u_wipe; uniform vec3 u_wipeAt;
 ${STITCH}
 float revealAt(vec2 p) {
   if (u_dev >= 1.) return 1.;
   if (u_stitch > .5) return stOn(floor(p / (u_cell * 4.))) <= u_dev ? 1. : 0.;
+  if (u_wipe.x > 3.5 && u_wipe.x < 4.5) return clamp(sqrt(u_dev) * (1. + u_wipe.y) - length(p - u_wipeAt.xy) * u_wipeAt.z * u_wipe.y, 0., 1.);   // sqrt: out of the gate, so the sun answers the press at once
+  if (u_wipe.x > .5) {
+    // 5: out from the horizon line (where the sun will set), up into the sky and down into the meadow
+    float g = u_wipe.x > 4.5 ? clamp(abs(p.y / u_view.y - .55) / .55, 0., 1.) : u_wipe.x < 1.5 ? 0. : u_wipe.x < 2.5 ? p.y / u_view.y : 1. - p.y / u_view.y;
+    return clamp(u_dev * (1. + u_wipe.y) - g * u_wipe.y, 0., 1.);
+  }
   float H = u_view.y, d = 1. - smoothstep(H * .25, H * 1.02, p.y);
   vec2 q = p / H;
   float n = vn(q * vec2(2.4, 5.) + vec2(u_ft * .018, 0.)) * .62 + vn(q * vec2(6.5, 13.) + vec2(-u_ft * .03, 4.)) * .38;

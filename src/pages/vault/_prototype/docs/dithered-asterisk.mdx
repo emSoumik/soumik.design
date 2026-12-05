@@ -1,0 +1,48 @@
+import Layers from './Layers.astro';
+
+An asterisk for the beta pass, slowly turning, with a halo drawn the way old printers and one-bit screens drew grey: as a pattern of dots. It uses the same hash and value noise as the riso glyphs.
+
+### The asterisk
+
+Seven arms, each made of three ellipses that get smaller as they go out. The shader folds every angle into one sector, so it only has to measure the distance to one arm:
+
+```glsl
+float a = atan(p.y, p.x) - t * 0.22;
+float sector = 6.28318 / 7.0;
+float idx = floor(a / sector + 0.5);
+float la = a - idx * sector;
+vec2 q = vec2(cos(la), sin(la)) * length(p);
+```
+
+`idx` is still known after the fold, so each arm's ellipses can breathe on their own phase (`sin(t * 1.7 + fj * 1.1 + idx * 1.3)`), and the arms swell one after another instead of all at once. The whole thing turns at 0.22 radians a second.
+
+### A halo from dots
+
+The halo starts as a soft value: the distance to a copy of the asterisk offset down and to the right, falling off as `exp(-d * 24)`. Rather than paint that value as grey, the shader compares it against an ordered dither threshold and draws a dot only where the halo is stronger:
+
+```glsl
+float dots = step(
+  bayer8(gl_FragCoord.xy / (2.0 * u_dpr)),
+  halo);
+```
+
+The threshold is an 8×8 Bayer matrix, the classic pattern that spreads 64 levels of grey evenly so no two neighbouring thresholds are close. GLSL ES 1.0 has no constant arrays to look it up in, so it's built by recursion from a 2×2 step:
+
+```glsl
+float bayer2(vec2 a) {
+  a = floor(a);
+  return fract(dot(a, vec2(0.5, a.y * 0.75)));
+}
+float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
+float bayer8(vec2 a) { return bayer4(0.5 * a) * 0.25 + bayer2(a); }
+```
+
+Dividing the pixel position by `2.0 * u_dpr` makes each dot two CSS pixels on any screen, big enough to read as separate dots. The dots are masked out wherever the asterisk itself is, so they only ever sit around it.
+
+<Layers label="Halo" items={[[1, 'Dither'], [0, 'Grain']]} />
+
+Switch dither off and the same halo is drawn as a plain soft shadow, which shows how much of the look the dots are.
+
+### Limitations
+
+Ordered dither is fixed to the screen, not to the shape. As the asterisk turns, its halo moves across a pattern that stays still, so the dots flicker on and off rather than travel with it. On a small, slow shape that reads as a shimmer. On a larger or faster one it would crawl.

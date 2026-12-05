@@ -28,7 +28,9 @@ const tip = `ref-tip-${id}`;
     .tip b { font: 500 13px/1.3 var(--display); color: var(--ink); }
     .tip i { font: 500 11px/1 var(--pixel); font-style: normal; color: var(--ink-3); margin-left: 4px; }
     .tip span { display: block; margin-top: 4px; }
-    .ref:hover .tip, .ref a:focus-visible + .tip { opacity: 1; transform: none; visibility: visible; transition: opacity .15s var(--ease), transform .15s var(--ease), visibility 0s; }
+    /* a resting pointer opens it after a beat, so reading with the mouse in the text doesn't pop cards; keyboard focus is intent, so it opens at once */
+    .ref:hover .tip { opacity: 1; transform: none; visibility: visible; transition: opacity .15s var(--ease) .25s, transform .15s var(--ease) .25s, visibility 0s .25s; }
+    .ref a:focus-visible + .tip { opacity: 1; transform: none; visibility: visible; transition: opacity .15s var(--ease), transform .15s var(--ease), visibility 0s; }
   }
   @media (prefers-reduced-motion: reduce) { .tip { transform: none !important; } }
 </style>

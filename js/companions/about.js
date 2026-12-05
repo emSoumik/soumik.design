@@ -12,7 +12,7 @@ const CSS = `
 .ab { position: fixed; z-index: 70; width: min(440px, calc(100vw - 24px)); padding: 20px 22px 18px; border-radius: 28px; color: #1f1d1b;
   background: rgba(255,255,255,.96);
   box-shadow: 0 0 0 1px rgba(29,27,26,.08), inset 0 1px 0 rgba(255,255,255,.9), 0 24px 50px -20px rgba(20,20,30,.4), 0 6px 18px -10px rgba(20,20,30,.25);
-  font: 400 14px/1.5 -apple-system, system-ui, sans-serif; }
+  font: 400 14px/1.5 var(--allo); }
 /* frosted glass only where there's GPU to spare; on phones the veil already does the job */
 @media (hover: hover) and (pointer: fine) { .ab { background: rgba(255,255,255,.86); backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4); } }
 .ab:focus { outline: none; }
@@ -29,7 +29,7 @@ const CSS = `
 .ab-top { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .ab-top picture { display: contents; }
 .ab-top img { width: 52px; height: 52px; object-fit: contain; mix-blend-mode: multiply; margin: -4px -2px -4px -6px; }
-.ab-top h2 { font: 500 24px/1.1 "Instrument Sans", -apple-system, system-ui, sans-serif; letter-spacing: -.03em; color: rgba(31,29,27,.5); }
+.ab-top h2 { font: 500 24px/1.1 var(--allo-head); letter-spacing: -.03em; color: rgba(31,29,27,.5); }
 .ab-top h2 i { font-style: normal; color: #1f1d1b; }
 .ab-x { all: unset; cursor: pointer; margin-left: auto; align-self: flex-start; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
   background: rgba(29,27,26,.06); touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: background .2s, transform .16s ease-out; }
@@ -43,13 +43,15 @@ const CSS = `
 .ab p a:focus-visible { outline: 1.5px solid currentColor; outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) { .ab p a:hover { text-decoration-color: currentColor; } }
 .ab dl { display: grid; grid-template-columns: 74px minmax(0, 1fr); align-items: center; column-gap: 12px; margin: 0; padding-top: 8px; border-top: 1px solid rgba(31,29,27,.1);
-  font: 400 12px/1.3 ui-monospace, "SF Mono", Menlo, monospace; }
+  font: 400 12px/1.3 var(--allo); font-variant-numeric: tabular-nums; }
 .ab dt { color: rgba(31,29,27,.5); } .ab dd { margin: 0; min-width: 0; min-height: 44px; display: flex; align-items: center; }
 /* position has to follow all:unset. unset clears it, and then a stretched hit area anchors to the card. the last link, x, caught every click */
 .ab dd a, .ab dd button { all: unset; box-sizing: border-box; cursor: pointer; position: relative; display: flex; align-items: center; flex: 1; min-width: 0; min-height: 44px;
   padding: 12px 2px; border-radius: 4px; overflow-wrap: anywhere; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
   transform-origin: left center; transition: color .2s, transform .16s ease-out; }
-.ab dd.ab-else { flex-wrap: wrap; }
+/* four links wrap onto two rows on a phone: no dots to strand at a line end, and the first link's text lines up with the rows above */
+.ab dd.ab-else { flex-wrap: wrap; margin-left: -10px; }
+.ab dd.ab-else .sep { display: none; }
 .ab dd.ab-else a { flex: none; gap: 4px; justify-content: center; min-width: 44px; padding-inline: 10px; white-space: nowrap; }
 .ab dd a:focus-visible, .ab dd button:focus-visible { outline: 1.5px solid currentColor; outline-offset: 2px; }
 .ab dd a:active, .ab dd button:active { transform: scale(.96); }
@@ -206,7 +208,7 @@ export function createAbout({ bee } = {}) {
   el.querySelector('.ab-x').addEventListener('click', () => close());
   el.querySelector('[data-work]').addEventListener('click', async () => {
     await close('work');
-    document.getElementById('projects')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+    dispatchEvent(new Event('pass:work'));
   });
   // keep tab inside the card. the bee sits outside it on purpose, so it stays a pointer-only extra
   el.addEventListener('keydown', e => {

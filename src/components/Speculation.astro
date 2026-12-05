@@ -4,21 +4,89 @@
 // chrome takes it as on screen for a moment on a phone, a brief hover on a desktop). the home page is only
 // fetched, never prerendered: its garden, wordmark and hint play an intro on load that a hidden prerender would use
 // up. pages that are prerendered hold their css animations until they're shown (components/transitions/PageTransitions.astro)
-// this renders in <head> of Base.astro and index.astro
+// this renders in <head> of Base.astro and index.astro.
+// '/' also matches '/#projects' and '/#about' (patterns ignore the hash). /projects/ and /work only redirect to the home
+// page, so they're never speculated: following them would prerender the home page the long way round
+const REDIRECTS = ['/projects', '/projects/', '/work', '/work/*'];
 const rules = {
   prerender: [{
     source: 'document',
     where: { and: [
       { href_matches: '/*' },
-      { not: { href_matches: ['/', '/index.html', '/assets/*', '/_astro/*', '/*.xml'] } },
+      { not: { href_matches: ['/', '/index.html', '/assets/*', '/_astro/*', '/*.xml', ...REDIRECTS] } },
       { not: { selector_matches: '[rel~=nofollow], [target], [download], [href^="#"]' } },
     ] },
     eagerness: 'moderate',
   }],
   prefetch: [
-    { source: 'document', where: { and: [{ href_matches: '/projects/*' }, { not: { selector_matches: '[target], [download]' } }] }, eagerness: 'eager' },
+    { source: 'document', where: { and: [{ href_matches: '/projects/*' }, { not: { href_matches: REDIRECTS } }, { not: { selector_matches: '[target], [download]' } }] }, eagerness: 'eager' },
     { source: 'document', where: { href_matches: '/' }, eagerness: 'moderate' },
   ],
 };
 ---
 <script type="speculationrules" is:inline set:html={JSON.stringify(rules)}></script>
+<script is:inline>
+// safari and firefox don't prerender (safari reads the rules but acts only on prefetch, and only behind a flag). there,
+// a page's html is fetched ahead into the browser's cache, where public/_headers lets it stand for 10 s, so the click
+// finds it there instead of waiting on the server. a fetch still on its way doesn't count (the click asks again), so it
+// has to start well before the click: a mouse resting on a link; on a phone, the few links you're looking at, kept fresh
+// with a small "still the same?" every 8 s (an empty 304, only when the server sends an etag: cloudflare drops it from
+// html it rewrites, and then the page is fetched once) while you're scrolling or tapping. the same pages as the rules
+// (this site's, never the redirects or the files); a browser that can prerender (chromium) has the rules instead
+(function () {
+  if ('prerendering' in document) return;
+  var c = navigator.connection;
+  if (c && (c.saveData || /2g/.test(c.effectiveType || ''))) return;
+  var at = {}, tag = {}, rest = 0;
+  var SKIP = /^\/(projects|work)\/?$|^\/work\/|^\/(assets|_astro)\/|\.xml$/;
+  function key(a) {
+    if (!(a instanceof HTMLAnchorElement) || a.target || a.hasAttribute('download') || /\bnofollow\b/.test(a.rel)) return null;
+    var u = new URL(a.href, location.href);
+    if (u.origin !== location.origin || SKIP.test(u.pathname) || u.pathname + u.search === location.pathname + location.search) return null;
+    return u.pathname + u.search;
+  }
+  // at most once every 8 s per page, so a fetched page is still fresh (10 s) when it's asked for again
+  function get(k, now) {
+    if (!k || Date.now() - (at[k] || 0) < 8000) return;
+    at[k] = Date.now();
+    // no-cache: ask the server even when the copy is fresh, or a refresh would be answered from the cache and never renew it
+    fetch(k, { priority: now ? 'high' : 'low', credentials: 'same-origin', cache: 'no-cache' })
+      .then(function (r) { tag[k] = !!r.headers.get('etag'); }, function () { at[k] = 0; });
+  }
+  var link = function (e) { return e.target.closest && e.target.closest('a[href]'); };
+  // a mouse passing over links fetches nothing; resting on one for 50ms does
+  addEventListener('pointerover', function (e) {
+    clearTimeout(rest);
+    var a = e.pointerType === 'mouse' && link(e);
+    if (a) rest = setTimeout(function () { get(key(a)); }, 50);
+  }, { passive: true });
+  addEventListener('pointerout', function () { clearTimeout(rest); }, { passive: true });
+  addEventListener('pointerdown', function (e) { get(key(link(e)), true); }, { passive: true, capture: true });
+  addEventListener('focusin', function (e) { if (e.target.matches && e.target.matches(':focus-visible')) get(key(link(e))); });
+
+  // touch: the links on screen for 600ms (the page's own before the dock's), four pages at most, while you were active in the last minute
+  if (!matchMedia('(hover: none)').matches || !('IntersectionObserver' in window)) return;
+  var shown = new Map(), seen = new WeakSet(), active = Date.now();
+  var io = new IntersectionObserver(function (es) {
+    // on screen: a 48px strip of it at least (or nearly all of a small link); a tall card never shows half of itself
+    es.forEach(function (e) {
+      var on = e.intersectionRect.height >= Math.min(48, e.boundingClientRect.height * .9);
+      if (!on) shown.delete(e.target); else if (!shown.has(e.target)) shown.set(e.target, Date.now());
+    });
+  }, { threshold: [0, .1, .25, .5, .75, 1] });
+  ['scroll', 'touchstart'].forEach(function (t) { addEventListener(t, function () { active = Date.now(); }, { passive: true }); });
+  setInterval(function () {
+    if (document.hidden || Date.now() - active > 60000) return;
+    document.querySelectorAll('a[href]').forEach(function (a) { if (!seen.has(a)) { seen.add(a); if (key(a)) io.observe(a); } });
+    var keys = [];
+    shown.forEach(function (t, a) {
+      var k = key(a);
+      if (!a.isConnected) return shown.delete(a);
+      if (Date.now() - t < 600 || keys.indexOf(k) >= 0) return;
+      if (a.closest('nav')) keys.push(k); else keys.unshift(k);
+    });
+    // a page fetched without an etag isn't fetched again: each refresh would be the whole page, not a 304
+    keys.slice(0, 4).forEach(function (k) { if (!at[k] || tag[k]) get(k); });
+  }, 1000);
+})();
+</script>

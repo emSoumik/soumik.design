@@ -1,16 +1,22 @@
 ---
-// LAB: dev-only pages. /lab/case: ten directions for the whyclub case study (?v=1..10; /lab/whyclub is the overview lab). /lab/dock: four takes on the
+// LAB: dev-only pages. /lab/invisible: three takes on the invisible interaction post (?v=1..3, ?v=figs for the figures). /lab/case: ten directions for the whyclub case study (?v=1..10; /lab/whyclub is the overview lab). /lab/dock: four takes on the
 // live dock section, stacked to compare. a production build gets no paths from getStaticPaths, so nothing here reaches dist
 import Base from '../../layouts/Base.astro';
 import Lab from './_whyclub/Lab.astro';
 import DockLab from './_dock/DockLab.astro';
+// the invisible lab is untracked: load it through a glob so a checkout without the folder still builds
+const invisible = import.meta.glob('./_invisible/Lab.astro');
 
 export function getStaticPaths() {
-  return import.meta.env.DEV ? [{ params: { page: 'case' } }, { params: { page: 'dock' } }] : [];
+  return (import.meta.env.DEV || import.meta.env.PUBLIC_PREVIEW) ? [{ params: { page: 'case' } }, { params: { page: 'dock' } }, ...(Object.keys(import.meta.glob('./_invisible/Lab.astro')).length ? [{ params: { page: 'invisible' } }] : [])] : [];
 }
 const { page } = Astro.params;
+const load = invisible['./_invisible/Lab.astro'];
+const InvisibleLab = page === 'invisible' && load ? ((await load()) as { default: any }).default : null;
 ---
-{page === 'dock' ? (
+{InvisibleLab ? (
+  <InvisibleLab />
+) : page === 'dock' ? (
   <Base title="Dock lab" description="Four takes on the live dock. Dev only." noindex>
     <DockLab />
   </Base>

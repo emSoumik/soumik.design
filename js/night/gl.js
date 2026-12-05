@@ -1,5 +1,5 @@
 // night · a small WebGL2 kit: programs, a fullscreen triangle, half-float targets, textures and a
-// bloom chain. dev only, never shipped.
+// bloom chain. programs compile in the background (settle) so the night can be built ahead without a stall.
 export function createGL(canvas, opts = {}) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'high-performance', ...opts });
   if (!gl) return null;
@@ -7,30 +7,81 @@ export function createGL(canvas, opts = {}) {
   gl.getExtension('OES_texture_float_linear');
   const G = { gl };
 
-  const sh = (type, src) => {
-    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
-      const log = gl.getShaderInfoLog(s), lines = src.split('\n').map((l, i) => `${i + 1}: ${l}`).join('\n');
-      throw new Error(`[night] shader: ${log}\n${lines}`);
-    }
-    return s;
+  // programs compile in the background: nothing asks for their status until they're needed, so the driver can work
+  // on them off the main thread (KHR_parallel_shader_compile says when each is done without waiting for it)
+  const par = gl.getExtension('KHR_parallel_shader_compile'), progs = [];
+  const WAYS = [['byte', 0], ['half', 0], ['byte', 'over'], ['half', 'over']];
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+  const fail = (s, src) => {
+    const log = gl.getShaderInfoLog(s), lines = src.split('\n').map((l, i) => `${i + 1}: ${l}`).join('\n');
+    return new Error(`[night] shader: ${log}\n${lines}`);
   };
-  // a program with its uniform locations looked up on first use
-  G.program = (vs, fs) => {
-    const p = gl.createProgram();
-    gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('[night] link: ' + gl.getProgramInfoLog(p));
+  // a program with its uniform locations looked up on first use. it's checked (and throws if broken) the first time
+  // it's used, or by G.settle() before then
+  // optional: left out of ready() and settle(); it's checked on its first use, so a broken one is only missed.
+  // ways: how the night draws it, [target, blend] pairs settle() draws it in once (see warm); draw: its own warm-up
+  // draw, for a program fed by a vertex array rather than the fullscreen triangle
+  G.program = (vs, fs, { optional = false, ways = WAYS, draw = null } = {}) => {
+    const p = gl.createProgram(), sv = sh(gl.VERTEX_SHADER, vs), sf = sh(gl.FRAGMENT_SHADER, fs);
+    gl.attachShader(p, sv); gl.attachShader(p, sf); gl.linkProgram(p);
     const locs = {};
     const loc = n => n in locs ? locs[n] : (locs[n] = gl.getUniformLocation(p, n));
-    return {
-      p,
-      use() { gl.useProgram(p); return this; },
+    const P = {
+      p, ok: false, ways, draw,
+      done: () => P.ok || !par || gl.getProgramParameter(p, par.COMPLETION_STATUS_KHR),
+      check() {
+        if (P.ok) return P;
+        if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+          for (const [s, src] of [[sv, vs], [sf, fs]]) if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw fail(s, src);
+          throw new Error('[night] link: ' + gl.getProgramInfoLog(p));
+        }
+        P.ok = true; return P;
+      },
+      use() { if (!P.ok) P.check(); gl.useProgram(p); return this; },
       f(n, ...v) { const l = loc(n); if (l) gl[`uniform${v.length}f`](l, ...v); return this; },
       i(n, v) { const l = loc(n); if (l) gl.uniform1i(l, v); return this; },
       tex(n, unit, t) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); return this.i(n, unit); },
       m3(n, m) { const l = loc(n); if (l) gl.uniformMatrix3fv(l, false, m); return this; },
     };
+    if (!optional) progs.push(P);
+    return P;
   };
+  // every program so far compiled and linked? never waits (without the extension it can't tell, and says yes)
+  G.ready = () => progs.every(P => P.done());
+  // resolves once every program is built, checked and drawn once into a 1 x 1 target (a driver may only finish a
+  // shader on its first draw, so that happens now, not on the night's first frame). rejects if one is broken
+  G.settle = () => G.settling ||= new Promise((res, rej) => {
+    // a driver that never says it's done gets asked outright after a while (that waits, but only once)
+    const t0 = performance.now();
+    const poll = () => {
+      if (gl.isContextLost()) return rej(new Error('[night] context lost'));
+      if (!G.ready() && performance.now() - t0 < 8000) return setTimeout(poll, 16);
+      try { progs.forEach(P => P.check()); warm(); res(G); } catch (e) { rej(gl.isContextLost() ? new Error('[night] context lost') : e); }
+    };
+    // never inside the caller's task; without the extension, give the driver's own threads a moment first
+    setTimeout(poll, par ? 0 : 100);
+  });
+  // a driver builds a pipeline for each way a program is drawn (the target's kind, the blend; some build the blend
+  // into the shader), slowly the first time. so each program is drawn once in just the ways the night draws it, and
+  // the canvas only while it's hidden (by day it is; the drift shows it)
+  function warm() {
+    const T = { byte: G.target(1, 1, { byte: true }), half: G.target(1, 1), canvas: null };
+    const hidden = getComputedStyle(gl.canvas).display === 'none';
+    // no texture on the units the samplers read: a target's own texture left bound there is a feedback loop, and the draw is dropped
+    for (let u = 3; u >= 0; u--) { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, null); }
+    for (const P of progs) for (const [t, b] of P.ways) {
+      if (t === 'canvas' && !hidden) continue;
+      G.bind(T[t]);
+      if (b) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, b === 'add' ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA); } else gl.disable(gl.BLEND);
+      gl.useProgram(P.p); (P.draw || G.fullscreen)();
+    }
+    gl.disable(gl.BLEND); gl.useProgram(null); G.bind(null);
+    // (no reads back from the driver here: one would hold the page until every pipeline above is built)
+    if (hidden) { gl.clearColor(0, 0, 0, gl.getContextAttributes().alpha ? 0 : 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.clearColor(0, 0, 0, 0); }
+    T.byte.free(); T.half.free();
+    // send it now: left in the queue it would only be built when the night's first resize waits on it, on the press
+    gl.flush();
+  }
 
   // the fullscreen triangle every post pass draws
   G.FS_VS = `#version 300 es
@@ -68,7 +119,7 @@ export function createGL(canvas, opts = {}) {
   const COPY = G.program(G.FS_VS, `#version 300 es
   precision highp float;
   uniform sampler2D u_src; out vec4 o;
-  void main() { o = texelFetch(u_src, ivec2(gl_FragCoord.xy), 0); }`);
+  void main() { o = texelFetch(u_src, ivec2(gl_FragCoord.xy), 0); }`, { ways: [['canvas', 0], ['byte', 0]] });
   G.copy = T => { gl.disable(gl.BLEND); COPY.use().tex('u_src', 0, T.t); G.fullscreen(); };
   G.bind = (T) => { gl.bindFramebuffer(gl.FRAMEBUFFER, T ? T.fb : null); gl.viewport(0, 0, T ? T.w : gl.drawingBufferWidth, T ? T.h : gl.drawingBufferHeight); };
 
@@ -104,7 +155,7 @@ export function createGL(canvas, opts = {}) {
       col *= max(soft, br - u_thresh) / max(br, 1e-4);
     }
     o = vec4(col, 1.);
-  }`);
+  }`, { ways: [['half', 0]] });
   const UP = G.program(G.FS_VS, `#version 300 es
   precision highp float;
   in vec2 v_uv; out vec4 o;
@@ -114,7 +165,7 @@ export function createGL(canvas, opts = {}) {
     vec3 c = s(vec2(0)) * 4. + (s(vec2(-1, 0)) + s(vec2(1, 0)) + s(vec2(0, -1)) + s(vec2(0, 1))) * 2.
            + s(vec2(-1, -1)) + s(vec2(1, -1)) + s(vec2(-1, 1)) + s(vec2(1, 1));
     o = vec4(c / 16., 1.);
-  }`);
+  }`, { ways: [['half', 'add']] });
   let chain = [];
   G.bloomSize = (w, h, levels = 6) => {
     chain.forEach(T => T.free()); chain = [];

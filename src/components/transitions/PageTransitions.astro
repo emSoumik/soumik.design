@@ -7,7 +7,9 @@
 //           each name data-pt-nm): the screens and their names slide across as themselves, the rest rises in under them
 //   wake    a watch taps twice, its black screen grows to fill the view, then the page wakes out of it
 //   type    the page zooms out of a quick look window like pressing space, its title flicking through typefaces
-//   quiet   everything else: the dock stays, the page fades and rises 8px
+//   quiet   everything else: the page fades and rises 8px
+// on every trip but the wake the dock carries across: it moves and crossfades between the two pages' docks (the tucked bud
+// opens into the pill), stays above the seam, and its current-page dot slides to the new segment
 // a case study picks window, wake or type with `transition` in its frontmatter; the element it opens out of carries
 // data-pt-src="<slug>" (home: js/work/work.js, the projects list: pages/projects/index.astro).
 // browsers without cross-document view transitions just navigate. reduced motion gets a 120ms crossfade.
@@ -29,13 +31,24 @@ const expect = slug && kinds[slug] === 'window';
   var root = document.documentElement;
   var KEY = 'pt.trip';
   var reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  // window.__pt settles once the arriving page's transition is over, so heavy parts (shaders, live headers) start after
+  // it instead of dropping its frames. at once with no transition; at once in browsers that never reveal (firefox)
+  // arriving from another page of the site (the page left a note): the first frame, the one the trip captures, waits
+  // until the dock is parsed, or a long page shows it late and it pops in after the trip. direct visits don't wait
+  try {
+    var n = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+    if (n && n.to === path(location.href) && Date.now() - n.t < 5000) document.write('<link rel="expect" href="#pt-dock" blocking="render">');
+  } catch (err) {}
+  var settle;
+  window.__pt = new Promise(function (r) { settle = r; });
+  if (!('onpagereveal' in window)) settle();
   // prerendered in the background: keep the intro animations at their first frame until the page is shown
   if (document.prerendering) {
     root.classList.add('pt-held');
     document.addEventListener('prerenderingchange', function () { root.classList.remove('pt-held'); }, { once: true });
   }
   // the faces a title flicks through on its way in, the way font preview steps through a folder
-  var FACES = [['"Pixelify Sans", monospace', 'normal', '500'], ['"Instrument Serif", Georgia, serif', 'italic', '400'], ['ui-monospace, "SF Mono", Menlo, monospace', 'normal', '400'], ['Georgia, "Times New Roman", serif', 'normal', '700']];
+  var FACES = [['"Pixelify Sans", monospace', 'normal', '500'], ['"Allo", system-ui, sans-serif', 'italic', '400'], ['ui-monospace, "SF Mono", Menlo, monospace', 'normal', '400'], ['Georgia, "Times New Roman", serif', 'normal', '700']];
 
   function path(url) {
     try { var p = new URL(url, location.href).pathname; return p.slice(-1) === '/' ? p : p + '/'; } catch (e) { return null; }
@@ -52,7 +65,7 @@ const expect = slug && kinds[slug] === 'window';
     if ((s = slugOf(to)) && isList(from) && KINDS[s]) return { kind: KINDS[s], dir: 'open', slug: s };
     if ((s = slugOf(from)) && isList(to) && KINDS[s]) return { kind: KINDS[s], dir: 'close', slug: s };
     if (inGarden(from) && inGarden(to)) return { kind: 'seam', dir: depth(to) >= depth(from) ? 'down' : 'up' };
-    return { kind: 'quiet', mast: from !== '/' && to !== '/' };
+    return { kind: 'quiet' };
   }
 
   // the element a project opens out of (and closes into), if it's on screen
@@ -84,6 +97,13 @@ const expect = slug && kinds[slug] === 'window';
   }
   function rects(m) { var o = {}; for (var k in m) o[k] = m[k].r; return o; }
 
+  // the dock (home's .nav, the reading pages' .rdock) and its dot. a tucked dock's dot is clipped away, so it stays put
+  function dock(t) {
+    if (t.kind === 'wake') return; // the watch's black screen fills the view; nothing floats over it
+    name(document.getElementById('pt-dock'), 'pt-mast');
+    if (!root.classList.contains('rd-tuck')) name(document.querySelector('.rd-dot'), 'pt-dot');
+  }
+
   var named = [], added = [];
   function name(el, n, cls) { if (el) { el.style.viewTransitionName = n; if (cls) el.style.viewTransitionClass = cls; named.push(el); } }
   function add(cls, attrs) {
@@ -98,7 +118,8 @@ const expect = slug && kinds[slug] === 'window';
     named.forEach(function (el) { el.style.viewTransitionName = ''; el.style.viewTransitionClass = ''; });
     added.forEach(function (el) { el.remove(); });
     named = []; added = [];
-    ['pt', 'ptDir'].forEach(function (k) { delete root.dataset[k]; });
+    root.classList.remove('pt-leaving');
+    ['pt', 'ptDir', 'ptMast'].forEach(function (k) { delete root.dataset[k]; });
     ['--pt-t', '--pt-r', '--pt-b', '--pt-l', '--pt-rad', '--pt-x', '--pt-y', '--pt-s', '--pt-cx', '--pt-cy', '--pt-cs', '--pt-ix', '--pt-iy', '--pt-irad', '--pt-paper'].forEach(function (p) { root.style.removeProperty(p); });
   }
   function done(vt) { vt.finished.then(cleanup, cleanup); }
@@ -126,7 +147,8 @@ const expect = slug && kinds[slug] === 'window';
     st.setProperty('--pt-iy', Math.max(0, (vh - r.h / s) / 2) + 'px');
     st.setProperty('--pt-irad', (rad || 0) / s + 'px');
   }
-  // no source on screen: a small window in the middle stands in for it
+  // no source on screen: the wake's watch grows out of a small screen in the middle; the others fade (quiet), since a
+  // window opening out of nothing reads as a glitch
   function middle() { var w = Math.min(320, innerWidth * .4), h = w * 1.2; return { x: (innerWidth - w) / 2, y: (innerHeight - h) / 2, w: w, h: h }; }
 
   // the last link pressed, for browsers whose pageswap doesn't say where it's going
@@ -138,6 +160,8 @@ const expect = slug && kinds[slug] === 'window';
     // was left (scrolled to the row, its screens mounted), so the screens can slide home. a fresh load mounts them too late
     var nav = window.navigation, here = path(location.href), prev;
     if (!a || !nav || !nav.canGoBack || !slugOf(here) || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target) return;
+    // only the way back to the list itself: /#about (the dock's about, its bud) must open the card, not go back
+    if (a.hash && a.hash !== '#projects') return;
     try { prev = nav.entries()[nav.currentEntry.index - 1]; } catch (err) { return; }
     if (prev && path(prev.url) === path(a.href) && isList(path(a.href))) { e.preventDefault(); nav.back(); }
   }, true);
@@ -152,7 +176,9 @@ const expect = slug && kinds[slug] === 'window';
     var from = path(location.href);
     var t = reduced.matches ? { kind: 'quiet' } : trip(from, to);
     var note = { from: from, to: to, t: Date.now() };
-    if (t.mast) name(document.querySelector('.rdock'), 'pt-mast');
+    if (!reduced.matches) dock(t);
+    root.classList.add('pt-leaving');
+    if (root.classList.contains('rd-tuck')) note.tuck = 1;
     // a row of screens travels as itself, if the next page has the same row (it decides; see pagereveal)
     var row = t.kind === 'window' && t.dir ? lineup(t.slug) : null;
     if (row) {
@@ -181,7 +207,9 @@ const expect = slug && kinds[slug] === 'window';
   addEventListener('pagereveal', function (e) {
     cleanup();
     var vt = e.viewTransition;
-    if (!vt) return;
+    if (!vt) return settle();
+    vt.finished.then(settle, settle);
+    setTimeout(settle, 2000);
     var here = path(location.href), note = null;
     try { note = JSON.parse(sessionStorage.getItem(KEY) || 'null'); sessionStorage.removeItem(KEY); } catch (err) {}
     if (note && (note.to !== here || Date.now() - note.t > 5000)) note = null;
@@ -192,7 +220,12 @@ const expect = slug && kinds[slug] === 'window';
     done(vt);
     if (reduced.matches) return;
 
-    if (t.mast) name(document.querySelector('.rdock'), 'pt-mast');
+    dock(t);
+    // two different docks (home's and a reading page's, or the tucked bud): one hands over to the other instead of a
+    // crossfade, which would show both sets of words at once
+    if (from === '/' || here === '/' || note && note.tuck) root.dataset.ptMast = 'swap';
+    // home's dock plays its entrance on a fresh load; arriving from another page it's already there
+    root.classList.add('pt-came');
     if (t.kind === 'seam') {
       root.style.setProperty('--pt-paper', getComputedStyle(document.body).backgroundColor);
       add('pt-seam', { 'data-dir': t.dir });
@@ -217,6 +250,7 @@ const expect = slug && kinds[slug] === 'window';
       return;
     }
 
+    if (t.dir && t.kind !== 'wake' && !(t.dir === 'open' ? note && note.rect : source(t.slug))) { root.dataset.pt = 'quiet'; delete root.dataset.ptDir; return; }
     if (t.dir === 'open') {
       var r = note && note.rect || middle();
       inset(r, note && note.rad || 16);

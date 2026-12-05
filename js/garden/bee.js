@@ -4,12 +4,12 @@
 import { feel } from '../feel.js';
 
 // the bee, in pixels to match the garden. two wing frames swap while it flies.
-const BEE = {
+export const BEE = {
   up: ['.....ooo.ooo.', '....owwwowwwo', '.....owwwwwo.', '..K.K.oooo...'],
   down: ['.............', '.....oo..oo..', '....owwoowwo.', '..K.Kowwwwo..'],
   body: ['.KKKKYYKKYYK.', 'KKEKKYYKKYYKK', 'KpKKKYYKKYYKKK', '.KKKKyyKKyyK.', '..K...K..K...'],
 };
-const BEE_COL = { K: '#1d1c1b', Y: '#ffc93c', y: '#f0a51c', E: '#fff', p: '#f594b8', w: '#eef6ff', o: '#9fb6d3' };
+export const BEE_COL = { K: '#1d1c1b', Y: '#ffc93c', y: '#f0a51c', E: '#fff', p: '#f594b8', w: '#eef6ff', o: '#9fb6d3' };
 const beeRects = (rows, y0) => rows.flatMap((row, r) => [...row].map((k, c) => k === '.' ? '' :
   `<rect x="${c}" y="${y0 + r}" width="1.04" height="1.04" fill="${BEE_COL[k]}"/>`)).join('');
 const beeSVG = () => `
@@ -40,7 +40,7 @@ export const BEE_CSS = `
 .bee.away .wa, .bee.away .wd { animation-play-state: paused; }
 .bee-hero { position: absolute; left: 0; top: 0; width: 1px; height: 110vh; visibility: hidden; pointer-events: none; }
 .bee .say { position: absolute; left: 70%; bottom: 95%; padding: 3px 8px; border-radius: 10px 10px 10px 2px;
-  background: #fff; color: #1d1c1b; font: 500 11.5px/1.2 "Instrument Sans", system-ui, sans-serif; white-space: nowrap;
+  background: #fff; color: #1d1c1b; font: 500 11.5px/1.2 var(--allo); white-space: nowrap;
   box-shadow: 0 0 0 1px rgba(42, 40, 38, .14), 0 6px 14px -8px rgba(0, 0, 0, .3);
   opacity: 0; transform: translateY(4px) scale(.9); transform-origin: 0 100%;
   transition: opacity .2s, transform .3s cubic-bezier(.3, 1.5, .5, 1); pointer-events: none; }
@@ -48,7 +48,7 @@ export const BEE_CSS = `
 /* near the right edge the bubble opens to the left, so it never runs off a phone screen */
 .bee.edge .say { left: auto; right: 70%; border-radius: 10px 10px 2px 10px; transform-origin: 100% 100%; }
 @media (max-width: 640px) { .bee { width: 32px; height: 21px; } }
-@media (prefers-reduced-motion: reduce) { .bee .wa, .bee .wd, .bee.hit .jig { animation: none; } .bee .wd { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .bee .wa, .bee .wd, .bee.rest .wa, .bee.rest .wd, .bee.hit .jig { animation: none; } .bee .wd { opacity: 0; } }
 `;
 
 const LINES = ['bzz!', 'hi :)', 'bzzt', 'busy bee', 'tickles!', 'plant more?'];

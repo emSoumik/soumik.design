@@ -5,6 +5,21 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
   Strict-Transport-Security: max-age=63072000
 
+# pages: a browser may reuse a page's html for 10 s without asking again, so the hover/tap preload in
+# components/Speculation.astro lands in safari, which has no speculation rules. short, so a deploy shows within seconds
+/
+  ! Cache-Control
+  Cache-Control: public, max-age=10
+/blog/*
+  ! Cache-Control
+  Cache-Control: public, max-age=10
+/projects/*
+  ! Cache-Control
+  Cache-Control: public, max-age=10
+/vault/*
+  ! Cache-Control
+  Cache-Control: public, max-age=10
+
 # hashed build output
 /_astro/*
   ! Cache-Control
@@ -36,4 +51,6 @@
 https://:version.:subdomain.workers.dev/*
   X-Robots-Tag: noindex
 https://:subdomain.workers.dev/*
+  X-Robots-Tag: noindex
+https://preview.soumik.design/*
   X-Robots-Tag: noindex

@@ -11,8 +11,9 @@
 // the screen) as you scroll, holds, then lets go. it's driven by the scroll itself (css scroll timelines), moves only
 // transform, clip-path and opacity, and the controls never scale with the picture: they are laid out at the full
 // size and slid into place
-interface Props { src: string; small?: string; poster: string; label: string; duration: number; chapters: [number, string][]; caption?: string; expand?: boolean; autoplay?: boolean }
-const { src, small, poster, label, duration, chapters, caption, expand = false, autoplay = false } = Astro.props;
+import { BADGE } from '../../../js/player/badge.js';
+interface Props { src: string; small?: string; poster: string; label: string; duration: number; chapters: [number, string][]; caption?: string; lead?: string; expand?: boolean; autoplay?: boolean }
+const { src, small, poster, label, duration, chapters, caption, lead, expand = false, autoplay = false } = Astro.props;
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const spans = chapters.map(([t], i) => (chapters[i + 1]?.[0] ?? duration) - t);
 const id = `pl-${Math.abs([...src].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)).toString(36)}`;
@@ -28,7 +29,7 @@ const id = `pl-${Math.abs([...src].reduce((h, c) => (h * 31 + c.charCodeAt(0)) |
       <div class="pl-ui">
         <div class="pl-mid" aria-hidden="true">
           <span class="pl-poster"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M4.5 2.9v10.2a.7.7 0 0 0 1.07.6l8.1-5.1a.7.7 0 0 0 0-1.2l-8.1-5.1a.7.7 0 0 0-1.07.6Z"/></svg>{fmt(duration)}</span>
-          <span class="pl-flash" data-kind="play"></span>
+          <span class="pl-flash pbadge" data-kind="play" set:html={BADGE}></span>
           <span class="pl-skip is-back">−10s</span><span class="pl-skip is-fwd">+10s</span>
         </div>
         <div class="pl-bar">
@@ -53,7 +54,8 @@ const id = `pl-${Math.abs([...src].reduce((h, c) => (h * 31 + c.charCodeAt(0)) |
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2.75 4h.01M2.75 8h.01M2.75 12h.01M6 4h7.5M6 8h7.5M6 12h7.5"/></svg>
             </button>
             <button type="button" class="pl-btn" data-full aria-label="Full screen">
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg>
+              <svg class="i-full" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg>
+              <svg class="i-unfull" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5V6H2.5M10 2.5V6h3.5M10 13.5V10h3.5M6 13.5V10H2.5"/></svg>
             </button>
             <div class="pl-menu" id={`${id}-ch`} hidden>
               <p class="pl-menu-h" aria-hidden="true">Chapters</p>
@@ -66,7 +68,7 @@ const id = `pl-${Math.abs([...src].reduce((h, c) => (h * 31 + c.charCodeAt(0)) |
       </div>
     </div>
   </div>
-  {caption && <figcaption class="pl-cap">{caption}</figcaption>}
+  {caption && <figcaption class="pl-cap">{lead && <b>{lead}</b>}{caption}</figcaption>}
 </figure>
 {expand && (
   <script is:inline>
@@ -110,10 +112,12 @@ const id = `pl-${Math.abs([...src].reduce((h, c) => (h * 31 + c.charCodeAt(0)) |
 )}
 
 <script>
+  import { pulse as pulseBadge } from '../../../js/player/badge.js';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
   document.querySelectorAll<HTMLElement>('[data-player]').forEach((fig) => {
+    const run = fig.querySelector<HTMLElement>('.pl-run')!;
     const frame = fig.querySelector<HTMLElement>('.pl-frame')!;
     const box = fig.querySelector<HTMLElement>('.pl-box')!;
     const v = fig.querySelector('video')!;
@@ -187,11 +191,8 @@ const id = `pl-${Math.abs([...src].reduce((h, c) => (h * 31 + c.charCodeAt(0)) |
         frame.classList.remove('awake');
       }, 2000);
     };
-    const pulse = (kind: string) => {
-      if (reduced) return;
-      flash.dataset.kind = kind;
-      flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go');
-    };
+    // before it has played, the poster mark is the answer; after, the shared badge
+    const pulse = (kind: string) => { if (frame.classList.contains('started')) pulseBadge(flash, kind); };
     const go = () => { held = false; begun = true; load(); v.play().catch(() => {}); };
     const toggle = () => {
       if (v.paused) { go(); pulse('play'); }
@@ -245,13 +246,137 @@ const id = `pl-${Math.abs([...src].reduce((h, c) => (h * 31 + c.charCodeAt(0)) |
     v.addEventListener('play', sync); v.addEventListener('pause', sync); v.addEventListener('timeupdate', tick);
     play.addEventListener('click', toggle);
     snd.addEventListener('click', () => sound(v.muted));
-    full.addEventListener('click', () => {
-      const vv = v as HTMLVideoElement & { webkitEnterFullscreen?: () => void };
-      if (document.fullscreenElement) document.exitFullscreen();
-      else if (frame.requestFullscreen) frame.requestFullscreen().catch(() => vv.webkitEnterFullscreen?.());
-      else vv.webkitEnterFullscreen?.();
-    });
-    document.addEventListener('fullscreenchange', () => full.setAttribute('aria-label', document.fullscreenElement === frame ? 'Exit full screen' : 'Full screen'));
+    // seamless in-viewport FLIP fullscreen: moves the live frame into a top-level black stage without OS blank-out
+    let inFs = false, fsBusy = false;
+    let fsLayer: HTMLDivElement | null = null;
+    let fsDim: HTMLDivElement | null = null;
+    let fsStage: HTMLDivElement | null = null;
+    let fsAnims: Animation[] = [];
+    let fsSaved: { from: DOMRect; to: DOMRect; w: number; h: number } | null = null;
+    let savedOverflow = '', savedPadRight = '', scrollLocked = false;
+
+    const moveNode = (parent: HTMLElement, child: HTMLElement) => {
+      const wasPlaying = !v.paused;
+      const mb = (parent as HTMLElement & { moveBefore?: (n: Node, r: Node | null) => void }).moveBefore;
+      if (typeof mb === 'function') mb.call(parent, child, null);
+      else parent.append(child);
+      if (wasPlaying && v.paused) v.play().catch(() => {});
+    };
+
+    const lockScroll = () => {
+      if (scrollLocked) return;
+      scrollLocked = true;
+      const doc = document.documentElement;
+      const gap = Math.max(0, innerWidth - doc.clientWidth);
+      savedOverflow = doc.style.overflow;
+      savedPadRight = doc.style.paddingRight;
+      doc.style.overflow = 'hidden';
+      if (gap) doc.style.paddingRight = `${gap}px`;
+    };
+    const unlockScroll = () => {
+      if (!scrollLocked) return;
+      scrollLocked = false;
+      const doc = document.documentElement;
+      doc.style.overflow = savedOverflow;
+      doc.style.paddingRight = savedPadRight;
+    };
+
+    const ensureFsLayer = () => {
+      if (fsLayer) return;
+      fsLayer = document.createElement('div');
+      fsLayer.className = 'pl-fs';
+      fsLayer.setAttribute('role', 'dialog');
+      fsLayer.setAttribute('aria-modal', 'true');
+      fsLayer.setAttribute('aria-label', frame.getAttribute('aria-label') || 'Full screen video player');
+      fsLayer.hidden = true;
+      fsDim = document.createElement('div');
+      fsDim.className = 'pl-fs-dim';
+      fsStage = document.createElement('div');
+      fsStage.className = 'pl-fs-stage';
+      fsLayer.append(fsDim, fsStage);
+      document.body.append(fsLayer);
+    };
+
+    const onFsKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      if (!menu.hidden) open(false);
+      else exitFs();
+    };
+
+    const enterFs = () => {
+      if (inFs || fsBusy) return;
+      inFs = true;
+      ensureFsLayer();
+      const from = box.getBoundingClientRect();
+      run.style.minHeight = `${run.offsetHeight}px`;
+      lockScroll();
+      fsLayer!.hidden = false;
+      frame.classList.add('is-fs');
+      moveNode(fsStage!, frame);
+
+      const to = box.getBoundingClientRect();
+      fsSaved = { from, to, w: innerWidth, h: innerHeight };
+      const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+      const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+      const s = from.width / (to.width || 1);
+
+      fsAnims.forEach((a) => a.cancel());
+      fsAnims = [
+        fsDim!.animate([{ opacity: 0 }, { opacity: 1 }], { duration: reduced ? 160 : 260, easing: 'ease-out', fill: 'both' }),
+        fsStage!.animate(
+          reduced || from.width < 20
+            ? [{ opacity: 0 }, { opacity: 1 }]
+            : [{ transform: `translate(${dx}px, ${dy}px) scale(${s})` }, { transform: 'none' }],
+          { duration: reduced ? 180 : 440, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'both' },
+        ),
+      ];
+      full.setAttribute('aria-label', 'Exit full screen');
+      full.focus({ preventScroll: true });
+      wake();
+      document.addEventListener('keydown', onFsKey);
+    };
+
+    const exitFs = () => {
+      if (!inFs || fsBusy) return;
+      fsBusy = true;
+      open(false, false);
+      document.removeEventListener('keydown', onFsKey);
+
+      const focusInside = fsLayer!.contains(document.activeElement);
+      const sameSize = fsSaved && innerWidth === fsSaved.w && innerHeight === fsSaved.h && fsSaved.from.width >= 20;
+      const dx = sameSize ? fsSaved!.from.left + fsSaved!.from.width / 2 - (fsSaved!.to.left + fsSaved!.to.width / 2) : 0;
+      const dy = sameSize ? fsSaved!.from.top + fsSaved!.from.height / 2 - (fsSaved!.to.top + fsSaved!.to.height / 2) : 0;
+      const s = sameSize ? fsSaved!.from.width / (fsSaved!.to.width || 1) : 0.96;
+
+      fsAnims.forEach((a) => a.cancel());
+      fsAnims = [
+        fsDim!.animate([{ opacity: 1 }, { opacity: 0 }], { duration: reduced ? 140 : 240, easing: 'ease-out', fill: 'both' }),
+        fsStage!.animate(
+          reduced || !sameSize
+            ? [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: reduced ? 'none' : 'scale(.96)' }]
+            : [{ transform: 'none' }, { transform: `translate(${dx}px, ${dy}px) scale(${s})` }],
+          { duration: reduced ? 140 : 320, easing: 'cubic-bezier(.32, .72, 0, 1)', fill: 'both' },
+        ),
+      ];
+      const mine = fsAnims;
+      Promise.all(mine.map((a) => a.finished)).then(() => {
+        if (mine !== fsAnims) return;
+        moveNode(run, frame);
+        frame.classList.remove('is-fs');
+        run.style.minHeight = '';
+        fsLayer!.hidden = true;
+        unlockScroll();
+        fsAnims.forEach((a) => a.cancel());
+        fsAnims = [];
+        full.setAttribute('aria-label', 'Full screen');
+        inFs = false;
+        fsBusy = false;
+        if (focusInside) full.focus({ preventScroll: true });
+      }).catch(() => { fsBusy = false; });
+    };
+
+    full.addEventListener('click', () => (inFs ? exitFs() : enterFs()));
 
     // the picture: a mouse click toggles at once. a finger waits a beat to see if it's a double tap on a side
     let lastTap = 0, tapT = 0;
@@ -323,7 +448,7 @@ const id = `pl-${Math.abs([...src].reduce((h, c) => (h * 31 + c.charCodeAt(0)) |
     const io = new IntersectionObserver(([e]) => {
       seen = e.isIntersecting;
       if (seen) auto();
-      else if (!v.paused) v.pause();
+      else if (!inFs && !v.paused) v.pause();
     }, { threshold: .4 });
     io.observe(box);
     // a tab opened in the background starts it when you come to it; a silent film stops while the tab is hidden
@@ -355,15 +480,18 @@ const id = `pl-${Math.abs([...src].reduce((h, c) => (h * 31 + c.charCodeAt(0)) |
   .pl-l, .pl-r { position: relative; display: flex; align-items: center; flex: none; }
 
   /* buttons: 14px white marks in a 44px hit area that you never see */
-  .pl-btn { all: unset; box-sizing: border-box; pointer-events: auto; display: grid; place-items: center; width: 40px; height: 44px; cursor: pointer; color: rgba(255, 255, 255, .92);
+  .pl-btn { all: unset; box-sizing: border-box; pointer-events: auto; display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; color: rgba(255, 255, 255, .92);
     transition: color .15s, transform .16s var(--pj-ease); touch-action: manipulation; }
-  .pl-btn svg { width: 15px; height: 15px; display: block; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .25)); }
+  .pl-btn svg { grid-area: 1 / 1; width: 15px; height: 15px; display: block; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .25)); }
   .pl-btn:active { transform: scale(.92); }
   .pl-btn:focus-visible { outline: none; }
   .pl-btn:focus-visible svg { outline: 1.5px solid #fff; outline-offset: 5px; border-radius: 3px; }
   @media (hover: hover) and (pointer: fine) { .pl-btn:hover { color: #fff; } }
   .pl-btn .i-pause, .playing .pl-btn .i-play { display: none; }
   .playing .pl-btn .i-pause { display: block; }
+  [data-full] svg { transition: opacity .2s cubic-bezier(.2, 0, 0, 1), transform .2s cubic-bezier(.2, 0, 0, 1), filter .2s cubic-bezier(.2, 0, 0, 1); }
+  .pl-btn .i-unfull, .is-fs .pl-btn .i-full { opacity: 0; transform: scale(.25); filter: blur(2px); pointer-events: none; }
+  .is-fs .pl-btn .i-unfull { opacity: 1; transform: scale(1); filter: blur(0); }
   [data-snd] .on, .loud [data-snd] .off { display: none; }
   .loud [data-snd] .on { display: inline; }
   .pl-btn[aria-expanded="true"] { color: #fff; }
@@ -411,26 +539,26 @@ const id = `pl-${Math.abs([...src].reduce((h, c) => (h * 31 + c.charCodeAt(0)) |
     transition: opacity .25s var(--pj-ease); }
   .pl-poster svg { width: 13px; height: 13px; }
   .started .pl-poster { opacity: 0; }
-  .pl-flash { width: 48px; height: 48px; border-radius: 50%; background: rgba(0, 0, 0, .4) center / 18px no-repeat; opacity: 0; }
-  .pl-flash[data-kind="play"] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='white'%3E%3Cpath d='M4.5 2.9v10.2a.7.7 0 0 0 1.07.6l8.1-5.1a.7.7 0 0 0 0-1.2l-8.1-5.1a.7.7 0 0 0-1.07.6Z'/%3E%3C/svg%3E"); }
-  .pl-flash[data-kind="pause"] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='white'%3E%3Crect x='3.5' y='2.5' width='3' height='11' rx='1'/%3E%3Crect x='9.5' y='2.5' width='3' height='11' rx='1'/%3E%3C/svg%3E"); }
-  .started .pl-flash.go { animation: pl-flash .5s var(--pj-ease); }
-  @keyframes pl-flash { 0% { opacity: 1; scale: .85; } 100% { opacity: 0; scale: 1.15; } }
   .pl-skip { justify-self: start; margin-left: 14%; padding: 7px 11px; border-radius: 99px; background: rgba(0, 0, 0, .45); font-size: 13px; opacity: 0; }
   .pl-skip.is-fwd { justify-self: end; margin: 0 14% 0 0; }
   .pl-skip.go { animation: pl-skip .7s var(--pj-ease); }
   @keyframes pl-skip { 0% { opacity: 0; } 20% { opacity: 1; } 100% { opacity: 0; } }
 
-  .pl-cap { margin-top: 14px; font: 400 14px/1.5 var(--display); color: var(--pj-3, rgba(31, 29, 27, .5)); text-wrap: pretty; }
+  .pl-cap { max-width: 40em; margin-top: 18px; font: 400 15px/1.55 var(--display); color: var(--pj-2, rgba(31, 29, 27, .7)); text-wrap: pretty; }
+  .pl-cap b { margin-right: .5em; font-weight: 500; color: var(--pj-ink, #1f1d1b); }
 
-  /* full screen: the picture fits, on black, whatever the scroll was doing */
-  :is(.pl, .pl.is-x, .pl.is-x.is-cine) .pl-frame:fullscreen { --fw: min(100vw, 100vh * 16 / 9); position: static; width: 100vw; height: 100vh; margin: 0; background: #000; }
-  .pl-frame:fullscreen .pl-box { border-radius: 0; }
-  .pl-frame:fullscreen, .pl-frame:fullscreen * { animation: none !important; }
+  /* full screen: seamless in-viewport portal, exact 16:9 fit on black with the full player UI */
+  :global(.pl-fs) { position: fixed; inset: 0; z-index: 120; -webkit-tap-highlight-color: transparent; }
+  :global(.pl-fs[hidden]) { display: none; }
+  :global(.pl-fs-dim) { position: absolute; inset: 0; background: #000; }
+  :global(.pl-fs-stage) { position: absolute; inset: 0; display: grid; place-items: center; transform-origin: 50% 50%; will-change: transform; }
+  .pl-frame.is-fs { --fw: min(100dvw, 100dvh * 16 / 9); position: relative; width: 100%; height: 100%; margin: 0; }
+  .pl-frame.is-fs .pl-box { border-radius: 0; }
+  .pl-frame.is-fs .pl-box video { object-fit: contain; }
 
   @media (max-width: 640px) {
     .pl-bar { padding: 0 2px 0; }
-    .pl-btn { width: 38px; }
+    .pl-btn { width: 44px; }
     .pl-time.is-left { display: none; }
     .pl-scrub { margin: 0 6px 0 4px; }
     /* on a phone the list drops under the film instead of covering it */
@@ -442,6 +570,16 @@ const id = `pl-${Math.abs([...src].reduce((h, c) => (h * 31 + c.charCodeAt(0)) |
     .pl-menu .t { color: var(--pj-3, rgba(31, 29, 27, .5)); }
     .pl-menu button[aria-current], .pl-menu button[aria-current] .t { color: var(--pj-ink, #1f1d1b); }
     .pl-menu button:focus-visible { background: rgba(31, 29, 27, .06); }
+    .pl-frame.is-fs .pl-menu { background: rgba(18, 18, 18, .92); color: #fff; box-shadow: 0 8px 24px rgba(0, 0, 0, .5), inset 0 0 0 .5px rgba(255, 255, 255, .14); }
+    .pl-frame.is-fs .pl-menu-h { color: rgba(255, 255, 255, .5); }
+    .pl-frame.is-fs .pl-menu button { color: rgba(255, 255, 255, .78); }
+    .pl-frame.is-fs .pl-menu .t { color: rgba(255, 255, 255, .5); }
+    .pl-frame.is-fs .pl-menu button[aria-current], .pl-frame.is-fs .pl-menu button[aria-current] .t { color: #fff; }
+    .pl-frame.is-fs .pl-menu button:focus-visible { background: rgba(255, 255, 255, .14); }
+  }
+  @media (max-height: 520px) {
+    .pl-frame.is-fs .pl-menu { top: auto; bottom: calc(100% + 2px); max-height: calc(100dvh - 76px); overflow-y: auto; transform-origin: 100% 100%; }
+    @starting-style { .pl-frame.is-fs .pl-menu { opacity: 0; transform: translateY(4px) scale(.97); } }
   }
 
   /* ---- the expand (opt-in, and only where scroll timelines work and motion is welcome) ---- */
@@ -469,7 +607,7 @@ const id = `pl-${Math.abs([...src].reduce((h, c) => (h * 31 + c.charCodeAt(0)) |
   @keyframes pl-rail { from { transform: scaleX(var(--sx0)); } to { transform: none; } }
 
   @media (prefers-reduced-motion: reduce) {
-    .pl-bar, .pl-shade, .pl-chap, .pl-poster, .pl-rail, .pl-menu { transition: none; }
-    .pl-flash.go, .pl-skip.go { animation: none !important; }
+    .pl-bar, .pl-shade, .pl-chap, .pl-poster, .pl-rail, .pl-menu, [data-full] svg { transition: none; }
+    .pl-skip.go { animation: none !important; }
   }
 </style>

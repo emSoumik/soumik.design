@@ -1,11 +1,12 @@
 // soumik.design: wires the page together. the garden, the bee and butterflies, the about card, the work below.
-import { SOCIALS, css } from './content.js';
+import { css } from './content.js';
 import { createBee, BEE_CSS } from './garden/bee.js';
 import { createButterflies, BUTTERFLY_CSS } from './garden/butterflies.js';
 import { createGarden as pixelGarden } from './garden/pixels.js';
 import { createCursor } from './garden/cursor.js';
 import { createAbout } from './companions/about.js';
 import { feel } from './feel.js';
+import { mountTide } from './tide/index.js';
 
 // mochi, the cat in the corner, is switched off for now. flip this to bring her back; her code is in companions/mochi.js
 const MOCHI = false;
@@ -17,8 +18,6 @@ const touch = matchMedia('(hover: none)').matches;
 const hintFl = document.querySelector('.hint .fl');
 hintFl.innerHTML = [...hintFl.textContent.replace('click', touch ? 'tap' : 'click')].map((ch, i) => ch === ' ' ? ' ' : `<span style="--i:${i}">${ch}</span>`).join('');
 
-const ext = s => s.href.startsWith('http') ? ' target="_blank" rel="noopener"' : '';
-document.getElementById('socials').innerHTML = SOCIALS.map(s => `<a href="${s.href}"${ext(s)}>${s.label === 'X' ? 'x.com' : s.label.toLowerCase()}</a>`).join('');
 
 setTimeout(() => document.querySelector('.mark h1').classList.remove('load'), 3400);
 
@@ -26,8 +25,13 @@ setTimeout(() => document.querySelector('.mark h1').classList.remove('load'), 34
 const snd = document.getElementById('snd');
 const paintSnd = () => { snd.setAttribute('aria-pressed', String(!feel.muted)); snd.setAttribute('aria-label', feel.muted ? 'Sound off' : 'Sound on'); };
 paintSnd(); feel.onMute(paintSnd);
+// the icon animates only after the saved state has painted, never on load
+requestAnimationFrame(() => requestAnimationFrame(() => snd.classList.add('live')));
 snd.addEventListener('click', () => { feel.muted = !feel.muted; if (!feel.muted) feel.hello(); });
 document.addEventListener('click', e => { if (e.target.closest('a, button') && !e.target.closest('.mo, #snd, #clear, #night')) feel.tap(); }, true);
+// copying the email in the footer grows a flower out of it (js/foot/); it answers with its own note a beat after the tap
+document.addEventListener('foot:copied', e => { const { x, kind } = e.detail || {}; if (kind) setTimeout(() => feel.plant(1, x, { kind }), 140); });
+document.addEventListener('foot:scrub', e => { const { v, x } = e.detail || {}; feel.scrub(v, x); });
 
 // ---- garden + bee. pixel flowers by default; ?garden=ink brings back the watercolour
 const canvas = document.getElementById('garden');
@@ -40,7 +44,7 @@ const KEEP = '.mark, .cw, .top, .nav, .hint';
 const conn = navigator.connection;
 const lean = !!conn && (conn.saveData || /^(slow-2g|2g)$/.test(conn.effectiveType));
 // dev only: ?slow=3000 waits that long before building the garden, to see the waiting sprout and the tap replay
-if (import.meta.env.DEV) { const ms = +new URLSearchParams(location.search).get('slow'); if (ms > 0) await new Promise(r => setTimeout(r, ms)); }
+if (import.meta.env.DEV || import.meta.env.PUBLIC_PREVIEW) { const ms = +new URLSearchParams(location.search).get('slow'); if (ms > 0) await new Promise(r => setTimeout(r, ms)); }
 try {
   if (ink) {
     const { createGarden } = await import('./garden/watercolour.js');
@@ -89,13 +93,32 @@ function nudgeHint() {
   if (planted > AFTER.length + 2) return;
   sayHint(AFTER[Math.min(planted - 1, AFTER.length - 1)]);
 }
+// a line that follows another while it's still up (planting fast) morphs into it with torph rather than fading out and
+// back in: what the two share stays put, the rest rises into focus. torph comes down with the first planting
+let hintMorph = null, torphing = null;
+const torph = () => torphing ||= Promise.all([import('torph'), import('torph/plugins/blur')]).catch(() => null);
 function sayHint(text) {
-  swap.classList.add('out');
+  torph();
   clearTimeout(hintT);
+  const later = () => {
+    hintT = setTimeout(() => {
+      swap.classList.add('out');
+      hintT = setTimeout(() => { hintMorph?.destroy(); hintMorph = null; swap.innerHTML = keep; keep = null; swap.classList.remove('out'); }, 300);
+    }, 2600);
+  };
+  if (hintMorph && keep && !swap.classList.contains('out')) { hintMorph.update(text); later(); return; }
+  swap.classList.add('out');
   hintT = setTimeout(() => {
     keep = keep || swap.innerHTML;
+    hintMorph?.destroy(); hintMorph = null;
     swap.textContent = text; swap.classList.remove('out');
-    hintT = setTimeout(() => { swap.classList.add('out'); hintT = setTimeout(() => { swap.innerHTML = keep; keep = null; swap.classList.remove('out'); }, 300); }, 2600);
+    torphing.then(mods => {
+      if (!mods || hintMorph || !keep || swap.textContent !== text) return;
+      const [{ TextMorph }, { blur }] = mods;
+      hintMorph = new TextMorph({ element: swap, duration: 420, plugins: [blur({ amount: '4px', rise: '4px', stagger: .015 })] });
+      hintMorph.update(text);
+    });
+    later();
   }, 300);
 }
 const any = a => a[Math.floor(Math.random() * a.length)];
@@ -230,7 +253,12 @@ if (early.length) {
 
 // ---- projects: one scroll below; mounted when it gets close
 const work = document.getElementById('projects');
-const toWork = () => work.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+// the tide (js/tide/, PROTOTYPE): how the projects come in from the garden: h ships, d and e to compare (and the sheet, js/sheet.js, when
+// it's there). a take may own the "projects" press (to()); otherwise it's a plain smooth scroll and the take runs off it
+const tide = mountTide({ work, reduced, ready: () => mountWork() });
+const toWork = () => tide.to() || work.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+// the about card closes itself first, then asks for the same scroll
+addEventListener('pass:work', toWork);
 // the about card's work link closes the card first, then scrolls. binding it here too would scroll under the open card
 document.querySelectorAll('[data-work]').forEach(b => { if (!b.closest('.ab')) b.addEventListener('click', toWork); });
 // the dock arrives quiet and fills in once you leave the top (which also untucks it): a line 24px down the hero says when,
@@ -242,7 +270,7 @@ const hero = document.querySelector('.hero');
 new IntersectionObserver(es => hero.classList.toggle('off', !es[es.length - 1].isIntersecting)).observe(hero);
 if ('IntersectionObserver' in window) new IntersectionObserver(es => root.classList.toggle('at-work', es[es.length - 1].isIntersecting), { rootMargin: '-40% 0px -40% 0px' }).observe(work);
 let mounted = false;
-const mountWork = async () => {
+async function mountWork() {
   if (mounted) return; mounted = true;
   // skullet's element comes along to draw the waiting section, but the work never waits for it: whichever lands
   // second simply finds the other done (work.js falls back to plain markup if skullet isn't up yet)
@@ -250,38 +278,54 @@ const mountWork = async () => {
   try {
     (await import('./work/work.js')).mountWork(work);
     // mochi rides along: one line per project, then one at the end
-    mochi.watch(document.querySelector('#work-whyclub .wk-head'), 'he built all of it. front to back.');
-    mochi.watch(document.querySelector('#work-vayu .wk-head'), 'a watch that warns you about bad air.');
-    mochi.watch(document.querySelector('#work-fontpreview .wk-head'), 'press space on a font. that’s it.');
-    mochi.watch(document.querySelector('.wk-end'), 'say hi. he reads every email.', { threshold: .6 });
+    const liveWork = work.querySelector('skullet-reveal > [skullet-pane]:not([skullet-loading]):not([skullet-exiting])') || work;
+    mochi.watch(liveWork.querySelector('#work-whyclub .wk-head'), 'he built all of it. front to back.');
+    mochi.watch(liveWork.querySelector('#work-vayu .wk-head'), 'a watch that warns you about bad air.');
+    mochi.watch(liveWork.querySelector('#work-fontpreview .wk-head'), 'press space on a font. that’s it.');
+    mochi.watch(document.querySelector('.sf-main'), 'say hi. he reads every email.', { threshold: .6 });
   } catch (e) { console.warn('work unavailable', e); work.querySelector('skullet-reveal')?.remove(); }
-};
+}
 // nothing below the fold is fetched up front: the work mounts when you head towards it, or once the garden
 // has grown and the phone has a quiet moment. its videos and webgl wait until they're nearly on screen
-new IntersectionObserver((es, io) => { if (es.some(e => e.isIntersecting)) { io.disconnect(); mountWork(); } }, { rootMargin: '0px' }).observe(work);
+new IntersectionObserver((es, io) => { if (es.some(e => e.isIntersecting)) { io.disconnect(); mountWork(); } }, { rootMargin: '0px 0px 50% 0px' }).observe(work);
 const whenIdle = f => 'requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 3000 }) : setTimeout(f, 600);
+// heavy work waits for a still page: a gpu busy building shaders can't draw the scroll either, so it runs only once
+// nothing has scrolled for a moment (and, if asked, while ok() holds), on idle
+let movedAt = 0;
+['scroll', 'wheel', 'touchmove'].forEach(t => addEventListener(t, () => { movedAt = performance.now(); }, { passive: true }));
+const whenStill = (f, ok = () => true) => {
+  const go = () => {
+    const w = movedAt + 1200 - performance.now();
+    if (w > 0 || !ok()) setTimeout(go, Math.max(w, 400));
+    else whenIdle(() => (performance.now() - movedAt < 1200 || !ok() ? go() : f()));
+  };
+  go();
+};
 // data saver or 2g: don't spend their data on it until they scroll that way
-if (!lean) addEventListener('load', () => setTimeout(() => whenIdle(mountWork), 5200), { once: true });
+// its code comes down early on idle (fetch and parse only), so a scroll that reaches it only has to build it
+if (!lean) addEventListener('load', () => { setTimeout(() => whenIdle(() => import('./work/work.js').catch(() => {})), 1500); setTimeout(() => whenStill(mountWork), 5200); }, { once: true });
 
 // ---- night: the moon in the top bar. its code (js/night/, a chunk of its own) comes down on idle where the connection
-// allows, so a press starts the evening at once; the night itself (two webgl2 canvases and its sound) is only built
-// when it's wanted. after that the scene owns the button. no webgl2, no moon
+// allows, and the night is built ahead a little later, on idle while the garden is on screen and nothing scrolls (the
+// gpu that compiles its programs also draws the scroll): two webgl2 canvases, nothing sized or drawn, so a press only
+// has to start it. a pointer heading for the moon, focus
+// or a finger landing on it builds it at once. after that the scene owns the button. no webgl2, no moon
 const moon = document.getElementById('night');
 let nightChunk = null, night = null;
 const loadNight = () => nightChunk ||= import('./night/index.js');
 function buildNight(mod) {
   if (night || !moon || moon.hidden) return night;
   if (!mod) { loadNight().then(m => buildNight(m)).catch(() => {}); return null; }
-  try { night = mod.mountNight(moon); } catch (e) { console.warn('night unavailable', e); moon.hidden = true; }
+  // rearm: a night built ahead that lost its gpu context before it was ever shown is built again on the next press
+  try { night = mod.mountNight(moon, { rearm: () => { night = null; }, prefetch: !lean, drift: !touch, still: f => whenStill(f, () => !hero.classList.contains('off')) }); } catch (e) { console.warn('night unavailable', e); moon.hidden = true; }
   return night;
 }
 if (moon && 'WebGL2RenderingContext' in window) {
   moon.hidden = false;
   let mod = null;
-  const prefetch = () => whenIdle(() => loadNight().then(m => { mod = m; }, () => {}));
-  if (!lean) { if (document.readyState === 'complete') prefetch(); else addEventListener('load', prefetch, { once: true }); }
-  // a pointer heading for it, or focus, starts the fetch early
-  ['pointerenter', 'focus'].forEach(t => moon.addEventListener(t, () => loadNight().then(m => { mod = m; }, () => {}), { once: true }));
+  const ahead = () => whenIdle(() => loadNight().then(m => { mod = m; setTimeout(() => whenStill(() => buildNight(m), () => !hero.classList.contains('off')), 1500); }, () => {}));
+  if (!lean) { if (document.readyState === 'complete') ahead(); else addEventListener('load', ahead, { once: true }); }
+  ['pointerenter', 'focus', 'pointerdown'].forEach(t => moon.addEventListener(t, () => loadNight().then(m => { mod = m; buildNight(m); }, () => {}), { once: true }));
   moon.addEventListener('click', async () => {
     if (night) return;
     // ready: built and started inside this press, so its sound may start. not yet: wait for it (the press stays honoured)
@@ -304,8 +348,9 @@ setTimeout(() => {
   if (scrollY > innerHeight * .3 || about.isOpen) return;
   mochi.say('psst. want to see what soumik made?', { action: toWork });
 }, 4400);
-// /#projects: mount first so the section has its height, then land on it (the browser's own jump fires before that)
-if (location.hash === '#projects') mountWork().then(() => requestAnimationFrame(() => work.scrollIntoView({ behavior: 'auto' })));
+// /#projects: the browser has already jumped there (index.astro's head); once the real section is in, land on it again,
+// at once: a smooth scroll here would be cut short by the tide's first refresh. the tide then lands at the move's end
+if (location.hash === '#projects') mountWork().then(() => requestAnimationFrame(() => { work.scrollIntoView({ behavior: 'instant' }); root.classList.remove('landing'); }));
 if (location.hash === '#about') setTimeout(() => about.open(document.querySelector('.nav [data-about]')), 1200);
 
 // dev only, never on the live site: the Agentation annotation toolbar when its untracked file is there. glob finds

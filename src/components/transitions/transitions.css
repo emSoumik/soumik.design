@@ -27,14 +27,27 @@ html.pt-held *, html.pt-held *::before, html.pt-held *::after { animation-play-s
 @keyframes pt-recede { to { transform: scale(.97); opacity: .7; } }
 @keyframes pt-lift { from { opacity: 0; transform: translateY(28px); } }
 
+/* a snapshot of the frosted dock keeps its blur as a square box around the pill, so the blur is off for the trip, on
+   the page leaving (pt-leaving, from pageswap) and the one arriving (data-pt, until the trip ends) */
+:is(html.pt-leaving, html[data-pt]) :is(.rdock, body > .nav) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+
 @media (prefers-reduced-motion: no-preference) {
   html[data-pt]::view-transition-old(root), html[data-pt]::view-transition-new(root) { mix-blend-mode: normal; }
 
   /* ---- quiet */
   html[data-pt="quiet"]::view-transition-old(root) { animation: 140ms var(--pt-out) both pt-fade-out; }
   html[data-pt="quiet"]::view-transition-new(root) { animation: 280ms var(--pt-out) 60ms both pt-rise; }
-  html[data-pt]::view-transition-group(pt-mast), html[data-pt]::view-transition-new(pt-mast) { animation: none; }
-  html[data-pt]::view-transition-old(pt-mast) { display: none; }
+  /* the dock: one pill moving between the two pages' places (the bud's corner, home's lower line) while the two
+     crossfade at their own size, centred, so nothing in it stretches. above everything, the seam included */
+  html[data-pt]::view-transition-group(pt-mast) { z-index: 3; animation-duration: 420ms; animation-timing-function: var(--pt-ios); }
+  /* the browser's own crossfade (plus-lighter, one timing): the same dock on both pages stays solid all the way */
+  html[data-pt]::view-transition-old(pt-mast), html[data-pt]::view-transition-new(pt-mast) { width: auto; height: auto; left: 50%; translate: -50% 0; }
+  html[data-pt-mast="swap"]::view-transition-old(pt-mast) { mix-blend-mode: normal; animation: 180ms ease-in both pt-fade-out; }
+  html[data-pt-mast="swap"]::view-transition-new(pt-mast) { mix-blend-mode: normal; animation: 220ms var(--pt-out) 80ms both pt-fade-in; }
+  /* a case study's row of screens named on the way out, when the page arriving has nothing to pair them with (quiet) */
+  html[data-pt="quiet"]::view-transition-group(*.pt-ph), html[data-pt="quiet"]::view-transition-group(*.pt-nm) { animation: none; }
+  html[data-pt="quiet"]::view-transition-old(*.pt-ph), html[data-pt="quiet"]::view-transition-old(*.pt-nm) { animation: 140ms var(--pt-out) both pt-fade-out; }
+  html[data-pt]::view-transition-group(pt-dot) { z-index: 4; animation-duration: 420ms; animation-timing-function: var(--pt-ios); }
 
   /* ---- seam. the band's top is p; the reveal edge sits under the seam row, at p + 10 going down, p + 45 going up
      (the band is flipped, fringe above). same curve and length on both, so the edge never leaves the seam */

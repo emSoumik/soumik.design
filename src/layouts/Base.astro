@@ -1,22 +1,22 @@
 ---
 // Every page but the home page: the head, the dock (back, about, sections) low on the screen, the footer.
 // The home page keeps its own hand-written head and css in pages/index.astro.
-import { SOCIALS } from '../../js/content.js';
 import '../styles/site.css';
 import Fonts from '../components/Fonts.astro';
 import Speculation from '../components/Speculation.astro';
 import PageTransitions from '../components/transitions/PageTransitions.astro';
 import Analytics from '../components/Analytics.astro';
-import ProtoHead from '../components/proto/ProtoHead.astro';
 import Titles from '../components/Titles.astro';
 import ReadDock from '../components/ReadDock.astro';
+import SiteFoot from '../components/SiteFoot.astro';
+import { CARD, type Card } from '../lib/og';
 
 interface Props {
   title: string;
   description: string;
   type?: 'website' | 'article';
-  /** the link preview: a png or jpg, 1200 wide. defaults to the site's card */
-  image?: { src: string; width: number; height: number; alt: string };
+  /** the link preview: a png or jpg, 1200 wide (lib/og.ts cardFor). defaults to the site's card */
+  image?: Card;
   published?: Date;
   /** keep a page out of search, like a list with nothing in it yet */
   noindex?: boolean;
@@ -26,12 +26,11 @@ interface Props {
 // every reading page gets the round back button; without its own target it goes back to the garden
 const { title, description, type = 'website', image, published, noindex = false, back = { href: '/', label: 'the garden' } } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const card = image ?? { src: '/assets/brand/og-card.png', width: 1200, height: 630, alt: 'The name Soumik in black script with a pixel sunflower for the i, in a little pixel garden.' };
+const card = image ?? CARD;
 const og = new URL(card.src, Astro.site);
-const ext = (href: string) => (href.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {});
 const here = Astro.url.pathname;
-// the faces on screen before any scrolling: the blog's titles are the serif, everything else the sans and pixel labels
-const faces = here.startsWith('/blog/') ? ['sans', 'serif'] as const : ['sans', 'pixel'] as const;
+// the faces on screen before any scrolling: titles are Allo Display everywhere, with the pixel kicker above them off the blog
+const faces = here.startsWith('/blog/') ? ['sans', 'display'] as const : ['sans', 'display', 'pixel'] as const;
 ---
 <!doctype html>
 <html lang="en">
@@ -50,6 +49,7 @@ const faces = here.startsWith('/blog/') ? ['sans', 'serif'] as const : ['sans', 
 <meta property="og:title" content={title}>
 <meta property="og:description" content={description}>
 <meta property="og:image" content={og}>
+<meta property="og:image:type" content={card.type}>
 <meta property="og:image:width" content={card.width}>
 <meta property="og:image:height" content={card.height}>
 <meta property="og:image:alt" content={card.alt}>
@@ -60,6 +60,7 @@ const faces = here.startsWith('/blog/') ? ['sans', 'serif'] as const : ['sans', 
 <meta name="twitter:title" content={title}>
 <meta name="twitter:description" content={description}>
 <meta name="twitter:image" content={og}>
+<meta name="twitter:image:alt" content={card.alt}>
 <link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16.png">
@@ -67,7 +68,6 @@ const faces = here.startsWith('/blog/') ? ['sans', 'serif'] as const : ['sans', 
 <Fonts preload={[...faces]} />
 <PageTransitions />
 <Speculation />
-{import.meta.env.DEV && <ProtoHead />}
 <Titles />
 <Analytics />
 </head>
@@ -76,13 +76,7 @@ const faces = here.startsWith('/blog/') ? ['sans', 'serif'] as const : ['sans', 
   <slot />
 </main>
 <div class="seam" aria-hidden="true"></div>
-<footer class="foot">
-  <span>© 2026 Soumik Halder</span>
-  <nav aria-label="Socials">
-    {SOCIALS.map((s) => <a href={s.href} {...ext(s.href)}>{s.label === 'X' ? 'x.com' : s.label.toLowerCase()}</a>)}
-  </nav>
-  <span>flowers stitched in pixels</span>
-</footer>
+<SiteFoot />
 {import.meta.env.DEV && (
   <script>
     // local-only Agentation toolbar — same path as the home page, never ships

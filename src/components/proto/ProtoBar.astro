@@ -58,8 +58,11 @@
 </style>
 
 <script>
+  import { devDock } from '../../../js/devdock.js';
   const DIALS = {
-    open: { param: 'o', values: ['morph', 'window', 'sheet', 'stitch', 'zoom'], hints: {
+    open: { param: 'o', values: ['float', 'expand', 'morph', 'window', 'sheet', 'stitch', 'zoom'], hints: {
+      float: 'ships: one steady card that grows out of the one you tap',
+      expand: 'quick look: the card grows into a page and back',
       morph: 'the reference: card morphs into the stage',
       window: 'live demo, a window opens around it',
       sheet: 'ios sheet over the wall, drag to dismiss',
@@ -165,4 +168,6 @@
   // other code may change a dial too
   window.addEventListener('proto:change', render);
   render();
+  // it sits in the dev dock with the other bars: × folds it, ` hides them all
+  devDock(bar, 'vault');
 </script>

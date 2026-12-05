@@ -1,6 +1,6 @@
 // Shader reel: a vanilla-JS port of the WhyClub WebGL shaders (order pass prism, beta pass
 // glyph + particle, 404 prism). One WebGL context per canvas, programs compiled lazily.
-// GLSL is ported verbatim from the why-club repo; only the JS driving the uniforms is adapted.
+// GLSL is ported verbatim from the why-club repo, plus u_layers (the vault write-ups' switches); only the JS driving the uniforms is adapted.
 
 const VERTEX = `
 attribute vec2 p;
@@ -16,6 +16,7 @@ uniform vec3 u_accent;
 uniform float u_seed;
 uniform float u_stage;
 uniform float u_wide;
+uniform vec4 u_layers; // grain, edge, leak, fringe: 1 on, 0 off
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7)) + u_seed) * 43758.5453); }
 float noise(vec2 p) {
@@ -171,19 +172,19 @@ void main() {
   col = mix(col, lift, smoothstep(0.6, 0.85, m) * 0.55);
 
   // Iridescent: a faint thin-film edge where light meets shadow.
-  col += soft(m * 2.2 + t * 3.0 + u_tilt.x) * clamp(1.0 - abs(m - 0.55) * 5.0, 0.0, 1.0) * 0.1;
+  col += soft(m * 2.2 + t * 3.0 + u_tilt.x) * clamp(1.0 - abs(m - 0.55) * 5.0, 0.0, 1.0) * 0.1 * u_layers.y;
 
   // Holographic: a prismatic light leak that slides with tilt.
   float along = dot(uv - 0.5, normalize(vec2(1.0, -0.4)));
   float leakAt = 0.16 + u_tilt.x * 0.4 + 0.05 * sin(u_time * 0.3);
   float leak = exp(-pow((along - leakAt) * 4.5, 2.0));
-  col += spectrum(along * 2.4 + uv.y * 0.35 + t * 3.0) * leak * 0.3;
+  col += spectrum(along * 2.4 + uv.y * 0.35 + t * 3.0) * leak * 0.3 * u_layers.z;
 
   // Stage scene, sampled three times for a soft chromatic fringe.
   vec2 centre = u_wide > 0.5 ? vec2(aspect * 0.78, 0.53) : vec2(aspect * 0.73, 0.6);
   float scale = u_wide > 0.5 ? 0.42 : 0.38;
   vec2 sp = (q - centre) / scale;
-  vec2 fringe = vec2(0.035, 0.0);
+  vec2 fringe = vec2(0.035, 0.0) * u_layers.w;
   vec4 g = scene(sp);
   float r = scene(sp + fringe).r;
   float b = scene(sp - fringe).b;
@@ -200,7 +201,7 @@ void main() {
 
   // Keep the headline corner calm, then film grain over everything.
   col *= 0.72 + 0.28 * smoothstep(0.0, 0.75, uv.x * 0.9 + uv.y * 0.6);
-  col += (hash(gl_FragCoord.xy + fract(u_time * 7.0) * 113.0) - 0.5) * 0.1;
+  col += (hash(gl_FragCoord.xy + fract(u_time * 7.0) * 113.0) - 0.5) * 0.1 * u_layers.x;
   gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }`;
 
@@ -210,6 +211,7 @@ uniform vec2 u_res;
 uniform float u_time;
 uniform vec2 u_tilt;
 uniform float u_dpr;
+uniform vec4 u_layers; // x grain, y tooth / dither, z ink band (glyph)
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -283,9 +285,9 @@ void main() {
   col = mix(col, mix(ink(base + 4.0), ink(base + 5.0), e), fill(inner, aa) * fill(outer, aa));
 
   // Riso: paper tooth, a faint ink-starved band, then grain.
-  col *= 0.95 + 0.05 * noise(gl_FragCoord.xy * 0.7 / u_dpr);
-  col = mix(col, vec3(1.0), 0.05 * smoothstep(0.4, 0.9, noise(vec2(uv.y * 6.0, 1.0))));
-  col += (hash(gl_FragCoord.xy + fract(t) * 91.0) - 0.5) * 0.06;
+  col *= mix(1.0, 0.95 + 0.05 * noise(gl_FragCoord.xy * 0.7 / u_dpr), u_layers.y);
+  col = mix(col, vec3(1.0), 0.05 * u_layers.z * smoothstep(0.4, 0.9, noise(vec2(uv.y * 6.0, 1.0))));
+  col += (hash(gl_FragCoord.xy + fract(t) * 91.0) - 0.5) * 0.06 * u_layers.x;
   gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }`;
 const PARTICLE = `
@@ -317,13 +319,14 @@ void main() {
   // Halo: a soft falloff rendered as 2px ordered-dither dots, kept off the edges.
   float halo = exp(-max(shadow, 0.0) * 24.0) * 0.9 * smoothstep(0.5, 0.36, length(p));
   float dots = step(bayer8(gl_FragCoord.xy / (2.0 * u_dpr)), halo);
-  col = mix(col, vec3(0.07), dots * (1.0 - fill(d, aa)));
+  float cover = mix(halo, dots, u_layers.y); // y 0: the same halo, smooth
+  col = mix(col, vec3(0.07), cover * (1.0 - fill(d, aa)));
 
   vec3 glyph = mix(vec3(0.12, 0.65, 0.95), vec3(0.42, 0.42, 0.94), 0.5 + 0.5 * sin(t * 0.5 + length(p) * 6.0));
   col = mix(col, glyph, fill(d, aa));
   col = mix(col, vec3(0.18, 0.70, 0.35), fill(length(p) - 0.055, aa));
 
-  col += (hash(gl_FragCoord.xy + fract(t * 9.0) * 37.0) - 0.5) * 0.04;
+  col += (hash(gl_FragCoord.xy + fract(t * 9.0) * 37.0) - 0.5) * 0.04 * u_layers.x;
   gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }`;
 
@@ -495,9 +498,9 @@ const PROGRAM_SOURCES = {
   p404: PRISM_404,
 };
 const PROGRAM_UNIFORMS = {
-  prism: ['res', 'time', 'tilt', 'accent', 'seed', 'stage', 'wide'],
-  glyph: ['res', 'time', 'tilt', 'dpr'],
-  particle: ['res', 'time', 'tilt', 'dpr'],
+  prism: ['res', 'time', 'tilt', 'accent', 'seed', 'stage', 'wide', 'layers'],
+  glyph: ['res', 'time', 'tilt', 'dpr', 'layers'],
+  particle: ['res', 'time', 'tilt', 'dpr', 'layers'],
   p404: ['res', 'time', 'c', 's', 'a', 'b', 'in', 'fan', 'glow'],
 };
 
@@ -521,7 +524,7 @@ const LOW_END = typeof navigator !== 'undefined' && (navigator.hardwareConcurren
 const IDLE_MS = LOW_END ? 40 : 30;
 
 export function createReel(canvas, opts = {}) {
-  const noop = { show() {}, next() {}, prev() {}, get index() { return 0; }, setTilt() {}, destroy() {} };
+  const noop = { show() {}, next() {}, prev() {}, get index() { return 0; }, setTilt() {}, setLayers() {}, destroy() {} };
   let failed = false;
   const fail = () => {
     if (failed) return;
@@ -590,6 +593,7 @@ export function createReel(canvas, opts = {}) {
   let drawnKind = null;
   const tilt = { x: 0, y: 0 };
   const eased = { x: 0, y: 0 };
+  const layers = [1, 1, 1, 1]; // visual layers on/off, see setLayers
   let visible = true;
   let frame = 0;
   let lastDraw = 0;
@@ -654,10 +658,12 @@ export function createReel(canvas, opts = {}) {
       gl.uniform1f(u.seed, 3.7);
       gl.uniform1f(u.stage, scene.stage);
       gl.uniform1f(u.wide, aspect > 1.6 ? 1 : 0);
+      gl.uniform4fv(u.layers, layers);
     } else if (scene.kind === 'glyph' || scene.kind === 'particle') {
       gl.uniform1f(u.time, time);
       gl.uniform2f(u.tilt, eased.x, eased.y);
       gl.uniform1f(u.dpr, dpr);
+      gl.uniform4fv(u.layers, layers);
     } else {
       // The 404 prism. The mouse-driven beam swing is mapped to tilt; the layout is fixed to
       // frame "4 ▲ 4" in the upper part of the card, leaving the bottom for overlay text.
@@ -780,6 +786,12 @@ export function createReel(canvas, opts = {}) {
       if (reduced) {
         pendingStill = true;
       }
+      kick();
+    },
+    setLayers(arr) {
+      for (let i = 0; i < 4; i++) layers[i] = Number(arr?.[i] ?? 1) || 0;
+      lastDraw = 0;
+      if (reduced) pendingStill = true;
       kick();
     },
     destroy() {

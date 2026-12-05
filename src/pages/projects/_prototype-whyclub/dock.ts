@@ -36,6 +36,8 @@ export interface Opts {
   onMode?: (m: Mode) => void;
   /** every frame the window's height (or, when fixed, the dock's top edge) changes */
   onFit?: () => void;
+  /** how much of the root must be on screen before the tour moves (default 0.4) */
+  seen?: number;
   /** hold the window at the tallest panel's height; css sizes it from --pt on the root (see fixedHeight) */
   fixed?: boolean;
 }
@@ -179,11 +181,12 @@ export function liveDock(root: HTMLElement, o: Opts) {
     mode('free');
   }
   function replay() { want = null; mode('tour'); go('pill'); }
+  const seen = o.seen ?? 0.4;
   new IntersectionObserver((e) => {
-    visible = e[0].isIntersecting;
+    visible = e[0].isIntersecting && e[0].intersectionRatio >= seen - 0.01;
     if (reduced.matches || root.dataset.mode === 'free' || booting) return;
     queue();
-  }, { threshold: 0.4 }).observe(root);
+  }, { threshold: [0, seen] }).observe(root);
   // a tap inside the frame takes focus from this window (closing a panel moves focus inside on its own, so not right after a command)
   addEventListener('blur', () => { if (document.activeElement === frame && Date.now() - lastSent > 1200) takeOver(); });
   // a few shapes in, the prompt rewords itself so the ask is made before the dock is left alone

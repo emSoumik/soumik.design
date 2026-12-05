@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // the dev-preview worker: everything dev-only (labs, drafts, dev bars) built with PUBLIC_PREVIEW=1.
+  // its own worker, served at preview.soumik.design (and workers.dev). deploy: npm run deploy:preview
+  "name": "soumik-design-preview",
+  "account_id": "ea51ade2b2acadbece74ac9e07d7e25a",
+  "compatibility_date": "2026-11-14",
+  "main": "worker/index.ts",
+  "workers_dev": true,
+  "preview_urls": true,
+  "routes": [{ "pattern": "preview.soumik.design", "custom_domain": true }],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+    // lab clips are vite imports under /_astro, so they need the range worker too (safari)
+    "run_worker_first": ["/assets/*.mp4", "/assets/*.webm", "/_astro/*.mp4", "/_astro/*.webm", "/api/visits"]
+  },
+  "observability": { "enabled": true }
+}

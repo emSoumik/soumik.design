@@ -1,5 +1,5 @@
 ---
-// the vayu page. the film first, growing to a wide, rounded frame as you scroll; then the problem, the idea as a before
+// the vayu page. the film first; then the problem, the idea as a before
 // and after, a walk you can step through, the phone app, the decisions you can flip, the alerts you can feel, the look,
 // and who did what.
 // nothing here is a still from the film: every screen and drawing is made for the page
@@ -15,6 +15,15 @@ const BRIEF = 'https://figbuild2026.devpost.com/';
 const NOISE = 'https://support.apple.com/en-us/102315';
 const A = '/assets/work/vayu/';
 const C = { sindoor: '#E0301E', neem: '#22A04B', neel: '#2F3FBF', kesar: '#FF8A00', rani: '#E3197E' };
+
+// real screens of the running app, 2x, calm theme: the sky takes the colour of the air, so each city looks different
+const shots = [
+  { id: 'sydney', name: 'Sydney', line: 'AQI 30, good', alt: 'Vayu Today in Sydney: a green sky, AQI 30 marked good, the hour dial, and Walk, Windows, Mask and Sensitive all fine.' },
+  { id: 'bengaluru', name: 'Bengaluru', line: 'AQI 52, moderate', alt: 'Vayu Today in Bengaluru: a yellow sky, AQI 52 marked moderate, and a line that says fair air in Indiranagar, fine for most people.' },
+  { id: 'ahmedabad', name: 'Ahmedabad', line: 'AQI 138, unhealthy for sensitive groups', alt: 'Vayu Today in Ahmedabad: an orange sky, AQI 138, and advice to keep windows shut and wear a mask if you are sensitive.' },
+  { id: 'delhi', name: 'Delhi', line: 'AQI 201, very unhealthy', alt: 'Vayu Today in Delhi: a purple sky, AQI 201 marked very unhealthy, with advice to avoid outdoor activity and wear an N95.' },
+  { id: 'routes', name: 'Routes', line: 'the cleanest walk, drawn on the map', alt: 'Vayu Routes: a green route on a map from Bengaluru to Cubbon Park, 69 minutes, rated good for PM2.5.' },
+];
 
 const walk = [
   { s: 'vitals', clock: '8:40', name: 'Leaving home', d: 3800, path: 'a', from: 0, to: .58, cap: '<b>8:40.</b> Vayu runs in the background. One score for how you’re breathing, the AQI under it.' },
@@ -90,8 +99,8 @@ const json = (steps: object[]) => JSON.stringify(steps.map(({ cap, ...rest }: an
   <header class="vy-head">
     <div class="vy-head-in">
       <div>
-        <div class="vy-title"><h1>Vayu <span lang="hi">वायु</span></h1><span class="vy-kindpill">concept</span></div>
-        <p class="vy-one">A watch app that taps your wrist when the air turns bad and shows you a cleaner way through, and a phone app for the detail.</p>
+        <div class="vy-title"><h1>Vayu <span lang="hi">वायु</span></h1><span class="vy-kindpill">now an app</span></div>
+        <p class="vy-one">A watch that taps your wrist when the air turns bad, and a phone app that shows you the air and a cleaner way through. It began as a FigBuild concept and now runs on live data.</p>
       </div>
       <dl class="vy-facts">
         <div><dt>role</dt><dd>UX and interaction design</dd></div>
@@ -103,9 +112,12 @@ const json = (steps: object[]) => JSON.stringify(steps.map(({ cap, ...rest }: an
     </div>
   </header>
 
-  <Player src={A + 'film-720.v2.mp4'} small={A + 'film-480.v2.mp4'} poster={A + 'title.webp'} duration={116} chapters={chapters} expand
-    label="The Vayu film, 1 minute 56 seconds, with burned-in subtitles."
-    caption="The film we made for the submission: the street, the science, the design language, then the product. Shardul shaped its look. It has sound, and subtitles burned in." />
+  <div id="film" style="scroll-margin-top: 12vh">
+    <Player src={A + 'film-720.v2.mp4'} small={A + 'film-480.v2.mp4'} poster={A + 'title.webp'} duration={116} chapters={chapters}
+      label="The Vayu film, 1 minute 56 seconds, with burned-in subtitles."
+      lead="The submission film."
+      caption="The street, the science, the design language, then the product. Shardul shaped its look; turn the sound on." />
+  </div>
 
   <!-- 01: the problem -->
   <section class="vy-sec" aria-labelledby="vy-h1">
@@ -233,6 +245,19 @@ const json = (steps: object[]) => JSON.stringify(steps.map(({ cap, ...rest }: an
         </div>
       </div>
     </figure>
+    <div class="vy-cols vy-after">
+      <div class="vy-text">
+        <p>Then I built it. The phone app now runs on live air data, from official monitors where there are any and modelling where there aren’t, with real walking and cycling routes rated by the air along them. The sky takes the colour of the air, and the number changes with the hour you swipe to. Every screen below is the running app, not a mock.</p>
+      </div>
+    </div>
+    <figure class="vy-fig">
+      <div class="vy-stage vy-shots-stage" data-in>
+        <ol class="vy-shots" aria-label="Five screens of the Vayu app">
+          {shots.map((x) => <li><picture><source srcset={`/assets/work/vayu/vy-s-${x.id}.avif`} type="image/avif" /><img src={`/assets/work/vayu/vy-s-${x.id}.webp`} width="600" height="1301" loading="lazy" decoding="async" alt={x.alt} /></picture><p><b>{x.name}</b>{x.line}</p></li>)}
+        </ol>
+      </div>
+      <figcaption class="vy-cap">The same Today screen in four cities, then Routes. Nothing here is recoloured by hand: the air sets the colour.</figcaption>
+    </figure>
   </section>
 
   <!-- 05: decisions, each a before and after you can flip -->
@@ -346,11 +371,11 @@ const json = (steps: object[]) => JSON.stringify(steps.map(({ cap, ...rest }: an
     </div>
     <dl class="vy-by">
       <div><dt>Shardul N</dt><dd>The design language and the story: the bold, Indian-rooted look of the film and the original phone app.</dd></div>
-      <div><dt>Soumik Halder</dt><dd>The experience: navigation, onboarding, and how it all moves. After FigBuild, the watch redesign and the phone app redesign on this page.</dd></div>
+      <div><dt>Soumik Halder</dt><dd>The experience: navigation, onboarding, and how it all moves. After FigBuild, the watch and phone redesign on this page, and building the app.</dd></div>
     </dl>
     <div class="vy-cols">
       <div class="vy-text vy-left">
-        <p>We didn’t build sensors or test this with people in a weekend. What’s here is the thinking, the flows and the screens. Three questions we couldn’t settle:</p>
+        <p>At FigBuild we didn’t build sensors or test this with people in a weekend: it was the thinking, the flows and the screens. The phone app has since been built for real. Three questions are still open:</p>
         <ol class="vy-list">
           <li>When should it reroute? A route that starts clean can turn bad three minutes in.</li>
           <li>How do you say “turn here” mid-walk without becoming one more buzz to ignore?</li>
@@ -361,7 +386,7 @@ const json = (steps: object[]) => JSON.stringify(steps.map(({ cap, ...rest }: an
     </div>
   </section>
 
-  <p class="pj-end">Vayu is a concept from FigBuild 2026. The full submission is on <a href={DEVPOST} target="_blank" rel="noopener">Devpost</a>.</p>
+  <p class="pj-end">Vayu began as a concept at FigBuild 2026 and is now a working app. The first submission is on <a href={DEVPOST} target="_blank" rel="noopener">Devpost</a>.</p>
 </article>
 
 <script>
@@ -385,15 +410,20 @@ const json = (steps: object[]) => JSON.stringify(steps.map(({ cap, ...rest }: an
   .vy-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 24px; margin: 0; padding-top: 20px; border-top: 1px solid var(--pj-line); }
   .vy-facts dt { font: 500 11px/1 var(--mono); color: var(--pj-3); }
   .vy-facts dd { margin: 7px 0 0; font-size: 15px; line-height: 1.35; color: var(--pj-ink); }
-  .vy-site { display: inline-flex; align-items: center; gap: 7px; }
+  .vy-site { position: relative; display: inline-flex; align-items: center; gap: 7px; }
+  .vy-site::before { content: ""; position: absolute; inset: -13px -6px; }
+  /* outbound arrows lean the way they go, like the home page's */
+  .vy-site > span { display: inline-block; transition: transform .4s cubic-bezier(.3, 1.4, .5, 1); }
+  @media (hover: hover) and (pointer: fine) { .vy-site:hover > span { transform: translate(2px, -2px); } }
   .vy-site img { width: 16px; height: 16px; border-radius: 4px; }
   .vy-crew { grid-column: 1 / -1; }
   .vy-crew dd { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 3px; }
-  .vy-person { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: var(--pj-ink); text-decoration: none; }
+  .vy-person { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: var(--pj-ink); text-decoration: none; transform-origin: left center; transition: transform .16s var(--pj-ease); }
+  .vy-person:active { transform: scale(.96); }
   .vy-person img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; background: #fff; box-shadow: 0 0 0 1px var(--pj-line); }
   .vy-person:focus-visible { outline: 2px solid var(--pj-ink); outline-offset: 2px; border-radius: 22px; }
   @media (hover: hover) and (pointer: fine) { .vy-person:hover span { text-decoration: underline; text-underline-offset: 3px; } }
-  /* the film sits in the column, centred, so it can grow evenly to both edges */
+  /* the film sits in the column, centred */
   .pj.vy > :global(.pl) { margin: clamp(40px, 6vw, 72px) auto 0; }
 
   /* sections open on a hairline with a small number, then a real heading */
@@ -420,6 +450,20 @@ const json = (steps: object[]) => JSON.stringify(steps.map(({ cap, ...rest }: an
   .vy-fig { margin: 40px 0 0; }
   .vy-stage { position: relative; margin: 0; overflow: hidden; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 1px var(--pj-line); }
   section > .vy-stage { margin-top: 40px; }
+  /* the running app: five real screens, flat in their frames */
+  .vy-shots-stage { padding: clamp(28px, 5vw, 64px) clamp(16px, 4vw, 56px) clamp(24px, 4vw, 48px); }
+  .vy-shots { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(12px, 2.2vw, 30px); }
+  .vy-shots li { min-width: 0; }
+  .vy-shots img { display: block; width: 100%; height: auto; border-radius: 14.2% / 6.55%; box-shadow: 0 0 0 clamp(3px, .45vw, 5px) #0a0a0b, 0 22px 34px -22px rgba(10, 12, 20, .4); }
+  .vy-shots p { margin: clamp(16px, 2vw, 24px) 0 0; font: 400 clamp(12px, 1.1vw, 13.5px)/1.4 var(--display); color: var(--pj-3); text-wrap: balance; }
+  .vy-shots b { display: block; margin-bottom: 2px; font-weight: 500; color: var(--pj-ink); }
+  @media (max-width: 760px) {
+    .vy-shots { display: flex; overflow-x: auto; scroll-snap-type: x proximity; gap: 18px; padding: 6px var(--gut) 8px; margin-inline: calc(var(--gut) * -1); scrollbar-width: none; }
+    .vy-shots::-webkit-scrollbar { display: none; }
+    .vy-shots li { flex: 0 0 min(58vw, 240px); scroll-snap-align: center; }
+    .vy-shots-stage { padding-inline: var(--gut); }
+  }
+
   .vy-cap { margin-top: 14px; max-width: 40em; font: 400 14px/1.55 var(--display); color: var(--pj-3); text-wrap: pretty; }
 
   /* the idea: the same move, before and after */
@@ -443,7 +487,7 @@ const json = (steps: object[]) => JSON.stringify(steps.map(({ cap, ...rest }: an
     border-radius: 99px; font: 500 14px/1 var(--display); white-space: nowrap; }
   .vy-steps-row button { cursor: pointer; color: var(--pj-3); scroll-snap-align: center; transition: color .15s, transform .16s var(--pj-ease); touch-action: manipulation; }
   .vy-steps-row :global(.t) { font: 400 12px/1 var(--mono); font-variant-numeric: tabular-nums; opacity: .75; }
-  .vy-steps-row button:active { transform: scale(.97); }
+  .vy-steps-row button:active { transform: scale(.96); }
   .vy-steps-row button:focus-visible { outline: 2px solid var(--pj-ink); outline-offset: -2px; }
   @media (hover: hover) and (pointer: fine) { .vy-steps-row button:hover { color: var(--pj-ink); } }
   .vy-steps-row :global(.vy-ind) { position: absolute; inset: 0; display: flex; pointer-events: none; background: #f0f0f0; color: var(--pj-ink); }
@@ -454,9 +498,10 @@ const json = (steps: object[]) => JSON.stringify(steps.map(({ cap, ...rest }: an
   .vy-walk:focus-within .vy-keys, .vy-walk:focus .vy-keys { color: var(--pj-ink); }
   .vy-pp { all: unset; box-sizing: border-box; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; cursor: pointer; color: var(--pj-ink); box-shadow: inset 0 0 0 1px var(--pj-line);
     transition: background-color .15s, transform .16s var(--pj-ease); touch-action: manipulation; }
-  .vy-pp svg { width: 14px; height: 14px; }
-  .vy-pp .i-play, .held .vy-pp .i-pause { display: none; }
-  .held .vy-pp .i-play { display: block; }
+  /* play and pause share one cell and swap by fading and scaling, so a quick double tap retargets instead of blinking */
+  .vy-pp svg { grid-area: 1 / 1; width: 14px; height: 14px; transition: opacity .2s cubic-bezier(.2, 0, 0, 1), scale .2s cubic-bezier(.2, 0, 0, 1); }
+  .vy-pp .i-play, .held .vy-pp .i-pause { opacity: 0; scale: .25; transition-duration: .15s; }
+  .held .vy-pp .i-play { opacity: 1; scale: 1; transition-duration: .2s; }
   .vy-pp:active { transform: scale(.94); }
   .vy-pp:focus-visible { outline: 2px solid var(--pj-ink); outline-offset: 2px; }
   @media (hover: hover) and (pointer: fine) { .vy-pp:hover { background: rgba(31, 29, 27, .05); } }
@@ -475,7 +520,9 @@ const json = (steps: object[]) => JSON.stringify(steps.map(({ cap, ...rest }: an
     background-image: linear-gradient(rgba(31, 29, 27, .035) 1px, transparent 1px), linear-gradient(90deg, rgba(31, 29, 27, .035) 1px, transparent 1px); background-size: 24px 24px; background-position: -1px -1px; }
   .vy-call-stage :global(.vw) { --vw-w: clamp(156px, 15vw, 184px); }
   .vy-call-stage :global(.sc) { transition-duration: .22s, .22s; }
-  .vy-tag { position: absolute; top: 18px; left: 18px; display: inline-flex; align-items: center; gap: 8px; font: 500 11px/1 var(--mono); color: var(--pj-3); transition: color .2s; }
+  .vy-tag { position: absolute; top: 18px; left: 18px; display: inline-flex; align-items: center; gap: 8px; font: 500 11px/1 var(--mono); color: var(--pj-3);
+    transition: color .2s, opacity .18s var(--pj-ease), translate .18s var(--pj-ease); }
+  .vy-tag.out { opacity: 0; translate: 0 2px; }
   .vy-tag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
   [data-state="first"] .vy-tag { color: #B8210F; }
   [data-state="kept"] .vy-tag { color: #1B7A3A; }
@@ -490,7 +537,7 @@ const json = (steps: object[]) => JSON.stringify(steps.map(({ cap, ...rest }: an
   .vy-seg button, .vy-seg :global(.vy-ind > span) { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none; min-height: 44px; padding: 0 16px;
     border-radius: 99px; font: 500 13px/1 var(--display); white-space: nowrap; }
   .vy-seg button { cursor: pointer; color: var(--pj-2); transition: color .15s, transform .16s var(--pj-ease); touch-action: manipulation; }
-  .vy-seg button:active { transform: scale(.97); }
+  .vy-seg button:active { transform: scale(.96); }
   .vy-seg button:focus-visible { outline: 2px solid var(--pj-ink); outline-offset: 2px; }
   @media (hover: hover) and (pointer: fine) { .vy-seg button:hover { color: var(--pj-ink); } }
   .vy-seg :global(.vy-ind) { position: absolute; inset: 0; display: flex; pointer-events: none; border-radius: 99px; background: var(--pj-ink); color: #fff; }
@@ -502,7 +549,7 @@ const json = (steps: object[]) => JSON.stringify(steps.map(({ cap, ...rest }: an
   .vy-alert { all: unset; box-sizing: border-box; display: grid; justify-items: center; align-content: start; gap: 4px; padding: 16px 8px 18px; border-radius: 12px; cursor: pointer; text-align: center;
     transition: background-color .2s, transform .16s var(--pj-ease); touch-action: manipulation; }
   .vy-alert :global(.vw) { --vw-w: min(100%, 152px); margin-bottom: 16px; }
-  .vy-alert:active { transform: scale(.97); }
+  .vy-alert:active { transform: scale(.96); }
   .vy-alert:focus-visible { outline: 2px solid var(--pj-ink); outline-offset: -2px; }
   @media (hover: hover) and (pointer: fine) { .vy-alert:hover { background: rgba(31, 29, 27, .035); } }
   .vy-alert-t { font: 600 15px/1.3 var(--display); color: var(--pj-ink); }
@@ -601,7 +648,6 @@ const json = (steps: object[]) => JSON.stringify(steps.map(({ cap, ...rest }: an
     .vy-facts dd { margin-top: 5px; font-size: 14px; }
     .vy-facts > div:first-child { grid-column: 1 / -1; }
     .vy-crew dd { margin-top: 0; gap: 0 14px; }
-    .vy-person { min-height: 40px; }
     .vy-sec { margin-top: 48px; }
     .vy .vy-sec h2 { margin-top: 18px; }
     .vy-pig { grid-template-columns: 1fr; }
@@ -629,5 +675,9 @@ const json = (steps: object[]) => JSON.stringify(steps.map(({ cap, ...rest }: an
     .vy-caps p, .vy-caps p.on { translate: none; transition: none; }
     .vy :global(.vy-ind.go) { transition: none; }
     .vy-pat.go .is-lit { animation: none; }
+    .vy-pp .i-play, .vy-pp .i-pause, .held .vy-pp .i-play, .held .vy-pp .i-pause { scale: none; transition: opacity .12s; }
+    .vy-person:active { transform: none; }
+    .vy-site > span { transition: none; }
+    @media (hover: hover) and (pointer: fine) { .vy-site:hover > span { transform: none; } }
   }
 </style>

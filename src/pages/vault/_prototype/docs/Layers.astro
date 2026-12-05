@@ -1,0 +1,9 @@
+---
+// switches for the shader in the card's demo: each button turns one layer of the live canvas off and on (vault.ts wires
+// [data-layers] to the reel's setLayers). `items` are [index into u_layers, label]
+interface Props { items: [number, string][]; label: string }
+const { items, label } = Astro.props;
+---
+<div class="dl" data-layers role="group" aria-label={label}>
+  {items.map(([i, name]) => <button type="button" data-layer={i} aria-pressed="true">{name}</button>)}
+</div>

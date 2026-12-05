@@ -29,19 +29,23 @@ export function createLight(N) {
   if (!G) throw new Error('[night] needs WebGL2');
   const gl = G.gl;
   const prog = fs => {
-    const P = G.program(SH.QUAD_VS, fs), mats = new Map();
+    const P = G.program(SH.QUAD_VS, fs, { ways: [['half', 'add']] }), mats = new Map();
     P.m2 = function (n, m) { if (!mats.has(n)) mats.set(n, gl.getUniformLocation(P.p, n)); gl.uniformMatrix2fv(mats.get(n), false, m); return this; };
     return P;
   };
-  const PR = { sprite: prog(SH.SPRITE_FS), glow: prog(SH.GLOW_FS), star: prog(SH.STAR_FS), stem: prog(SH.STEM_FS), out: G.program(G.FS_VS, SH.OUT_FS) };
+  const PR = { sprite: prog(SH.SPRITE_FS), glow: prog(SH.GLOW_FS), star: prog(SH.STAR_FS), stem: prog(SH.STEM_FS), out: G.program(G.FS_VS, SH.OUT_FS, { ways: [['canvas', 0]] }) };
   const ID = new Float32Array([1, 0, 0, 1]);
-  // compiled on first use, so a shader still being drawn can't take the whole night down
-  let luxP = null;
-  const lux = () => { if (luxP === null) { try { luxP = prog(SH.LUX_FS); } catch (e) { console.warn(e.message); luxP = false; } } return luxP; };
-  // the sky's rare lights (meteors, the comet), compiled the same way
-  const skyP = {};
+  // the guests and the sky's rare lights (meteors, the comet): compiled in the background from the start and checked
+  // on first use, so a shader still being drawn can't take the whole night down
+  const later = n => {
+    const P = (() => { const P = G.program(SH.QUAD_VS, SH[n], { optional: true }), mats = new Map(); P.m2 = function (k, m) { if (!mats.has(k)) mats.set(k, gl.getUniformLocation(P.p, k)); gl.uniformMatrix2fv(mats.get(k), false, m); return this; }; return P; })();
+    let ok = null;
+    return () => { if (ok === null) { try { P.check(); ok = true; } catch (e) { console.warn(e.message); ok = false; } } return ok ? P : false; };
+  };
+  const LATER = { LUX_FS: later('LUX_FS'), STREAK_FS: later('STREAK_FS'), METEOR_FS: later('METEOR_FS'), COMET_FS: later('COMET_FS') };
+  const lux = LATER.LUX_FS;
   const HOLE0 = [0, 0, 0, 0];
-  const sky = n => { if (!(n in skyP)) { try { skyP[n] = prog(SH[n]); } catch (e) { console.warn(e.message); skyP[n] = false; } } return skyP[n]; };
+  const sky = n => LATER[n]();
 
   // ---- the photographs: fetched only when the night starts (a day visit never spends data on them), and
   // uploaded with mips. until one arrives its flowers grow without a bloom; a missing one just never blooms
@@ -71,28 +75,38 @@ export function createLight(N) {
     canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
     G.bloomSize(Math.round(W * full), Math.round(H * full), 6 - T.bloom);
   }
-  size();
-  quality.on(size);
+  // sized when the night starts (start() and the drift call size()), so a night built ahead holds no big targets
+  quality.on(T => { if (sceneT) size(T); });
 
   // R(rot) · diag(sx, sy), column-major
   const M = new Float32Array(4);
   const aff = (rot, sx, sy) => { const c = Math.cos(rot), s = Math.sin(rot); M[0] = c * sx; M[1] = s * sx; M[2] = -s * sy; M[3] = c * sy; return M; };
-  const place = (P, x, y, m, box) => P.f('u_view', W, H).f('u_c', x, y).m2('u_m', m).f('u_box', ...box);
+  // nothing lit this frame: no scene pass, no bloom, no output pass. the target is bound on the first light drawn
+  // shown: the canvas starts visible, so the first frame with nothing lit hides it
+  let lit = false, shown = true;
+  const open = () => {
+    if (lit) return; lit = true;
+    G.bind(sceneT); gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+  };
+  const place = (P, x, y, m, box) => { open(); return P.f('u_view', W, H).f('u_c', x, y).m2('u_m', m).f('u_box', ...box); };
   const U = [-1, -1, 1, 1], SB = new Float32Array(16), SK = new Float32Array(4);
   let ULoc = null;
 
   const L = {
     canvas, gl, img: n => IM[n], size, load,
+    // every program built and drawn once (a promise), and whether they're built yet (never waits)
+    settle: () => G.settle(), built: () => G.ready(),
     // every picture in (it starts them loading if they haven't yet)
     get ready() { return load(); },
     get W() { return W; }, get H() { return H; },
-    begin() {
-      G.bind(sceneT); gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
-    },
+    begin() { lit = false; },
     // bk: how much bloom; fade: the whole light, 0 … 1; shade: up to four [x0, y0, x1, y1, k] boxes (css px) the light
     // keeps off, by k, with a soft edge, so the buttons never sit in a glare
     end({ bk = .9, fade = 1, thresh = .45, knee = .25, shade = [] } = {}) {
+      // a dark frame screens to nothing: the canvas is hidden rather than blended over the page
+      if (!lit) { if (shown) { shown = false; L.clear(); canvas.style.visibility = 'hidden'; } return; }
+      if (!shown) { shown = true; canvas.style.visibility = ''; }
       const bloom = G.bloom(sceneT, { thresh, knee });
       G.bind(null); gl.disable(gl.BLEND);
       SB.fill(0); SK.fill(0);

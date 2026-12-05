@@ -2,6 +2,9 @@
 import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
 
+// a workers builds run on any branch but main is the dev preview (labs, drafts, dev bars); see wrangler.preview.jsonc
+if (process.env.WORKERS_CI_BRANCH && process.env.WORKERS_CI_BRANCH !== 'main') process.env.PUBLIC_PREVIEW = '1';
+
 export default defineConfig({
   site: 'https://soumik.design',
   integrations: [mdx()],

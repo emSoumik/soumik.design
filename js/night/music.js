@@ -1,80 +1,103 @@
-// night · the licensed track, for comparing in dev (the shipped night plays pad.js). Two tracks, streamed through two <audio> elements that hand over on a
-// crossfade so the loop never seams (where the browser won't let an element play outside a tap, the track is fetched
-// and decoded whole instead), played through one gain that follows the site's sound button, with an analyser at the
-// end so the night can listen to what you hear (mute it and the light stops pulsing too). Watson's beat grid was measured offline (135 bpm, first beat at .27 s,
-// its bass comes in on beat 16 at 7.38 s); the scene times the flowers' lift to that.
+// night · the licensed track (sound.js plays it once its credit is filled in, js/content.js MUSIC_CREDIT; until then
+// the live site keeps the synthesized pad, pad.js). Streamed through two <audio> elements that hand over on an
+// equal-power crossfade so the loop never dips or seams (where the browser won't let an element play outside a tap,
+// the track is fetched and decoded whole instead), routed through sound.js's music bus so it shares the night's room
+// and meters.
 import { feel } from '../feel.js';
 
 export const TRACKS = {
-  // 96 kbps aac. a licensed track, not shipped: it stays in the untracked js/night-prototype/music folder and only dev
-  // can play it (?music=track), to compare against the synthesized pad
-  ambient: { file: import.meta.env.DEV ? 'ambient-edgerunners-96.m4a' : '', label: 'ambient', gain: .5, loop: [2, 64], xf: 4, bpm: 92.1, phase: .289 },
+  // 96 kbps aac, licensed. 54.2 s harmonic cycle (Dm9 → Am7 → Bbmaj7 → Fadd9, +50c): [3.9, 58.1] lands on the same bar
+  ambient: { url: '/assets/night/music/ambient.m4a', label: 'ambient', gain: .14, loop: [3.9, 58.1], xf: 4.2, bpm: 88.6, phase: .36 },
 };
-// dev only: a lazy glob, so a production build never sees the file (and finds nothing where the folder isn't there)
-const FILES = import.meta.env.DEV ? import.meta.glob('../night-prototype/music/*.m4a', { query: '?url', import: 'default' }) : {};
-const urls = {};
+
+// 64-point equal-power curves, so uncorrelated pad tails keep constant power across the 4.2 s handover
+const XF_N = 64, XF_IN = new Float32Array(XF_N), XF_OUT = new Float32Array(XF_N);
+for (let i = 0; i < XF_N; i++) {
+  const a = (i / (XF_N - 1)) * Math.PI * .5;
+  XF_IN[i] = Math.sin(a);
+  XF_OUT[i] = Math.cos(a);
+}
+function hold(p, t) {
+  if (p.cancelAndHoldAtTime) { p.cancelAndHoldAtTime(t); return; }
+  const v = p.value; p.cancelScheduledValues(t); p.setValueAtTime(v, t);
+}
+// smooth S-curve fade-in, so blue hour blooms naturally instead of rising linearly
+function sFadeIn(p, now, peak, dur) {
+  p.setValueAtTime(0, now);
+  for (let i = 1; i <= 8; i++) {
+    const u = i / 8, s = u * u * (3 - 2 * u);
+    p.linearRampToValueAtTime(peak * s, now + dur * u);
+  }
+}
 
 export function createMusic() {
-  let ctx = null, master = null, trim = null, duckK = 1, lvl = 1, an = null, wave = null, spec = null, player = null, timer = 0;
+  let ctx = null, dest = null, hp = null, eq = null, master = null, trim = null, duckK = 1, lvl = 1;
+  let an = null, wave = null, spec = null, player = null, timer = 0, hooked = false;
   const bufs = {};
   const M = { level: 0, low: 0, kick: 0, beat: -1, frac: 0, track: null };
 
-  const ensure = () => {
-    if (ctx) return ctx;
+  const wire = () => {
+    if (!an) return;
+    try { an.disconnect(); } catch {}
+    an.connect(dest || ctx.destination);
+  };
+  const ensure = (extCtx) => {
+    if (ctx) { if (extCtx && extCtx === ctx) wire(); return ctx; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
-    ctx = new AC();
+    ctx = extCtx || feel.context || new AC();
+    // 28 Hz highpass strips the file's small DC offset; a gentle dip at 230 Hz clears room for frogs, owl and train
+    hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 28; hp.Q.value = .7;
+    eq = ctx.createBiquadFilter(); eq.type = 'peaking'; eq.frequency.value = 230; eq.Q.value = .9; eq.gain.value = -1.8;
     master = ctx.createGain(); master.gain.value = feel.muted ? 0 : 1;
-    // trim: the mix's level for the track times the duck while the train passes
-    trim = ctx.createGain();
+    trim = ctx.createGain(); trim.gain.value = duckK * lvl;
     an = ctx.createAnalyser(); an.fftSize = 2048; an.smoothingTimeConstant = .5;
-    master.connect(trim); trim.connect(an); an.connect(ctx.destination);
+    hp.connect(eq); eq.connect(master); master.connect(trim); trim.connect(an);
+    wire();
     wave = new Float32Array(an.fftSize); spec = new Uint8Array(an.frequencyBinCount);
-    feel.onMute(m => master.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, .12));
-    // away from the page: the context and any streaming element stop together, so they stay in step, and go on
-    // together when the page is back
-    feel.onAway(v => {
-      const els = Object.values(decks).flat(2);
-      if (v) { ctx.suspend().catch(() => {}); els.forEach(d => { if (!d.a.paused) { d.a.pause(); d.held = true; } }); }
-      else { ctx.resume().catch(() => {}); els.forEach(d => { if (d.held) { d.held = false; d.a.play().catch(() => {}); } }); }
-    });
+    if (!hooked) {
+      hooked = true;
+      feel.onMute(m => { if (master && ctx) master.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, .12); });
+      // away from the page: the context and any streaming element stop together, so they stay in step
+      feel.onAway(v => {
+        if (!ctx) return;
+        const els = Object.values(decks).flat(2);
+        if (v) { ctx.suspend().catch(() => {}); els.forEach(d => { if (!d.a.paused) { d.a.pause(); d.held = true; } }); }
+        else { ctx.resume().catch(() => {}); els.forEach(d => { if (d.held) { d.held = false; d.a.play().catch(() => {}); } }); }
+      });
+    }
     if (feel.away) ctx.suspend().catch(() => {});
     return ctx;
   };
-  const url = name => urls[name];
-  // resolves the file's dev url, or null where there is none (production, or the folder isn't there)
-  const find = async name => {
-    if (name in urls) return urls[name];
-    const load = Object.entries(FILES).find(([k]) => k.endsWith('/' + TRACKS[name].file))?.[1];
-    return (urls[name] = load ? await load() : null);
-  };
+  const url = name => TRACKS[name]?.url;
+  // sound.js attaches its shared context and music bus so the track shares the valley's air and mixer meters
+  M.attach = (extCtx, node) => { dest = node || null; ensure(extCtx); wire(); };
   M.duck = k => { duckK = k; if (trim) trim.gain.setTargetAtTime(duckK * lvl, ctx.currentTime, .5); };
   M.level = v => { lvl = v; if (trim) trim.gain.setTargetAtTime(duckK * lvl, ctx.currentTime, .3); };
   M.load = name => bufs[name] ||= (async () => {
     const a = ensure(); if (!a) return null;
     try {
-      if (!(await find(name))) return null;
       const r = await fetch(url(name));
+      if (!r.ok) throw new Error(r.status);
       return await a.decodeAudioData(await r.arrayBuffer());
     } catch (e) { console.warn('[night] could not decode', name, e); return null; }
   })();
   // inside the toggle's own gesture, so the browser lets the sound start later
-  M.unlock = () => { const a = ensure(); if (a && a.state === 'suspended' && !feel.away) a.resume(); };
+  M.unlock = (extCtx) => { const a = ensure(extCtx); if (a && a.state === 'suspended' && !feel.away) a.resume(); };
 
-  // a player: sources chained on a crossfade so the loop never seams. pos() is where in the track you are
+  // a player: sources chained on an equal-power crossfade so the loop never seams. pos() is where in the track you are
   function start(name, buf, offset, fade) {
     const tr = TRACKS[name], [L0, L1] = tr.loop, xf = tr.xf, g = ctx.createGain(), now = ctx.currentTime;
-    g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(tr.gain, now + fade);
-    g.connect(master);
+    sFadeIn(g.gain, now, tr.gain, fade);
+    g.connect(hp);
     const P = { name, tr, g, srcs: [], next: 0, alive: true };
-    // one source from off, playing until the next takes over at L1
     const voice = (when, off) => {
       const s = ctx.createBufferSource(), v = ctx.createGain();
       s.buffer = buf; s.connect(v); v.connect(g);
       const end = when + (L1 - off), first = !P.srcs.length;
-      v.gain.setValueAtTime(first ? 1 : 0, when);
-      if (!first) v.gain.linearRampToValueAtTime(1, when + xf);
-      v.gain.setValueAtTime(1, end - xf / 2); v.gain.linearRampToValueAtTime(0, end + xf / 2);
+      if (first) v.gain.setValueAtTime(1, when);
+      else v.gain.setValueCurveAtTime(XF_IN, when, xf);
+      v.gain.setValueCurveAtTime(XF_OUT, end - xf / 2, xf);
       s.start(when, off); s.stop(end + xf / 2 + .05);
       P.srcs.push({ s, when, off, end });
       if (P.srcs.length > 3) P.srcs.shift();
@@ -90,15 +113,15 @@ export function createMusic() {
     };
     P.stop = ms => {
       P.alive = false; const t = ctx.currentTime;
-      g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + ms / 1000);
+      hold(g.gain, t); g.gain.linearRampToValueAtTime(0, t + ms / 1000);
       P.srcs.forEach(v => { try { v.s.stop(t + ms / 1000 + .05); } catch {} });
+      setTimeout(() => { try { g.disconnect(); } catch {} }, ms + 120);
     };
     return P;
   }
 
   // ---- streamed: two elements per track. it plays as soon as its first seconds are in, rather than after the whole
   // file has come down and been decoded. the idle one is cued a few seconds before it takes over
-  // (a pair still fading out when the same track starts again is left to finish, and a second pair plays it)
   const decks = {};
   let streams = true;
   const deck = name => {
@@ -112,7 +135,6 @@ export function createMusic() {
     D.busy = true;
     return D;
   };
-  // resolves once it's actually playing; rejects where an element may not start without a tap
   const roll = (a, off) => new Promise((res, rej) => {
     const go = () => { a.currentTime = off; a.play().then(res, rej); };
     a.addEventListener('error', () => rej(a.error), { once: true });
@@ -120,23 +142,23 @@ export function createMusic() {
   });
   async function stream(name, offset, fade) {
     const tr = TRACKS[name], [L0, L1] = tr.loop, xf = tr.xf, D = deck(name), g = ctx.createGain();
-    g.gain.value = 0; g.connect(master);
+    g.gain.value = 0; g.connect(hp);
     for (const d of D) { d.v.disconnect(); d.v.gain.cancelScheduledValues(0); d.v.gain.value = 0; d.v.connect(g); }
     const P = { name, tr, g, alive: true, cur: 0, next: 0, from: offset, at: 0 };
     const voice = async (i, off, first) => {
       const d = D[i];
       await roll(d.a, off);
       const now = ctx.currentTime, end = now + (L1 - off), vg = d.v.gain;
-      vg.cancelScheduledValues(now); vg.setValueAtTime(first ? 1 : 0, now);
-      if (!first) vg.linearRampToValueAtTime(1, now + xf);
-      vg.setValueAtTime(1, end - xf / 2); vg.linearRampToValueAtTime(0, end + xf / 2);
+      vg.cancelScheduledValues(now);
+      if (first) vg.setValueAtTime(1, now);
+      else vg.setValueCurveAtTime(XF_IN, now, xf);
+      vg.setValueCurveAtTime(XF_OUT, end - xf / 2, xf);
       d.stopAt = end + xf / 2 + .05; d.cued = false;
       P.cur = i; P.next = end - xf / 2; P.from = off; P.at = now;
     };
     offset = Math.min(offset, L1 - xf - .1);
     try { await voice(0, offset, true); } catch (e) { g.disconnect(); D.busy = false; throw e; }
-    const now = ctx.currentTime;
-    g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(tr.gain, now + fade);
+    sFadeIn(g.gain, ctx.currentTime, tr.gain, fade);
     let handing = false;
     P.tick = () => {
       if (!P.alive) return;
@@ -148,33 +170,39 @@ export function createMusic() {
     P.pos = () => P.from + (ctx.currentTime - P.at);
     P.stop = ms => {
       P.alive = false; const t = ctx.currentTime;
-      g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + ms / 1000);
-      setTimeout(() => { for (const d of D) { d.a.pause(); d.stopAt = 0; d.cued = false; } g.disconnect(); D.busy = false; }, ms + 80);
+      hold(g.gain, t); g.gain.linearRampToValueAtTime(0, t + ms / 1000);
+      setTimeout(() => { for (const d of D) { d.a.pause(); d.stopAt = 0; d.cued = false; } try { g.disconnect(); } catch {} D.busy = false; }, ms + 80);
     };
     return P;
   }
 
-  // play name from offset seconds; whatever was playing fades under it
+  // play name from offset seconds; whatever was playing fades under it. resolves false when the track can't be had
+  // (missing, can't decode), so the night can fall back to its pad
   M.play = async (name, { offset = 0, fade = 1.2 } = {}) => {
     M.track = name;
-    if (!name) { M.stop(900); return; }
-    if (!ensure()) return;
-    if (!(await find(name))) return;
+    if (!name) { M.stop(900); return true; }
+    if (!ensure() || !url(name)) return false;
     if (ctx.state === 'suspended' && !feel.away) ctx.resume();
     let P = null;
     if (streams) {
       try { P = await stream(name, offset, fade); }
-      catch (e) { if (e?.name === 'NotAllowedError') streams = false; else console.warn('[night] could not stream', name, e); }
+      catch (e) {
+        // a tap-gated element: decode it whole from now on. anything else (a 404, a media error): try decoding once
+        if (e?.name === 'NotAllowedError') streams = false;
+        else console.warn('[night] could not stream', name, e?.message || e);
+      }
     }
-    if (!P && !streams) {
+    if (!P) {
       const buf = await M.load(name);
-      if (buf && M.track === name) P = start(name, buf, offset, fade);
+      if (!buf) return false;
+      if (M.track === name) P = start(name, buf, offset, fade);
     }
-    if (!P) return;
-    if (M.track !== name) { P.stop(400); return; }
+    if (!P) return true;
+    if (M.track !== name) { P.stop(400); return true; }
     player?.stop(900);
     player = P;
     clearInterval(timer); timer = setInterval(() => player?.tick(), 100);
+    return true;
   };
   M.stop = (ms = 2500) => { player?.stop(ms); player = null; clearInterval(timer); };
   M.playing = () => !!player;

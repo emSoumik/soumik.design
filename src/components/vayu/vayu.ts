@@ -1,6 +1,8 @@
 // what the vayu page does: the walk and the phone app (they play on their own while on screen, until you take over),
 // the decisions you can flip, the chart that draws in, the alerts you can set off, and the look switches. nothing
 // runs off screen, and under reduced motion nothing plays by itself: the steps still work, they just jump
+import { indicator } from '../project/indicator';
+
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ease = (t: number) => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
@@ -22,28 +24,6 @@ const band = (v: number) => { const b = bands.find(([max]) => v <= max)!; return
 // a section comes into view: run f(true), and f(false) when it leaves
 const seen = (el: Element, f: (on: boolean) => void, threshold = .35) =>
   new IntersectionObserver(([e]) => f(e.isIntersecting), { threshold }).observe(el);
-
-// one indicator shared by a row of options: a copy of the row in its chosen style, clipped to the chosen one.
-// moving the clip slides it across, and the label's colour changes exactly under it
-function indicator(row: HTMLElement, btns: HTMLElement[]) {
-  const ind = document.createElement('span');
-  ind.className = 'vy-ind';
-  ind.setAttribute('aria-hidden', 'true');
-  btns.forEach((b) => { const s = document.createElement('span'); s.innerHTML = b.innerHTML; ind.append(s); });
-  row.append(ind);
-  let cur = 0;
-  const draw = () => {
-    const b = btns[cur], W = row.offsetWidth, H = row.offsetHeight, r = Math.min(b.offsetHeight / 2, 99);
-    ind.style.clipPath = `inset(${b.offsetTop}px ${W - b.offsetLeft - b.offsetWidth}px ${H - b.offsetTop - b.offsetHeight}px ${b.offsetLeft}px round ${r}px)`;
-  };
-  // the first placement, and any after a resize, lands without sliding
-  new ResizeObserver(() => {
-    ind.classList.remove('go');
-    draw();
-    requestAnimationFrame(() => requestAnimationFrame(() => ind.classList.add('go')));
-  }).observe(row);
-  return (k: number) => { cur = k; draw(); };
-}
 
 // a radio group of real buttons: arrows move and choose, like a native one
 function radios(group: HTMLElement, pick: (k: number, user: boolean) => void) {
@@ -238,12 +218,21 @@ function call(card: HTMLElement) {
   const group = card.querySelector<HTMLElement>('[role="radiogroup"]')!;
   const tag = card.querySelector<HTMLElement>('[data-tag]')!;
   let touched = false;
+  // the label dips out and comes back with its new words; the last flip always wins
+  let tagT = 0;
+  const swapTag = (t: string) => {
+    clearTimeout(tagT);
+    if (tag.textContent === t && !tag.classList.contains('out')) return;
+    if (reduced) { tag.textContent = t; return; }
+    tag.classList.add('out');
+    tagT = window.setTimeout(() => { tag.textContent = t; tag.classList.remove('out'); }, 120);
+  };
   const set = radios(group, (k, user) => {
     const b = group.querySelectorAll<HTMLButtonElement>('button')[k];
     show(w, b.dataset.s!);
     w.setAttribute('aria-label', b.dataset.label!);
     card.dataset.state = k ? 'kept' : 'first';
-    tag.textContent = k ? 'what we kept' : 'the idea we dropped';
+    swapTag(k ? 'what we kept' : 'the idea we dropped');
     if (user) touched = true;
   });
   if (reduced) return;

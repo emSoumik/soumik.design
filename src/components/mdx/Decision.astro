@@ -10,7 +10,7 @@ const hasTried = Astro.slots.has('tried'), hasKept = Astro.slots.has('kept');
     <div class="dec-side was">
       <p class="px dec-k"><i aria-hidden="true"></i>tried first</p>
       {hasTried && <div class="dec-pic"><slot name="tried" /></div>}
-      <p class="dec-v">{tried}</p>
+      <p class="dec-v" data-t={tried}>{tried}</p>
     </div>
     <div class="dec-side now">
       <p class="px dec-k"><i aria-hidden="true"></i>kept</p>
@@ -34,6 +34,21 @@ const hasTried = Astro.slots.has('tried'), hasKept = Astro.slots.has('kept');
       dots.forEach((d, i) => d.classList.toggle('on', i === at));
     }, { passive: true });
   });
+
+  // "tried first" gets struck through as you reach it, once. without js or with reduced motion the line is simply there
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver((seen) => seen.forEach((e) => {
+      if (!e.isIntersecting) return;
+      e.target.closest('.dec')!.classList.add('in');
+      io.unobserve(e.target);
+    }), { threshold: .6 });
+    document.querySelectorAll<HTMLElement>('.dec').forEach((dec) => {
+      const v = dec.querySelector('.was .dec-v');
+      if (!v) return;
+      dec.dataset.armed = '';
+      io.observe(v);
+    });
+  }
 </script>
 
 <style>
@@ -49,6 +64,12 @@ const hasTried = Astro.slots.has('tried'), hasKept = Astro.slots.has('kept');
   .was .dec-pic { opacity: .8; }
   .dec-v { font: 400 22px/1.25 var(--serif); color: var(--ink); margin-top: 12px; text-wrap: pretty; }
   .was .dec-v { color: var(--ink-2); text-decoration: line-through; text-decoration-thickness: 1px; text-decoration-color: rgba(31, 29, 27, .35); }
+  /* armed by the script: the strike is a clipped copy of the words that draws left to right (clip-path, so it follows wrapped lines) */
+  .dec[data-armed] .was .dec-v { position: relative; text-decoration: none; }
+  .dec[data-armed] .was .dec-v::after { content: attr(data-t); content: attr(data-t) / ""; position: absolute; inset: 0; color: transparent; pointer-events: none;
+    text-decoration-line: line-through; text-decoration-thickness: 1px; text-decoration-color: rgba(31, 29, 27, .35);
+    clip-path: inset(0 100% 0 0); transition: clip-path .6s cubic-bezier(.23, 1, .32, 1) .2s; }
+  .dec.in .was .dec-v::after { clip-path: inset(0); }
   .dec-notes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
   .dec-notes dt { font: 500 12px/1 var(--pixel); color: var(--ink-2); }
   .dec-notes dd { margin: 8px 0 0; font: 400 15px/1.5 var(--display); color: var(--body); text-wrap: pretty; }

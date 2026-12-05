@@ -17,4 +17,12 @@ const { label = 'note' } = Astro.props;
     .note .px { margin-bottom: 6px; }
     .note::before { content: ""; display: block; width: 16px; height: 2px; background: var(--ink); margin-bottom: 10px; }
   }
+  /* in the margin, a note and its paragraph find each other: hover the note and the paragraph darkens, hover the paragraph and the dash reaches out */
+  @media (min-width: 1120px) and (hover: hover) and (pointer: fine) {
+    .note + :global(p) { transition: color .2s ease; }
+    .note:hover + :global(p) { color: var(--ink); }
+    .note::before { transform-origin: 0 50%; transition: transform .25s var(--ease); }
+    .note:has(+ :global(p:hover))::before { transform: scaleX(1.75); }
+  }
+  @media (prefers-reduced-motion: reduce) { .note::before { transform: none !important; } }
 </style>

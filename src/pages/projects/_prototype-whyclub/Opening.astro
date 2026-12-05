@@ -32,7 +32,7 @@ const tiles = [
 <section class="open" aria-label="Overview" data-pt-lineup="whyclub">
   <div class="stage">
     <header class="hero">
-      <p class="eyebrow"><a href="/projects/">case study</a><span aria-hidden="true">·</span>{year}</p>
+      <p class="eyebrow"><a href="/#projects">case study</a><span aria-hidden="true">·</span>{year}</p>
       <h1>{title}</h1>
       <p class="lede">{summary}</p>
       <dl class="facts">
@@ -97,7 +97,12 @@ const tiles = [
   .facts .scope dd { max-width: 22em; text-wrap: pretty; }
   .hero .facts a { color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
   .eyebrow { justify-content: center; }
-  .eyebrow a, .hero .facts a { display: inline-block; padding-block: 14px; margin-block: -14px; }
+  .eyebrow a, .hero .facts a { position: relative; z-index: 1; display: inline-block; padding-block: 15px; margin-block: -15px; }
+  /* the live link: its underline darkens and its arrow leans the way it goes, like the home page's */
+  .hero .facts a { transition: text-decoration-color .2s; }
+  .hero .facts a > span { display: inline-block; transition: transform .4s cubic-bezier(.3, 1.4, .5, 1); }
+  @media (hover: hover) and (pointer: fine) { .hero .facts a:hover { text-decoration-color: currentColor; } .hero .facts a:hover > span { transform: translate(2px, -2px); } }
+  @media (prefers-reduced-motion: reduce) { .hero .facts a > span { transition: none; } .hero .facts a:hover > span { transform: none; } }
 
   /* the line under a screen: its name, then what you do there, small and quiet */
   .cap { font: 400 12px/1.45 var(--display); color: var(--ink-3); text-align: center; text-wrap: balance; }

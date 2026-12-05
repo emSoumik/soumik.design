@@ -1,23 +1,23 @@
 ---
-// titles, in two voices: sans 500 titles, a pixel kicker above every title, the second clause in Instrument Serif italic.
+// titles, in two voices: Allo Display titles (roundness set per section below), a pixel kicker above every title, the second clause in Allo's drawn oblique.
 // one override layer for every page (home, projects, vault, blog), so it sits in the head of Base.astro and index.astro.
 // the !important is deliberate: these rules win over each page's own title styles without touching them.
 ---
 <style is:inline>
   :root {
-    --t-serif: "Instrument Serif", "Instrument Serif fallback", Georgia, serif;
-    --t-sans: "Instrument Sans", "Instrument Sans fallback", -apple-system, system-ui, sans-serif;
+    --t-serif: var(--allo);
+    --t-sans: var(--allo-head);
     --t-pix: "Pixelify Sans", "Pixelify Sans fallback", ui-monospace, "SF Mono", Menlo, monospace;
-    --t-mono: ui-monospace, "SF Mono", Menlo, monospace;
+    --t-mono: var(--allo);
   }
 
   /* ---- the scale.  hi = index heads, ha = article heads, h2 = sections, h3 = cards, sub = h3s inside text, sm = tiles */
   html {
-    --t-face: var(--t-sans); --t-w1: 500; --t-w2: 500; --t-ls1: -.03em; --t-ls2: -.03em; --t-lh1: 1.04; --t-lh2: 1.1;
+    --t-face: var(--t-sans); --t-w1: 500; --t-w2: 500; --t-ls1: -.018em; --t-ls2: -.012em; --t-lh1: 1.04; --t-lh2: 1.1;
     --t-hi: 40px; --t-ha: 36px; --t-h2: 28px; --t-h3: 24px; --t-sub: 20px; --t-sm: 16px; --t-ab: 24px;
     --t-eb-face: var(--t-pix); --t-eb-size: 14px; --t-eb-t: none; --t-eb-ls: .01em; --t-eb-w: 500;
     --t-meta: var(--t-mono); --t-kick: var(--t-pix);
-    --t-em-style: italic; --t-em-face: var(--t-serif); --t-em-size: 1.12em; --t-em-w: 400;
+    --t-em-style: italic; --t-em-face: var(--t-serif); --t-em-size: 1em; --t-em-w: 400;
     --t-cw: 500 13px/1 var(--t-pix); --t-cw-t: none; --t-cw-ls: .01em;
   }
   /* tablet and desktop steps */
@@ -37,25 +37,35 @@
     .bp-title { max-width: none !important; }
     .vy h1 [lang="hi"] { font-size: .84em !important; letter-spacing: 0 !important; }
     /* section heads */
-    :is(.prose h2, .blog .prose h2, .vy .vy-sec h2, .pj h2, .wk-h2, .wk-title, .bi-post h2, .vlt-name h2) {
+    :is(.prose h2, .blog .prose h2, .vy .vy-sec h2, .pj h2, .wk-h2, .wk-title, .sk-h2, .sk-title, .bi-post h2, .vlt-name h2) {
       font: var(--t-w2) var(--t-h2)/var(--t-lh2) var(--t-face) !important; letter-spacing: var(--t-ls2) !important; text-wrap: balance; overflow-wrap: break-word;
     }
-    .wk-title { line-height: var(--t-lh1) !important; }
+    :is(.wk-title, .sk-title) { line-height: var(--t-lh1) !important; }
+    /* phones: the projects opener on one line, sized so "then shipped." still fits (ship.js); 13.2em is that line plus slack */
+    @media (max-width: 640px) { :is(.wk-open, .sk-open) > :is(h2.wk-h2, p.sk-h2) { font-size: min(var(--t-h2), calc((100vw - 32px) / 13.2)) !important; } }
     :is(.card h2, .post h2) { font: var(--t-w2) var(--t-h3)/var(--t-lh2) var(--t-face) !important; letter-spacing: var(--t-ls2) !important; overflow-wrap: break-word; }
     .ab-top h2 { font: var(--t-w2) var(--t-ab)/1.05 var(--t-face) !important; letter-spacing: var(--t-ls2) !important; }
     :is(.prose h3, .pj h3) { font: var(--t-w2) var(--t-sub)/1.2 var(--t-face) !important; letter-spacing: var(--t-ls2) !important; }
     .vlt-cap h2 { font: var(--t-w2) var(--t-sm)/1.2 var(--t-face) !important; letter-spacing: var(--t-ls2) !important; }
     .wk-hi-dev, .vy h1 [lang="hi"] { font-family: "Tiro Devanagari Hindi", "Kohinoor Devanagari", serif !important; font-weight: 400 !important; }
     /* the emphasised clause */
-    :is(.wk-h2, .wk-hi, .bp-title, .prose h2, .bi-head h1, .bi-post h2, .ab-top h2) :is(em, i) {
+    :is(.wk-hi, .bp-title, .prose h2, .bi-head h1, .bi-post h2, .ab-top h2) :is(em, i) {
       font-style: var(--t-em-style) !important; font-family: var(--t-em-face) !important; font-size: var(--t-em-size) !important; font-weight: var(--t-em-w) !important; letter-spacing: -.01em !important;
     }
     /* eyebrows */
-    :is(.eyebrow, .wk-label, .bi-head p:first-child) {
+    :is(.eyebrow, .wk-label, .sk-label, .bi-head p:first-child) {
       font: var(--t-eb-w) var(--t-eb-size)/1 var(--t-eb-face) !important; letter-spacing: var(--t-eb-ls) !important; text-transform: var(--t-eb-t) !important;
     }
-    /* the little labels that used the pixel face */
-    :is(.bp-meta, .bi-post .meta, .blog .px, .bp-end h2, .bp-near span, .bp-refs li > span, .bi-post .go) { font-family: var(--t-meta) !important; }
+    /* the little labels that used the pixel face: Allo with tabular figures, so dates and counts line up */
+    :is(.bp-meta, .bi-post .meta, .blog .px, .bp-end h2, .bp-near span, .bp-refs li > span, .bi-post .go) { font-family: var(--t-meta) !important; font-variant-numeric: tabular-nums; }
+    /* roundness, the one axis the titles carry (Allo Display, 0 sharp to 100 round): each section sets its own, so the
+       type changes character without a new face. case studies sit just under the default so the longer reads stay
+       clear, the blog is warmer, the work and the about card are the roundest, the vault is the sharpest.
+       later rules win ties, so the blog's .prose comes after the case studies' */
+    :is(.vy h1, .vy .vy-sec h2, .pj h1, .pj h2, .pj h3, .article-head h1, .prose h2, .prose h3) { font-variation-settings: "ROND" 35 !important; }
+    :is(.bi-head h1, .bi-post h2, .bp-title, .blog .prose h2, .blog .prose h3, .card h2, .post h2) { font-variation-settings: "ROND" 70 !important; }
+    :is(.vlt-intro h1, .vlt-name h1, .vlt-name h2, .vlt-cap h2) { font-variation-settings: "ROND" 0 !important; }
+    :is(.wk-hi, .wk-h2, .wk-title, .sk-h2, .sk-title, .ab-top h2) { font-variation-settings: "ROND" 100 !important; }
     .blog .prose h3 { font-family: var(--t-kick) !important; }
     /* home corner words */
     .cw { font: var(--t-cw) !important; text-transform: var(--t-cw-t) !important; letter-spacing: var(--t-cw-ls) !important; }
@@ -70,4 +80,15 @@
   html .pj.fp h1 { --t-kicker: "open source tool"; }
   html .vlt-intro h1 { --t-kicker: "small live experiments"; }
   html .vlt-name h1 { --t-kicker: "vault"; }
+
+  /* projects opener emphasised clause ("then built."): Instrument Serif italic, echoing the home wordmark. the sk- twins are
+     the section's skeleton (index.astro), styled the same so nothing moves when the real section replaces it */
+  html :is(.wk-h2, .sk-h2) em {
+    font-family: var(--inst-serif) !important;
+    font-style: italic !important;
+    font-weight: 400 !important;
+    font-size: 1.12em !important;
+    letter-spacing: -.01em !important;
+    font-variation-settings: normal !important;
+  }
 </style>

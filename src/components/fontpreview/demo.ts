@@ -3,6 +3,7 @@
 // the preview, ↑ ↓ move between files (the preview follows), return or a double click opens a folder, ⌘↑ goes back.
 // under reduced motion it never plays itself, and the steps under it jump straight to each state
 import { FONTS, DOWNLOADS, FONTS_CSS, latin, glyphs, type Font } from './fonts';
+import { indicator } from '../project/indicator';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SIZES = [72, 48, 36, 24, 18, 14];
@@ -40,6 +41,11 @@ export function demo(root: HTMLElement) {
   const replay = $<HTMLButtonElement>('[data-replay]');
   const steps = [...root.querySelectorAll<HTMLButtonElement>('[data-step]')];
   const caps = [...root.querySelectorAll<HTMLElement>('[data-cap]')];
+  // the chosen step gets the same sliding pill as vayu's rows; on a phone the row scrolls it into view
+  const stepRow = $('.pj-steps-row');
+  const stepScroll = $('[data-steps]');
+  const moveStep = indicator(stepRow, steps, 'pj-ind');
+  let lastAt = -1;
   const keys = Object.fromEntries([...root.querySelectorAll<HTMLButtonElement>('[data-key]')].map((k) => [k.dataset.key!, k]));
 
   let s: State = { dir: 'Downloads', sel: -1, ql: false, dark: false };
@@ -125,7 +131,13 @@ export function demo(root: HTMLElement) {
     // the step under the stage follows whatever state you got to
     const at = s.dir !== 'Fonts' ? 0 : s.ql && s.sel > 0 ? 4 : s.ql && s.dark ? 3 : s.ql ? 2 : s.sel >= 0 ? 1 : 0;
     steps.forEach((b, i) => (i === at ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current')));
-    caps.forEach((c, i) => (c.hidden = i !== at));
+    caps.forEach((c, i) => c.classList.toggle('on', i === at));
+    moveStep(at);
+    if (at !== lastAt && lastAt >= 0 && stepScroll.scrollWidth > stepScroll.clientWidth) {
+      const b = steps[at].getBoundingClientRect(), r = stepScroll.getBoundingClientRect();
+      stepScroll.scrollTo({ left: stepScroll.scrollLeft + b.left - r.left - (r.width - b.width) / 2, behavior: reduced ? 'auto' : 'smooth' });
+    }
+    lastAt = at;
   };
 
   // ---- what you can do
@@ -136,12 +148,20 @@ export function demo(root: HTMLElement) {
   const back = () => set({ dir: 'Downloads', sel: 0, ql: false });
   const theme = () => set({ dark: !s.dark });
 
+  // the hint line dips out and back with its new words, so the handover reads as one beat
+  let hintT = 0;
+  const say = (t: string) => {
+    clearTimeout(hintT);
+    if (reduced || hint.textContent === t) { hint.classList.remove('out'); hint.textContent = t; return; }
+    hint.classList.add('out');
+    hintT = window.setTimeout(() => { hint.textContent = t; hint.classList.remove('out'); }, 120);
+  };
   const takeOver = () => {
     if (driving) return;
     driving = true;
     run++;
     root.classList.add('driving');
-    hint.textContent = 'You’re driving. Space opens and closes, ↑ ↓ move, Esc closes.';
+    say('You’re driving. Space opens and closes, ↑ ↓ move, Esc closes.');
     replay.hidden = false;
   };
   const keep = () => desk.focus({ preventScroll: true });
@@ -193,7 +213,7 @@ export function demo(root: HTMLElement) {
   keys.up?.addEventListener('click', () => { takeOver(); step(-1); });
   keys.down?.addEventListener('click', () => { takeOver(); step(1); });
   steps.forEach((b, i) => b.addEventListener('click', () => { takeOver(); set(STEPS[i]); }));
-  replay.addEventListener('click', () => { driving = false; root.classList.remove('driving'); replay.hidden = true; hint.textContent = hintIdle; play(); });
+  replay.addEventListener('click', () => { driving = false; root.classList.remove('driving'); replay.hidden = true; say(hintIdle); play(); });
   const hintIdle = hint.textContent ?? '';
 
   // ---- the show: a cursor walks it through, and stops the moment you touch anything

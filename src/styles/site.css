@@ -3,8 +3,8 @@
   --paper: #ffffff; --ink: #1f1d1b; --ink-2: rgba(31, 29, 27, .68); --ink-3: rgba(31, 29, 27, .62); --line: rgba(31, 29, 27, .12);
   --body: rgba(31, 29, 27, .86); --wash: #fff;
   --ease: cubic-bezier(.23, 1, .32, 1); --spring: cubic-bezier(.3, 1.4, .5, 1);
-  --display: "Instrument Sans", "Instrument Sans fallback", -apple-system, system-ui, sans-serif;
-  --mono: ui-monospace, "SF Mono", Menlo, monospace; --ui: -apple-system, system-ui, sans-serif;
+  --display: var(--allo);
+  --mono: var(--allo); --code: ui-monospace, "SF Mono", Menlo, monospace; --ui: var(--allo);
   --pixel: "Pixelify Sans", "Pixelify Sans fallback", ui-monospace, "SF Mono", Menlo, monospace;
   --gut: clamp(16px, 2.6vw, 36px);
   --measure: 680px; --wide: 1080px;
@@ -13,6 +13,8 @@
 }
 * { box-sizing: border-box; margin: 0; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+/* controls don't inherit the page's face on their own: without this a bare button falls back to Arial */
+button, input, select, textarea { font-family: inherit; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 body { background: var(--paper); color: var(--ink); font: 400 13px/1.45 var(--ui); overflow-x: hidden; overflow-x: clip;
   -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; min-height: 100svh; display: flex; flex-direction: column; }
@@ -108,8 +110,8 @@ img, video { display: block; max-width: 100%; height: auto; }
 .prose li + li { margin-top: .4em; }
 .prose li::marker { color: var(--ink-3); }
 .prose blockquote { border-left: 3px solid var(--ink); padding: .1em 0 .1em 1.1em; color: var(--ink); font-size: 20px; line-height: 1.55; }
-.prose code { font: .86em/1 var(--mono); background: rgba(31, 29, 27, .06); padding: .15em .35em; border-radius: 5px; }
-.prose pre { font: 13.5px/1.6 var(--mono); padding: 18px 20px; border-radius: 14px; overflow-x: auto; background: var(--wash) !important; box-shadow: inset 0 0 0 .5px var(--line); }
+.prose code { font: .86em/1 var(--code); background: rgba(31, 29, 27, .06); padding: .15em .35em; border-radius: 5px; }
+.prose pre { font: 13.5px/1.6 var(--code); padding: 18px 20px; border-radius: 14px; overflow-x: auto; background: var(--wash) !important; box-shadow: inset 0 0 0 .5px var(--line); }
 .prose pre code { background: none; padding: 0; font: inherit; }
 .prose hr { border: 0; height: 15px; margin: 2.6em auto; width: 120px; background: var(--seam) 0 0 / 120px 100% repeat-x; image-rendering: pixelated; }
 /* only what the post itself puts down: components like the slideshow bring their own figures and images */
@@ -118,17 +120,20 @@ img, video { display: block; max-width: 100%; height: auto; }
 .prose > .wide { width: min(var(--wide), 100vw - var(--gut) * 2); margin-left: 50%; translate: -50% 0; }
 .prose > .wide, .prose > figure { margin-top: 2em; margin-bottom: 2em; }
 
-/* ---- under every page: the stitched border, then the footer */
+/* ---- under every page: the stitched border, then the footer (components/SiteFoot.astro brings its own styles) */
 .seam { --c: 7px; height: calc(var(--c) * 3); margin: 0 var(--gut); background: var(--seam) 0 0 / calc(var(--c) * 24) 100% repeat-x; image-rendering: pixelated; }
-.foot { display: flex; justify-content: space-between; gap: 16px; padding: 28px var(--gut) max(22px, env(safe-area-inset-bottom));
-  font: 400 10.5px/1.2 var(--mono); color: var(--ink-3); letter-spacing: .02em; }
-.foot nav { display: flex; gap: 14px; }
-.foot nav a { position: relative; transition: color .2s; } .foot nav a::before { content: ""; position: absolute; inset: -12px -6px; }
-@media (hover: hover) and (pointer: fine) { .foot a:hover { color: var(--ink); } }
+/* the border stitches itself in, a cell at a time, as you reach it. home's range (cover 45%) is never reached here, since the
+   seam sits only ~256px above the page's end on a desktop; 200px of scroll finishes it at every width */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .seam { animation: seam-in steps(48, end) both; animation-range: entry 10% cover 200px; }
+    /* own rule: the minifier folds a same-rule animation-timeline into the shorthand, which chrome drops */
+    html .seam { animation-timeline: view(); }
+  }
+}
+@keyframes seam-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 @media (max-width: 640px) {
   .seam { --c: 5px; }
-  .foot { justify-content: center; }
-  .foot > span { display: none; }
   .prose { font-size: 17px; }
 }
 /* three sections and the avatar pill share one row on a phone: tighter links, the pill's two lines never wrap */
@@ -143,7 +148,7 @@ img, video { display: block; max-width: 100%; height: auto; }
 /* ======================================================================================================== */
 /* ---- the blog: the wordmark's serif for titles, pixel labels for the small things of the garden, and a
    text column with a real margin beside it on a wide screen. everything here sits under .blog */
-:root { --serif: "Instrument Serif", "Instrument Serif fallback", Georgia, serif; }
+:root { --serif: var(--allo); }
 /* the fallback holds the serif's place while it loads, so titles don't jump when it lands (components/Fonts.astro) */
 
 .blog { --text: 660px; --gap: 56px; --side: 212px; --comp: calc(var(--text) + var(--gap) + var(--side)); font-synthesis: none; }
@@ -157,6 +162,8 @@ img, video { display: block; max-width: 100%; height: auto; }
 .bp-head { margin-bottom: clamp(28px, 4vw, 44px); }
 .bp-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font: 500 13px/1 var(--pixel); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .bp-meta a { display: inline-flex; align-items: center; min-height: 44px; margin-block: -14px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; text-decoration-color: var(--line); transition: text-decoration-color .2s var(--ease), color .2s var(--ease); }
+.bp-meta a { position: relative; }
+.bp-meta a::after { content: ""; position: absolute; inset: 0 -9px; }
 .bp-meta > * + *::before { content: ""; display: inline-block; width: 3px; height: 3px; margin-right: 14px; vertical-align: middle; background: currentColor; opacity: .5; }
 .bp-meta .draft { color: #fff; }
 .bp-meta .draft::before { display: none; }
@@ -174,7 +181,7 @@ img, video { display: block; max-width: 100%; height: auto; }
 .blog .prose h3 + h2 { margin-top: .35em; }
 .blog .prose a { text-decoration-color: rgba(31, 29, 27, .3); text-underline-offset: .22em; text-decoration-skip-ink: auto; }
 .blog .prose code { font-size: .84em; background: none; padding: 0; box-shadow: none; color: var(--ink); }
-.blog .prose pre { font: 13.5px/1.65 var(--mono); padding: 20px 22px; border-radius: 12px; background: #fff !important; box-shadow: inset 0 0 0 1px var(--line); tab-size: 2; }
+.blog .prose pre { font: 13.5px/1.65 var(--code); padding: 20px 22px; border-radius: 12px; background: #fff !important; box-shadow: inset 0 0 0 1px var(--line); tab-size: 2; }
 .blog .prose pre code { font-size: inherit; }
 .blog .prose blockquote { border: 0; padding: 0; font: 400 clamp(26px, 3vw, 32px)/1.2 var(--serif); color: var(--ink); }
 .blog .prose hr { margin: 3em 0; }
@@ -190,6 +197,14 @@ img, video { display: block; max-width: 100%; height: auto; }
 .bp-refs li > span { font: 500 13px/1.6 var(--pixel); color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .bp-refs a { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: rgba(31, 29, 27, .3); }
 .bp-refs li:target { background: linear-gradient(#fff3c2, #fff3c2) 0 0 / 3px 100% no-repeat; }
+/* arriving at a reference or a heading flashes it once, pale yellow, like a garden cell before it takes its colour.
+   the hold outlasts the page's smooth scroll (up to 1.2s from the top of a post), then it fades gently, so you land on it */
+.bp-refs li, .blog .prose > h2 { position: relative; isolation: isolate; }
+.bp-refs li:target::before, .blog .prose > h2:target::before { content: ""; position: absolute; inset: 0 -8px; z-index: -1; background: #fff3c2; pointer-events: none;
+  animation: px-flash 2.2s ease both; }
+.blog .prose > h2:target::before { inset: -4px -10px; }
+@keyframes px-flash { 0%, 60% { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .bp-refs li:target::before, .blog .prose > h2:target::before { animation-duration: .6s; } }
 .bp-refs small { display: block; font: 400 12px/1.4 var(--mono); color: var(--ink-3); margin-top: 2px; overflow-wrap: anywhere; }
 .bp-near { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: clamp(48px, 7vw, 72px); }
 .bp-near a { display: block; padding: 18px 0 4px; border-top: 1px solid var(--ink); transition: transform .16s var(--ease); }
@@ -203,6 +218,12 @@ img, video { display: block; max-width: 100%; height: auto; }
   .bp-refs a:hover { text-decoration-color: var(--ink); }
   .bp-near strong { background: linear-gradient(var(--ink), var(--ink)) 0 100% / 0 1px no-repeat; transition: background-size .25s var(--ease); display: inline; }
   .bp-near a:hover strong { background-size: 100% 1px; }
+}
+/* older and newer lean the way they go */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .bp-near span { transition: translate .3s var(--spring); }
+  .bp-near .prev:hover span { translate: -3px 0; }
+  .bp-near .next:hover span { translate: 3px 0; }
 }
 
 /* reading progress: a hairline across the top that follows the scroll. no script; browsers without scroll timelines skip it */

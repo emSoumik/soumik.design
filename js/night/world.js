@@ -10,7 +10,7 @@ import { EASE, clamp, lerp, dith, mulberry } from './core.js';
 import { prep, drawGarden } from './kit.js';
 import { createGL } from './gl.js';
 import { quality } from './quality.js';
-import { K, TAB, NUM, key, SUNY, SUNX, R1, FT, TRK, BU, SKY_FS, GRASS_VS, GRASS_FS, GARD_FS, STITCH_FS, setGO, go, skyUniforms } from './world-art.js';
+import { K, TAB, NUM, SUNY, SUNX, R1, FT, TRK, BU, SKY_FS, GRASS_VS, GRASS_FS, GARD_FS, STITCH_FS, setGO, go, skyUniforms } from './world-art.js';
 
 // the reveal: stitched in by default; ?reveal=fog keeps the old fog to compare. reduced motion always takes the fog,
 // as a plain quick fade
@@ -21,7 +21,7 @@ const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 
 // the fall, in seconds and cells: a wave out from where the sun goes down; each head shivers then lets go, the stem
 // tips and drops, a few petals flutter off on their own
-const F0 = .03, FSPAN = .55, SHAKE = .13, TOPPLE = .46, GRAV = 130, HMAX = 120, PMAX = 60, SMAX = 170;
+const F0 = .03, FSPAN = .55, SHAKE = .13, TOPPLE = .46, GRAV = 130, HMAX = 120, PMAX = 60, SMAX = 170, SINK = .85;
 const drop = (u, v0, g, vm) => { if (u <= 0) return 0; const tc = (vm - v0) / g; return u < tc ? v0 * u + .5 * g * u * u : v0 * tc + .5 * g * tc * tc + vm * (u - tc); };
 const fadeOut = (u, a, b) => 1 - clamp((u - a) / (b - a));
 
@@ -36,7 +36,9 @@ export function createWorld(N, X) {
   const G = createGL(canvas, { alpha: true, premultipliedAlpha: true, antialias: true });
   if (!G) throw new Error('[night] needs WebGL2');
   const gl = G.gl;
-  const SKY = G.program(G.FS_VS, SKY_FS), GRASS = G.program(GRASS_VS, GRASS_FS), GARD = G.program(G.FS_VS, GARD_FS), STITCH = G.program(G.FS_VS, STITCH_FS);
+  // ways: how each is drawn (settle draws them so once, ahead). the grass with its own blades, one instance of them
+  const SKY = G.program(G.FS_VS, SKY_FS, { ways: [['byte', 0]] }), GARD = G.program(G.FS_VS, GARD_FS, { ways: [['canvas', 'over']] }), STITCH = G.program(G.FS_VS, STITCH_FS, { ways: [['canvas', 0]] });
+  const GRASS = G.program(GRASS_VS, GRASS_FS, { ways: [['canvas', 'over']], draw: () => { gl.bindVertexArray(vao); point(0); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (SEG + 1) * 2, 1); gl.bindVertexArray(null); } });
 
   // the blade: a strip from foot (t 0) to tip (t 1), two sides
   const SEG = 8, vao = gl.createVertexArray(), vbo = gl.createBuffer(), ibo = gl.createBuffer(), STRIDE = 40;
@@ -62,14 +64,31 @@ export function createWorld(N, X) {
   const C = {}, Wd = { plants: [] };
   // the page's paper: the colour the valley develops out of
   let PAPER = [1, 1, 1];
-  // the clouds' drift (px), and the train: it crosses first at sunset, then every TR seconds
+  // the clouds' drift (px), and the train: enters ~3.2 s after night settles, then every TR seconds
   let drift = 0;
-  const TR = 75, TFIRST = 3.2;
+  const TR = 75, TWAIT = 3.2;
+  const tFirst = () => (X.NIGHT || 6.8) + TWAIT;
   let tOff = 0;  // dev: sendTrain() shifts the timetable so one sets off now
   const paper = () => { const m = getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g); return m ? '#' + m.slice(0, 3).map(v => (+v | 0).toString(16).padStart(2, '0')).join('') : '#ffffff'; };
   for (const k in TAB) C[k] = TAB[k].map(hex);
-  const pick = (k, T) => { const [i, f] = key(T), a = C[k][i], b = C[k][i + 1]; return [lerp(a[0], b[0], f), lerp(a[1], b[1], f), lerp(a[2], b[2], f)]; };
-  const num = (k, T) => { const [i, f] = key(T); return lerp(NUM[k][i], NUM[k][i + 1], f); };
+  // every colour channel and number runs along a monotone cubic through its keys (harmonic-mean slopes, so it never
+  // overshoots), so the light keeps an even pace through a key; a smoothstep per stretch stopped them all at every key
+  const mono = ys => {
+    const n = K.length, d = [], m = [];
+    for (let i = 0; i < n - 1; i++) d[i] = (ys[i + 1] - ys[i]) / (K[i + 1] - K[i]);
+    m[0] = d[0]; m[n - 1] = d[n - 2];
+    for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]);
+    return T => {
+      let i = 0; while (i < n - 2 && T > K[i + 1]) i++;
+      const h = K[i + 1] - K[i], t = clamp((T - K[i]) / h), t2 = t * t, t3 = t2 * t;
+      return (2 * t3 - 3 * t2 + 1) * ys[i] + (t3 - 2 * t2 + t) * h * m[i] + (-2 * t3 + 3 * t2) * ys[i + 1] + (t3 - t2) * h * m[i + 1];
+    };
+  };
+  const PF = {}, NF = {};
+  for (const k in C) PF[k] = [0, 1, 2].map(ch => mono(C[k].map(c => c[ch])));
+  for (const k in NUM) NF[k] = mono(NUM[k]);
+  const pick = (k, T) => [PF[k][0](T), PF[k][1](T), PF[k][2](T)];
+  const num = (k, T) => NF[k](T);
 
   // the sky is costly per pixel, so it's drawn into skyT and only redrawn while the clock moves, on a resize, and a
   // dozen times a second at night (clouds, stars and the train all move slowly); every frame just copies it
@@ -93,11 +112,12 @@ export function createWorld(N, X) {
   // where the train's nose is (px; it runs right to left), how long it is, one car's length, and whether it's showing
   function train() {
     // five cars across the bridge, in at the right edge and out at the left, at an unhurried pace
-    const B = BU(H), car = B * (X.mobile ? 4 : 6), len = car * 5, cross = (W + len) / (X.mobile ? 30 : 52), t = X.t / 1000 - TFIRST - tOff, u = t < 0 ? -1 : (t % TR) / cross;
+    const B = BU(H), car = B * (X.mobile ? 4 : 6), len = car * 5, cross = (W + len) / (X.mobile ? 30 : 52), t = X.t / 1000 - tFirst() - tOff, u = t < 0 ? -1 : (t % TR) / cross;
     const x = lerp(W + len + 4, -4, u), nose = x - len, on = u >= 0 && u <= 1 && !X.reduced;
     // the lamp shows while the nose is on screen, fading in and out at the edges
     const lamp = on && nose > 0 && nose < W ? Math.min(1, nose / 30, (W - nose) / 30) : 0;
-    return { x: on ? x : -1e4, nose, len, car, lamp, y: TRK(clamp(nose / W), H) - B * .95, on };
+    // u: how far across (0..1 while it shows), cross: seconds to cross, for the sound to schedule its pass
+    return { x: on ? x : -1e4, nose, len, car, lamp, y: TRK(clamp(nose / W), H) - B * .95, on, u, cross };
   }
 
   // ---- the meadow: blades sorted far to near; the far ones dense and small in the haze, the near ones few and tall
@@ -144,7 +164,7 @@ export function createWorld(N, X) {
       const dir = p.hx < p.baseX ? -1 : p.hx > p.baseX ? 1 : (r() < .5 ? -1 : 1);
       const head = p.cells.filter(c => !c.green), greens = p.cells.filter(c => c.green);
       const shed = new Set(head.filter(() => r() < .14)), keep = head.filter(c => !shed.has(c));
-      const f = { ts, td: ts + SHAKE, dir, size: clamp(head.length / 70), end: ts + SHAKE + 1.15 };
+      const f = { ts, td: ts + SHAKE, dir, size: clamp(head.length / 70), end: ts + SHAKE + 1.15, p, shed };
       f.loose = [...shed].map(c => ({ c, at: r() * .38, vy: -10 - r() * 10, vx: (r() - .5) * 8, ph: r() * 6.3, sw: .6 + r() * .9 }));
       f.head = keep.length ? Object.assign(piece(keep, Math.round(p.hx), Math.round(p.hy), Math.PI / 8), { spin: dir * (1.2 + r() * 1.8), vx: dir * (3 + r() * 6) }) : null;
       f.stem = greens.length ? piece(greens, p.baseX, p.maxY, Math.PI / 16) : null;
@@ -167,7 +187,15 @@ export function createWorld(N, X) {
   function fall(s) {
     const w = fc.width, h = fc.height;
     let any = false;
-    const put = (x, y, c, a) => { if (x < 0 || y < 0 || x >= w || y >= h || (a < 1 && !dith(x, y, a))) return; fbuf[y * w + x] = c.L.dayU; };
+    // a soft take (takes.js) lets each plant shiver, shed its loose petals and sink into its foot as it fades, with real
+    // alpha, rather than topple and scatter in dither (reduced motion: the fade alone)
+    const soft = !!X.take?.soft;
+    const put = (x, y, c, a) => {
+      if (x < 0 || y < 0 || x >= w || y >= h) return;
+      if (soft) { if (a > .004) fbuf[y * w + x] = ((Math.round(a * a * (3 - 2 * a) * 255) << 24) | (c.L.dayU & 0xffffff)) >>> 0; return; }
+      if (a < 1 && !dith(x, y, a)) return;
+      fbuf[y * w + x] = c.L.dayU;
+    };
     // fades with time, and once it has dropped into the meadow
     const alpha = u => fadeOut(u, .42, 1);
     const draw = (g, th, x0, y0, a) => {
@@ -185,7 +213,21 @@ export function createWorld(N, X) {
     for (const f of fl) {
       if (s < f.ts || s >= f.end) continue;
       any = true;
-      const sh = s < f.td ? (Math.floor((s - f.ts) / .055) % 2 ? 1 : -1) : 0, u = s - f.td;
+      if (soft) {
+        const red = X.reduced, p = f.p, t = clamp((s - (red ? f.ts : f.td)) / SINK), a = 1 - sstep(.2, 1, t);
+        // a pixel's shiver as it lets go, then it sinks into the meadow, its foot first under the grass
+        const sh = !red && s < f.td ? (Math.floor((s - f.ts) / .055) % 2 ? 1 : -1) : 0;
+        const dy = red ? 0 : Math.round(t * t * (f.h ??= p.maxY - Math.min(...p.cells.map(c => c.y)) + 1));
+        for (const c of p.cells) if ((red || !f.shed.has(c)) && c.y + dy <= p.maxY) put(c.x + sh, c.y + dy, c, a);
+        // the loose petals pop off as it goes and flutter down past it
+        if (!red) for (const q of f.loose) {
+          const ul = s - f.td - q.at * .7, c = q.c;
+          if (ul < 0) { put(c.x + sh, c.y, c, 1); continue; }
+          put(Math.round(c.x + q.vx * ul + Math.sin(ul / .17 * q.sw + q.ph) * 1.4 - Math.sin(q.ph) * 1.4), Math.round(c.y + drop(ul, q.vy, GRAV, PMAX)), c, fadeOut(ul, .3, .75));
+        }
+        continue;
+      }
+      const sh = s < f.td && !soft ? (Math.floor((s - f.ts) / .055) % 2 ? 1 : -1) : 0, u = s - f.td;
       if (f.stem) {
         const g = f.stem, us = u - .17, t = clamp(us / TOPPLE), dy = us > TOPPLE * .7 ? drop(us - TOPPLE * .7, 0, GRAV * 1.5, SMAX) : 0;
         draw(g, f.dir * EASE.in(t) * 1.38, g.px, Math.round(g.py + dy), fadeOut(us, .45, .95));
@@ -205,10 +247,12 @@ export function createWorld(N, X) {
 
   // ---- where things are at T (px), and what the other parts read (cells, as before)
   const sunR = () => clamp(Math.min(W, H) * .045, 22, 46), moonR = () => clamp(Math.min(W, H) * (X.mobile ? .045 : .034), 15, 32);
-  function sunAt(T) { return { x: W * (SUNX(T) - (X.mobile ? .1 : 0)), y: H * SUNY(T) * (X.mobile ? .88 : 1), r: sunR() }; }
-  // the moon comes up from behind the right flank and eases to rest high, a little right of the middle
+  // a take may swell it near the hills with big (the low sun looks larger)
+  function sunAt(T) { return { x: W * (SUNX(T) - (X.mobile ? .1 : 0)), y: H * SUNY(T) * (X.mobile ? .88 : 1), r: sunR() * (1 + (X.take?.big || 0) * sstep(.25, .52, T)) }; }
+  // the moon comes up from behind the right flank and eases to rest high, a little right of the middle (a take may time
+  // it with moon: [from, to] seconds, and say at which light it shows with moonT: [from, to])
   function moonAt(s) {
-    const EVE = X.EVE || 8.4, NIGHT = X.NIGHT || EVE + 1.6, s0 = EVE * .64, m = EASE.inOut(clamp((s - s0) / (NIGHT - s0))), r = moonR();
+    const EVE = X.EVE || 8.4, NIGHT = X.NIGHT || EVE + 1.6, [s0, s1] = X.take?.moon || [EVE * .64, NIGHT], m = EASE.inOut(clamp((s - s0) / (s1 - s0))), r = moonR() * (1 + (X.take?.big || 0) * (1 - clamp(m / .6)) ** 2);
     // it rises out at the side, clear of the name, and only drifts in over the middle once it's above it
     const x1 = W * (X.mobile ? .66 : .6), x0 = W * (X.mobile ? .93 : .79), y0 = R1(x0 / W) * H + r + 3;
     return { x: lerp(x0, x1, m * m), y: lerp(y0, H * (X.mobile ? .135 : .155), 1 - (1 - m) ** 2), r, m };
@@ -217,9 +261,17 @@ export function createWorld(N, X) {
     const sun = sunAt(T), moon = moonAt(X.s), c = N.cell;
     return {
       T, sun, moon: { x: moon.x / c, y: moon.y / c, r: moon.r / c }, sunPx: sun, moonPx: moon,
-      dark: T > .56, night: sstep(.7, 1, T), fallen: P?.fallen || 0, bandTop: H * .72, scot: 0,
+      dark: T > (X.take?.darkT ?? .56), night: sstep(.7, 1, T), fallen: P?.fallen || 0, bandTop: H * .72, scot: 0,
     };
   }
+
+  // ---- how the valley comes up out of the paper (takes.js): stitched (the old evening), or smoothly, everywhere at
+  // once, from the top or from the ground (u_wipe in world-art.js). the drift, behind the day page, comes up from the
+  // ground; so does a night carried on from it. reduced motion always takes the fog, as a plain quick fade
+  const WIPE = { even: 1, top: 2, ground: 3, sun: 4, horizon: 5 };
+  const wipe = () => { const k = X.take || {}, m = X.ground || X.drift ? 'ground' : k.reveal; return [WIPE[m] || 0, k.feather ?? 1.4]; };
+  // where a 'sun' reveal spreads from: the sun (px), and 1 over its distance to the farthest corner. zeros for the rest
+  const wipeAt = sun => X.take?.reveal !== 'sun' || X.ground || X.drift ? [0, 0, 0] : [sun.x, sun.y, 1 / Math.max(1, Math.hypot(Math.max(sun.x, W - sun.x), Math.max(sun.y, H - sun.y)))];
 
   // ---- the pointer's field: a resting cursor leans the grass away; a moving one sweeps it, and it ripples back
   function stepPush(dt) {
@@ -265,13 +317,15 @@ export function createWorld(N, X) {
     const tr = train();
     if (gDirty) { G.update(gtex, gc); gDirty = false; }
     // the day's garden hands over to its copy (the same pixels) before the first flower lets go
-    garden.style.opacity = s > .04 ? '0' : '1';
+    garden.style.opacity = s * (X.take?.fall || 1) > .04 ? '0' : '1';
     quality.tick(X.dt);
     // a clearing being planned for a comet or a meteor counts as the sky moving, reduced motion too
     const clr = (X.clear || []).map(g => (g.k ?? 1).toFixed(2)).join();
     const due = X.t - skyAt >= (tr.on ? SKY_TRAIN_MS : SKY_MS) && (!X.reduced || clr !== skyC);
     const stitch = stitching(X);
-    if (skyDirty || Math.abs(s - skyS) > .003 || due || Wd.skyEvery) {
+    // while the evening moves the sky is redrawn every frame; a phone (or any machine the governor has stepped down)
+    // takes every other frame, as the light changes too little in one to see
+    if (skyDirty || (Math.abs(s - skyS) > .003 && (!quality.tier || X.frame % 2 === 0)) || due || Wd.skyEvery) {
       skyDirty = false; skyS = s; skyAt = X.t; skyC = clr; skyDev = X.dev;
       G.bind(skyT); gl.disable(gl.BLEND);
       sky(X, T, t, s, sun, moon, tr);
@@ -299,23 +353,23 @@ export function createWorld(N, X) {
     gard(T);
   }
   // the stitched reveal runs while dev < 1; past it (and with the fog) there is no extra pass at all
-  const stitching = X => !FOG && !X.reduced && X.dev < 1;
+  const stitching = X => !FOG && !X.reduced && X.dev < 1 && X.take?.reveal === 'stitch';
   // debug: another sky shader to time against this one (benchSky's alt)
   let ALT = null, altSrc = null;
   function sky(X, T, t, s, sun, moon, tr, P = SKY) {
     P.use().f('u_view', W, H).f('u_go', go()).f('u_time', X.reduced ? 0 : t).f('u_T', T).f('u_dith', X.dev)
-      .f('u_stitch', stitching(X) ? 1 : 0).f('u_cell', N.cell)
+      .f('u_stitch', stitching(X) ? 1 : 0).f('u_cell', N.cell).f('u_wipe', ...(X.reduced ? [0, 0] : wipe())).f('u_wipeAt', ...wipeAt(sun))
       .f('u_dev', X.reduced ? Math.min(1, X.dev * 1.15) : X.dev).f('u_paper', ...PAPER).f('u_ft', X.reduced ? 0 : t)
       .f('u_top', ...pick('top', T)).f('u_mid', ...pick('mid', T)).f('u_hor', ...pick('hor', T)).f('u_glow', ...pick('glow', T)).f('u_glowK', num('glowK', T))
       .f('u_far', ...pick('far', T)).f('u_near', ...pick('near', T)).f('u_fA', ...pick('fA', T)).f('u_fB', ...pick('fB', T))
       .f('u_cLit', ...pick('cLit', T)).f('u_cDark', ...pick('cDark', T)).f('u_cloudA', num('cloudA', T)).f('u_mist', num('mist', T))
-      .f('u_hillA', 1).f('u_hillB', 1).f('u_stars', sstep(.6, .97, T))
+      .f('u_hillA', 1).f('u_hillB', 1).f('u_stars', sstep(...(X.take?.starsT || [.6, .97]), T))
       .f('u_sun', sun.x, sun.y, sun.r).f('u_sunA', sstep(.03, .16, T)).f('u_squash', 1 - .13 * sstep(.4, .6, T))
       .f('u_sunCol', ...lerpC([1, .72, .34], [.97, .5, .2], sstep(.25, .58, T))).f('u_sunCore', ...lerpC([1, .96, .84], [1, .92, .72], sstep(.25, .58, T)))
       .f('u_sunLow', clamp(1 - (R1(sun.x / W) * H - sun.y) / (sun.r * 5))).f('u_sunRim', Math.abs(R1(sun.x / W) * H - sun.y) < sun.r * 3.5 && num('glowK', T) > 0 ? 1 : 0)
-      .f('u_moon', moon.x, moon.y, moon.r).f('u_moonA', sstep(0, .08, moon.m) * sstep(.55, .7, T)).f('u_moonCol', ...lerpC([1, .84, .62], [.95, .94, .89], sstep(.1, .7, moon.m)))
+      .f('u_moon', moon.x, moon.y, moon.r).f('u_moonA', sstep(0, .08, moon.m) * sstep(...(X.take?.moonT || [.55, .7]), T)).f('u_moonCol', ...lerpC([1, .84, .62], [.95, .94, .89], sstep(.1, .7, moon.m)))
       .f('u_rim', .62, .74, .92).f('u_rimK', sstep(.72, 1, T) * .32)
-      .f('u_drift', drift).f('u_lw', sstep(.62, .8, T)).f('u_lit', sstep(.6, .78, T))
+      .f('u_drift', drift).f('u_lw', sstep(...(X.take?.winT ? X.take.winT.map(v => v + .02) : [.62, .8]), T)).f('u_lit', sstep(...(X.take?.winT || [.6, .78]), T))
       .f('u_train', tr.x).f('u_tlen', tr.len).f('u_car', tr.car).f('u_br', ...BR);
     // anything more the look needs, set by world-art.js
     skyUniforms(P, { W, H, T, s, t, X, sun, moon, pick, num });
@@ -333,7 +387,7 @@ export function createWorld(N, X) {
     const blades = (a, b) => {
       if (b <= a) return;
       gl.bindVertexArray(vao); point(a);
-      GRASS.use().f('u_view', W, H).f('u_time', t).f('u_ft', X.reduced ? 0 : t).f('u_dev', X.reduced ? Math.min(1, X.dev * 1.15) : X.dev).f('u_stitch', stitched ? 1 : 0).f('u_paper', ...PAPER).f('u_wind', X.reduced ? 0 : num('wind', T)).f('u_top', FT(.5) * H - 10).f('u_bot', H + 36)
+      GRASS.use().f('u_wipe', ...(X.reduced ? [0, 0] : wipe())).f('u_wipeAt', ...wipeAt(sun)).f('u_view', W, H).f('u_time', t).f('u_ft', X.reduced ? 0 : t).f('u_dev', X.reduced ? Math.min(1, X.dev * 1.15) : X.dev).f('u_stitch', stitched ? 1 : 0).f('u_paper', ...PAPER).f('u_wind', X.reduced ? 0 : num('wind', T)).f('u_top', FT(.5) * H - 10).f('u_bot', H + 36)
         .tex('u_push', 0, ptex).f('u_box', ...box)
         .f('u_base', ...pick('gBase', T)).f('u_tip', ...pick('gTip', T)).f('u_trans', ...pick('gTrans', T)).f('u_seed', ...pick('gSeed', T)).f('u_wf', ...pick('wf', T)).f('u_fog', ...pick('fA', T))
         .f('u_transK', num('transK', T)).f('u_fogK', num('fogK', T)).f('u_rim', .55, .7, .9).f('u_rimK', sstep(.75, 1, T) * .45)
@@ -353,8 +407,11 @@ export function createWorld(N, X) {
   // a new rung: the canvas takes its new size, and the meadow is sown again only if its share of blades changed
   quality.on(T => { if (!mounted) return; size(); if (T.blades !== blades0) sow(); });
 
+  // a blade's worth of instance data, so every program can be drawn once before the meadow is sown (G.settle)
+  gl.bindBuffer(gl.ARRAY_BUFFER, ibo); gl.bufferData(gl.ARRAY_BUFFER, STRIDE, gl.STATIC_DRAW);
   Object.assign(Wd, {
     canvas,
+    settle: () => G.settle(), built: () => G.ready(),
     mount(X, raw) {
       Wd.plants = prep(raw);
       PAPER = hex(paper());
@@ -375,17 +432,18 @@ export function createWorld(N, X) {
     paint(X) {
       if (!mounted) return;
       Wd.update(X.T);
-      const list = [], sn = X.s, red = X.reduced;
+      // the day flowers' fall runs on its own clock: a quicker take drops them quicker
+      const list = [], sn = X.s * (X.take?.fall || 1), red = X.reduced, soft = !!X.take?.soft;
       for (const p of Wd.plants) {
         const f = fl[p.n], pr = X.flowers.presence?.(p.n) ?? 1;
         if (f && sn >= f.ts) {
-          if (red) { const q = Math.min(pr, 1 - clamp((sn - f.ts) / .6)); if (q > 0) list.push(shown(p, q)); }
+          if (red && !soft) { const q = Math.min(pr, 1 - clamp((sn - f.ts) / .6)); if (q > 0) list.push(shown(p, q)); }
           continue;
         }
         if (pr >= 1) list.push(p); else if (pr > 0) list.push(shown(p, pr));
       }
       drawGarden(gx, list, { scot: 0, fold: 0 });
-      if (!red) fall(sn);
+      if (!red || soft) fall(sn);
       gDirty = true;
       let gone = 0;
       fl.forEach((f, i) => {
@@ -401,7 +459,13 @@ export function createWorld(N, X) {
     depth: y => clamp((y - FT(.5) * H) / (H - FT(.5) * H)),
     // the train on the viaduct, for its lamp
     train: () => train(),
-    sendTrain() { if (import.meta.env.DEV) tOff = Math.max(0, X.t / 1000 - TFIRST) % TR; },
+    sendTrain(u0 = .02) {
+      if ((import.meta.env.DEV || import.meta.env.PUBLIC_PREVIEW)) {
+        const c = (W + BU(H) * (X.mobile ? 4 : 6) * 5) / (X.mobile ? 30 : 52);
+        tOff = X.t / 1000 - tFirst() - u0 * c;
+        skyDirty = true;
+      }
+    },
     // where the sun is now, in hero px ({ x, y, r }), for the light layer's flare
     sun: () => P?.sunPx,
     // a push into the grass field at (x, y): blades bow away from it and ripple back

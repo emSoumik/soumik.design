@@ -1,0 +1,16 @@
+/* the centre play/pause badge both film players share (js/player/badge.js): a bare white glyph like apple's
+   players, no disc, a soft shadow so it reads on bright footage */
+.pbadge {
+  display: grid; place-items: center; width: 44px; height: 44px; color: #fff; pointer-events: none;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .22)) drop-shadow(0 2px 14px rgba(0, 0, 0, .28));
+  opacity: 0; will-change: transform, opacity;
+}
+.pbadge > svg {
+  grid-area: 1 / 1; width: 40px; height: 40px; overflow: visible;
+  transition: opacity 180ms cubic-bezier(.23, 1, .32, 1), transform 220ms cubic-bezier(.23, 1, .32, 1), filter 180ms cubic-bezier(.23, 1, .32, 1);
+}
+.pbadge[data-kind="play"] .s, .pbadge[data-kind="pause"] .p { opacity: 0; transform: scale(.6); filter: blur(3px); }
+.pbadge.snap > svg { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .pbadge > svg { transition: opacity 120ms linear; transform: none !important; filter: none !important; }
+}

@@ -5,19 +5,26 @@ import Fonts from '../components/Fonts.astro';
 import Speculation from '../components/Speculation.astro';
 import PageTransitions from '../components/transitions/PageTransitions.astro';
 import Analytics from '../components/Analytics.astro';
-import ProtoHead from '../components/proto/ProtoHead.astro';
 import Titles from '../components/Titles.astro';
+import { SOCIALS } from '../../js/content.js';
+import SiteFoot from '../components/SiteFoot.astro';
+import { icon } from '../../js/icons.js';
+import { CARD } from '../lib/og';
+
+const card = new URL(CARD.src, Astro.site);
 
 // the work section links a project to its case study only once that case study is published (a draft would 404 on soumik.design)
 const cases = (await published('work')).map((e) => e.id);
+// the top bar's links out: every social but the email, which the contact popover (phones) and the footer carry
+const soc = SOCIALS.filter((s) => !s.href.startsWith('mailto:'));
 ---
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Soumik Halder · Design Engineer · soumik.design</title>
-<meta name="description" content="Soumik Halder is a design engineer who designs and builds interfaces end to end: brand, motion, WebGL, and the code that ships it. Maker of WhyClub.">
+<title>Soumik - Design Engineer Portfolio</title>
+<meta name="description" content="I’m Soumik Halder, a Design Engineer working in UX, UI, product and interaction design.">
 <meta name="author" content="Soumik Halder">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://soumik.design/">
@@ -25,20 +32,22 @@ const cases = (await published('work')).map((e) => e.id);
 <meta property="og:type" content="profile">
 <meta property="og:site_name" content="Soumik Halder">
 <meta property="og:url" content="https://soumik.design/">
-<meta property="og:title" content="Soumik Halder, design engineer">
-<meta property="og:description" content="Plant a flower, meet the bee, then see what I’ve made.">
-<meta property="og:image" content="https://soumik.design/assets/brand/og-card.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The name Soumik in black script with a pixel sunflower for the i, in a little pixel garden with a bee, a butterfly and a sketched snow-leopard kitten peeking in.">
+<meta property="og:title" content="Soumik - Design Engineer Portfolio">
+<meta property="og:description" content="I’m Soumik Halder, a Design Engineer working in UX, UI, product and interaction design.">
+<meta property="og:image" content={card}>
+<meta property="og:image:type" content={CARD.type}>
+<meta property="og:image:width" content={CARD.width}>
+<meta property="og:image:height" content={CARD.height}>
+<meta property="og:image:alt" content={CARD.alt}>
 <meta property="profile:first_name" content="Soumik">
 <meta property="profile:last_name" content="Halder">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@soumikkhalder">
 <meta name="twitter:creator" content="@soumikkhalder">
-<meta name="twitter:title" content="Soumik Halder, design engineer">
-<meta name="twitter:description" content="Plant a flower, meet the bee, then see what I’ve made.">
-<meta name="twitter:image" content="https://soumik.design/assets/brand/og-card.png">
+<meta name="twitter:title" content="Soumik - Design Engineer Portfolio">
+<meta name="twitter:description" content="I’m Soumik Halder, a Design Engineer working in UX, UI, product and interaction design.">
+<meta name="twitter:image" content={card}>
+<meta name="twitter:image:alt" content={CARD.alt}>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -55,7 +64,7 @@ const cases = (await published('work')).map((e) => e.id);
       "@type": "ProfilePage",
       "@id": "https://soumik.design/#profile",
       "url": "https://soumik.design/",
-      "name": "Soumik Halder, design engineer",
+      "name": "Soumik - Design Engineer Portfolio",
       "isPartOf": { "@id": "https://soumik.design/#website" },
       "mainEntity": { "@id": "https://soumik.design/#person" }
     },
@@ -67,16 +76,15 @@ const cases = (await published('work')).map((e) => e.id);
       "familyName": "Halder",
       "alternateName": ["Soumik", "soumik.design"],
       "jobTitle": "Design Engineer",
-      "description": "Design engineer who designs and builds interfaces end to end: brand, motion, WebGL, and the code that ships it.",
+      "description": "I’m Soumik Halder, a Design Engineer working in UX, UI, product and interaction design.",
       "url": "https://soumik.design/",
       "image": "https://soumik.design/assets/brand/avatar.png",
       "email": "mailto:soumikhalder026@gmail.com",
-      "knowsAbout": ["Design engineering", "Interface design", "Product design", "Motion design", "WebGL", "GLSL shaders", "Frontend development", "Brand design"],
+      "knowsAbout": ["Design engineering", "Interface design", "UI design", "UX design", "Interaction design", "Product design", "Motion design", "WebGL", "GLSL shaders", "Frontend development", "Brand design"],
       "sameAs": [
         "https://www.linkedin.com/in/soumik7/",
         "https://x.com/soumikkhalder",
-        "https://github.com/emSoumik",
-        "https://whyclub.in"
+        "https://github.com/emSoumik"
       ]
     }
   ]
@@ -93,14 +101,20 @@ const cases = (await published('work')).map((e) => e.id);
   :root {
     --paper: #ffffff; --ink: #1f1d1b; --ink-2: rgba(31, 29, 27, .68); --ink-3: rgba(31, 29, 27, .62); --line: rgba(31, 29, 27, .12);
     --ease: cubic-bezier(.23, 1, .32, 1); --spring: cubic-bezier(.3, 1.4, .5, 1);
-    --display: "Instrument Sans", "Instrument Sans fallback", -apple-system, system-ui, sans-serif;
-    --mono: ui-monospace, "SF Mono", Menlo, monospace; --ui: -apple-system, system-ui, sans-serif;
+    --display: var(--allo);
+    --mono: var(--allo); --ui: var(--allo);
     --pixel: "Pixelify Sans", "Pixelify Sans fallback", ui-monospace, "SF Mono", Menlo, monospace;
     --gut: clamp(16px, 2.6vw, 36px);
   }
   * { box-sizing: border-box; margin: 0; }
   [hidden] { display: none !important; }
-  html { scroll-behavior: smooth; }
+  /* no font inflation when a phone turns sideways (it reflows the whole page) */
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  /* a tap fires at once, no double-tap-zoom wait; holding a control doesn't select its label */
+  a, button { touch-action: manipulation; }
+  button, .nav a { -webkit-user-select: none; user-select: none; }
+  html:not(.landing) { scroll-behavior: smooth; }
+  button, input, select, textarea { font-family: inherit; }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   body { background: var(--paper); color: var(--ink); font: 400 13px/1.45 var(--ui); overflow-x: hidden; overflow-x: clip;
     -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
@@ -125,7 +139,45 @@ const cases = (await published('work')).map((e) => e.id);
   .snd { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 10px; color: var(--ink-2); transition: color .2s, background .2s, transform .16s var(--ease); position: relative; }
     .snd:active { transform: scale(.96); }
   .snd svg { width: 18px; height: 18px; } .snd .x { display: none; }
+  /* socials in the top bar: line icons at the speaker's size in 44px targets, a tooltip under each on a fine pointer */
+  .soc { display: flex; align-items: center; }
+  .tr-sep { width: 1px; height: 16px; margin: 0 6px; background: var(--line); }
+  .soc-more { display: none; }
+  .soc-a::after { content: attr(data-tip); position: absolute; top: 100%; left: 50%; translate: -50% 0; padding: 6px 8px; border-radius: 7px; white-space: nowrap;
+    font: 500 12px/1 var(--ui); color: var(--paper); background: var(--ink); opacity: 0; pointer-events: none; transition: opacity .12s, translate .12s var(--ease); }
+  @media (hover: hover) and (pointer: fine) { .soc-a:hover::after { opacity: 1; translate: -50% 4px; transition-delay: .35s; } }
+  @media (prefers-reduced-motion: reduce) { .soc-a::after { transition-property: opacity; translate: -50% 4px; } }
+  /* phones: one contact button; the popover lists every way to reach me */
+  .soc-pop { position: fixed; inset: auto; top: calc(max(var(--gut), env(safe-area-inset-top)) + 44px); right: calc(var(--gut) - 6px); margin: 0; padding: 6px; border: 0; border-radius: 18px;
+    min-width: 232px; max-width: calc(100vw - 2 * var(--gut)); color: var(--ink); background: var(--paper); pointer-events: auto; transform-origin: 100% 0;
+    box-shadow: 0 0 0 1px var(--line), 0 18px 40px -18px rgba(31, 29, 27, .35); }
+  .soc-pop ul { list-style: none; margin: 0; padding: 0; }
+  .soc-pop a { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 12px; font: 500 15px/1 var(--ui); }
+  .soc-pop a:active { background: rgba(31, 29, 27, .05); }
+  .soc-pop svg { width: 18px; height: 18px; flex: none; color: var(--ink-2); }
+  .soc-pop small { margin-left: auto; padding-left: 12px; font: 400 13px/1 var(--ui); color: var(--ink-2); white-space: nowrap; }
+  @media (prefers-reduced-motion: no-preference) {
+    .soc-pop { transition: opacity .18s var(--ease), transform .18s var(--ease), overlay .18s allow-discrete, display .18s allow-discrete; }
+    .soc-pop:not(:popover-open) { opacity: 0; transform: translateY(-4px) scale(.97); }
+    @starting-style { .soc-pop:popover-open { opacity: 0; transform: translateY(-4px) scale(.97); } }
+  }
+  @media (max-width: 640px) { .soc { display: none; } .soc-more { display: grid; } .tr-sep { margin: 0 2px; } }
   .snd[aria-pressed=false] .w1, .snd[aria-pressed=false] .w2 { display: none; } .snd[aria-pressed=false] .x { display: inline; }
+  /* the speaker: waves ripple out one after the other, the x pops in. #snd only (.snd is shared with the night and social buttons).
+     the transitions wait for .live, added by main.js a frame after the saved mute paints, so a reload never animates */
+  #snd .x, #snd[aria-pressed=false] :is(.w1, .w2) { display: inline; }
+  #snd :is(.w1, .w2, .x) { transform-box: fill-box; }
+  #snd :is(.w1, .w2) { transform-origin: 0 50%; }
+  #snd .x { transform-origin: 50% 50%; opacity: 0; transform: scale(.25); }
+  #snd[aria-pressed=false] :is(.w1, .w2) { opacity: 0; transform: scale(.5); }
+  #snd[aria-pressed=false] .x { opacity: 1; transform: none; }
+  #snd.live :is(.w1, .w2, .x) { transition: opacity .2s cubic-bezier(.2, 0, 0, 1), transform .2s cubic-bezier(.2, 0, 0, 1); }
+  #snd.live .w2 { transition-delay: .05s; }
+  #snd.live[aria-pressed=false] :is(.w1, .w2) { transition-duration: .15s; transition-delay: 0s; }
+  @media (prefers-reduced-motion: reduce) {
+    #snd :is(.w1, .w2, .x) { transform: none !important; }
+    #snd.live :is(.w1, .w2, .x), #snd.live[aria-pressed=false] :is(.w1, .w2) { transition: opacity .12s; }
+  }
 
   .mark { position: absolute; left: 50%; top: 25svh; translate: -50% 0; }
   /* the wordmark: Instrument Serif italic, with a pixel flower standing in for the i (baked to SVG) */
@@ -195,13 +247,12 @@ const cases = (await published('work')).map((e) => e.id);
     .nav .arr { display: none; }
   }
   @media (max-width: 360px) { .nav { font-size: 12.5px; } .nav .seg { padding: 0 8px; } .nav .me { padding-right: 10px; } }
-  .foot { padding-bottom: calc(var(--dock-f) + 64px) !important; }
   .hint { position: absolute; left: 50%; bottom: calc(var(--dock) + 68px); translate: -50% 0; font: 400 12px/1 var(--mono); color: var(--ink-2); white-space: nowrap;
     padding: 8px 12px; border-radius: 99px; transition: color .2s, transform .16s var(--ease);
     --tx: -50%; opacity: 0; visibility: hidden; }
   /* it only shows once the garden is built (main.js adds .ready and sets --d), so it never promises taps that do nothing */
   html.ready .hint { visibility: visible; animation: in 1.1s var(--ease) var(--d, 0s) forwards; }
-  .hint:active { transform: scale(.97); }
+  .hint:active { transform: scale(.96); }
   /* the whole line bobs letter by letter in the garden's colours, like a breeze running along it */
   .hint .fl span { display: inline-block; animation: bob 2.8s var(--ease) infinite; animation-delay: calc(var(--i) * .05s); }
   .hint .fl span:nth-child(3n+1) { color: #3e4f9c; } .hint .fl span:nth-child(3n+2) { color: #c25a7c; } .hint .fl span:nth-child(3n) { color: #4b8bbf; }
@@ -264,7 +315,7 @@ const cases = (await published('work')).map((e) => e.id);
   #projects { position: relative; scroll-margin-top: 0; overflow-x: clip; }
   /* until work.js mounts, a sample of the section holds its place (blank, then a skeleton once skullet is up).
      the padding and sizes below mirror .wk-* in js/work/work.js so nothing moves when the real thing arrives; :where keeps them under it */
-  :where(#projects) { padding: clamp(80px, 14vh, 140px) clamp(16px, 4vw, 48px) calc(clamp(56px, 9vh, 96px) + env(safe-area-inset-bottom));
+  :where(#projects) { padding: clamp(48px, 7vh, 72px) clamp(16px, 4vw, 48px) calc(clamp(56px, 9vh, 96px) + env(safe-area-inset-bottom));
     --skullet-base: rgb(0 0 0 / .06); --skullet-highlight: #fff; --skullet-radius: 4px; --skullet-animation: pulse; --skullet-speed: slow;
     --skullet-text-top: x-height; --skullet-text-bottom: baseline; }
   :root[data-theme="dark"] #projects { --skullet-base: rgb(255 255 255 / .09); --skullet-highlight: rgb(255 255 255 / .12); }
@@ -276,16 +327,22 @@ const cases = (await published('work')).map((e) => e.id);
   .sk-h2 { max-width: 16em; font: 500 clamp(28px, 3.2vw, 40px)/1.1 var(--display); letter-spacing: -.035em; text-wrap: balance; }
   .sk-p + .sk-p { margin-top: clamp(96px, 12vw, 152px); }
   .sk-head { display: grid; justify-items: center; text-align: center; max-width: 560px; margin: 0 auto; }
-  .sk-idx { margin-bottom: 12px; font: 400 11px/1 var(--mono); letter-spacing: .04em; }
+  .sk-idx { margin-top: 8px; font: italic 400 16px/1.35 var(--allo); text-wrap: balance; }
   .sk-title { font: 500 clamp(30px, 3.4vw, 40px)/1 var(--display); letter-spacing: -.035em; padding-bottom: .04em; }
   .sk-dev { font: 400 .42em/1 "Tiro Devanagari Hindi", "Kohinoor Devanagari", serif; letter-spacing: 0; vertical-align: .9em; margin-left: .1em; }
-  .sk-line { margin-top: 12px; max-width: 34em; font: 400 15px/1.5 system-ui, -apple-system, "SF Pro Text", sans-serif; text-wrap: balance; }
+  .sk-line { margin-top: 12px; max-width: 34em; font: 400 15px/1.5 var(--allo); text-wrap: balance; }
   .sk-acts { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 14px; margin-top: 18px; }
   .sk-read, .sk-out { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; border-radius: 99px; white-space: nowrap; }
-  .sk-read { padding: 0 20px; font: 500 14px/1 system-ui, -apple-system, sans-serif; }
+  .sk-read { padding: 0 20px; font: 500 14px/1 var(--allo); }
   .sk-out { padding: 0 16px 0 14px; font: 400 12px/1 var(--mono); }
   .sk-out i { width: 16px; height: 16px; }
+  .sk-visit { gap: 8px; font: 300 14px/1 var(--allo); letter-spacing: .005em; }
+  .sk-h2 em { font-style: normal; white-space: nowrap; }
+  .sk-seg { width: 196px; height: 44px; margin: clamp(16px, 2vw, 22px) auto 0; border-radius: 999px; }
+  .sk-seg + .sk-cap { margin-top: 14px; }
   .sk-fig { margin-top: clamp(32px, 4.5vw, 56px); }
+  .sk-vywrap { aspect-ratio: 16 / 10; display: grid; place-items: center; }
+  .sk-phone { height: 84%; aspect-ratio: 393 / 852; border-radius: 12%; }
   .sk-stage { aspect-ratio: 16 / 10; border-radius: clamp(18px, 2.2vw, 28px); }
   .sk-cap { margin-top: clamp(18px, 2.4vw, 24px); font: 400 12px/1.45 var(--display); text-align: center; text-wrap: balance; }
   .sk-cap span { display: block; margin-bottom: 2px; font-weight: 500; font-size: 12.5px; }
@@ -296,11 +353,10 @@ const cases = (await published('work')).map((e) => e.id);
   .sk-glass { aspect-ratio: 392 / 848; container-type: inline-size; }
   .sk-glass > i { display: block; height: 100%; border-radius: 12.5cqw; }
   @media (max-width: 640px) {
-    :where(#projects) { padding-top: clamp(72px, 12vh, 104px); }
+    :where(#projects) { padding-top: clamp(40px, 6vh, 56px); }
     .sk-title { font-size: clamp(28px, 8.5vw, 34px); }
     .sk-line { margin-top: 18px; }
     .sk-fig { margin-top: 28px; }
-    .sk-vy { aspect-ratio: 1; box-sizing: content-box; padding: 26px 0; }
     .sk-why { --hw: calc((100cqw - 32px) / 4.2); }
     .sk-lineup { gap: 8px; padding: 0 0 40px; }
     .sk-lineup > div { position: relative; width: calc(var(--hw) * .8); } .sk-lineup > .is-main { width: var(--hw); }
@@ -313,7 +369,6 @@ const cases = (await published('work')).map((e) => e.id);
   /* night mode (data-theme="dark" on html): everything under the garden goes pitch black, not navy */
   :root[data-theme="dark"] { color-scheme: dark; }
   :root[data-theme="dark"] body { background: #000; }
-  :root[data-theme="dark"] .foot { color: rgba(242, 242, 240, .5); }
   /* the moon: shown by main.js only where the night can run (.snd's grid would beat [hidden] otherwise) */
   .snd[hidden] { display: none; }
   .nt-tog svg { width: 22px; height: 22px; display: block; }
@@ -328,7 +383,10 @@ const cases = (await published('work')).map((e) => e.id);
   :root[data-theme="dark"] .nav .me::after { box-shadow: inset 0 0 0 1px rgba(246, 239, 210, .2); }
   :root[data-theme="dark"] .nav :is(.me, .seg):focus-visible { outline-color: #f6efd2; }
   @media (hover: hover) and (pointer: fine) { :root[data-theme="dark"] .nav .seg:hover { background: rgba(246, 239, 210, .1); } :root[data-theme="dark"] .snd:hover { background: rgba(246, 239, 210, .08); } }
-  @media (hover: hover) and (pointer: fine) { :root[data-theme="dark"] .foot a:hover { color: #f2f2f0; } }
+  /* the contact popover at night: the about card's dark glass (the night's tokens would make it flat black) */
+  :root[data-theme="dark"] .soc-pop { background: rgba(18, 19, 24, .96);
+    box-shadow: 0 0 0 1px rgba(246, 239, 210, .12), inset 0 1px 0 rgba(255, 255, 255, .06), 0 24px 50px -20px rgba(0, 0, 0, .8); }
+  :root[data-theme="dark"] .soc-pop a:active { background: rgba(246, 239, 210, .08); }
   /* the about card at night: the dock's dark glass and cream type, a dark veil, and the avatar on the dock's yellow */
   :root[data-theme="dark"] .ab-veil { background: rgba(0, 0, 0, .55); }
   :root[data-theme="dark"] .ab { color: #f2f2f0; background: rgba(18, 19, 24, .96);
@@ -343,16 +401,12 @@ const cases = (await published('work')).map((e) => e.id);
   :root[data-theme="dark"] .ab dd .sep { color: rgba(242, 242, 240, .3); }
   :root[data-theme="dark"] .ab-x { background: rgba(242, 242, 240, .08); }
   @media (hover: hover) and (pointer: fine) { :root[data-theme="dark"] .ab-x:hover { background: rgba(242, 242, 240, .14); } }
-  .foot { display: flex; justify-content: space-between; gap: 16px; padding: 28px var(--gut) max(22px, env(safe-area-inset-bottom));
-    font: 400 10.5px/1.2 var(--mono); color: var(--ink-3); letter-spacing: .02em; }
-  .foot nav { display: flex; gap: 14px; }
-  .foot nav a { position: relative; } .foot nav a::before { content: ""; position: absolute; inset: -12px -6px; }
-  .foot a { transition: color .2s; }
-  @media (hover: hover) and (pointer: fine) { .foot a:hover { color: var(--ink); } }
 
   .in { opacity: 0; animation: in 1.1s var(--ease) forwards; animation-delay: var(--d, .2s); }
   @keyframes in { from { opacity: 0; translate: var(--tx, 0) 10px; filter: blur(6px); } to { opacity: 1; translate: var(--tx, 0) 0; filter: none; } }
   .mark.in, .nav.in, .hint.in { --tx: -50%; }
+  /* arriving from another page the dock carries across (components/transitions), so it's already here */
+  .pt-came .nav.in { animation: none; opacity: 1; }
 
   @media (max-width: 640px) {
     .mark { top: 21svh; }
@@ -363,8 +417,6 @@ const cases = (await published('work')).map((e) => e.id);
     /* on a phone it sits between the hint and the dock, clear of mochi in the corner */
     .clear { left: 50%; bottom: calc(var(--dock) + 60px); margin: 0; font-size: 12.5px; translate: -50% 8px; }
     .clear.on { translate: -50% 0; }
-    .foot { justify-content: center; }
-    .foot > span { display: none; }
   }
   @media (max-height: 640px) and (min-width: 641px) { .mark { top: 20svh; } }
   @media (prefers-reduced-motion: reduce) {
@@ -395,6 +447,8 @@ const cases = (await published('work')).map((e) => e.id);
       #garden { animation: garden-out linear both; animation-timeline: --hero; animation-range: exit 0% exit 100%; }
       /* the border stitches itself in, a cell at a time, as you cross the seam */
       .seam { animation: seam-in steps(48, end) both; animation-timeline: view(); animation-range: entry 10% cover 45%; }
+      /* the one above the footer sits ~250px from the page's end, so on a tall screen it never reaches 45%: 200px of scroll finishes it */
+      .seam.seam-end { animation-range: entry 10% cover 200px; }
       @keyframes hero-out { to { opacity: 0; translate: 0 -6vh; scale: .97; } }
       @keyframes garden-out { to { translate: 0 14vh; opacity: .35; } }
       @keyframes seam-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
@@ -405,9 +459,14 @@ const cases = (await published('work')).map((e) => e.id);
     }
   }
 </style>
+<script is:inline>
+// opened on /#projects (every other page's projects link): the first frame waits until the section is parsed and jumped
+// to (the script after it), so the page opens on the projects, not the garden; no glide while it lands. a written link
+// counts as the parser's, which an expect link must be to hold rendering. main.js lets go of .landing once it has landed
+if (location.hash === '#projects') { document.documentElement.classList.add('landing'); document.write('<link rel="expect" href="#projects-landed" blocking="render">'); }
+</script>
 <PageTransitions />
 <Speculation />
-{import.meta.env.DEV && <ProtoHead />}
 <Titles />
 <Analytics />
 </head>
@@ -419,8 +478,23 @@ const cases = (await published('work')).map((e) => e.id);
     <div class="ui">
       <div class="top in" style="--d:.1s">
         <div class="tr-r">
+          {/* where else to find me: four line icons on wide screens, one contact button with a popover on phones */}
+          <nav class="soc" aria-label="Find me elsewhere">
+            {soc.map((s) => <a class="snd soc-a" href={s.href} target="_blank" rel="noopener" aria-label={`${s.label} (opens in a new tab)`} data-tip={s.label.toLowerCase()} set:html={icon(s.label)} />)}
+          </nav>
+          <button class="snd soc-more" type="button" popovertarget="soc-pop" aria-label="Contact" set:html={icon('Email')} />
+          <div class="soc-pop" id="soc-pop" popover>
+            <ul>
+              {SOCIALS.map((s) => (
+                <li><a href={s.href} {...(s.href.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {})}><Fragment set:html={icon(s.label)} /><span>{s.label.toLowerCase()}</span><small>{s.handle}</small></a></li>
+              ))}
+            </ul>
+          </div>
+          <i class="tr-sep" aria-hidden="true"></i>
           {/* night mode: main.js shows it where webgl2 is there, and fetches the night (js/night/) on idle so a press starts at once */}
           <button class="snd nt-tog" id="night" type="button" aria-pressed="false" aria-label="Night mode" hidden><svg viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#f5ae1f" d="M4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM3 4h1v1h-1zM7 4h1v1h-1zM3 5h1v1h-1zM7 5h1v1h-1zM3 6h1v1h-1zM7 6h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM5 1h1v1h-1zM5 9h1v1h-1zM1 5h1v1h-1zM9 5h1v1h-1zM2 2h1v1h-1zM8 2h1v1h-1zM2 8h1v1h-1zM8 8h1v1h-1z"/><path fill="#ffc93c" d="M4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM5 0h1v1h-1zM5 10h1v1h-1zM0 5h1v1h-1zM10 5h1v1h-1z"/></svg></button>
+          {/* shown before the first paint where it can work, so the icons beside it never slide over when the script lands */}
+          <script is:inline>if ('WebGL2RenderingContext' in window) document.getElementById('night').hidden = false;</script>
           <button class="snd" id="snd" type="button" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/><path class="w1" d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path class="w2" d="M18.2 6.8a7.4 7.4 0 0 1 0 10.4"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button></div>
       </div>
 
@@ -455,24 +529,24 @@ const cases = (await published('work')).map((e) => e.id);
   <section id="projects" aria-label="Projects" data-cases={cases.join(' ') || undefined}>
     {/* the section's shape, with its real copy, for skullet to trace while work.js is on its way (work.js swaps in the real thing) */}
     <skullet-reveal id="projects-sk" loading label="loading projects"><div class="sk-col">
-      <div class="sk-open"><p class="sk-label">projects</p><p class="sk-h2">Things I designed, then built.</p></div>
+      <div class="sk-open"><p class="sk-label">projects</p><p class="sk-h2">Things I designed, <em>then built.</em></p></div>
       <div class="sk-p">
-        <div class="sk-head"><p class="sk-idx">01 / 03 · live store</p><p class="sk-title">WhyClub</p>
+        <div class="sk-head"><p class="sk-title">WhyClub</p><p class="sk-idx">A live store</p>
           <p class="sk-line">A streetwear label from India that sells oversized graphic tees in small drops. The name came from its founder. Everything else is mine: the design, the graphics, the store and the backend.</p>
-          <p class="sk-acts">{cases.includes('whyclub') && <span class="sk-read" skullet-block>Read the case study <span>→</span></span>}<span class="sk-out" skullet-block><i></i>WhyClub <span>↗</span></span></p></div>
+          <p class="sk-acts">{cases.includes('whyclub') && <span class="sk-read" skullet-block>Read the case study <span>→</span></span>}<span class="sk-out sk-visit" skullet-block><i></i>Visit WhyClub <span>↗</span></span></p></div>
         <div class="sk-fig sk-why"><div class="sk-lineup">
           {[['Shop', 'Two to a row. The + is quick add.'], ['Quick add', 'Size and price, without leaving.'], ['Home', 'One drop per screen. Swipe for the next.'], ['Product', 'Details rise over the photo.'], ['Bag', 'Each piece on one line, then checkout.']].map(([name, does], i) =>
             <div class={i === 2 ? 'is-main' : undefined}><div class="sk-glass"><i skullet-block></i></div><p class="sk-cap"><span>{name}</span>{does}</p></div>)}
         </div></div>
       </div>
       <div class="sk-p">
-        <div class="sk-head"><p class="sk-idx">02 / 03 · concept, FigBuild 2026</p><p class="sk-title">Vayu <span class="sk-dev" lang="hi">वायु</span></p>
-          <p class="sk-line">A watch that taps your wrist when the air around you turns bad, and hands you a cleaner way through in the same moment. Like Apple Watch’s noise alerts, but for the air. Designed with Shardul N.</p>
-          <p class="sk-acts">{cases.includes('vayu') && <span class="sk-read" skullet-block>See the concept <span>→</span></span>}<span class="sk-out" skullet-block><i></i>Devpost <span>↗</span></span></p></div>
-        <div class="sk-fig"><div class="sk-stage sk-vy" skullet-block></div><p class="sk-cap"><span>Not the shortest route. The one with the cleanest air.</span>The phone app and the watch I redesigned after the film we made for FigBuild.</p></div>
+        <div class="sk-head"><p class="sk-title">Vayu <span class="sk-dev" lang="hi">वायु</span></p><p class="sk-idx">A mobile app, made for FigBuild 2026</p>
+          <p class="sk-line">Air-aware routes and a calm daily summary, and a watch that taps your wrist when the air turns bad. It began as a film and a concept for FigBuild 2026 with Shardul N. I redesigned it and built the app on live air data.</p>
+          <p class="sk-acts">{cases.includes('vayu') && <span class="sk-read" skullet-block>Read the case study <span>→</span></span>}<span class="sk-out" skullet-block><i></i>Devpost <span>↗</span></span></p></div>
+        <div class="sk-fig"><div class="sk-vywrap"><div class="sk-phone" skullet-block></div></div><div class="sk-seg" skullet-block></div><p class="sk-cap"><span>Swipe the hour, change the city, and the sky takes the colour of the air.</span>The app on live air data, in the order you’d use it: today, then the walk.</p></div>
       </div>
       <div class="sk-p">
-        <div class="sk-head"><p class="sk-idx">03 / 03 · macOS app, open source</p><p class="sk-title">Font Preview</p>
+        <div class="sk-head"><p class="sk-title">Font Preview</p><p class="sk-idx">A macOS app, open source</p>
           <p class="sk-line">Quick Look for fonts on macOS. Select a font file in Finder, press Space, and see the whole font without installing it, WOFF2 included. I kept running into this myself, so I built it.</p>
           <p class="sk-acts">{cases.includes('font-preview') && <span class="sk-read" skullet-block>Try it here <span>→</span></span>}<span class="sk-out" skullet-block><i></i>GitHub <span>↗</span></span></p></div>
         <div class="sk-fig"><div class="sk-stage" skullet-block></div><p class="sk-cap"><span>Press Space on a font file.</span>The family set in itself, every size, then every glyph. Day or night, from a switch in the corner.</p></div>
@@ -480,19 +554,23 @@ const cases = (await published('work')).map((e) => e.id);
     </div></skullet-reveal>
     <noscript>
     <h2>Soumik Halder, design engineer</h2>
-    <p>I design and build interfaces end to end: the brand, the motion, the WebGL, and the code that ships it.</p>
+    <p>I’m Soumik Halder, a Design Engineer working in UX, UI, product and interaction design.</p>
     <h3><a href="https://whyclub.in">WhyClub</a></h3>
     <p>A streetwear label from India that sells oversized graphic tees in small drops. The name came from its founder. Everything else is mine: the design, the graphics, the store and the backend.{cases.includes('whyclub') && <> <a href="/projects/whyclub/">Read the case study</a>.</>}</p>
     <h3><a href="https://devpost.com/software/vayu-ro0jfd">Vayu</a></h3>
-    <p>A concept for FigBuild 2026, designed with Shardul N: a watch that taps your wrist when the air turns bad and shows you a cleaner way through.{cases.includes('vayu') && <> <a href="/projects/vayu/">See the concept</a>.</>}</p>
+    <p>A mobile app and a watch that show the air around you and the cleanest way through it. It began as a concept for FigBuild 2026, with Shardul N.{cases.includes('vayu') && <> <a href="/projects/vayu/">Read the case study</a>.</>}</p>
     <h3><a href="https://github.com/emSoumik/font-preview">Font Preview</a></h3>
     <p>A free, open-source Quick Look extension for macOS. Press Space on a font file in Finder and see the whole font, WOFF2 included, without installing it.</p>
     <p><a href="mailto:soumikhalder026@gmail.com">soumikhalder026@gmail.com</a> · <a href="https://www.linkedin.com/in/soumik7/">LinkedIn</a> · <a href="https://x.com/soumikkhalder">X</a></p>
   </noscript></section>
+  {/* opened on /#projects: jump to the section as soon as it's parsed, before the first frame (the head holds that frame
+      until #projects-landed exists). the browser's own jump waits for the end of parsing, a frame or more too late */}
+  <script is:inline>if (location.hash === '#projects') document.getElementById('projects').scrollIntoView({ behavior: 'instant' });</script>
+  <i id="projects-landed" hidden></i>
 </main>
 
 <!-- the dock stays on screen all the way down, so it lives outside the hero (whose ui fades out on scroll) -->
-<nav class="nav in" style="--d:.9s" aria-label="Main">
+<nav class="nav in" id="pt-dock" style="--d:.9s" aria-label="Main">
   <button class="me" data-about><span class="ic"><picture><source srcset="/assets/brand/avatar.avif" type="image/avif"><img src="/assets/brand/avatar.webp" alt="" width="28" height="28" decoding="async"></picture></span><span class="lb">about me</span></button>
   <span class="more">
     <a class="seg" href="#projects" data-work>projects<span class="arr" aria-hidden="true">↓</span></a>
@@ -501,11 +579,7 @@ const cases = (await published('work')).map((e) => e.id);
   </span>
 </nav>
 
-<footer class="foot">
-  <span>© 2026 Soumik Halder</span>
-  <nav aria-label="Socials" id="socials"></nav>
-  <span>flowers stitched in pixels</span>
-</footer>
+<SiteFoot seam counter />
 
 <script is:inline>
 // before the bundle is up: remember plain taps on the garden (main.js plants them once it's ready), and give up the loader if it never comes

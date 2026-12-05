@@ -1,495 +1,577 @@
-// night · the sound. Nature first, but only ever in short, sparse events (birds while it's day, thinning
-// into a slower evening song; from dusk a few crickets with their own voices answering each other; frogs by the lake;
-// now and then a far owl, a gust through the grass, a lap of water, the train over the bridge; a rustle where you brush
-// the grass); nothing drones. The music comes in at blue hour and is the only thing that plays continuously: a
-// synthesized pad (pad.js) on the live site; dev can swap in the licensed track (?music=track). Everything but the track is synthesized, and all of it sits in one generated room, bigger and darker than the day's.
-// Planting light follows the seed's life: a heartbeat in the soil, a shoot, the bloom swelling open, a glint as it
-// settles; going away is the bloom in reverse, darker.
+// night · the sound. Nature first, in short, intentional events across depth planes: evening birds far in the trees;
+// from dusk a few field crickets in the grass answering one another; frogs across the lake; now and then a far tawny
+// owl, a silky gust through the blades, calm water lapping the shore, the distant train over the viaduct (train.js),
+// and a soft grass whisper where a hand brushes the meadow. Nothing drones except the music from blue hour: the
+// licensed track (music.js) once credited in MUSIC_CREDIT (js/content.js), or the wide-stereo nocturnal synth score
+// (pad.js), both routed through one music bus so they share the valley's air, loudness and meters.
 //
-// KEY (measured offline: chromagram of the whole track against Krumhansl profiles): F major / D minor (r .56 / .53,
-// the two are relatives, so one answer), and the track is tuned ~50 cents sharp of A440 (its partials sit at 179.6,
-// 226.7, 269.8, 359, 453, 539 Hz = F, A, C, F, A, C each +50 c; A = ~453). The site's D major pentatonic has F#, which
-// bites against that F, so the chimes use D minor pentatonic (D F G A C) tuned to the track. Fairly confident: the
-// F/A/C triad is unmistakable; major vs minor is the one soft call, and the pentatonic fits both.
-//
-// MIX: chimes go straight to out; nature goes through its own pair of buses (dry and wet) that every chime ducks a
-// little, never the reverse. out feeds a limiter-style compressor whose makeup gain (~+4.5 dB) is why out sits at .35.
+// KEY: F major / D minor tuned +50 cents sharp of A440 (A4 = 452.9 Hz), matching the licensed track's harmonics.
+// Chimes walk D minor pentatonic (D F G A C) on that tuning, scaled by 1/sqrt(n) under polyphonic load so clearing or
+// scattering never piles up.
 import { feel, impulse } from '../feel.js';
 import { clamp } from './core.js';
 import { cricket, bird } from './kit.js';
-import { createMusic, TRACKS } from './music.js';
+import { createMusic } from './music.js';
 import { createPad } from './pad.js';
+import { createTrain, TAKE, TAKES } from './train.js';
+import { MUSIC_CREDIT } from '../content.js';
 
-// the licensed track (dev preview only, see music.js), well under the night now: at .28 it buried the crickets and the train.
-// production never plays it, so it gets a silent stand-in and music.js stays out of the bundle
-if (import.meta.env.DEV) TRACKS.ambient5 = { ...TRACKS.ambient, gain: .13 };
-const NO_MUSIC = { track: null, unlock() {}, async play() {}, stop() {}, playing: () => false, pos: () => 0, duck() {}, level() {} };
-// the mix (measured: pad ~-39 dB, cricket peaks ~-41, a crossing train ~-32 on the buses): nature ~6 dB up from the
-// prototype, the train ~8 dB up and ducking the music ~6 dB as it passes, so nothing is buried. MIX holds the
-// dev mixer's trims on top (1 = as set here)
-const NAT = 2, TRAIN = .3;
+const CREDITED = (import.meta.env.DEV || import.meta.env.PUBLIC_PREVIEW) || !!MUSIC_CREDIT.title;
+const NAT = 1.35, CHIME = .62;
 export const MIX = { music: 1, nature: 1, train: 1 };
 
 const PENTA = [0, 3, 5, 7, 10], DETUNE = 2 ** (50 / 1200);
-// degree 0 is D5, as in core's note(), but on the track's pitch
 const hz = d => 440 * DETUNE * 2 ** ((74 + PENTA[((d % 5) + 5) % 5] + 12 * Math.floor(d / 5) - 69) / 12);
 const rnd = (a, b) => a + Math.random() * (b - a);
 const cents = c => 2 ** (c / 1200);
 
-export function createSound({ music: wantMusic = true } = {}) {
-  const mus = import.meta.env.DEV ? createMusic() : NO_MUSIC;
-  // what plays under the night: the synthesized pad (pad.js), or in dev the licensed track to compare (?music=track)
-  const q = import.meta.env.DEV ? new URLSearchParams(location.search).get('music') : null;
-  let src = q === 'track' ? 'track' : 'synth', pad = null;
-  let ac = null, master = null, out = null, verb = null, natDry = null, natWet = null, nat = null, noise = null, alive = false, muteHooked = false;
-  // on a metered or very slow connection the track waits for the ♪ button, so it never streams uninvited
-  const lean = navigator.connection && (navigator.connection.saveData || /(^|-)2g$/.test(navigator.connection.effectiveType || ''));
-  let musicWanted = wantMusic && q !== 'off' && !(lean && src === 'track'), pending = false, dir = false, lastRustle = 0, lastBuzz = 0;
-  // the night's events, on its own clock (X.t, ms)
-  let nextBird = 0, nextFrog = 0, nextOwl = 0, nextWind = 0, nextLap = 0, nightAt = 0, prevT = 0, dusked = false;
-  let crickets = [], train = null;
-  const notes = [], lastGuest = { flutter: 0, dart: 0, land: 0 };
-  const lv = { bird: 0, cricket: 0, frog: 0, rustle: 0, owl: 0, wind: 0, water: 0, train: 0 };  // when each last played (ms, performance clock)
+function hold(p, t) {
+  if (p.cancelAndHoldAtTime) { p.cancelAndHoldAtTime(t); return; }
+  const v = p.value; p.cancelScheduledValues(t); p.setValueAtTime(v, t);
+}
 
-  // one context for the chimes and the nature events. built inside the toggle's gesture when it can be
-  function ensure() {
+export function createSound({ music: wantMusic = true } = {}) {
+  const mus = createMusic();
+  const P = (import.meta.env.DEV || import.meta.env.PUBLIC_PREVIEW) ? new URLSearchParams(location.search) : null, q = P?.get('music');
+  const lean = navigator.connection && (navigator.connection.saveData || /(^|-)2g$/.test(navigator.connection.effectiveType || ''));
+  let src = q === 'synth' || !CREDITED || (lean && q !== 'track') ? 'synth' : 'track';
+  let take = TAKES[P?.get('train')] ? P.get('train') : TAKE;
+  let ac = null, ownAc = false, built = false, alive = false, dir = false, pending = false;
+  let master = null, out = null, musicBus = null, chimeBus = null, verb = null, graphNodes = [];
+  let natDry = null, natWet = null, trDry = null, trWet = null, natMeter = null, nat = null, pad = null, noise = null, unmute = null, unaway = null;
+  let musicWanted = wantMusic && q !== 'off', nextFade = 7.5, nextOffset = 0, lastRustle = 0, lastBuzz = 0;
+  let nextBird = 0, nextFrog = 0, nextOwl = 0, nextWind = 0, nextLap = 0, nightAt = 0, prevT = 0, dusked = false;
+  let crickets = [], train = null, trainDog = 0, trainHeard = false, chimeLvl = 1;
+  const notes = [], recent = [], lastGuest = { flutter: 0, dart: 0, land: 0 };
+  const lv = { bird: 0, cricket: 0, frog: 0, rustle: 0, owl: 0, wind: 0, water: 0, train: 0 };
+
+  function wake() {
     if (ac) return ac;
+    if (feel.context) { ownAc = false; return (ac = feel.context); }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
-    ac = new AC();
-    const lim = ac.createDynamicsCompressor();
-    lim.threshold.value = -8; lim.knee.value = 3; lim.ratio.value = 20; lim.attack.value = .002; lim.release.value = .2;
-    lim.connect(ac.destination);
-    master = ac.createGain(); master.gain.value = feel.muted ? 0 : 1; master.connect(lim);
-    out = ac.createGain(); out.gain.value = .35; out.connect(master);
-    // the room: a generated hall, ~2.8 s, dark (its highs gone within the first second), wider than the day's
-    const conv = ac.createConvolver(), ret = ac.createGain();
-    conv.buffer = impulse(ac, { secs: 2.8, pre: .03, decay: 5.2, bright: .45, dark: .04, early: 8 });
-    ret.gain.value = .75;
-    verb = ac.createGain(); verb.gain.value = 1;
-    verb.connect(conv); conv.connect(ret); ret.connect(out);
-    // and a quiet dark echo under it
-    const dl = ac.createDelay(1), fb = ac.createGain(), lp = ac.createBiquadFilter(), er = ac.createGain();
-    dl.delayTime.value = .41; fb.gain.value = .18; lp.type = 'lowpass'; lp.frequency.value = 1400; er.gain.value = .16;
-    verb.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(er); er.connect(out);
-    // nature's buses: ducked together under the chimes
-    natDry = ac.createGain(); natDry.connect(out);
-    natWet = ac.createGain(); natWet.connect(verb);
-    natDry.gain.value = natWet.gain.value = NAT * MIX.nature;
-    pad = createPad(ac, out, hz); pad.level(MIX.music);
-    nat = { ac, dry: natDry, wet: natWet };
-    noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
-    const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    if (!muteHooked) {
-      muteHooked = true;
-      feel.onMute(m => { if (master) master.gain.setTargetAtTime(m ? 0 : 1, ac.currentTime, .12); });
-      // away from the page (another tab or window): silent until it's back
-      feel.onAway(v => { if (ac) (v ? ac.suspend() : ac.resume()).catch(() => {}); });
-    }
-    if (feel.away) ac.suspend().catch(() => {});
-    return ac;
-  }
-  const live = () => { if (feel.muted || feel.away || !ensure()) return null; if (ac.state === 'suspended') ac.resume(); return ac; };
-  // at most 6 notes a second across every chime and firefly
-  const allow = () => {
-    const t = performance.now();
-    while (notes.length && t - notes[0] > 1000) notes.shift();
-    if (notes.length >= 6) return false;
-    notes.push(t); return true;
-  };
-  const pan = x => { const p = ac.createStereoPanner(); p.pan.value = clamp((x - .5) * 1.6, -.9, .9); return p; };
-  // let a sound's nodes go once it has rung out
-  const later = (s, nodes) => setTimeout(() => nodes.forEach(n => { try { n.disconnect(); } catch {} }), s * 1000);
-  const ends = o => { o.onended = () => { try { o.disconnect(); } catch {} }; return o; };
-  // where a sound goes: chimes to out and the room, nature to its ducked pair
-  const dests = n => n ? [natDry, natWet] : [out, verb];
-  function place(head, x, wet, n) {
-    const p = pan(x), [dry, room] = dests(n), w = ac.createGain();
-    head.connect(p); p.connect(dry); w.gain.value = wet; p.connect(w); w.connect(room);
-    return [p, w];
-  }
-  // a chime dips nature a little for a moment
-  function duck() {
-    const t = ac.currentTime;
-    const n = NAT * MIX.nature;
-    for (const b of [natDry, natWet]) { b.gain.setTargetAtTime(.6 * n, t, .04); b.gain.setTargetAtTime(n, t + .35, .5); }
+    ownAc = true;
+    return (ac = new AC());
   }
 
-  // a note of the track's scale; type, bend (semitones), pan, wet send
+  function ensure() {
+    if (built) return ac;
+    if (!wake()) return null;
+    built = true;
+    // gentle top shelf for small speakers + true-peak safety ceiling (minimal static boost, no startup gain pump)
+    const shelf = ac.createBiquadFilter(), lim = ac.createDynamicsCompressor();
+    shelf.type = 'highshelf'; shelf.frequency.value = 7500; shelf.gain.value = -1.5;
+    lim.threshold.value = -2.5; lim.knee.value = 1.5; lim.ratio.value = 12; lim.attack.value = .003; lim.release.value = .15;
+    master = ac.createGain(); master.gain.value = feel.muted ? 0 : 1;
+    out = ac.createGain(); out.gain.value = 1;
+    out.connect(shelf); shelf.connect(lim); lim.connect(master); master.connect(ac.destination);
+
+    // the valley room: 2.9 s dark outdoor hall + soft distant ridge echo (ret compensates W3C ConvolverNode -6.9 dB norm)
+    const conv = ac.createConvolver(), ret = ac.createGain();
+    conv.buffer = impulse(ac, { secs: 2.9, pre: .032, decay: 5, bright: .42, dark: .035, early: 10 });
+    ret.gain.value = .85;
+    verb = ac.createGain(); verb.gain.value = 1;
+    verb.connect(conv); conv.connect(ret); ret.connect(out);
+
+    const dl = ac.createDelay(1), fb = ac.createGain(), lp = ac.createBiquadFilter(), er = ac.createGain();
+    dl.delayTime.value = .43; fb.gain.value = .17; lp.type = 'lowpass'; lp.frequency.value = 1250; er.gain.value = .12;
+    verb.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(er); er.connect(out);
+
+    // unified music bus: both the licensed track and synth pad live here, sending a whisper into the valley air
+    musicBus = ac.createGain(); musicBus.gain.value = 1; musicBus.connect(out);
+    const mVerb = ac.createGain(); mVerb.gain.value = .12; musicBus.connect(mVerb); mVerb.connect(verb);
+
+    chimeBus = ac.createGain(); chimeBus.gain.value = CHIME; chimeBus.connect(out);
+
+    // nature & isolated train buses (train stays clear of starter-flower duck() envelopes) + shared meter tap
+    natDry = ac.createGain(); natWet = ac.createGain();
+    trDry = ac.createGain(); trWet = ac.createGain(); natMeter = ac.createGain();
+    const natWetTap = ac.createGain(); natWetTap.gain.value = .38;
+    natDry.gain.value = natWet.gain.value = trDry.gain.value = trWet.gain.value = NAT * MIX.nature;
+    natDry.connect(out); natDry.connect(natMeter);
+    trDry.connect(out); trDry.connect(natMeter);
+    natWet.connect(verb); natWet.connect(natWetTap);
+    trWet.connect(verb); trWet.connect(natWetTap);
+    natWetTap.connect(natMeter);
+    nat = { ac, dry: natDry, wet: natWet };
+    graphNodes = [shelf, lim, master, out, conv, ret, verb, dl, fb, lp, er, musicBus, mVerb, chimeBus, natDry, natWet, trDry, trWet, natMeter, natWetTap];
+
+    noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+    const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+
+    mus.attach(ac, musicBus); mus.level(MIX.music);
+    pad = createPad(ac, musicBus, hz, verb, noise); pad.level(MIX.music);
+    train = createTrain({ ac, dry: trDry, wet: trWet, noise, hz, level: () => MIX.train });
+
+    unmute ||= feel.onMute(m => { if (master && ac) master.gain.setTargetAtTime(m ? 0 : 1, ac.currentTime, .12); });
+    unaway ||= feel.onAway(v => { if (ac && ownAc) (v ? ac.suspend() : ac.resume()).catch(() => {}); });
+    if (feel.away && ownAc) ac.suspend().catch(() => {});
+    return ac;
+  }
+
+  const live = () => {
+    if (feel.muted || feel.away || !ensure()) return null;
+    if (ac.state === 'suspended') ac.resume();
+    return ac;
+  };
+
+  // polyphonic density scaling (1/sqrt(n) over 320 ms) + 12/s cap, so waves of chimes stay smooth
+  function allow(count = true) {
+    const t = performance.now();
+    while (notes.length && t - notes[0] > 1000) notes.shift();
+    while (recent.length && t - recent[0] > 320) recent.shift();
+    if (notes.length >= 12) return false;
+    notes.push(t);
+    if (count) recent.push(t);
+    chimeLvl = 1 / Math.sqrt(Math.max(1, recent.length));
+    return true;
+  }
+
+  const pan = x => { const p = ac.createStereoPanner(); p.pan.value = clamp((x - .5) * 1.45, -.82, .82); return p; };
+  const later = (s, nodes) => setTimeout(() => nodes.forEach(n => { try { n?.disconnect(); } catch {} }), s * 1000);
+  const ends = o => { o.onended = () => { try { o.disconnect(); } catch {} }; return o; };
+
+  function place(head, x, wet, n, dryK = 1) {
+    const p = pan(x), dry = n ? natDry : chimeBus, room = n ? natWet : verb;
+    const w = ac.createGain(), wScale = n ? 1 : CHIME;
+    head.connect(p);
+    let d = null;
+    if (dryK === 1) p.connect(dry);
+    else { d = ac.createGain(); d.gain.value = dryK; p.connect(d); d.connect(dry); }
+    w.gain.value = wet * wScale; p.connect(w); w.connect(room);
+    return d ? [p, d, w] : [p, w];
+  }
+
+  // a foreground chime gently tucks nature for a moment (held cleanly so overlapping chimes never jump)
+  function duck() {
+    const t = ac.currentTime, n = NAT * MIX.nature;
+    for (const b of [natDry, natWet]) {
+      hold(b.gain, t);
+      b.gain.setTargetAtTime(.68 * n, t, .045);
+      b.gain.setTargetAtTime(n, t + .32, .48);
+    }
+  }
+
   function tone(d, { type = 'sine', dur = .6, gain = .05, when = 0, bend = 0, x = .5, wet = .6, part = 0, lp = 0, n = false } = {}) {
-    const t = ac.currentTime + when, g = ac.createGain(), f = hz(d);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    const t = ac.currentTime + when, g = ac.createGain(), f = hz(d), pk = Math.max(.0002, gain * (n ? 1 : chimeLvl));
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(pk, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
     let head = g;
     const own = [g];
     if (lp) { const l = ac.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = lp; l.connect(g); head = l; own.push(l); }
     own.push(...place(g, x, wet, n));
-    for (const [m, k, dd] of part ? [[1, 1, dur], [part, .22, dur * .45]] : [[1, 1, dur]]) {
+    for (const [m, k, dd] of part ? [[1, 1, dur], [part, .2, dur * .42]] : [[1, 1, dur]]) {
       const o = ac.createOscillator(), og = ac.createGain();
       o.type = type; o.frequency.setValueAtTime(f * m, t);
       if (bend) o.frequency.exponentialRampToValueAtTime(f * m * 2 ** (bend / 12), t + dur);
-      og.gain.setValueAtTime(k, t); og.gain.exponentialRampToValueAtTime(.001, t + dd);
+      og.gain.setValueAtTime(k, t); og.gain.exponentialRampToValueAtTime(.0008, t + dd);
       o.connect(og); og.connect(head); o.start(t); o.stop(t + dur + .05);
       o.onended = () => { try { o.disconnect(); og.disconnect(); } catch {} };
     }
-    later(when + dur + .3, own);
+    later(when + dur + .35, own);
   }
-  // light swelling open: two sines a few cents apart and a quiet fifth, under a lowpass that opens from `from` to `to`
-  // over `sweep` s, with a slow tremolo, into a long tail. rev: the same shape backwards, a slow rise into a quick
-  // close while the lowpass shuts (going away)
-  function swell(d, { gain = .06, x = .5, when = 0, attack = .06, dur = 2.6, from = 600, to = 3000, sweep = .4, fifth = .3, trem = 0, wet = .9, bend = 0, rev = false, n = false } = {}) {
+
+  // stereo blooming swell: two detuned carriers spread gently around x, with a warm fifth and exponential tails
+  function swell(d, { gain = .06, x = .5, when = 0, attack = .07, dur = 2.6, from = 540, to = 2850, sweep = .42, fifth = .28, trem = 0, wet = .9, bend = 0, rev = false, n = false, spread = .12 } = {}) {
     const t = ac.currentTime + when, f = hz(d), g = ac.createGain(), lp = ac.createBiquadFilter(), own = [g, lp];
-    lp.type = 'lowpass'; lp.Q.value = .5;
-    lp.frequency.setValueAtTime(from, t); lp.frequency.exponentialRampToValueAtTime(to, t + (rev ? dur : sweep));
-    if (rev) { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + dur - .12); g.gain.linearRampToValueAtTime(0, t + dur); }
-    else { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + attack); g.gain.exponentialRampToValueAtTime(.0001, t + dur); }
+    const pk = Math.max(.0002, gain * (n ? 1 : chimeLvl));
+    lp.type = 'lowpass'; lp.Q.value = .48;
+    lp.frequency.setValueAtTime(from, t); lp.frequency.exponentialRampToValueAtTime(to, t + (rev ? dur * .88 : sweep));
+    if (rev) {
+      g.gain.setValueAtTime(.0001, t);
+      g.gain.exponentialRampToValueAtTime(pk, t + dur * .72);
+      g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    } else {
+      g.gain.setValueAtTime(.0001, t);
+      g.gain.linearRampToValueAtTime(pk, t + attack);
+      g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    }
     let head = g;
     if (trem) {
       const tg = ac.createGain(), lg = ac.createGain(), lfo = ends(ac.createOscillator());
-      tg.gain.value = 1 - trem; lg.gain.value = trem; lfo.frequency.value = rnd(3.8, 5.2);
+      tg.gain.value = 1 - trem; lg.gain.value = trem; lfo.frequency.value = rnd(3.4, 4.6);
       lfo.connect(lg); lg.connect(tg.gain); tg.connect(g); head = tg; own.push(tg, lg);
       lfo.start(t); lfo.stop(t + dur + .05);
     }
     lp.connect(head);
     own.push(...place(g, x, wet, n));
-    for (const [m, c, k] of [[1, -7, .5], [1, 7, .5], [1.5, 0, fifth]]) {
+    for (const [m, c, k, dx] of [[1, -6, .48, -spread], [1, 6, .48, spread], [1.5, 0, fifth, 0]]) {
       if (!k) continue;
-      const o = ends(ac.createOscillator()), og = ac.createGain(), fm = f * m * cents(c);
+      const o = ends(ac.createOscillator()), og = ac.createGain(), vp = ac.createStereoPanner(), fm = f * m * cents(c);
       o.type = 'sine'; o.frequency.setValueAtTime(fm, t);
       if (bend) o.frequency.exponentialRampToValueAtTime(fm * 2 ** (bend / 12), t + dur);
-      og.gain.value = k; o.connect(og); og.connect(lp); own.push(og);
+      og.gain.value = k; vp.pan.value = clamp(dx, -.6, .6);
+      o.connect(og); og.connect(vp); vp.connect(lp); own.push(og, vp);
       o.start(t); o.stop(t + dur + .05);
     }
-    later(when + dur + .4, own);
+    later(when + dur + .45, own);
   }
-  // a soft low pulse: a heartbeat, a seed leaving the hand
-  function pulse(d, { gain = .05, when = 0, x = .5, wet = .35 } = {}) {
+
+  function pulse(d, { gain = .042, when = 0, x = .5, wet = .35 } = {}) {
     const t = ac.currentTime + when, f = hz(d), g = ac.createGain(), lp = ac.createBiquadFilter(), tg = ac.createGain();
-    lp.type = 'lowpass'; lp.frequency.value = 750; lp.connect(g);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + .22);
+    const pk = Math.max(.0002, gain * chimeLvl);
+    lp.type = 'lowpass'; lp.frequency.value = 680; lp.connect(g);
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(pk, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + .24);
     const own = [g, lp, tg, ...place(g, x, wet)];
     const o = ends(ac.createOscillator()), o2 = ends(ac.createOscillator());
-    o.type = 'sine'; o.frequency.setValueAtTime(f * 1.3, t); o.frequency.exponentialRampToValueAtTime(f, t + .05);
-    o2.type = 'triangle'; o2.frequency.setValueAtTime(f, t); tg.gain.value = .3;
+    o.type = 'sine'; o.frequency.setValueAtTime(f * 1.24, t); o.frequency.exponentialRampToValueAtTime(f, t + .055);
+    o2.type = 'triangle'; o2.frequency.setValueAtTime(f, t); tg.gain.value = .26;
     o.connect(lp); o2.connect(tg); tg.connect(lp);
-    for (const v of [o, o2]) { v.start(t); v.stop(t + .25); }
+    for (const v of [o, o2]) { v.start(t); v.stop(t + .27); }
     later(when + .5, own);
   }
-  // a tiny rising gliss: the shoot breaking the soil
-  function gliss(d0, d1, { gain = .014, when = 0, dur = .3, x = .5, wet = .6 } = {}) {
+
+  function gliss(d0, d1, { gain = .013, when = 0, dur = .32, x = .5, wet = .65 } = {}) {
     const t = ac.currentTime + when, g = ac.createGain(), o = ends(ac.createOscillator());
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + .03); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-    o.frequency.setValueAtTime(hz(d0), t); o.frequency.exponentialRampToValueAtTime(hz(d1), t + dur * .8);
+    const pk = Math.max(.0002, gain * chimeLvl);
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(pk, t + .035); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.type = 'sine'; o.frequency.setValueAtTime(hz(d0), t); o.frequency.exponentialRampToValueAtTime(hz(d1), t + dur * .82);
     o.connect(g); o.start(t); o.stop(t + dur + .05);
-    later(when + dur + .3, [g, ...place(g, x, wet)]);
+    later(when + dur + .35, [g, ...place(g, x, wet)]);
   }
-  // filtered noise with a swell: a breath, a gust, a lap, a tick. pan can drift from x to x1 on the way
-  function airy(ms, { gain = .02, from = 1500, to = 1500, q = .8, x = .5, x1 = null, type = 'bandpass', rise = .3, when = 0, wet = 1, n = false } = {}) {
+
+  // filtered noise with smooth rise and exponential decay (never linear-to-zero)
+  function airy(ms, { gain = .018, from = 1400, to = 1400, q = .8, x = .5, x1 = null, type = 'bandpass', rise = .32, when = 0, wet = .9, n = false, dryK = 1 } = {}) {
     const t = ac.currentTime + when, d = ms / 1000, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    const pk = Math.max(.00015, gain * (n ? 1 : chimeLvl));
     s.buffer = noise; s.loop = true;
     f.type = type; f.Q.value = q; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + d);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + d * rise); g.gain.linearRampToValueAtTime(0, t + d);
+    g.gain.setValueAtTime(.0001, t);
+    g.gain.linearRampToValueAtTime(pk, t + d * rise);
+    g.gain.exponentialRampToValueAtTime(.0001, t + d);
     s.connect(f); f.connect(g);
-    const [p, w] = place(g, x, wet, n);
-    if (x1 != null) p.pan.setValueAtTime(p.pan.value, t), p.pan.linearRampToValueAtTime(clamp((x1 - .5) * 1.6, -.9, .9), t + d);
+    const placed = place(g, x, wet, n, dryK), p = placed[0];
+    if (x1 != null) { p.pan.setValueAtTime(p.pan.value, t); p.pan.linearRampToValueAtTime(clamp((x1 - .5) * 1.45, -.82, .82), t + d); }
     s.start(t, Math.random() * 1.5); s.stop(t + d + .05);
-    s.onended = () => { try { s.disconnect(); f.disconnect(); g.disconnect(); p.disconnect(); w.disconnect(); } catch {} };
+    s.onended = () => { try { s.disconnect(); f.disconnect(); g.disconnect(); placed.forEach(nd => nd.disconnect()); } catch {} };
     return f;
   }
 
-  // a shooting star: a few soft high notes falling away, one after another as it crosses, and a faint fall of air
   function star(x, hi) {
     const dir = x < .5 ? 1 : -1;
-    [hi, hi + 2, hi + 4].forEach((d, i) => tone(d, { gain: .007 - i * .0015, dur: 1.5, x: clamp(x + dir * i * .08), wet: 1, bend: -3, when: i * .07, lp: 5000 }));
-    airy(800, { gain: .006, from: 6500, to: 2200, q: .9, x, x1: clamp(x + dir * .25), rise: .15 });
-  }
-  // the sun on the ridge: one warm slow swell, D and F with the fifth over them
-  function duskSwell() {
-    swell(-5, { gain: .028, attack: 1.4, dur: 4.4, from: 400, to: 1400, sweep: 1.8, fifth: .45, trem: .05, wet: 1 });
-    swell(-4, { gain: .016, attack: 1.5, dur: 4.2, from: 400, to: 1300, sweep: 1.8, fifth: 0, wet: 1, when: .25, x: .55 });
+    [hi + 3, hi + 1, hi].forEach((d, i) => tone(d, { gain: .0065 - i * .0013, dur: 1.45, x: clamp(x + dir * i * .07), wet: 1, bend: -2, when: i * .075, lp: 4200 }));
+    airy(720, { gain: .0045, from: 4400, to: 1700, q: .9, x, x1: clamp(x + dir * .22), rise: .18, wet: .9 });
   }
 
-  // frogs toward the lake: a short buzzy croak (a reedy tone through a fast flutter, its upper harmonics only), one calling and another answering
+  // once-a-night comet: a quiet celestial fifth drifting across the high sky
+  function cometChime(x) {
+    const dir = x < .5 ? 1 : -1;
+    swell(2, { gain: .022, attack: .9, dur: 4.8, from: 480, to: 2100, sweep: 1.8, fifth: .42, trem: .04, wet: 1.1, x, spread: .22 });
+    [7, 9, 6].forEach((d, i) => tone(d, { gain: .0055 - i * .001, dur: 2.2, x: clamp(x + dir * i * .1), wet: 1.1, when: .45 + i * .38, lp: 3600 }));
+  }
+
+  // sunset on the left ridge: a wide Dm(add11) afterglow chord handing off into blue hour
+  function duskSwell() {
+    swell(-10, { gain: .02, attack: 1.5, dur: 4.8, from: 260, to: 850, sweep: 2, fifth: .5, wet: 1, x: .34, spread: .18 });
+    swell(-5, { gain: .024, attack: 1.6, dur: 4.8, from: 380, to: 1350, sweep: 2, fifth: .4, trem: .04, wet: 1, when: .2, x: .48, spread: .2 });
+    swell(-3, { gain: .013, attack: 1.8, dur: 4.5, from: 420, to: 1450, sweep: 2.1, fifth: 0, wet: 1.1, when: .45, x: .64, spread: .16 });
+  }
+
+  // distant frogs across the lake: throat-sac pulse train (~25 Hz) through dual vocal-sac formants, wet-led on the water
   function croak(when, f, x, gain, len) {
-    const t = ac.currentTime + when, o = ends(ac.createOscillator()), lfo = ends(ac.createOscillator()), lg = ac.createGain(), am = ac.createGain(), bp = ac.createBiquadFilter(), g = ac.createGain();
-    o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.08, t + len);
-    lfo.frequency.value = rnd(30, 42); lg.gain.value = .5; am.gain.value = .5; lfo.connect(lg); lg.connect(am.gain);
-    bp.type = 'bandpass'; bp.frequency.value = f * 2.5; bp.Q.value = 1.2;
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + len);
-    o.connect(am); am.connect(bp); bp.connect(g);
+    const t = ac.currentTime + when, o = ends(ac.createOscillator()), lfo = ends(ac.createOscillator());
+    const lg = ac.createGain(), am = ac.createGain(), bp1 = ac.createBiquadFilter(), bp2 = ac.createBiquadFilter();
+    const lp = ac.createBiquadFilter(), g = ac.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(f * .96, t); o.frequency.exponentialRampToValueAtTime(f * 1.07, t + len * .7);
+    lfo.type = 'sine'; lfo.frequency.value = rnd(23, 29); lg.gain.value = .48; am.gain.value = .52;
+    lfo.connect(lg); lg.connect(am.gain);
+    bp1.type = 'bandpass'; bp1.frequency.value = f * 2.6; bp1.Q.value = 2.2;
+    bp2.type = 'bandpass'; bp2.frequency.value = 980; bp2.Q.value = 1.8;
+    lp.type = 'lowpass'; lp.frequency.value = 1380;
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(gain, t + .018); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+    o.connect(am); am.connect(bp1); am.connect(bp2); bp1.connect(lp); bp2.connect(lp); lp.connect(g);
     for (const v of [o, lfo]) { v.start(t); v.stop(t + len + .05); }
-    later(when + len + .4, [lg, am, bp, g, ...place(g, x, .7, true)]);
+    later(when + len + .45, [lg, am, bp1, bp2, lp, g, ...place(g, x, .95, true, .38)]);
   }
   function frogs(mobile) {
-    const a = { f: rnd(320, 480), x: mobile ? rnd(.4, .8) : rnd(.6, .9) }, b = { f: rnd(480, 620), x: mobile ? rnd(.25, .65) : rnd(.45, .75) };
+    const a = { f: rnd(190, 255), x: mobile ? rnd(.45, .8) : rnd(.58, .86) };
+    const b = { f: rnd(250, 315), x: mobile ? rnd(.3, .65) : rnd(.46, .74) };
     const n = 2 + (Math.random() < .5 ? 1 : 0);
-    for (let i = 0; i < n; i++) croak(i * rnd(.2, .26), a.f, a.x, .02, rnd(.13, .18));
-    if (Math.random() < .75) {
-      const at = n * .23 + rnd(.4, .8), m = 1 + (Math.random() < .5 ? 1 : 0);
-      for (let i = 0; i < m; i++) croak(at + i * rnd(.18, .24), b.f, b.x, .016, rnd(.11, .15));
-    }
-  }
-  // a far owl: two soft hoots falling a minor third, mostly room
-  function owl() {
-    const x = Math.random() < .5 ? rnd(.08, .3) : rnd(.7, .92);
-    [[-4, 0, .45], [-5, .75, .7]].forEach(([d, w, len]) => {
-      const t = ac.currentTime + w, f = hz(d), o = ends(ac.createOscillator()), h = ends(ac.createOscillator()), hg = ac.createGain(), g = ac.createGain();
-      o.frequency.setValueAtTime(f * .94, t); o.frequency.exponentialRampToValueAtTime(f, t + .07); o.frequency.exponentialRampToValueAtTime(f * .97, t + len);
-      h.frequency.setValueAtTime(f * 2 * .94, t); h.frequency.exponentialRampToValueAtTime(f * 2, t + .07); h.frequency.exponentialRampToValueAtTime(f * 2 * .97, t + len);
-      hg.gain.value = .12; h.connect(hg); hg.connect(g); o.connect(g);
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.011, t + .06); g.gain.linearRampToValueAtTime(.009, t + len - .1); g.gain.linearRampToValueAtTime(0, t + len);
-      for (const v of [o, h]) { v.start(t); v.stop(t + len + .05); }
-      // very wet: the dry side at a third, the room at full
-      const [p, wg] = place(g, x, 1.5, true), dry = ac.createGain();
-      p.disconnect(natDry); p.connect(dry); dry.gain.value = .35; dry.connect(natDry);
-      later(w + len + .4, [hg, g, p, wg, dry]);
-    });
-  }
-  // a gust through the grass: a low band swelling and falling over a few seconds, a thinner high one for the blades
-  function gust() {
-    const d = rnd(2000, 4000), x = Math.random(), x1 = clamp(x + (Math.random() < .5 ? -.4 : .4));
-    airy(d, { gain: .05, from: 350, to: 650, q: .7, x, x1, rise: .45, wet: .35, n: true });
-    airy(d * .9, { gain: .014, from: 2200, to: 3200, q: 1, x, x1, rise: .5, wet: .25, n: true, when: .15 });
-  }
-  // the water: two or three soft laps against the bank, each with a tiny bubble
-  function lap(mobile) {
-    const x = mobile ? rnd(.3, .7) : rnd(.55, .85), n = 2 + (Math.random() < .4 ? 1 : 0);
-    let w = 0;
-    for (let i = 0; i < n; i++) {
-      airy(rnd(220, 320), { gain: .06 * (1 - i * .2), from: 550, to: 220, q: .6, type: 'lowpass', x, rise: .2, wet: .5, n: true, when: w });
-      const t = ac.currentTime + w + .04, o = ends(ac.createOscillator()), g = ac.createGain();
-      o.frequency.setValueAtTime(rnd(500, 700), t); o.frequency.exponentialRampToValueAtTime(rnd(900, 1200), t + .035);
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.0022, t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + .05);
-      o.connect(g); o.start(t); o.stop(t + .07);
-      later(w + .5, [g, ...place(g, x, .4, true)]);
-      w += rnd(.35, .6);
+    for (let i = 0; i < n; i++) croak(i * rnd(.21, .27), a.f, a.x, .011, rnd(.13, .18));
+    if (Math.random() < .72) {
+      const at = n * .24 + rnd(.45, .85), m = 1 + (Math.random() < .5 ? 1 : 0);
+      for (let i = 0; i < m; i++) croak(at + i * rnd(.19, .25), b.f, b.x, .0085, rnd(.11, .16));
     }
   }
 
-  // the train over the bridge: a far low rumble with some body in the low mids (so a phone speaker still has it), a
-  // faint regular tick of the rails, panned along with it and loudest mid-crossing; very rarely a far two-tone horn
-  function trainOn(X) {
-    const s = ac.createBufferSource(), lo = ac.createBiquadFilter(), mid = ac.createBiquadFilter(), lg = ac.createGain(), mg = ac.createGain(), g = ac.createGain();
-    s.buffer = noise; s.loop = true;
-    // the rumble under the pad's lowest note, and its body above the pad's band (~760 Hz, where a phone speaker still
-    // has it), so the music never masks it
-    lo.type = 'lowpass'; lo.frequency.value = 150; lg.gain.value = .7;
-    mid.type = 'bandpass'; mid.frequency.value = 760; mid.Q.value = 1.1; mg.gain.value = .42;
-    s.connect(lo); lo.connect(lg); lg.connect(g); s.connect(mid); mid.connect(mg); mg.connect(g);
-    g.gain.setValueAtTime(0, ac.currentTime);
-    const [p, w] = place(g, .9, .45, true);
-    s.start(ac.currentTime, Math.random() * 1.5);
-    // stopped for sure, even if the night's clock stops while it crosses
-    s.stop(ac.currentTime + 120);
-    train = { s, g, p, nodes: [lo, mid, lg, mg, g, p, w], next: ac.currentTime + .3, gap: rnd(.55, .7), horn: Math.random() < .12, horned: false, dog: 0 };
-    s.onended = () => { try { s.disconnect(); } catch {} train?.s === s && (train = null); later(.1, [lo, mid, lg, mg, g, p, w]); };
-    lv.train = performance.now();
+  // far tawny owl: "hoo … hu-hoooo" falling a minor third (F4 -> D4), breathy and mostly valley reflection
+  function owl() {
+    const x = Math.random() < .5 ? rnd(.1, .3) : rnd(.7, .9);
+    [[-4, 0, .4, 1], [-4, .58, .22, .72], [-5, .96, .78, .92]].forEach(([d, w, len, vel]) => {
+      const t = ac.currentTime + w, f = hz(d), o = ends(ac.createOscillator()), h = ends(ac.createOscillator());
+      const hg = ac.createGain(), g = ac.createGain(), pk = .0085 * vel;
+      o.frequency.setValueAtTime(f * .95, t); o.frequency.exponentialRampToValueAtTime(f, t + .065); o.frequency.exponentialRampToValueAtTime(f * .975, t + len);
+      h.frequency.setValueAtTime(f * 1.9, t); h.frequency.exponentialRampToValueAtTime(f * 2, t + .065); h.frequency.exponentialRampToValueAtTime(f * 1.95, t + len);
+      hg.gain.value = .09; h.connect(hg); hg.connect(g); o.connect(g);
+      g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(pk, t + .065);
+      g.gain.setValueAtTime(pk * .85, t + len * .55); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+      for (const v of [o, h]) { v.start(t); v.stop(t + len + .05); }
+      // subtle woodwind breath around the hoot
+      airy(len * 900, { gain: .0022 * vel, from: f * 1.05, to: f * .96, q: 3.8, x, rise: .25, when: w, wet: 1.2, n: true, dryK: .2 });
+      later(w + len + .45, [hg, g, ...place(g, x, 1.35, true, .24)]);
+    });
+  }
+
+  // silky wind across the meadow: soft low air movement + quiet grass-blade shimmer
+  function gust() {
+    const d = rnd(2400, 4200), x = rnd(.15, .85), x1 = clamp(x + (Math.random() < .5 ? -.35 : .35), .08, .92);
+    airy(d, { gain: .018, from: 190, to: 340, q: .55, x, x1, rise: .42, wet: .45, n: true, dryK: .75 });
+    airy(d * .88, { gain: .0052, from: 1650, to: 2550, q: .85, x, x1, rise: .48, wet: .38, n: true, when: .16, dryK: .7 });
+  }
+
+  // calm lake shore: two or three soft washes against the bank, with an occasional tiny droplet
+  function lap(mobile) {
+    const x = mobile ? rnd(.35, .72) : rnd(.56, .84), n = 2 + (Math.random() < .4 ? 1 : 0);
+    let w = 0;
+    for (let i = 0; i < n; i++) {
+      const k = 1 - i * .22;
+      airy(rnd(260, 380), { gain: .019 * k, from: 350, to: 175, q: .55, type: 'lowpass', x, rise: .24, wet: .72, n: true, when: w, dryK: .55 });
+      airy(rnd(180, 260), { gain: .0045 * k, from: 920, to: 520, q: .9, x, rise: .2, wet: .68, n: true, when: w + .03, dryK: .45 });
+      if (Math.random() < .45) {
+        const t = ac.currentTime + w + .065, o = ends(ac.createOscillator()), g = ac.createGain();
+        o.frequency.setValueAtTime(rnd(580, 740), t); o.frequency.exponentialRampToValueAtTime(rnd(860, 1080), t + .038);
+        g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.0014 * k, t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + .055);
+        o.connect(g); o.start(t); o.stop(t + .07);
+        later(w + .45, [g, ...place(g, x, .75, true, .45)]);
+      }
+      w += rnd(.42, .68);
+    }
+  }
+
+  // train pass: gentle ~0.8 dB micro-pocket gated strictly to active horn/toto events
+  function trainTick(tr, X) {
+    const e = train.tick(tr, X.W || innerWidth, take);
+    if (e > 0 && !trainHeard) { trainHeard = true; lv.train = performance.now(); }
+    const d = 1 - .09 * e;
+    pad?.duck(d); mus.duck?.(d);
+    clearTimeout(trainDog); trainDog = setTimeout(() => trainOff(), 900);
   }
   function trainOff() {
+    clearTimeout(trainDog);
     if (!train) return;
-    const tr = train, t = ac.currentTime;
-    train = null;
-    clearTimeout(tr.dog);
+    train.reset();
+    trainHeard = false;
     pad?.duck(1); mus.duck?.(1);
-    tr.g.gain.setTargetAtTime(0, t, .4);
-    try { tr.s.stop(t + 2.5); } catch {}
   }
-  function trainTick(tr, X) {
-    if (!train) trainOn(X);
-    const t = ac.currentTime, W = X.W || innerWidth, c = tr.nose + tr.len / 2;
-    // q: how far across (1 at the right edge, 0 at the left); e: loudest mid-crossing
-    const q = clamp((c + tr.len / 2) / (W + tr.len)), e = Math.sin(Math.PI * q) ** .8, x = clamp(c / W);
-    train.g.gain.setTargetAtTime(TRAIN * MIX.train * e, t, .4);
-    // the music steps aside as it passes, ~6 dB at its loudest
-    pad?.duck(1 - .5 * e); mus.duck?.(1 - .5 * e);
-    train.p.pan.setTargetAtTime(clamp((x - .5) * 1.6, -.9, .9), t, .3);
-    while (train.next < t + .15) {
-      for (const [w, k] of [[0, 1], [.095, .8]]) airy(15, { gain: .03 * e * k, from: 1800, to: 1600, q: 2.5, x, rise: .1, wet: .4, n: true, when: Math.max(0, train.next + w - t) });
-      train.next += train.gap;
-    }
-    if (train.horn && !train.horned && q < .7) { train.horned = true; horn(x); }
-    // if the night's clock stops mid-crossing, let it go
-    clearTimeout(train.dog); train.dog = setTimeout(trainOff, 900);
-  }
-  function horn(x) {
-    [[[-6, -4], 0, .7], [[-8, -5], .78, .9]].forEach(([ds, w, len]) => ds.forEach(d => {
-      const t = ac.currentTime + w, g = ac.createGain(), lp = ac.createBiquadFilter();
-      lp.type = 'lowpass'; lp.frequency.value = 900; lp.connect(g);
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.0035, t + .08); g.gain.linearRampToValueAtTime(.003, t + len - .12); g.gain.linearRampToValueAtTime(0, t + len);
-      const own = [g, lp];
-      for (const [type, c, k] of [['sawtooth', -6, .5], ['triangle', 6, .7]]) {
-        const o = ends(ac.createOscillator()), og = ac.createGain();
-        o.type = type; o.frequency.value = hz(d) * cents(c); og.gain.value = k; o.connect(og); og.connect(lp); own.push(og);
-        o.start(t); o.stop(t + len + .05);
-      }
-      later(w + len + .4, [...own, ...place(g, x, 1.3, true)]);
+
+  // crickets pitched near warm upper harmonics of the night's scale (~A7, C8, D8 pockets) so they blend with the music
+  function hatch(mobile) {
+    const n = mobile ? 2 : 2 + (Math.random() < .6 ? 1 : 0), at = [-.58, .54, -.08], f = [3623, 4110, 4530];
+    crickets = Array.from({ length: n }, (_, i) => ({
+      f: f[i] + rnd(-65, 65), pulses: 3 + (i % 2), gap: rnd(.042, .056), rate: rnd(.38, .62), pan: at[i] + rnd(-.09, .09), next: 0,
     }));
   }
 
-  // a few crickets, each its own animal: its own pitch, pulse count and rate, and place
-  function hatch(mobile) {
-    const n = mobile ? 2 : 2 + (Math.random() < .6 ? 1 : 0), at = [-.65, .6, -.1], f = [4300, 4750, 5150];
-    crickets = Array.from({ length: n }, (_, i) => ({ f: f[i] + rnd(-120, 120), pulses: 3 + (i % 2), gap: rnd(.04, .058), rate: rnd(.36, .6), pan: at[i] + rnd(-.1, .1), next: 0 }));
-  }
-
   const S = {
-    unlock() { mus.unlock?.(); const a = ensure(); if (a && a.state === 'suspended' && !feel.away) a.resume(); },
+    unlock() { const a = wake(); mus.unlock?.(a); if (a && a.state === 'suspended' && !feel.away) a.resume(); },
+    // subtle dusk/dawn breath on the sun/moon button (replaces the wide slide-whistle)
+    toggle(on) {
+      if (!live()) return;
+      const d0 = on ? -3 : -5, d1 = on ? -5 : -3;
+      swell(d0, { gain: .022, attack: .04, dur: .75, from: 480, to: 1450, sweep: .25, fifth: .2, wet: .75, x: .82, spread: .1 });
+      tone(d1, { gain: .012, dur: .65, when: .09, x: .76, wet: .8, lp: 2200 });
+    },
     start(X) {
       alive = true; dir = true;
+      nextFade = 7.5; nextOffset = 0;
       const t = X.t || 0;
-      nextBird = t + 2400; nextFrog = t + rnd(8000, 14000); nextOwl = t + rnd(40000, 90000); nextWind = t + rnd(25000, 60000); nextLap = t + rnd(15000, 40000);
+      nextBird = t + 2200; nextFrog = t + rnd(8500, 14500); nextOwl = t + rnd(38000, 85000);
+      nextWind = t + rnd(24000, 56000); nextLap = t + rnd(15000, 38000);
       nightAt = 0; prevT = X.T || 0; dusked = false;
       hatch(X.mobile);
       if (ensure() && ac.state === 'suspended' && !feel.away) ac.resume();
     },
-    turn(on, X) {
+    turn(on) {
       dir = on;
-      if (!on) this.fadeMusic();
+      if (!on) this.fadeMusic(2400);
     },
-    fadeMusic() { mus.track = null; mus.stop(2400); pad?.stop(2400); pending = false; },
+    fadeMusic(ms = 2400) { mus.track = null; mus.stop(ms); pad?.stop(ms); pending = false; },
     update(X) {
       const T = X.T;
-      // the day's own sounds mellow as the light goes (and come back when it returns)
       feel.mood?.(clamp((T - .18) / .5));
-      // the drift: the day page is still in front, so only its mood follows the light
-      if (X.drift) return;
-      // nothing is scheduled while the page is away, so nothing piles up to play all at once on return
-      if (feel.away) return;
-      // the track: only while the toggle points toward night and it's dark
-      const want = musicWanted && X.on && dir && T > .72;
+      if (X.drift || feel.away) return;
+      // blue hour entrance (T > .68) overlaps the tail of duskSwell so sunset hands smoothly into night
+      const want = musicWanted && X.on && dir && T > .68;
       const playing = src === 'synth' ? pad?.playing() : mus.playing() || pending;
       if (want && !playing && !feel.muted) {
-        if (src === 'synth') { if (live()) pad.play(8); }
-        else { pending = true; mus.play('ambient5', { offset: 0, fade: 8 }).finally(() => { pending = false; }); }
-      } else if (!want && playing) S.fadeMusic();
+        const fade = nextFade, offset = nextOffset;
+        nextFade = 7.5; nextOffset = 0;
+        if (src === 'synth') { if (live()) pad.play(fade); }
+        else if (live()) {
+          pending = true;
+          mus.play('ambient', { offset, fade })
+            .then(ok => { if (ok === false && src === 'track') { mus.track = null; src = 'synth'; nextFade = .35; } }, () => { src = 'synth'; nextFade = .35; })
+            .finally(() => { pending = false; });
+        }
+      } else if (!want && playing) S.fadeMusic(2400);
       schedule(X, T, X.t);
     },
     stop() {
       alive = false; dir = false; S.fadeMusic();
       feel.mood?.(0);
-      if (train) clearTimeout(train.dog);
-      const a = ac, m = master; pad = null; ac = null; master = null; out = null; verb = null; natDry = null; natWet = null; nat = null; noise = null; train = null; crickets = [];
+      trainOff();
+      pad?.destroy?.();
+      const a = ac, m = master, own = ownAc, gn = graphNodes;
+      built = false; pad = null; ac = null; master = null; out = null; musicBus = null; chimeBus = null; graphNodes = [];
+      verb = null; natDry = null; natWet = null; trDry = null; trWet = null; natMeter = null; nat = null; noise = null; train = null; crickets = [];
       if (!a) return;
-      if (m) { m.gain.cancelScheduledValues(a.currentTime); m.gain.setTargetAtTime(0, a.currentTime, .08); }
-      setTimeout(() => { a.close().catch(() => {}); }, 450);
+      if (m) { const t = a.currentTime; hold(m.gain, t); m.gain.linearRampToValueAtTime(0, t + .22); }
+      setTimeout(() => {
+        mus.attach(a, null);
+        gn.forEach(n => { try { n?.disconnect(); } catch {} });
+        if (own) a.close().catch(() => {});
+      }, 450);
     },
     chime(kind, { x = .5, size = .5 } = {}) {
       if (!live() || !allow()) return;
       const hi = 9 - Math.round(clamp(size) * 4);
-      duck();
+      if (kind !== 'fall' && kind !== 'sink') duck();
       if (kind === 'grow') {
-        // the bloom: it swells open (a slow attack, the lowpass opening, a slow tremolo, a long tail), then one high
-        // glint as it settles into its own colour
-        swell(hi - 5, { gain: .07, attack: .06, dur: 2.8, from: 600, to: 3000, sweep: .4, fifth: .3, trem: .12, wet: 1, x });
-        tone(hi + 2, { gain: .012, dur: 1, x, part: 2.76, wet: 1, when: .85 });
+        swell(hi - 5, { gain: .068, attack: .07, dur: 2.8, from: 520, to: 2900, sweep: .42, fifth: .28, trem: .06, wet: 1, x, spread: .16 });
+        tone(hi + 2, { gain: .011, dur: 1.05, x, part: 2.76, wet: 1, when: .82, lp: 4800 });
       } else if (kind === 'seeds') {
-        airy(520, { gain: .018, from: 1600, to: 4200, q: 1.2, x });
-        tone(hi + 1, { gain: .008, dur: .5, x, wet: .9, when: .14 }); tone(hi + 3, { gain: .006, dur: .5, x, wet: .9, when: .3 });
+        airy(480, { gain: .012, from: 950, to: 2450, q: 1.1, x, wet: .85 });
+        [1, 3, 5].forEach((s, i) => tone(hi + s, { gain: .0075 - i * .0015, dur: .55, x: clamp(x + (i - 1) * .08), wet: .95, when: .11 + i * .12, lp: 4500 }));
       } else if (kind === 'land') {
-        // the seed in the soil: two heartbeats, then the shoot breaking through
-        pulse(-5, { gain: .05, x }); pulse(-5, { gain: .034, x, when: .2 });
-        gliss(hi - 3, hi, { gain: .014, when: .5, x });
+        pulse(-5, { gain: .046, x }); pulse(-5, { gain: .03, x, when: .2 });
+        gliss(hi - 3, hi, { gain: .013, when: .48, x });
       } else if (kind === 'turn') {
-        swell(hi - 7, { gain: .04, dur: 1.6, x, fifth: .2 }); swell(hi - 4, { gain: .035, dur: 1.8, x, when: .1, fifth: 0 });
-      } else if (kind === 'sink') swell(hi - 7, { rev: true, gain: .045, dur: .9, from: 1800, to: 280, fifth: .25, bend: -1, wet: .8, x });
-      else if (kind === 'fall') swell(3 - Math.round(clamp(size) * 6) + (Math.random() * 2 | 0), { rev: true, gain: .022, dur: .5, from: 1400, to: 300, fifth: .15, wet: .5, x });
-      else if (kind === 'star') star(x, hi);
-      else if (kind === 'tap') pulse(-3, { gain: .03, x, wet: .2 });
+        swell(hi - 7, { gain: .038, dur: 1.6, x, fifth: .2 }); swell(hi - 4, { gain: .032, dur: 1.8, x, when: .1, fifth: 0 });
+      } else if (kind === 'sink') {
+        swell(hi - 7, { rev: true, gain: .036, dur: .92, from: 1650, to: 280, fifth: .22, bend: -1, wet: .82, x });
+      } else if (kind === 'fall') {
+        swell(3 - Math.round(clamp(size) * 6) + (Math.random() * 2 | 0), { rev: true, gain: .018, dur: .52, from: 1350, to: 300, fifth: .15, wet: .55, x });
+      } else if (kind === 'star') {
+        star(x, hi);
+      } else if (kind === 'comet') {
+        cometChime(x);
+      } else if (kind === 'tap') {
+        // crisp tactile spark as a seed of light leaves the hand; soil weight waits for 'land'
+        airy(22, { gain: .014, from: 2600, to: 1800, q: 1.8, x, rise: .12, wet: .2 });
+        tone(hi + 2, { gain: .015, dur: .42, x, wet: .55, lp: 3400 });
+      }
     },
     firefly(x01 = .5) {
       if (!live() || !allow()) return;
-      tone(7 + (Math.random() * 5 | 0), { gain: .016, dur: .6, x: x01, wet: .9 });
+      tone(7 + (Math.random() * 5 | 0), { gain: .014, dur: .62, x: x01, wet: .9, lp: 4400 });
     },
     guest(kind, x01 = .5) {
       if (!live()) return;
       const t = performance.now(); if (!(kind in lastGuest) || t - lastGuest[kind] < 450) return;
       lastGuest[kind] = t;
-      // landing on a hand: two soft high notes
-      if (kind === 'land') { tone(9, { gain: .02, dur: .5, x: x01, wet: .6 }); tone(12, { gain: .014, dur: .7, x: x01, wet: .7, when: .08 }); }
-      else if (kind === 'flutter') airy(130, { gain: .004, from: 3200, to: 3800, q: 1.5, x: x01 });
-      else airy(190, { gain: .006, from: 1100, to: 2600, q: 1.2, x: x01 });
+      if (kind === 'land') {
+        allow(false);
+        tone(9, { gain: .017, dur: .52, x: x01, wet: .65, lp: 4400 });
+        tone(12, { gain: .012, dur: .72, x: x01, wet: .75, when: .085, lp: 4600 });
+      } else if (kind === 'flutter') airy(145, { gain: .0038, from: 1900, to: 2700, q: 1.3, x: x01, wet: .45, n: true });
+      else airy(195, { gain: .005, from: 950, to: 2150, q: 1.1, x: x01, wet: .45, n: true });
     },
-    // dev mixer: which music, and the three trims (multipliers; 1 = as set above)
-    source(v) { if (v && v !== src) { S.fadeMusic(); src = v; } return src; },
+    // switching music or train take in the dev mixer is snappy (~0.3 s crossfade) so you feel the A/B at once
+    source(v) {
+      if (v && v !== src) {
+        S.fadeMusic(220);
+        src = v;
+        nextFade = .32;
+        nextOffset = v === 'track' ? 4 : 0;
+      }
+      return src;
+    },
+    trainTake(v, cue = false) {
+      if (v && TAKES[v]) {
+        const changed = v !== take;
+        take = v;
+        if ((changed || cue) && train?.held) { train.reset(.15); trainHeard = false; }
+      } else if (cue && train?.held) {
+        train.reset(.15); trainHeard = false;
+      }
+      return take;
+    },
     mix(k, v) {
       if (v == null) return MIX[k];
       MIX[k] = v;
-      if (!ac) return v;
+      if (!built) return v;
       if (k === 'music') { pad?.level(v); mus.level?.(v); }
-      if (k === 'nature') for (const b of [natDry, natWet]) b.gain.setTargetAtTime(NAT * v, ac.currentTime, .2);
+      if (k === 'nature') for (const b of [natDry, natWet, trDry, trWet]) b.gain.setTargetAtTime(NAT * v, ac.currentTime, .12);
+      if (k === 'train') train?.level?.(v);
       return v;
     },
-    // dev: the graph's nodes, for the mixer's meters
-    get nodes() { return ac ? { ac, pad: pad?.node, nature: natDry, out, master } : null; },
+    get nodes() { return ac && built ? { ac, music: musicBus, pad: musicBus, nature: natMeter, out, master } : null; },
     musicOn(v) {
       if (v != null) {
         musicWanted = !!v;
-        if (!musicWanted) S.fadeMusic();
-        // switching it on mid-night: update() starts it if it's dark enough
+        if (!musicWanted) S.fadeMusic(260);
+        else {
+          nextFade = .35;
+          nextOffset = src === 'track' ? 4 : 0;
+          if (lean && CREDITED && src === 'synth' && q !== 'synth') { S.fadeMusic(220); src = 'track'; nextOffset = 4; }
+        }
       }
       return musicWanted;
     },
-    // a grass rustle where the pointer moves: a very short bandpassed burst, never more than one per 70 ms
+    // soft velvet brush through the meadow blades, routed on the nature bus (no dry 5 kHz static clicks)
     rustle(speed = 0, x = .5) {
       const n = performance.now();
-      if (speed < .15 || n - lastRustle < 70 || !live()) return;
+      if (speed < .24 || n - lastRustle < 95 || !live()) return;
       lastRustle = n; lv.rustle = n;
-      const t = ac.currentTime, d = rnd(.06, .14), g = ac.createGain(), f = ac.createBiquadFilter(), s = ac.createBufferSource(), p = pan(x);
-      f.type = 'bandpass'; f.frequency.value = rnd(2500, 5000); f.Q.value = .8;
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(Math.min(.012, .004 + speed * .0035), t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + d);
-      s.buffer = noise; s.connect(f); f.connect(g); g.connect(p); p.connect(out);
-      s.start(t, Math.random() * .8); s.stop(t + d + .02);
-      s.onended = () => { try { s.disconnect(); p.disconnect(); g.disconnect(); f.disconnect(); } catch {} };
+      const t = ac.currentTime, d = rnd(.12, .2), s = ac.createBufferSource();
+      const bp = ac.createBiquadFilter(), lp = ac.createBiquadFilter(), g = ac.createGain();
+      bp.type = 'bandpass'; bp.frequency.value = rnd(1150, 2200); bp.Q.value = .75;
+      lp.type = 'lowpass'; lp.frequency.value = 2650;
+      const pk = Math.min(.0065, .002 + speed * .0016);
+      g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(pk, t + .032); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+      s.buffer = noise; s.connect(bp); bp.connect(lp); lp.connect(g);
+      const placed = place(g, x, .24, true);
+      s.start(t, Math.random() * .9); s.stop(t + d + .03);
+      s.onended = () => { try { s.disconnect(); bp.disconnect(); lp.disconnect(); g.disconnect(); placed.forEach(nd => nd.disconnect()); } catch {} };
     },
-    // a buzz where the browser has one (android); nothing elsewhere. silenced by the site's mute, one per 120 ms
     haptic(pattern) {
       if (feel.muted || typeof navigator.vibrate !== 'function' || navigator.userActivation?.hasBeenActive === false) return;
       const n = performance.now(); if (n - lastBuzz < 120) return;
       lastBuzz = n;
       try { navigator.vibrate(pattern); } catch {}
     },
-    // what is playing right now: only the track is continuous, the rest are events and show how long ago they last played
     debug() {
       const n = performance.now(), ago = v => v ? Math.round(n - v) : null;
-      return { musicPlaying: mus.playing(), pending, trackPos: +mus.pos().toFixed(2), musicWanted, ctx: ac?.state || null, crickets: crickets.length, train: !!train,
-        continuous: mus.playing() ? ['music'] : [], lastEventMsAgo: Object.fromEntries(Object.entries(lv).map(([k, v]) => [k, ago(v)])) };
+      const musicPlaying = src === 'synth' ? !!pad?.playing() : mus.playing();
+      return {
+        source: src, musicPlaying, pending, trackPos: +mus.pos().toFixed(2), musicWanted, ctx: ac?.state || null,
+        crickets: crickets.length, train: !!train?.active, take,
+        continuous: musicPlaying ? ['music'] : [],
+        lastEventMsAgo: Object.fromEntries(Object.entries(lv).map(([k, v]) => [k, ago(v)])),
+      };
     },
   };
 
-  // birds while it's day (slower, fewer and quieter as the light goes), crickets from dusk, then frogs, and rarely an
-  // owl, a gust, the water; the train whenever it crosses. on the night's clock, so a frozen scene is quiet
   function schedule(X, T, t) {
     if (T >= .5 && prevT < .5 && dir && !dusked) { dusked = true; if (live()) duskSwell(); }
     prevT = T;
     if (T < .48 && t > nextBird) {
       const slow = clamp((T - .18) / .3);
-      nextBird = t + rnd(2500, 7500) * (1 + slow * 2.5);
-      if (live()) { bird({ to: nat, gain: .008 * (1 - slow * .6), slow }); lv.bird = performance.now(); }
+      nextBird = t + rnd(2600, 7600) * (1 + slow * 2.4);
+      if (live()) { bird({ to: nat, gain: .0075 * (1 - slow * .55), slow }); lv.bird = performance.now(); }
     }
     if (T > .6) {
       if (!nightAt) nightAt = t;
-      // late in the night they thin out
-      const dens = 1 - .55 * clamp((t - nightAt) / 240000), g = .004 * clamp((T - .6) * 2.5);
+      const dens = 1 - .52 * clamp((t - nightAt) / 240000), g = .0046 * clamp((T - .6) * 2.5);
       for (const c of crickets) {
         if (t <= c.next || !live()) continue;
         const k = 2 + (Math.random() * 3 | 0);
         for (let j = 0; j < k; j++) cricket({ to: nat, gain: g, f: c.f, pulses: c.pulses, gap: c.gap, pan: c.pan, when: j * c.rate });
         const done = t + k * c.rate * 1000;
-        c.next = done + rnd(2000, 6000) / dens;
-        // now and then another answers, just after this one stops
+        c.next = done + rnd(2200, 6200) / dens;
         if (crickets.length > 1 && Math.random() < .35) {
           const o = crickets[(crickets.indexOf(c) + 1 + (Math.random() * (crickets.length - 1) | 0)) % crickets.length];
-          o.next = Math.min(o.next, done + rnd(250, 700));
+          o.next = Math.min(o.next, done + rnd(260, 720));
         }
         lv.cricket = performance.now();
       }
     }
-    if (T > .85 && t > nextFrog) { nextFrog = t + rnd(14000, 30000); if (live()) { frogs(X.mobile); lv.frog = performance.now(); } }
-    if (X.night > .9 && t > nextOwl) { nextOwl = t + rnd(70000, 160000); if (live()) { owl(); lv.owl = performance.now(); } }
-    if (T > .6 && t > nextWind) { nextWind = t + rnd(45000, 100000); if (live()) { gust(); lv.wind = performance.now(); } }
-    if (T > .7 && t > nextLap) { nextLap = t + rnd(20000, 50000); if (live()) { lap(X.mobile); lv.water = performance.now(); } }
+    if (T > .85 && t > nextFrog) { nextFrog = t + rnd(15000, 32000); if (live()) { frogs(X.mobile); lv.frog = performance.now(); } }
+    if (X.night > .9 && t > nextOwl) { nextOwl = t + rnd(70000, 155000); if (live()) { owl(); lv.owl = performance.now(); } }
+    if (T > .6 && t > nextWind) { nextWind = t + rnd(42000, 95000); if (live()) { gust(); lv.wind = performance.now(); } }
+    if (T > .7 && t > nextLap) { nextLap = t + rnd(20000, 48000); if (live()) { lap(X.mobile); lv.water = performance.now(); } }
     const tr = X.world?.train?.();
     if (tr?.on && live()) trainTick(tr, X);
-    else if (train) trainOff();
+    else if (train?.held && (!tr?.on || train.active)) trainOff();
   }
   return S;
 }

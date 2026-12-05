@@ -190,7 +190,7 @@ export function createFar(X) {
       for (const p of plans) {
         if (p.fired || t < p.fire) continue;
         p.fired = true;
-        if (p.comet) { comet = { ...p.comet, t0: p.fire }; X.sound?.chime?.('star', { x: p.comet.h0[0] / X.W }); }
+        if (p.comet) { comet = { ...p.comet, t0: p.fire }; X.sound?.chime?.('comet', { x: p.comet.h0[0] / X.W }); }
         else launch(p);
       }
       plans = plans.filter(p => t < p.end + BACK);

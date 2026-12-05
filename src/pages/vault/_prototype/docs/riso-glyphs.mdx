@@ -1,0 +1,48 @@
+import Layers from './Layers.astro';
+
+The beta pass's badges, drawn to look printed on a risograph. Four cells, each with an outer shape and a smaller one inside it, swapping shapes and inks on their own clocks. It's a sibling of the order pass shaders and uses the same kind of hash and value noise.
+
+### Shapes that turn into each other
+
+Each glyph is a signed distance: negative inside the shape, positive outside. There are five: a circle, a rounded square, a quarter disc, four overlapping lobes, and a square with a circle on top. Because they're all distances, two of them can be blended with a plain `mix`, and the edge passes smoothly from one outline to the other.
+
+```glsl
+float clock = t / 2.6 + seed * 0.37;
+float n = floor(clock);
+float e = smoothstep(0.72, 1.0, fract(clock));
+float outer = mix(shape(n + seed, qo),
+                  shape(n + seed + 1.0, qo), e);
+```
+
+Each cell holds a shape for 2.6 seconds and spends the last 28% of that turning into the next. `seed` offsets every cell's clock by 0.37 of a beat, so the four never change together. The outer shape turns a quarter turn per change and the inner one a half turn the other way.
+
+The clock itself is stepped to 12 frames a second with `floor(u_time * 12.0) / 12.0`. Print has no in-between frames, so the motion steps instead of gliding.
+
+### Seven inks
+
+The colours come from a fixed set of seven, the way a riso prints one drum per ink: mint, cobalt, green, plum, sky, the store's red, and periwinkle. Ground, outer shape and inner shape each take a different ink and blend to the next one along with the shape.
+
+### The print
+
+Three lines turn flat colour into something that looks like it came off paper:
+
+```glsl
+col *= 0.95 + 0.05 *
+  noise(gl_FragCoord.xy * 0.7 / u_dpr);
+col = mix(col, vec3(1.0), 0.05 *
+  smoothstep(0.4, 0.9, noise(vec2(uv.y * 6.0, 1.0))));
+col += (hash(gl_FragCoord.xy + fract(t) * 91.0)
+  - 0.5) * 0.06;
+```
+
+Paper tooth darkens the colour by up to 5% in a noise about a pixel and a half across. The ink-starved band is noise that only runs down the page, so it comes out as horizontal stripes where the ink runs a little thin, lifting toward white by up to 5%. Grain at ±0.03 goes on last. Dividing by `u_dpr` keeps the tooth the same size on every screen.
+
+<Layers label="Print layers" items={[[1, 'Paper tooth'], [2, 'Ink band'], [0, 'Grain']]} />
+
+### Tilt
+
+Move your pointer over it and the shapes shift: the outer ones by 0.08 of the tilt, the inner ones by 0.16, so the inner layer moves twice as far and the badge gets a little depth.
+
+### Limitations
+
+Real riso prints each colour on its own pass, and the passes never line up exactly. This doesn't fake that misregistration. Every layer lands precisely on the one below it, which is the most obviously digital thing about it.

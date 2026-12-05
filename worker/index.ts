@@ -1,5 +1,5 @@
 // range worker: static assets answer Range with a full 200, which Safari won't play.
-// only the video paths in wrangler.jsonc (run_worker_first) come through here, plus /api/visits.
+// only the video paths in wrangler.jsonc (run_worker_first) come through here, plus /api/visits and /api/visits/places.
 
 interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
@@ -88,10 +88,16 @@ async function countBytes(res: Response): Promise<number> {
   }
 }
 
-// home page visits from posthog, for the counter at the bottom of the garden
+// home page visits from posthog, for the counter at the bottom of the garden: the totals, a day-by-day count for
+// the last four weeks, and the three countries most visitors came from (country only, nothing finer)
+const HOME = "event = '$pageview' AND properties.$pathname = '/'";
 const VISITS_SQL =
-  "SELECT count() AS views, count(DISTINCT distinct_id) AS visitors, toString(min(timestamp)) AS since FROM events " +
-  "WHERE event = '$pageview' AND properties.$pathname = '/'";
+  "SELECT count() AS views, count(DISTINCT distinct_id) AS visitors, toString(min(timestamp)) AS since, " +
+  "count(DISTINCT properties.$geoip_country_code) AS countries FROM events WHERE " + HOME;
+const DAYS_SQL =
+  "SELECT toString(toDate(timestamp)) AS d, count() AS n FROM events WHERE " + HOME +
+  " AND timestamp >= toStartOfDay(now()) - INTERVAL 27 DAY GROUP BY d ORDER BY d";
+const WINDOW = 28;
 const FRESH = 10 * 60 * 1000;
 
 function json(body: string, status: number, cache: string, method: string, extra: Record<string, string> = {}) {
@@ -99,24 +105,70 @@ function json(body: string, status: number, cache: string, method: string, extra
   return new Response(method === 'HEAD' ? null : body, { status, headers });
 }
 
-async function queryVisits(env: Env): Promise<string> {
+async function hogql(env: Env, query: string, name: string, ms = 9000): Promise<unknown[][]> {
   const res = await fetch(`https://us.posthog.com/api/projects/${encodeURIComponent(env.POSTHOG_PROJECT_ID!)}/query/`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${env.POSTHOG_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ query: { kind: 'HogQLQuery', query: VISITS_SQL }, name: 'home visits' }),
-    signal: AbortSignal.timeout(9000),
+    body: JSON.stringify({ query: { kind: 'HogQLQuery', query }, name }),
+    signal: AbortSignal.timeout(ms),
   });
   if (!res.ok) throw new Error(`posthog ${res.status}`);
   const data = (await res.json()) as { results?: unknown[][] };
-  const [views, visitors, since] = data.results?.[0] ?? [];
+  return data.results ?? [];
+}
+
+// the last WINDOW days, oldest first, ending today (or the latest day posthog has, if its clock runs ahead of utc)
+function dayRow(rows: unknown[][]): { days: number[]; day: string } | null {
+  const byDay = new Map<string, number>();
+  for (const [d, n] of rows) if (typeof d === 'string' && Number.isFinite(Number(n))) byDay.set(d.slice(0, 10), Number(n));
+  if (!byDay.size) return null;
+  const today = new Date().toISOString().slice(0, 10);
+  const last = [...byDay.keys()].sort().pop()!;
+  const end = new Date((last > today ? last : today) + 'T00:00:00Z');
+  const days: number[] = [];
+  for (let i = WINDOW - 1; i >= 0; i--) {
+    const key = new Date(end.getTime() - i * 86400000).toISOString().slice(0, 10);
+    days.push(byDay.get(key) ?? 0);
+  }
+  return { days, day: end.toISOString().slice(0, 10) };
+}
+
+async function queryVisits(env: Env): Promise<string> {
+  const [main, daily] = await Promise.allSettled([
+    hogql(env, VISITS_SQL, 'home visits'),
+    // the extras get less time: the count matters more than its decorations
+    hogql(env, DAYS_SQL, 'home visits by day', 3500),
+  ]);
+  if (main.status !== 'fulfilled') throw main.reason;
+  const [views, visitors, since, countries] = main.value[0] ?? [];
   const v = Number(views), u = Number(visitors);
   if (!Number.isFinite(v) || !Number.isFinite(u) || v < 0 || u < 0) throw new Error('bad rows');
-  return JSON.stringify({ views: v, visitors: u, since: typeof since === 'string' ? since.slice(0, 10) : null });
+  const out: Record<string, unknown> = { views: v, visitors: u, since: typeof since === 'string' ? since.slice(0, 10) : null };
+  if (Number(countries) > 0) out.countries = Number(countries);
+  if (daily.status === 'fulfilled') Object.assign(out, dayRow(daily.value));
+  return JSON.stringify(out);
+}
+
+// where visitors are, fetched only when someone opens the counter's card: every country with at least FLOOR
+// people since the start (the same span as the line), biggest first. country only, never finer, and nothing under
+// the floor, so no single visitor can be picked out
+const FLOOR = 5;
+const PLACES_SQL =
+  "SELECT properties.$geoip_country_code AS c, count(DISTINCT distinct_id) AS n FROM events WHERE " + HOME +
+  " AND notEmpty(ifNull(properties.$geoip_country_code, '')) GROUP BY c HAVING n >= " + FLOOR + " ORDER BY n DESC LIMIT 120";
+
+async function queryPlaces(env: Env): Promise<string> {
+  // under the 6 s the page waits, so a slow posthog fails here and the stale copy can answer
+  const rows = await hogql(env, PLACES_SQL, 'home visits by country', 5000);
+  const places = rows
+    .map(([c, n]) => [String(c ?? '').toUpperCase(), Number(n) || 0] as const)
+    .filter(([c, n]) => /^[A-Z]{2}$/.test(c) && n >= FLOOR);
+  return JSON.stringify({ places });
 }
 
 // the cache drops entries once their own max-age runs out, so store for a day and judge the 10 minutes here;
 // the day-old copy is what we fall back on when posthog is down
-async function visits(request: Request, env: Env, ctx: Ctx): Promise<Response> {
+async function visits(request: Request, env: Env, ctx: Ctx, places = false): Promise<Response> {
   const method = request.method;
   if (method !== 'GET' && method !== 'HEAD') {
     return json('{"error":"method not allowed"}', 405, 'no-store', method, { Allow: 'GET, HEAD' });
@@ -124,14 +176,14 @@ async function visits(request: Request, env: Env, ctx: Ctx): Promise<Response> {
   if (!env.POSTHOG_KEY || !env.POSTHOG_PROJECT_ID) return json('{"error":"not configured"}', 503, 'no-store', method);
 
   const cache = (caches as unknown as { default: Cache }).default;
-  const key = new URL('/api/visits/__cache', request.url).toString();
+  const key = new URL(places ? '/api/visits/__cache-places' : '/api/visits/__cache', request.url).toString();
   let cached: Response | undefined;
   try { cached = await cache.match(key); } catch {}
   const at = Number(cached?.headers.get('X-Fetched-At')) || 0;
   if (cached && Date.now() - at < FRESH) return json(await cached.text(), 200, 'public, max-age=300', method);
 
   try {
-    const body = await queryVisits(env);
+    const body = await (places ? queryPlaces(env) : queryVisits(env));
     const stored = new Response(body, {
       headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400', 'X-Fetched-At': String(Date.now()) },
     });
@@ -145,7 +197,9 @@ async function visits(request: Request, env: Env, ctx: Ctx): Promise<Response> {
 
 export default {
   async fetch(request: Request, env: Env, ctx: Ctx): Promise<Response> {
-    if (new URL(request.url).pathname === '/api/visits') return visits(request, env, ctx);
+    const path = new URL(request.url).pathname;
+    if (path === '/api/visits') return visits(request, env, ctx);
+    if (path === '/api/visits/places') return visits(request, env, ctx, true);
     if (request.method !== 'GET' && request.method !== 'HEAD') return env.ASSETS.fetch(request);
 
     const url = new URL(request.url);

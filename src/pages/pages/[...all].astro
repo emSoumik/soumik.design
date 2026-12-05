@@ -1,0 +1,339 @@
+---
+// DEV ONLY: an index of every page, lab and draft, so each one is one click away in `npm run dev`.
+// getStaticPaths returns nothing in a production build, so this never reaches dist.
+import { Picture } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import { published, day } from '../../lib/content';
+
+export function getStaticPaths() {
+  return (import.meta.env.DEV || import.meta.env.PUBLIC_PREVIEW) ? [{ params: { all: undefined } }] : [];
+}
+
+const [work, blog] = await Promise.all([published('work'), published('blog')]);
+const hasInvisible = Object.keys(import.meta.glob('../lab/_invisible/Lab.astro')).length > 0;
+
+const pages = [
+  { href: '/', label: 'Home', desc: 'The garden, the work below it, and the about card.' },
+  { href: '/#projects', label: 'Projects', desc: 'The projects list on the home page, with each case study.' },
+  { href: '/blog/', label: 'Blog', desc: 'Writing about the garden and the site.' },
+  { href: '/vault/', label: 'Vault', desc: 'Shaders and experiments, each one running live.' },
+  { href: '/404/', label: '404', desc: 'What a route that does not exist shows.' },
+];
+
+const variants = [
+  { href: '/?garden=ink', label: 'Home, watercolour garden', desc: 'The old garden, switched on with a query flag.' },
+  { href: '/#about', label: 'Home, about card open', desc: 'Opens the about card on load.' },
+];
+
+// each lab page lists its takes as chips, so ten directions don't become ten rows
+const lab = [
+  {
+    href: '/lab/whyclub/',
+    label: 'WhyClub overview',
+    desc: 'Five takes on the overview, then the case study.',
+    takes: [] as { href: string; label: string }[],
+  },
+  { href: '/lab/dock/', label: 'Dock', desc: 'Four takes on the live dock, stacked to compare.', takes: [] as { href: string; label: string }[] },
+  {
+    href: '/lab/case/',
+    label: 'WhyClub case study',
+    desc: 'Ten directions for the case study.',
+    takes: Array.from({ length: 10 }, (_, i) => ({ href: `/lab/case/?v=${i + 1}`, label: String(i + 1) })),
+  },
+  ...(hasInvisible
+    ? [
+        {
+          href: '/lab/invisible/',
+          label: 'Invisible',
+          desc: 'Three takes on the invisible post, and the figures.',
+          takes: [
+            ...[1, 2, 3].map((v) => ({ href: `/lab/invisible/?v=${v}`, label: String(v) })),
+            { href: '/lab/invisible/?v=figs', label: 'Figures' },
+          ],
+        },
+      ]
+    : []),
+];
+
+const total = pages.length + work.length + blog.length + lab.length + variants.length;
+const sizes = '(min-width: 900px) 380px, calc(100vw - 32px)';
+---
+<Base title="All pages" description="Dev index of every page, lab and draft." noindex>
+  <main class="idx">
+    <div class="wrap">
+      <header class="head">
+        <h1>All pages</h1>
+        <p class="total"><span class="num">{total}</span> routes, drafts and lab included</p>
+        <dl class="stats">
+          <div><dt>Pages</dt><dd class="num">{pages.length}</dd></div>
+          <div><dt>Projects</dt><dd class="num">{work.length}</dd></div>
+          <div><dt>Blog</dt><dd class="num">{blog.length}</dd></div>
+          <div><dt>Lab</dt><dd class="num">{lab.length}</dd></div>
+          <div><dt>Variants</dt><dd class="num">{variants.length}</dd></div>
+        </dl>
+        <label class="search">
+          <span class="visually-hidden">Filter routes</span>
+          <input type="search" placeholder="Filter by name or path" autocomplete="off" data-filter />
+        </label>
+      </header>
+
+      <div class="pair">
+      <section class="sec" id="pages" data-sec>
+        <div class="sec-head"><h2>Pages</h2><span class="num">{pages.length}</span></div>
+        <p class="sec-desc">The main routes of the site.</p>
+        <ul class="list">
+          {pages.map((p) => (
+            <li class="item" data-q={`${p.label} ${p.href} ${p.desc}`.toLowerCase()}>
+              <a class="row" href={p.href} target="_blank" rel="noopener">
+                <span class="title">{p.label}</span>
+                <span class="desc">{p.desc}</span>
+                <code>{p.href}</code>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section class="sec" id="variants" data-sec>
+        <div class="sec-head"><h2>Variants</h2><span class="num">{variants.length}</span></div>
+        <p class="sec-desc">Query flags and anchors on the home page.</p>
+        <ul class="list">
+          {variants.map((p) => (
+            <li class="item" data-q={`${p.label} ${p.desc} ${p.href}`.toLowerCase()}>
+              <a class="row" href={p.href} target="_blank" rel="noopener">
+                <span class="title">{p.label}</span>
+                <span class="desc">{p.desc}</span>
+                <code>{p.href}</code>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+      </div>
+
+      <section class="sec" id="projects" data-sec>
+        <div class="sec-head"><h2>Projects</h2><span class="num">{work.length}</span></div>
+        <p class="sec-desc">Case studies and the hand-built pages. Drafts are included.</p>
+        <ul class="cards">
+          {work.map((e) => (
+            <li class="item" data-q={`${e.data.title} ${e.data.summary} ${e.data.kind} ${e.id}`.toLowerCase()}>
+              <article class="card">
+                <div class="body">
+                  <h3 class="title">
+                    <a class="stretch" href={`/projects/${e.id}/`} target="_blank" rel="noopener">{e.data.title}</a>
+                    {e.data.draft && <span class="tag">Draft</span>}
+                  </h3>
+                  <p class="desc">{e.data.summary}</p>
+                  <p class="foot">
+                    <span>{e.data.kind}</span>
+                    <span>{day(e.data.date)}</span>
+                    <code>/projects/{e.id}/</code>
+                  </p>
+                </div>
+              </article>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section class="sec" id="blog" data-sec>
+        <div class="sec-head"><h2>Blog</h2><span class="num">{blog.length}</span></div>
+        <p class="sec-desc">Posts, drafts included.</p>
+        {blog.length ? (
+          <ul class="cards">
+            {blog.map((e) => (
+              <li class="item" data-q={`${e.data.title} ${e.data.description} ${e.id}`.toLowerCase()}>
+                <article class="card">
+                  {e.data.cover && (
+                    <div class="thumb">
+                      <Picture src={e.data.cover} alt="" widths={[480, 960]} sizes={sizes} formats={['avif']} fallbackFormat="webp" />
+                    </div>
+                  )}
+                  <div class="body">
+                    <h3 class="title">
+                      <a class="stretch" href={`/blog/${e.id}/`} target="_blank" rel="noopener">{e.data.title}</a>
+                      {e.data.draft && <span class="tag">Draft</span>}
+                    </h3>
+                    <p class="desc">{e.data.description}</p>
+                    <p class="foot">
+                      <span>{day(e.data.date)}</span>
+                      <code>/blog/{e.id}/</code>
+                    </p>
+                  </div>
+                </article>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p class="empty">Nothing published yet.</p>
+        )}
+      </section>
+
+      <section class="sec" id="lab" data-sec>
+        <div class="sec-head"><h2>Lab</h2><span class="num">{lab.length}</span></div>
+        <p class="sec-desc">Hidden, dev only. Each take opens on its own tab.</p>
+        <ul class="cards">
+          {lab.map((p) => (
+            <li class="item" data-q={`${p.label} ${p.desc} ${p.href}`.toLowerCase()}>
+              <article class="card">
+                <div class="body">
+                  <h3 class="title">
+                    <a class="stretch" href={p.href} target="_blank" rel="noopener">{p.label}</a>
+                  </h3>
+                  <p class="desc">{p.desc}</p>
+                  <p class="foot"><code>{p.href}</code></p>
+                  {p.takes.length > 0 && (
+                    <div class="takes" role="group" aria-label={`${p.label} takes`}>
+                      {p.takes.map((t) => <a class="chip" href={t.href} target="_blank" rel="noopener">{t.label}</a>)}
+                    </div>
+                  )}
+                </div>
+              </article>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+
+      <p class="none" hidden data-none>Nothing matches that filter.</p>
+    </div>
+  </main>
+</Base>
+
+<script>
+  // the filter hides rows and cards that don't match, and a section with nothing left in it
+  const input = document.querySelector<HTMLInputElement>('[data-filter]');
+  const items = document.querySelectorAll<HTMLElement>('.item');
+  const sections = document.querySelectorAll<HTMLElement>('[data-sec]');
+  const none = document.querySelector<HTMLElement>('[data-none]');
+  input?.addEventListener('input', () => {
+    const q = input.value.trim().toLowerCase();
+    items.forEach((el) => { el.hidden = !!q && !el.dataset.q?.includes(q); });
+    let any = false;
+    sections.forEach((s) => {
+      const visible = [...s.querySelectorAll<HTMLElement>('.item')].some((el) => !el.hidden);
+      s.hidden = !visible;
+      any ||= visible;
+    });
+    if (none) none.hidden = any;
+  });
+</script>
+
+<style>
+  /* light only, always. pure #fff, no dark theme on this page */
+  .idx {
+    min-height: 100vh;
+    box-sizing: border-box;
+    padding: 56px 16px 120px;
+    background: #fff;
+    color: #111;
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-wrap: anywhere;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  .num { font-variant-numeric: tabular-nums; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  [hidden] { display: none !important; }
+
+  /* header: title, a line of totals, five stat tiles, one search box */
+  h1 { margin: 0; font-size: 34px; line-height: 1.1; font-weight: 700; letter-spacing: -0.025em; }
+  .total { margin: 6px 0 20px; font-size: 15px; color: #6b6b6b; }
+  .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 16px; }
+  .stats > div {
+    padding: 12px 14px; border-radius: 14px; background: #fff;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.06), 0 1px 2px rgb(0 0 0 / 0.04);
+  }
+  .stats > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .stats dt { font-size: 13px; color: #6b6b6b; }
+  .stats dd { margin: 2px 0 0; font-size: 22px; font-weight: 650; }
+
+  .search input {
+    display: block; width: 100%; min-height: 44px; padding: 0 14px; box-sizing: border-box;
+    border: 0; border-radius: 12px; background: rgb(0 0 0 / 0.05);
+    font: inherit; font-size: 16px; /* 16px stops iOS zooming on focus */ color: #111;
+  }
+  .search input::placeholder { color: #8a8a8a; }
+  .search input:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+
+  /* sections: one column on phones, columns on desktop */
+  .sec { margin-top: 44px; scroll-margin-top: 16px; }
+  .sec-head { display: flex; align-items: baseline; gap: 8px; }
+  h2 { margin: 0; font-size: 22px; font-weight: 650; letter-spacing: -0.01em; }
+  .sec-head .num { font-size: 15px; color: #8a8a8a; }
+  .sec-desc { margin: 4px 0 14px; font-size: 15px; color: #6b6b6b; }
+  .empty { margin: 0; font-size: 15px; color: #6b6b6b; }
+
+  /* rows: one tap target each, the whole row opens in a new tab */
+  .list {
+    list-style: none; margin: 0; padding: 0; overflow: hidden; background: #fff; border-radius: 16px;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.06), 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 12px -6px rgb(0 0 0 / 0.06);
+  }
+  .list > li + li { border-top: 1px solid rgb(0 0 0 / 0.08); }
+  @media (min-resolution: 2dppx) { .list > li + li { border-top-width: 0.5px; } }
+  .row {
+    display: grid; gap: 2px; min-height: 44px; padding: 14px 16px; box-sizing: border-box;
+    color: #111; text-decoration: none;
+  }
+  .row .title { font-size: 17px; font-weight: 600; }
+  .row .desc { font-size: 15px; color: #4a4a4a; line-height: 1.4; }
+  .row code { margin-top: 2px; font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 12px; color: #6b6b6b; }
+
+  /* cards: one per project, post and lab page. a cover sits on top when there is one */
+  .cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .card {
+    position: relative; overflow: hidden; height: 100%; box-sizing: border-box;
+    display: flex; flex-direction: column; background: #fff; border-radius: 16px;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.06), 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 12px -6px rgb(0 0 0 / 0.06);
+  }
+  .thumb { aspect-ratio: 16 / 10; background: rgb(0 0 0 / 0.04); }
+  .thumb picture, .thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .body { display: grid; gap: 6px; padding: 16px; }
+  .title { margin: 0; font-size: 17px; line-height: 1.25; font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+  .stretch { color: #111; text-decoration: none; }
+  /* the whole card is the link: a stretched pseudo-element, so chips above it still take taps */
+  .stretch::after { content: ""; position: absolute; inset: 0; }
+  .desc { margin: 0; font-size: 15px; line-height: 1.45; color: #4a4a4a; }
+  .foot { margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: #6b6b6b; }
+  .foot code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 12px; }
+  .tag {
+    display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: 999px;
+    font-size: 12px; font-weight: 500; color: #6b6b6b; background: rgb(0 0 0 / 0.06);
+  }
+  .takes { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .chip {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px;
+    padding: 0 12px; box-sizing: border-box; border-radius: 999px; background: rgb(0 0 0 / 0.05);
+    color: #111; font-size: 15px; font-variant-numeric: tabular-nums; text-decoration: none;
+    transition: background-color 150ms ease-out, transform 120ms ease-out;
+  }
+  .chip:active { transform: scale(0.96); }
+
+  a:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+  .card:has(a:focus-visible) { outline: 2px solid #111; outline-offset: 2px; }
+
+  .none { margin: 40px 0 0; font-size: 15px; color: #6b6b6b; text-align: center; }
+
+  /* desktop: two columns, projects in three */
+  @media (min-width: 620px) {
+    .stats { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .stats > div:last-child:nth-child(odd) { grid-column: auto; }
+    .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (min-width: 900px) {
+    h1 { font-size: 44px; }
+    .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; align-items: start; }
+    .pair .sec { margin-top: 44px; }
+    #projects .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .list .row:hover { background: rgb(0 0 0 / 0.035); }
+    .card:hover .stretch { text-decoration: underline; text-underline-offset: 3px; }
+    .chip:hover { background: rgb(0 0 0 / 0.09); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .chip { transition: none; }
+    .chip:active { transform: none; }
+  }
+</style>

@@ -1,0 +1,108 @@
+import Layers from './Layers.astro';
+
+Every WhyClub order gets a pass, and the pass changes as the order moves: a bloom opens when it's confirmed, a box bobs once it's packed, a comet runs the route when it ships, and a bouquet sits in soft focus when it's home. A status label says "shipped". The pass shows it.
+
+All four are one fragment shader, hand-written GLSL running in WebGL. The code in the demo is the store's own, ported with one added uniform so the switches below can turn layers off; the JavaScript feeding it was adapted for this page. Move your pointer over the demo and the light follows you.
+
+### One program, four stages
+
+The whole canvas is one triangle bigger than the screen, so every pixel runs the fragment shader once. A float uniform picks the stage, and the shader branches on it:
+
+```glsl
+// pending and review come first
+} else if (u_stage < 2.5) {
+  // confirmed: the bloom opens
+} else if (u_stage < 3.5) {
+  // packed: the box
+} else if (u_stage < 4.5) {
+  // shipped: the comet
+} else {
+  // delivered: the bouquet
+}
+```
+
+Changing stage is a hard cut. The clock restarts at zero, and each scene builds itself from that clock: the bloom's `open` is `smoothstep(0.2, 2.4, t)`, so it opens over the first couple of seconds every time you land on it.
+
+Each stage brings one accent colour, and everything else on the pass is derived from it: confirmed `#12b76a`, packed `#f79009`, shipped `#2e90fa`, home `#e00000`.
+
+### The field
+
+Under every scene is a field of light in the stage's colour. It's value noise in three low octaves, so it makes big airbrushed blobs with no fine detail; the grain supplies that later. Then it's warped by two more samples of itself, which makes it drift and fold like ink in water:
+
+```glsl
+vec2 w = vec2(field(q * 0.55 + t * 2.0),
+              field(q * 0.55 - t * 1.6 + 3.1));
+float m = field(q * 0.7 + w * 1.2 + u_tilt * 0.4);
+vec3 col = mix(deep, mid, smoothstep(0.3, 0.7, m));
+```
+
+`deep`, `mid` and `lift` are three mixes of the accent, from shadow to highlight. Time runs at a twentieth of real speed here (`t = u_time * 0.05`), so you notice it moving only if you watch.
+
+### A rainbow that doesn't band
+
+The iridescent parts all come from one cosine palette, after Inigo Quilez. Three cosines a third of a turn apart give red, green and blue that rise and fall in turn:
+
+```glsl
+vec3 spectrum(float t) {
+  return 0.5 + 0.5 *
+    cos(6.28318 * (t + vec3(0.0, 0.33, 0.67)));
+}
+```
+
+It's smooth everywhere, so there's no seam where one hue hands over to the next the way a hue wheel stitched from stops can show. Two layers use it.
+
+The thin-film edge is a faint band of colour where the field crosses 0.55, the line between light and shadow, at 10% strength. The light leak is a gaussian stripe running across the pass at a slant. Its position is `0.16 + tilt.x * 0.4`, so tilting the pass slides the leak across it like light across a foil card.
+
+<Layers label="Light layers" items={[[1, 'Thin-film edge'], [2, 'Light leak'], [3, 'Fringe'], [0, 'Grain']]} />
+
+Switch them off one at a time to see what each one adds.
+
+### Fringe and grain
+
+The stage's scene is drawn three times per pixel, with red sampled 0.035 to one side and blue 0.035 to the other. That gives every edge a soft chromatic fringe, like a cheap lens.
+
+Film grain goes on last, white noise at ±0.05 with a new seed every frame. It gives the flat field a surface and breaks up the 8-bit steps a slow gradient falls into. Turn it off and the field goes smooth and flat.
+
+```glsl
+col += (hash(gl_FragCoord.xy
+  + fract(u_time * 7.0) * 113.0) - 0.5) * 0.1;
+```
+
+### The four scenes
+
+All four are distance functions, drawn without a single texture.
+
+The bloom is a circle whose radius changes with the angle. `0.6 + 0.4 * pow(abs(cos(a * 2.5)), 0.7)` gives five petals, and two sharp cosine powers at 9 and 13 times around make the starburst at its heart.
+
+The box is a hexagon cut into three faces by angle, shaded 1.0 on the lid, 0.72 and 0.5 on the sides, with a strip of tape and a ground shadow. It bobs `0.08 * sin(t * 1.1)`.
+
+The comet runs a curve, `route(s)`, from the bottom left to a pin. Its tail is 18 samples stepping back along the route, each fading by `exp(-dist * 18)`, with 26 dots marking the road ahead.
+
+The bouquet is five stems and five blooms that open one after another. Each bloom gets its own blur, `0.04 + 0.16 * fract(fi * 0.61 + 0.3)`, as the width of its edge, so some read near and crisp and some far and soft. It's depth of field without a blur pass.
+
+### Keeping it cheap
+
+- The context asks for `low-power` and turns off antialiasing, depth and stencil.
+- Pixel ratio is capped at 1.5, and at 1 on devices with four cores or fewer, or 4GB of memory or less.
+- It draws at full rate only while the tilt is still easing, and about 30 times a second otherwise (25 on low-end devices).
+- It stops when it's off screen or the tab is hidden. With reduced motion on, it draws one still frame per stage.
+- Programs compile in the background where the browser supports `KHR_parallel_shader_compile`, and a still image of the first frame covers the canvas until the shader has drawn.
+
+If the browser takes the GPU context back, the still comes back too, and the shader starts over by itself when the context returns. You never see an error on the piece.
+
+### Tilt
+
+The pointer's position over the demo, from -0.5 to 0.5 on each axis, is the tilt. Each frame closes 12% of the gap to it:
+
+```js
+eased.x += (tilt.x - eased.x) * 0.12;
+eased.y += (tilt.y - eased.y) * 0.12;
+```
+
+### Limitations
+
+The tilt easing counts frames, not time, so it settles faster on a 120Hz screen than on a 60Hz one. Scaling the 0.12 by frame time would fix it.
+
+Drawing the scene three times for the fringe triples its cost, and the comet's loops, 18 samples of tail and 26 dots, run inside all three.
+
+Stage changes cut. On the real pass a stage changes when the order does, so a cut fits there. Here, walking all four every few seconds, a cross-fade would sit better.

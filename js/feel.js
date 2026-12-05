@@ -16,7 +16,7 @@
 
 const KEY = 'feel:muted';
 const AC = window.AudioContext || window.webkitAudioContext;
-const DEV = import.meta.env.DEV;
+const DEV = (import.meta.env.DEV || import.meta.env.PUBLIC_PREVIEW);
 // the refined mix (balanced instruments, softer highs, shorter tails under load, a varied tick, more headroom).
 // ?sound=old in dev plays the sound exactly as it was, for an a/b; production always gets the refined one
 const REFINE = !(DEV && new URLSearchParams(location.search).get('sound') === 'old');
@@ -515,6 +515,7 @@ function applyMood() {
   verb.gain.setTargetAtTime(.28 * (1 + .45 * moodV), t, .4);
 }
 
+let lastScrub = 0;
 export const feel = {
   // buttons and links: a soft wooden tick-tock, two notes a fifth apart, alternating while you click around
   tap() {
@@ -592,6 +593,15 @@ export const feel = {
   // its sparkles: a glint high up on a note of the current chord, on the off-beat grid, into the echo
   sparkle(x) {
     sound((t) => glint(t, x));
+  },
+  // scrubbing the footer's day-by-day visits: a quiet music-box note per day, higher for busier days, so the
+  // month plays as a little tune under the finger. v 0..1 (that day against the busiest), x 0..1 across the screen
+  scrub(v = .5, x = .5) {
+    const now = performance.now();
+    if (now - lastScrub < 40) return;
+    lastScrub = now;
+    sound((t) => bell(t, deg(Math.round(v * 8)), .016, { dur: .32, pan: x }));
+    haptic(3);
   },
   // mochi's bubble opens: a bloop up an octave
   pop() {
@@ -694,6 +704,9 @@ export const feel = {
     listeners.add(fn);
     return () => listeners.delete(fn);
   },
+  // the page's audio context (made on the first press): the night's music and chimes play through it rather than
+  // opening contexts of their own, each of which costs a cold press tens of ms
+  get context() { return ctx; },
   get away() { return away; },
   onAway(fn) {
     awayFns.add(fn);

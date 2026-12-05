@@ -117,7 +117,7 @@ function audio() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
   if (!ac) {
-    ac = new AC();
+    ac = feel.context || new AC();
     // quiet while the page is away (another tab or window), back when it returns
     feel.onAway(v => (v ? ac.suspend() : ac.resume()).catch(() => {}));
     out = ac.createGain(); out.gain.value = .6; out.connect(ac.destination);
@@ -376,10 +376,15 @@ export function createNight(button) {
   function capture() {
     const W = garden.width, H = garden.height;
     if (!W || !H) return [];
-    const cd = Math.round(N.cell * N.dpr), data = garden.getContext('2d').getImageData(0, 0, W, H).data;
-    const gc = Math.ceil(W / cd), gr = Math.ceil(H / cd), grid = new Array(gc * gr);
+    const cd = Math.round(N.cell * N.dpr), gc = Math.ceil(W / cd), gr = Math.ceil(H / cd), grid = new Array(gc * gr);
+    // one pixel per cell, from its middle: the garden is scaled down on the gpu (nearest, no smoothing) and only that
+    // small copy is read back, not the whole canvas
+    const sm = capture.c ||= document.createElement('canvas'), sx = sm.getContext('2d');
+    sm.width = gc; sm.height = gr; sx.imageSmoothingEnabled = false;
+    sx.drawImage(garden, 0, 0, gc * cd, gr * cd, 0, 0, gc, gr);
+    const data = sx.getImageData(0, 0, gc, gr).data;
     for (let gy = 0; gy < gr; gy++) for (let gx = 0; gx < gc; gx++) {
-      const px = Math.min(W - 1, gx * cd + (cd >> 1)), py = Math.min(H - 1, gy * cd + (cd >> 1)), i = (py * W + px) * 4;
+      const i = (gy * gc + gx) * 4;
       if (data[i + 3] < 100) continue;
       const r = data[i], g = data[i + 1], b = data[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
       const h = mx === mn ? -1 : mx === r ? ((g - b) / (mx - mn) * 60 + 360) % 360 : mx === g ? (2 + (b - r) / (mx - mn)) * 60 : (4 + (r - g) / (mx - mn)) * 60;

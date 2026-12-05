@@ -5,9 +5,11 @@
 interface Props { back: { href: string; label: string } }
 const { back } = Astro.props;
 const here = Astro.url.pathname;
-const LINKS: [string, string][] = [['projects', '/projects/'], ['vault', '/vault/'], ['blog', '/blog/']];
+// [label, href, the paths it's current on]. the projects list lives on the home page, so it links there directly
+// (/projects/ only redirects) and is current on a case study
+const LINKS: [string, string, string][] = [['projects', '/#projects', '/projects/'], ['vault', '/vault/', '/vault/'], ['blog', '/blog/', '/blog/']];
 ---
-<nav class="rdock" aria-label="Main">
+<nav class="rdock" id="pt-dock" aria-label="Main">
   <a class="rd-back" href={back.href} aria-label={`back to ${back.label}`}>
     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
   </a>
@@ -19,7 +21,9 @@ const LINKS: [string, string][] = [['projects', '/projects/'], ['vault', '/vault
     <span class="rd-lb">about me</span>
   </a>
   <span class="rd-more">
-    {LINKS.map(([l, h]) => <a class="rd-seg" href={h} aria-current={here.startsWith(h) ? 'page' : undefined}>{l}</a>)}
+    {LINKS.map(([l, h, on]) => here.startsWith(on)
+      ? <a class="rd-seg" href={h} aria-current="page">{l}<i class="rd-dot" aria-hidden="true"></i></a>
+      : <a class="rd-seg" href={h}>{l}</a>)}
   </span>
 </nav>
 
@@ -61,10 +65,11 @@ const LINKS: [string, string][] = [['projects', '/projects/'], ['vault', '/vault
     html.rd-tuck .rd-ring .rd-arc { animation-timeline: scroll(root); }
   }
   @keyframes rd-p { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-  .rd-seg { padding: 0 15px; }
+  .rd-seg { min-width: 44px; justify-content: center; padding: 0 15px; }
   .rd-more { display: inline-flex; gap: 2px; }
   .rd-more .rd-seg + .rd-seg::before { content: ""; position: absolute; left: -2px; top: 13px; bottom: 13px; width: 1px; background: rgba(31, 29, 27, .12); }
-  .rd-seg[aria-current="page"]::after { content: ""; position: absolute; left: 50%; bottom: 7px; width: 4px; height: 4px; margin-left: -2px; background: currentColor; }
+  /* a real element, so a page change can slide it from one segment to the next (components/transitions) */
+  .rd-dot { position: absolute; left: 50%; bottom: 7px; width: 4px; height: 4px; margin-left: -2px; background: currentColor; }
   .rd-back, .rd-lb, .rd-more { overflow: hidden; max-width: 320px; opacity: 1; }
   /* the rest comes back once the pill has opened a little */
   .rdock :is(.rd-back, .rd-lb, .rd-more) { transition: opacity 200ms var(--ease) 120ms, background-color .25s var(--ease), color .25s var(--ease), transform .16s var(--ease); }
@@ -89,7 +94,7 @@ const LINKS: [string, string][] = [['projects', '/projects/'], ['vault', '/vault
   @media (max-width: 640px) {
     .rdock { font-size: 13.5px; }
     .rd-seg { padding: 0 10px; }
-    .rd-back { width: 40px; }
+    .rd-back { width: 44px; }
     .rd-me { padding-right: 13px; }
     .rd-lb { padding-left: 6px; }
   }

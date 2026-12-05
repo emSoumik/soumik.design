@@ -209,7 +209,9 @@ export function createCursor({ canvas, hover, peek }) {
   document.addEventListener('mouseleave', hide);
   canvas.addEventListener('pointerleave', hide);
   // the page scrolled under a still pointer: still over the garden? then find whatever's under it now
-  addEventListener('scroll', () => { if (!shown) return; if (document.elementFromPoint(x, y) !== canvas) hide(); else { look(); wake(); } }, { passive: true });
+  // (hit-tested once a frame at most: elementFromPoint forces layout, and scroll events can outrun frames)
+  let scrolled = 0;
+  addEventListener('scroll', () => { if (!shown || scrolled) return; scrolled = requestAnimationFrame(() => { scrolled = 0; if (!shown) return; if (document.elementFromPoint(x, y) !== canvas) hide(); else { look(); wake(); } }); }, { passive: true });
 
   return { tapped: p => { pending = { p, t: performance.now() }; } };
 }

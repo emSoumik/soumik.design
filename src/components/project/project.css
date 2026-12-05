@@ -7,7 +7,7 @@
 .pj > .pj-stage, .pj > .pj-figure { width: min(100%, var(--stage)); }
 .pj :focus-visible { outline: 2px solid var(--pj-ink); outline-offset: 3px; border-radius: 6px; }
 .pj a { color: var(--pj-ink); text-decoration: underline; text-decoration-color: var(--pj-line); text-decoration-thickness: 1px; text-underline-offset: 3px; transition: text-decoration-color .2s; }
-@media (hover: hover) { .pj a:hover { text-decoration-color: currentColor; } }
+@media (hover: hover) and (pointer: fine) { .pj a:hover { text-decoration-color: currentColor; } }
 
 /* the head: back, title, a line of facts, the problem in a few sentences */
 .pj h1 { margin-top: 20px; font: 500 22px/1.2 var(--display); letter-spacing: -.01em; color: var(--pj-ink); }
@@ -15,10 +15,12 @@
 .pj-meta { margin-top: 2px; font: 400 15px/1.5 var(--display); color: var(--pj-3); }
 .pj-lede { margin-top: 28px; font-size: 19px; line-height: 1.55; color: var(--pj-ink); text-wrap: pretty; }
 .pj-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
-.pj-links a { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 99px; font: 500 14px/1 var(--display); text-decoration: none;
+.pj-links a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 99px; font: 500 14px/1 var(--display); text-decoration: none;
   box-shadow: inset 0 0 0 1px var(--pj-line); transition: background-color .2s, transform .16s var(--pj-ease); }
-.pj-links a:active { transform: scale(.97); }
-@media (hover: hover) { .pj-links a:hover { background: var(--pj-stage); } }
+.pj-links a:active { transform: scale(.96); }
+/* the arrow leans the way the link goes, like the home page's */
+.pj-links a span { display: inline-block; transition: transform .4s cubic-bezier(.3, 1.4, .5, 1); }
+@media (hover: hover) and (pointer: fine) { .pj-links a:hover { background: var(--pj-stage); } .pj-links a:hover span { transform: translate(2px, -2px); } }
 
 /* sections: a small heading with a hairline running out to the right */
 .pj h2 { display: flex; align-items: center; gap: 16px; margin-top: clamp(72px, 11vw, 112px); margin-bottom: 20px; font: 600 15px/1.3 var(--display); color: var(--pj-ink); }
@@ -41,16 +43,25 @@
 .pj-stage + p, .pj-stage + h3, .pj-figure + p { margin-top: 36px; }
 .pj-figure { margin-top: 36px; }
 
-/* steps under a stage: numbers in grey, the current one in ink, each a real button */
-.pj-steps { display: flex; justify-content: center; flex-wrap: wrap; gap: 0 2px; margin-top: 14px; }
-.pj-steps button { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 10px; border-radius: 99px; cursor: pointer;
-  font: 400 14px/1 var(--display); color: var(--pj-3); transition: color .2s, background-color .2s; }
-.pj-steps button i { font: 400 12px/1 var(--mono); font-style: normal; color: var(--pj-3); }
+/* steps under a stage: numbers in grey, the current one in ink, each a real button. the row scrolls when it can't
+   fit, and a copy of it (indicator.ts) slides a soft pill under the chosen step, the same as vayu's rows */
+.pj-steps { display: flex; margin-top: 14px; overflow-x: auto; scrollbar-width: none; }
+.pj-steps::-webkit-scrollbar { display: none; }
+.pj-steps-row { position: relative; display: flex; flex: none; gap: 0 2px; width: max-content; margin-inline: auto; }
+.pj-steps button { all: unset; cursor: pointer; color: var(--pj-3); transition: color .2s, background-color .2s, transform .16s var(--pj-ease); touch-action: manipulation; }
+.pj-steps button, .pj-steps-row .pj-ind > span { box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 44px; padding: 0 10px; border-radius: 99px; font: 400 14px/1 var(--display); }
+.pj-steps button i, .pj-ind > span i { font: 400 12px/1 var(--mono); font-style: normal; color: var(--pj-3); }
 .pj-steps button[aria-current="step"] { color: var(--pj-ink); }
-.pj-steps button[aria-current="step"] i { color: var(--pj-2); }
-.pj-steps button:focus-visible { outline-offset: -2px; }
-@media (hover: hover) { .pj-steps button:hover { color: var(--pj-ink); } }
-.pj-cap { min-height: 3.2em; margin: 4px auto 0; max-width: 36em; text-align: center; font: 400 15px/1.55 var(--display); color: var(--pj-2); text-wrap: balance; }
+.pj-steps button[aria-current="step"] i, .pj-ind > span i { color: var(--pj-2); }
+.pj-steps button:active { transform: scale(.96); }
+.pj-steps button:focus-visible { position: relative; z-index: 1; outline-offset: -2px; }
+@media (hover: hover) and (pointer: fine) { .pj-steps button:hover { color: var(--pj-ink); } }
+.pj-steps-row .pj-ind { position: absolute; inset: 0; display: flex; gap: 0 2px; pointer-events: none; background: #f0f0f0; color: var(--pj-ink); }
+.pj-ind.go { transition: clip-path .22s var(--pj-ease); }
+/* the caption under the steps: every line stacked in one cell, so the stage foot never moves, crossfading like vayu's */
+.pj-cap { display: grid; margin: 4px auto 0; max-width: 36em; text-align: center; font: 400 15px/1.55 var(--display); color: var(--pj-2); text-wrap: balance; }
+.pj-cap > span { grid-area: 1 / 1; opacity: 0; visibility: hidden; translate: 0 4px; transition: opacity .2s var(--pj-ease), translate .2s var(--pj-ease), visibility 0s .2s; }
+.pj-cap > span.on { opacity: 1; visibility: visible; translate: 0 0; transition: opacity .24s var(--pj-ease) .05s, translate .24s var(--pj-ease) .05s; }
 .pj-cap b { font-weight: 500; color: var(--pj-ink); }
 
 /* a table of decisions: what we chose, and what it cost */
@@ -67,8 +78,14 @@
   .pj { font-size: 16px; }
   .pj-lede { font-size: 18px; }
   .pj > .pj-stage, .pj > .pj-figure { margin-inline: -6px; width: calc(100% + 12px); }
-  .pj-steps { justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -10px; padding-inline: 4px; }
-  .pj-steps::-webkit-scrollbar { display: none; }
-  .pj-steps button { flex: none; }
+  .pj-steps { margin-inline: -10px; padding-inline: 4px; }
   .pj-cap { text-align: left; padding-inline: 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pj-links a:active, .pj-steps button:active { transform: none; }
+  .pj-links a span { transition: none; }
+  @media (hover: hover) and (pointer: fine) { .pj-links a:hover span { transform: none; } }
+  .pj-ind.go { transition: none; }
+  .pj-cap > span, .pj-cap > span.on { translate: none; transition: opacity .12s, visibility 0s; }
 }

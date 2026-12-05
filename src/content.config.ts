@@ -5,16 +5,12 @@ import { z } from 'astro/zod';
 
 const work = defineCollection({
   loader: glob({ pattern: '*/index.mdx', base: './src/content/work', generateId: ({ entry }) => entry.split('/')[0] }),
-  schema: ({ image }) => z.object({
+  schema: z.object({
     title: z.string(),
     summary: z.string(),
     date: z.coerce.date(),
     role: z.string(),
     tags: z.array(z.string()).default([]),
-    cover: image(),
-    coverAlt: z.string(),
-    // phone screens to stand in front of the cover (paths without extension, see Phone.astro)
-    coverPhones: z.array(z.string()).max(2).optional(),
     link: z.url().optional(),
     // what the eyebrow calls it: most are case studies, an idea that never shipped is a concept, a tool anyone can use is open source
     kind: z.enum(['case study', 'concept', 'open source']).default('case study'),

@@ -3,10 +3,10 @@
 // this one, so each page ships only its own css
 import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
-import Cover from '../../components/Cover.astro';
 import { components } from '../../components/mdx';
 import { published } from '../../lib/content';
-import { HAND_BUILT, cardOf } from './_case';
+import { cardFor } from '../../lib/og';
+import { HAND_BUILT } from './_case';
 
 export async function getStaticPaths() {
   return (await published('work')).filter((entry) => !HAND_BUILT.includes(entry.id)).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
@@ -14,20 +14,19 @@ export async function getStaticPaths() {
 const { entry } = Astro.props;
 const { data } = entry;
 const { Content } = await render(entry);
-const card = await cardOf(entry);
 const domain = data.link && new URL(data.link).hostname;
+const card = await cardFor(`projects/${entry.id}`);
 ---
-<Base title={data.title} description={data.summary} type="article" published={data.date} image={card} back={{ href: '/#projects', label: 'projects' }}>
+<Base title={data.title} description={data.summary} type="article" published={data.date} noindex={data.draft} image={card} back={{ href: '/#projects', label: 'projects' }}>
   <article>
-    <Cover src={data.cover} alt={data.coverAlt} phones={data.coverPhones} link={data.link} />
     <header class="article-head">
-      <p class="eyebrow"><a href="/projects/">{data.kind}</a><span aria-hidden="true">·</span>{data.date.getUTCFullYear()}{data.draft && <span class="draft">draft</span>}</p>
+      <p class="eyebrow"><a href="/#projects">{data.kind}</a><span aria-hidden="true">·</span>{data.date.getUTCFullYear()}{data.draft && <span class="draft">draft</span>}</p>
       <h1>{data.title}</h1>
       <p class="lede">{data.summary}</p>
       <dl class="facts">
         <div><dt>Role</dt><dd>{data.role}</dd></div>
         {data.tags.length > 0 && <div><dt>Work</dt><dd>{data.tags.join(', ')}</dd></div>}
-        {data.link && <div><dt>{data.kind === 'concept' ? 'Link' : 'Live'}</dt><dd><a href={data.link} target="_blank" rel="noopener">{domain} <span aria-hidden="true">↗</span></a></dd></div>}
+        {data.link && <div><dt>{data.kind === 'concept' || /devpost/.test(data.link) ? 'Link' : 'Live'}</dt><dd><a href={data.link} target="_blank" rel="noopener">{domain} <span aria-hidden="true">↗</span></a></dd></div>}
       </dl>
     </header>
     <div class="prose">

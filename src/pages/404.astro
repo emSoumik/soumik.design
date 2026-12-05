@@ -1,0 +1,76 @@
+---
+// the 404: cloudflare serves dist/404.html for any missing path. the number is stitched in flowers with a loose
+// thread to pull; once it's all pulled out the words come up and the needle's yours, anywhere on screen (js/lost/sampler.js, the sewing basket in basket.js)
+import Base from '../layouts/Base.astro';
+---
+<Base title="Not found" description="There's no page here, just a loose thread." noindex>
+  <section class="nf">
+    <h1 class="sr-only">404: page not found</h1>
+    <div class="nf-stage" aria-hidden="true"></div>
+    <div class="nf-reveal">
+      <div class="nf-copy">
+        <p class="nf-h">you pulled the whole thing out.</p>
+        <p class="nf-p" aria-live="polite">there was never a page here, just a loose thread. it's yours now: sew anything you like and keep it in your basket, or go somewhere real.</p>
+        <div class="nf-go">
+          <a class="nf-home" href="/">back to the garden</a>
+          <a class="nf-alt" href="/vault/">visit the vault</a>
+        </div>
+      </div>
+    </div>
+  </section>
+  <noscript><style>.nf-reveal { grid-template-rows: 1fr !important; } .nf-copy { opacity: 1 !important; transform: none !important; visibility: visible !important; }</style></noscript>
+</Base>
+
+<script>
+  import { feel } from '../../js/feel.js';
+  import mount from '../../js/lost/sampler.js';
+
+  const root = document.querySelector<HTMLElement>('.nf')!;
+  const line = root.querySelector<HTMLElement>('.nf-p')!;
+
+  // links and buttons tick like the garden's
+  document.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) feel.tap(); }, true);
+
+  mount(root.querySelector<HTMLElement>('.nf-stage')!, {
+    feel,
+    home: root.querySelector<HTMLAnchorElement>('.nf-home')!,
+    reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    touch: matchMedia('(hover: none)').matches,
+    say: (text: string) => { line.textContent = text; },
+    open: () => root.classList.add('open'),
+    // the first stitch: the words step aside and leave the whole screen to sew on
+    quiet: () => root.classList.add('sewing'),
+  });
+</script>
+
+<style>
+  /* the number sits in the middle of the screen; the words open up under it and the stack re-centres as they come */
+  .nf { max-width: 640px; min-height: calc(100svh - clamp(20px, 9vw, 112px) - clamp(48px, 10vw, 128px)); margin: 0 auto;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .nf-stage { position: relative; width: 100%; }
+  .nf-reveal { display: grid; grid-template-rows: 0fr; width: 100%; transition: grid-template-rows .7s var(--ease); }
+  .nf-copy { min-height: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 10px;
+    padding-top: clamp(20px, 4vw, 32px); opacity: 0; transform: translateY(24px); visibility: hidden;
+    transition: opacity .5s var(--ease) .15s, transform .7s var(--ease) .1s, visibility 0s .7s; }
+  .nf.open .nf-reveal { grid-template-rows: 1fr; }
+  .nf.open .nf-copy { opacity: 1; transform: none; visibility: visible; transition: opacity .5s var(--ease) .15s, transform .7s var(--ease) .1s, visibility 0s; }
+  .nf.open.sewing .nf-copy { opacity: 0; transform: translateY(-8px); visibility: hidden; transition: opacity .4s var(--ease), transform .5s var(--ease), visibility 0s .5s; }
+  .nf-h { font: 500 clamp(26px, 5vw, 36px)/1.1 var(--display); letter-spacing: -.02em; text-wrap: balance; }
+  .nf-p { max-width: 36ch; font: 400 15px/1.5 var(--display); color: var(--ink-2); text-wrap: pretty; }
+  .nf-go { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; padding-bottom: 4px; }
+  .nf-home, .nf-alt { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 99px; font: 500 15px/1 var(--pixel);
+    transition: transform .16s var(--ease), box-shadow .2s var(--ease), background-color .2s var(--ease); }
+  .nf-home { background: var(--ink); color: #fff; }
+  .nf-alt { color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+  .nf-home:active, .nf-alt:active { transform: scale(.96); }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  @media (hover: hover) and (pointer: fine) {
+    .nf-alt:hover { box-shadow: inset 0 0 0 1px var(--ink-3); }
+    .nf-home:hover { background: #000; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nf-reveal, .nf-copy, .nf.open .nf-copy, .nf-home, .nf-alt { transition: none; }
+    .nf-copy { transform: none; }
+    .nf-home:active, .nf-alt:active { transform: none; }
+  }
+</style>

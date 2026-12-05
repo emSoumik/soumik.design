@@ -2,15 +2,17 @@
 // mountWork(section) -> { destroy() }
 // Fills <section id="projects"> with an opener, then three projects: WhyClub (five screens straight on the page, the
 // same row its case study opens on), then two on one stage shape: Vayu (the phone app looping in a device, the watch
-// beside it) and Font Preview (its Quick Look demo looping), and a quiet
-// closing. Mochi (js/mochi.js) narrates from the corner; nothing here knows about her.
+// beside it) and Font Preview (its Quick Look demo looping). The page's closing is the site footer (src/components/SiteFoot.astro), not part of this section. Mochi (js/mochi.js) narrates from the corner; nothing here knows about her.
 // Night mode sets data-theme="dark" on <html>; the section turns pitch black from the same tokens.
 import { WHYCLUB, VAYU, FONTPREVIEW } from '../content.js';
-import { endMarkup, wireEnd } from './end.js';
+import { mountVayuFilm } from './vayu-film.js';
+import { ship } from './ship.js';
 
-const MONO = 'ui-monospace, "SF Mono", Menlo, monospace';
+const MONO = 'var(--allo)';
 const A = (n) => `/assets/work/whyclub/${n}`;
 const V = (n) => `/assets/work/vayu/${n}`;
+// the vayu cover is the phone alone on the page, no card: one cut on white, one on the night's black
+const VY_ALT = 'Vayu on a phone: the hour dial is swiped, the Routes tab compares the walk, and the city changes so the sky and the air number turn from yellow to orange to purple.';
 const F = (n) => `/assets/work/font-preview/${n}`;
 
 function injectCSS() {
@@ -22,9 +24,10 @@ function injectCSS() {
 }
 
 const pic = (src, alt, w = 392, h = 848) =>
-  `<picture><source type="image/avif" srcset="${src}.avif"><img src="${src}.webp" alt="${alt}" width="${w}" height="${h}" loading="lazy" decoding="async" draggable="false"></picture>`;
+  `<picture><source type="image/avif" srcset="${src}.avif"><img src="${src}.webp" alt="${alt}" width="${w}" height="${h}" decoding="async" draggable="false"></picture>`;
+// the poster is the video's background too: ios safari paints a starting clip blank until its first frame decodes
 const clip = (src, alt, poster = src, w = '', h = '') =>
-  `<video muted loop playsinline disablepictureinpicture preload="none" poster="${poster}.webp"${w ? ` width="${w}" height="${h}"` : ''} aria-label="${alt}"><source type="video/webm" src="${src}.v2.webm"><source type="video/mp4" src="${src}.v2.mp4"></video>`;
+  `<video muted loop playsinline disablepictureinpicture preload="none" poster="${poster}.webp" style="background:url(${poster}.webp) top / cover no-repeat"${w ? ` width="${w}" height="${h}"` : ''} aria-label="${alt}"><source type="video/webm" src="${src}.v2.webm"><source type="video/mp4" src="${src}.v2.mp4"></video>`;
 
 // whyclub: five screens in the order you'd shop, home a size up in the middle and playing, a name and a line under each
 const LINEUP = [
@@ -34,6 +37,7 @@ const LINEUP = [
   { media: pic(A('m-03'), 'The product page on a phone for the Please, I’m a Star tee.', 784, 1696), name: 'Product', does: 'Details rise over the photo.' },
   { media: pic(A('m-cart'), 'The bag with one tee, a free socks offer and the order summary.', 784, 1696), name: 'Bag', does: 'Each piece on one line, then checkout.' },
 ];
+// the lineup's entrance: the four phones spring out from behind home once the row is in view (see the css)
 // a bare screen in the case study's glass: the bezel is drawn as rings, so it never changes the screen's size.
 // data-at pairs it with the same screen in the case study's opening, so the page transition can carry it across
 const screen = (media, at, pt) => `<div class="wk-scr" data-at="${at}"><div class="wk-glass"${pt ? ` data-pt-src="${pt}"` : ''}>${media}</div></div>`;
@@ -61,12 +65,12 @@ export function mountWork(section) {
 
       <article class="wk-p" id="work-whyclub">
         <header class="wk-head">
-          <span class="wk-idx" data-wk-r>01 / 03 · live store</span>
           <h3 class="wk-title" data-wk-r>WhyClub</h3>
+          <p class="wk-idx" data-wk-r>A live store</p>
           <p class="wk-line" data-wk-r>A streetwear label from India that sells oversized graphic tees in small drops. The name came from its founder. Everything else is mine: the design, the graphics, the store and the backend.</p>
           <p class="wk-acts" data-wk-r>
             ${read('whyclub', 'Read the case study')}
-            <a class="wk-link wk-gh" href="${WHYCLUB.href}" target="_blank" rel="noopener">${ico('whyclub')}WhyClub ${out}</a>
+            <a class="wk-link wk-gh wk-visit" href="${WHYCLUB.design}" target="_blank" rel="noopener">${ico('whyclub')}Visit WhyClub ${out}</a>
           </p>
         </header>
         <div class="wk-fig" data-wk-r style="--d:.08s">
@@ -80,34 +84,24 @@ export function mountWork(section) {
 
       <article class="wk-p" id="work-vayu">
         <header class="wk-head">
-          <span class="wk-idx" data-wk-r>02 / 03 · concept, FigBuild 2026</span>
-          <h3 class="wk-title" data-wk-r>Vayu <span class="wk-hi-dev" lang="hi">वायु</span></h3>
-          <p class="wk-line" data-wk-r>A watch that taps your wrist when the air around you turns bad, and hands you a cleaner way through in the same moment. Like Apple Watch’s noise alerts, but for the air. Designed with Shardul N.</p>
+          <h3 class="wk-title" data-wk-r>Vayu</h3>
+          <p class="wk-idx" data-wk-r>A mobile app, made for FigBuild 2026</p>
+          <p class="wk-line" data-wk-r>Air-aware routes and a calm daily summary, and a watch that taps your wrist when the air turns bad. It began as a film and a concept for FigBuild 2026 with Shardul N. I redesigned it and built the app on live air data.</p>
           <p class="wk-acts" data-wk-r>
-            ${read('vayu', 'See the concept')}
+            ${read('vayu', 'Read the case study')}
             <a class="wk-link wk-gh" href="${VAYU.href}" target="_blank" rel="noopener">${ico('devpost')}Devpost ${out}</a>
           </p>
         </header>
         <figure class="wk-fig" data-wk-r style="--d:.08s">
-          <div class="wk-stage wk-st-vy" data-pt-src="vayu">
-            <div class="wk-pair">
-              <div class="wk-ph">
-                <div class="wk-ph-screen">${clip(V('vy-app'), 'The Vayu phone app, cycling through Summary with an air comfort score and AQI, Routes with two walks coloured by air, and Trends with the day’s AQI.', V('vy-app-poster'), 720, 1566)}</div>
-                <i class="wk-ph-isl" aria-hidden="true"></i>
-              </div>
-              <div class="wk-wt">
-                <div class="wk-wt-screen">${clip(V('vy-watch'), 'The Vayu watch, moving between Vitals, Air and Routes.', V('vy-watch-poster'), 416, 508)}</div>
-              </div>
-            </div>
-          </div>
-          <figcaption class="wk-cap"><span>Not the shortest route. The one with the cleanest air.</span>The phone app and the watch I redesigned after the film we made for FigBuild.</figcaption>
+          <div class="wk-stage wk-st-fp wk-st-flat" data-pt-src="vayu">${clip(V('vy-cover-phone'), VY_ALT, V('vy-cover-phone-poster'), 1440, 900).replace('<video ', '<video class="wk-day" ')}${clip(V('vy-cover-phone-night'), '', V('vy-cover-phone-night-poster'), 1440, 900).replace('<video ', '<video class="wk-night" aria-hidden="true" ')}</div>
+          <figcaption class="wk-cap"><span>Swipe the hour, change the city, and the sky takes the colour of the air.</span>The app on live air data, in the order you’d use it: today, then the walk.</figcaption>
         </figure>
       </article>
 
       <article class="wk-p" id="work-fontpreview">
         <header class="wk-head">
-          <span class="wk-idx" data-wk-r>03 / 03 · macOS app, open source</span>
           <h3 class="wk-title" data-wk-r>Font Preview</h3>
+          <p class="wk-idx" data-wk-r>A macOS app, open source</p>
           <p class="wk-line" data-wk-r>Quick Look for fonts on macOS. Select a font file in Finder, press Space, and see the whole font without installing it, WOFF2 included. I kept running into this myself, so I built it.</p>
           <p class="wk-acts" data-wk-r>
             ${read('font-preview', 'Try it here')}
@@ -120,16 +114,18 @@ export function mountWork(section) {
         </figure>
       </article>
 
-${endMarkup()}
     </div>`;
   // index.astro holds the section's shape in a <skullet-reveal> while this loads. once skullet is up it reveals the real
   // thing over its skeleton (at once on a fast load); if skullet isn't here yet, the markup just takes the space
   const sk = section.querySelector('skullet-reveal');
   const traced = typeof sk?.show === 'function';
+  const t = document.createElement('template');
+  t.innerHTML = html;
+  const host = t.content.firstElementChild;
   // show() takes a node (a string would land as text)
-  if (traced) { const t = document.createElement('template'); t.innerHTML = html; sk.show(t.content); } else section.innerHTML = html;
+  if (traced) sk.show(t.content); else section.replaceChildren(t.content);
 
-  const $ = (s) => section.querySelector(s);
+  const $ = (s) => host.querySelector(s);
   const cleanups = [];
   let dead = false;
   const observe = (el, cb, opts) => {
@@ -143,30 +139,61 @@ ${endMarkup()}
   // ---- reveal on scroll ---------------------------------------------------------------
   if (!reduced.matches) {
     section.classList.add('wk-armed');
-    section.querySelectorAll('[data-wk-r]').forEach((el) => {
+    host.querySelectorAll('[data-wk-r]').forEach((el) => {
       observe(el, (on, io) => { if (on) { el.classList.add('is-in'); io?.disconnect(); } }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
     });
+  }
+
+  // ---- home is visible right away; the four side screens spring out once ~3/4 of the row is in view ----
+  const row = $('.wk-lineup');
+  if (row && !reduced.matches) {
+    let io = null;
+    const stop = () => {
+      io?.disconnect();
+      io = null;
+      removeEventListener('scroll', check);
+    };
+    const showRow = () => { row.classList.add('is-out'); stop(); };
+    const ready = () => {
+      const r = row.getBoundingClientRect();
+      if (!r.height) return false;
+      const visible = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
+      return visible >= Math.min(r.height * 0.72, innerHeight * 0.65) || r.top < 0;
+    };
+    const check = () => { if (ready()) showRow(); };
+    if (!('IntersectionObserver' in window) || ready()) {
+      showRow();
+    } else {
+      io = new IntersectionObserver(check, { threshold: [0, 0.25, 0.5, 0.72, 0.85, 1] });
+      io.observe(row.closest('.wk-fig') || row);
+      addEventListener('scroll', check, { passive: true });
+      cleanups.push(stop);
+    }
   }
 
   // ---- the clips play while on screen, posters only under reduced motion ----------------
   // seen: the ones on screen, so a hidden tab can stop them and start them again
   const seen = new Set();
+  let staggerN = 0;
   const run = (v) => {
     if (dead) return;
+    if (v.closest('.wk-stage')?.dataset.vyMode === 'film') { clearTimeout(v._wk); v.pause(); return; }
     if (seen.has(v) && !reduced.matches && !document.hidden) {
       v.preload = 'auto';
-      v.play()?.catch?.(() => {});
-    } else v.pause();
+      // staggered so several clips never start decoding in the same frame
+      clearTimeout(v._wk);
+      v._wk = setTimeout(() => { if (!dead && seen.has(v) && !document.hidden) v.play()?.catch?.(() => {}); }, 160 * (++staggerN % 3));
+    } else { clearTimeout(v._wk); v.pause(); }
   };
-  section.querySelectorAll('video').forEach((v) => {
+  host.querySelectorAll('video').forEach((v) => {
     observe(v, (on) => { if (on) seen.add(v); else seen.delete(v); run(v); }, { threshold: 0.35 });
   });
+  cleanups.push(mountVayuFilm($('#work-vayu'), { read: cases.includes('vayu') ? '/projects/vayu/' : '' }));
+  // "then built." turns to "then shipped." once the opener lands (ship.js)
+  cleanups.push(ship(section, $('.wk-open > .wk-h2')));
   const onVis = () => seen.forEach(run);
   document.addEventListener('visibilitychange', onVis);
   cleanups.push(() => document.removeEventListener('visibilitychange', onVis));
-
-  // ---- closing: the footer (js/work/end.js) copies the email, goes back to the garden, grows its bed ------
-  cleanups.push(wireEnd(section.querySelector('.wk-end'), reduced));
 
   return {
     destroy() {
@@ -185,21 +212,22 @@ const STYLE = `
 .wk-root { --wk-paper: #fff; --wk-ink: #1f1d1b; --wk-ink2: rgba(31,29,27,.68); --wk-text: rgba(31,29,27,.72); --wk-line: rgba(31,29,27,.12);
   --wk-line2: rgba(31,29,27,.24); --wk-wash: rgba(31,29,27,.04); --wk-cta: #1f1d1b; --wk-cta-ink: #fff; --wk-cta-hover: #000;
   --wk-bezel: #141414; --wk-bezel-edge: #3b3b3b; --wk-shadow: rgba(0,0,0,.45);
-  --wk-stage: #fff; --wk-rad: clamp(18px, 2.2vw, 28px); --wk-tint-a: rgba(0,163,154,.13); --wk-tint-b: rgba(227,25,126,.09); --wk-sona: rgba(201,151,28,.34);
+  --wk-stage: #fff; --wk-rad: clamp(18px, 2.2vw, 28px);
   --wk-ease: cubic-bezier(.22,1,.36,1); --wk-spring: cubic-bezier(.3,1.4,.5,1);
-  --wk-serif: "Instrument Sans", -apple-system, system-ui, sans-serif; --wk-mono: ${MONO};
+  --wk-serif: var(--allo); --wk-mono: ${MONO};
   position: relative; color: var(--wk-ink); background: var(--wk-paper); -webkit-font-smoothing: antialiased;
-  padding: clamp(80px, 14vh, 140px) clamp(16px, 4vw, 48px) calc(clamp(56px, 9vh, 96px) + env(safe-area-inset-bottom)); }
+  padding: clamp(48px, 7vh, 72px) clamp(16px, 4vw, 48px) calc(clamp(56px, 9vh, 96px) + env(safe-area-inset-bottom)); }
 /* pitch black, not navy: neutral greys only, the bezels lift off the page with a hairline instead of a shadow */
 :root[data-theme="dark"] .wk-root { --wk-paper: #000; --wk-ink: #f2f2f0; --wk-ink2: rgba(242,242,240,.6); --wk-text: rgba(242,242,240,.72); --wk-line: rgba(255,255,255,.12);
   --wk-line2: rgba(255,255,255,.28); --wk-wash: rgba(255,255,255,.06); --wk-cta: #f2f2f0; --wk-cta-ink: #000; --wk-cta-hover: #fff;
   --wk-bezel: #1c1c1e; --wk-bezel-edge: #48484a; --wk-shadow: rgba(0,0,0,0);
-  --wk-stage: #0b0b0c; --wk-tint-a: rgba(0,163,154,.2); --wk-tint-b: rgba(227,25,126,.15); --wk-sona: rgba(201,151,28,.4); color-scheme: dark; }
+  --wk-stage: #0b0b0c; color-scheme: dark; }
 .wk-root *, .wk-root *::before, .wk-root *::after { box-sizing: border-box; }
 .wk-col { max-width: 880px; margin: 0 auto; }
 :where(.wk-root) a { color: inherit; text-decoration: none; }
 .wk-root :focus-visible { outline: 2px solid var(--wk-ink); outline-offset: 3px; border-radius: 4px; }
-.wk-root ::selection { background: var(--wk-ink); color: var(--wk-paper); }
+.wk-root ::selection { background: #d9def2; color: var(--wk-ink); }
+:root[data-theme="dark"] .wk-root ::selection { background: rgba(217,222,242,.28); color: #fff; }
 
 /* scroll reveal: the text rises and fades in first, then the stage a beat behind (off under reduced motion) */
 @media (prefers-reduced-motion: no-preference) {
@@ -210,35 +238,37 @@ const STYLE = `
 
 /* opener */
 .wk-open { display: grid; gap: 14px; margin-bottom: clamp(64px, 9vw, 112px); }
-.wk-label, .wk-idx { margin: 0; font: 400 11px/1 var(--wk-mono); letter-spacing: .04em; color: var(--wk-ink2); }
-.wk-label { font: 500 15px/1 var(--pixel, ${MONO}); letter-spacing: .02em; color: var(--wk-ink); }
+.wk-label { margin: 0; font: 500 15px/1 var(--pixel, ${MONO}); letter-spacing: .02em; color: var(--wk-ink); }
 .wk-h2 { margin: 0; max-width: 16em; font: 500 clamp(28px, 3.2vw, 40px)/1.1 var(--wk-serif); letter-spacing: -.035em; text-wrap: balance; }
 .wk-h2 em, .wk-hi em { font-style: normal; color: var(--wk-ink2); }
+/* the clause moves as one: it never breaks as "then / shipped." */
+.wk-h2 em { white-space: nowrap; }
 
-/* a project: index, title, one line and its links, centred over its stage */
+/* a project: its name, what it is (a book's subtitle: the oblique, sentence case), one line and its links, centred over its stage */
 .wk-p + .wk-p { margin-top: clamp(96px, 12vw, 152px); }
 .wk-head { display: grid; justify-items: center; text-align: center; max-width: 560px; margin: 0 auto; }
-.wk-idx { margin-bottom: 12px; }
 .wk-title { margin: 0; font: 500 clamp(30px, 3.4vw, 40px)/1 var(--wk-serif); letter-spacing: -.035em; padding-bottom: .04em; }
-.wk-hi-dev { font: 400 .42em/1 "Tiro Devanagari Hindi", "Kohinoor Devanagari", serif; letter-spacing: 0; color: var(--wk-ink2); vertical-align: .9em; margin-left: .1em; }
-.wk-line { margin: 12px 0 0; max-width: 34em; font: 400 15px/1.5 system-ui, -apple-system, "SF Pro Text", sans-serif; color: var(--wk-text); text-wrap: balance; }
+.wk-idx { margin: 8px 0 0; font: italic 400 16px/1.35 var(--allo); letter-spacing: 0; color: var(--wk-ink2); text-wrap: balance; }
+.wk-line { margin: 12px 0 0; max-width: 34em; font: 400 15px/1.5 var(--allo); color: var(--wk-text); text-wrap: balance; }
 .wk-acts { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 14px; margin: 18px 0 0; }
 /* the outside link: a quiet pill */
+.wk-link, .wk-read { -webkit-user-select: none; user-select: none; }
 .wk-link { position: relative; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px;
   border-radius: 99px; font: 400 11.5px/1 var(--wk-mono); color: var(--wk-ink); box-shadow: inset 0 0 0 1px var(--wk-line);
   transition: background-color .25s, box-shadow .25s, transform .16s var(--wk-ease); }
 .wk-gh { gap: 8px; padding-left: 14px; font-size: 12px; }
 .wk-gh svg, .wk-gh img { flex: none; }
+.wk-visit { font: 300 14px/1 var(--allo); letter-spacing: .005em; }
 /* beats the full-bleed media rule on root img, which stretched the favicons */
 .wk-root .wk-gh img { width: 16px; height: 16px; border-radius: 4px; object-fit: contain; }
 .wk-link span { display: inline-block; transition: transform .4s var(--wk-spring); }
-.wk-link:active { transform: scale(.97); }
+.wk-link:active { transform: scale(.96); }
 @media (hover: hover) and (pointer: fine) { .wk-link:hover { background: var(--wk-wash); box-shadow: inset 0 0 0 1px var(--wk-line2); } .wk-link:hover span { transform: translate(2px, -2px); } }
 /* the page on this site: the filled pill */
 .wk-read { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 99px; background: var(--wk-cta); color: var(--wk-cta-ink);
-  font: 500 14px/1 system-ui, -apple-system, sans-serif; transition: transform .16s var(--wk-ease), background-color .25s; }
+  font: 500 14px/1 var(--allo); transition: transform .16s var(--wk-ease), background-color .25s; }
 .wk-read span { display: inline-block; transition: transform .4s var(--wk-spring); }
-.wk-read:active { transform: scale(.97); }
+.wk-read:active { transform: scale(.96); }
 @media (hover: hover) and (pointer: fine) { .wk-read:hover { background: var(--wk-cta-hover); } .wk-read:hover span { transform: translateX(3px); } }
 
 .wk-root img, .wk-root video { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; -webkit-user-drag: none; user-select: none; }
@@ -256,10 +286,10 @@ const STYLE = `
   .wk-fig:has(> .wk-stage) { display: grid; grid-template-columns: minmax(0, 1fr); }
   .wk-fig:has(> .wk-stage)::before { content: ""; grid-area: 1 / 1; border-radius: var(--wk-rad); pointer-events: none; opacity: 0;
     box-shadow: 0 0 0 1px var(--wk-line), 0 40px 64px -36px var(--wk-shadow); transition: opacity .3s var(--wk-ease), transform .3s var(--wk-ease); }
-  .wk-fig:has(> .wk-st-vy)::before { box-shadow: 0 40px 64px -36px var(--wk-shadow); }
   .wk-fig > .wk-stage { grid-area: 1 / 1; justify-self: stretch; }
-  .wk-stage:hover { transform: translateY(-3px); }
-  .wk-fig:has(> .wk-stage:hover)::before { opacity: 1; transform: translateY(-3px); }
+  /* the still figure carries the hover, so a lifted stage can't slide out from under the cursor and loop */
+  .wk-fig:hover > .wk-stage { transform: translateY(-3px); }
+  .wk-fig:has(> .wk-stage):hover::before { opacity: 1; transform: translateY(-3px); }
 }
 .wk-fig .wk-cap { margin-top: clamp(18px, 2.4vw, 24px); }
 .wk-cap { margin: 16px 0 0; font: 400 12px/1.45 var(--wk-serif); color: var(--wk-ink2); text-align: center; text-wrap: balance; }
@@ -273,46 +303,41 @@ const STYLE = `
 .wk-lineup li.is-main { width: 17.5cqw; }
 /* a name is only as wide as its word, like the case study's, so the page transition carries it across unstretched */
 .wk-lineup .wk-cap span { width: fit-content; margin-inline: auto; }
-/* the lineup gathers as you scroll to it: home rises into place, the other four slide in from the side they stand on,
-   the outer pair from further out and a beat later. scrubbed by the scroll, so it's done by the time the row is in
-   view and every phone rests at transform none (they carry on into the case study). --k: which side, and how far.
-   no support: the figure's own fade-up stays */
-.wk-lineup li:nth-child(1) { --k: -2; } .wk-lineup li:nth-child(2) { --k: -1; } .wk-lineup li:nth-child(4) { --k: 1; } .wk-lineup li:nth-child(5) { --k: 2; }
+/* the lineup's entrance: played once when the row is in view — home settles, then the four spring out from behind it.
+   the observer above adds .is-out; the stagger comes from --t, the spring from the linear() curve.
+   every phone rests at transform none, because the page transition carries them on into the case study.
+   --x: how far its slot sits from home's middle, so it can start stacked behind home. */
+.wk-lineup li:nth-child(1) { --x: 34.1cqw; } .wk-lineup li:nth-child(2) { --x: 17.8cqw; }
+.wk-lineup li:nth-child(4) { --x: -17.8cqw; } .wk-lineup li:nth-child(5) { --x: -34.1cqw; }
+.wk-lineup li { position: relative; z-index: 1; } .wk-lineup li.is-main { z-index: 3; }
+.wk-lineup li:is(:nth-child(2), :nth-child(4)) { z-index: 2; }
 @media (prefers-reduced-motion: no-preference) {
-  @supports ((animation-timeline: view()) and (animation-range: entry)) {
-    .wk-armed #work-whyclub .wk-fig[data-wk-r] { opacity: 1; transform: none; transition: none; }
-    .wk-lineup { view-timeline: --lineup; }
-    .wk-lineup li { animation: wk-side auto cubic-bezier(.2, .7, .2, 1) backwards; animation-timeline: --lineup;
-      animation-range: entry calc(12% + var(--o, 0) * 14%) entry calc(84% + var(--o, 0) * 16%); }
-    .wk-lineup li:is(:nth-child(1), :nth-child(5)) { --o: 1; }
-    .wk-lineup li.is-main { animation-name: wk-rise; animation-range: entry 0% entry 72%; }
-    @keyframes wk-side { from { opacity: 0; translate: calc(var(--k) * 42%) 6%; } 40% { opacity: 1; } }
-    @keyframes wk-rise { from { opacity: 0; translate: 0 22%; scale: .94; } 50% { opacity: 1; } }
-  }
+  .wk-armed #work-whyclub .wk-fig[data-wk-r]:has(.wk-lineup) { opacity: 1; transform: none; transition: none; }
+  .wk-armed .wk-lineup li:not(.is-main) { translate: var(--x) 0; scale: .8; opacity: 0; pointer-events: none;
+    transition: translate .95s linear(0, .037, .13, .259, .405, .553, .692, .815, .917, .998, 1.057, 1.096, 1.118, 1.126, 1.123, 1.112, 1.097, 1.078, 1.06, 1.042, 1.026, 1.012, 1.002, .994, .988, .985, .984, .984, .986, .987, .99, .992, .994, .996, .998, 1) var(--t, 0s), scale .95s linear(0, .037, .13, .259, .405, .553, .692, .815, .917, .998, 1.057, 1.096, 1.118, 1.126, 1.123, 1.112, 1.097, 1.078, 1.06, 1.042, 1.026, 1.012, 1.002, .994, .988, .985, .984, .984, .986, .987, .99, .992, .994, .996, .998, 1) var(--t, 0s), opacity .25s linear var(--t, 0s); }
+  .wk-armed .wk-lineup li:is(:nth-child(2), :nth-child(4)) { --t: 0s; } .wk-armed .wk-lineup li:is(:nth-child(1), :nth-child(5)) { --t: .12s; }
+  .wk-armed .wk-lineup li:not(.is-main) .wk-cap { opacity: 0; transition: opacity .35s ease calc(var(--t, 0s) + .35s); }
+  .wk-armed .wk-lineup.is-out li:not(.is-main) { translate: none; scale: none; opacity: 1; pointer-events: auto; }
+  .wk-armed .wk-lineup.is-out li:not(.is-main) .wk-cap { opacity: 1; }
 }
 .wk-scr { container-type: inline-size; }
 .wk-glass { position: relative; aspect-ratio: 392 / 848; border-radius: 12.5cqw; overflow: hidden; background: #fff;
   box-shadow: 0 0 0 2.6cqw var(--wk-bezel), 0 0 0 calc(2.6cqw + 1px) var(--wk-bezel-edge), 0 30px 50px -28px var(--wk-shadow); }
 
-/* vayu: the phone app looping in a device, the watch standing beside it, on a mor and rani wash edged with sona */
-.wk-st-vy { background: radial-gradient(75% 90% at 12% 0%, var(--wk-tint-a), transparent 65%), radial-gradient(70% 85% at 100% 100%, var(--wk-tint-b), transparent 65%), var(--wk-stage);
-  box-shadow: 0 0 0 1px var(--wk-sona), 0 28px 56px -38px var(--wk-shadow); }
-.wk-pair { --ph: 23cqw; position: relative; width: var(--ph); translate: calc(var(--ph) * -.2) 0; }
-.wk-ph { position: relative; aspect-ratio: 402 / 874; border-radius: calc(var(--ph) * .15); background: #000;
-  box-shadow: 0 0 0 calc(var(--ph) * .035) var(--wk-bezel), 0 0 0 calc(var(--ph) * .035 + 1px) var(--wk-bezel-edge), 0 40px 60px -30px var(--wk-shadow); }
-.wk-ph-screen { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; background: #f6f3fa; }
-.wk-ph-isl { position: absolute; top: calc(var(--ph) * .03); left: 50%; width: calc(var(--ph) * .27); height: calc(var(--ph) * .08); translate: -50% 0; border-radius: 99px; background: #000; }
-.wk-wt { --wt: calc(var(--ph) * .52); position: absolute; width: var(--wt); left: calc(100% - var(--ph) * .1); bottom: calc(var(--ph) * .14); }
-.wk-wt-screen { aspect-ratio: 416 / 508; border-radius: calc(var(--wt) * .17); overflow: hidden; background: #f6f3fa; position: relative;
-  box-shadow: 0 0 0 calc(var(--wt) * .045) var(--wk-bezel), 0 0 0 calc(var(--wt) * .045 + 1px) var(--wk-bezel-edge), 0 24px 40px -16px var(--wk-shadow); }
-.wk-wt::after { content: ""; position: absolute; right: calc(var(--wt) * -.085); top: 24%; width: calc(var(--wt) * .045); height: 17%; border-radius: 0 3px 3px 0; background: var(--wk-bezel-edge); }
-
+/* vayu: the phone sits flat on the page, no card, ring or lift. the clips are white (day) and black (night), so the stage is clear
+   and the one that matches the theme shows */
+.wk-st-flat, .wk-fig > .wk-st-flat { background: transparent; box-shadow: none; border-radius: 0; overflow: visible; transform: none; }
+.wk-fig:has(> .wk-st-flat)::before { display: none; }
+.wk-st-flat .wk-day { mix-blend-mode: multiply; }
+.wk-st-flat .wk-night { display: none; }
+:root[data-theme="dark"] .wk-st-flat .wk-day { display: none; }
+:root[data-theme="dark"] .wk-st-flat .wk-night { display: block; }
 /* font preview: the demo fills the stage; its desktop carries its own colour */
 .wk-st-fp video { position: absolute; inset: 0; }
 
 /* phones: one column, composed on its own */
 @media (max-width: 640px) {
-  .wk-root { padding-top: clamp(72px, 12vh, 104px); }
+  .wk-root { padding-top: clamp(40px, 6vh, 56px); }
   .wk-title { font-size: clamp(28px, 8.5vw, 34px); }
   .wk-line { margin-top: 18px; }
   .wk-fig { margin-top: 28px; }
@@ -327,13 +352,14 @@ const STYLE = `
   .wk-lineup li:nth-child(1) { order: 4; } .wk-lineup li:nth-child(2) { order: 5; } .wk-lineup li:nth-child(3) { order: 3; }
   .wk-lineup li:nth-child(4) { order: 1; } .wk-lineup li:nth-child(5) { order: 2; }
   /* here product and bag stand on the left, shop and quick add on the right, so they come in from those sides */
-  .wk-lineup li:nth-child(4) { --k: -2; } .wk-lineup li:nth-child(5) { --k: -1; } .wk-lineup li:nth-child(1) { --k: 1; } .wk-lineup li:nth-child(2) { --k: 2; }
-  .wk-lineup li:is(:nth-child(1), :nth-child(5)) { --o: 0; } .wk-lineup li:is(:nth-child(2), :nth-child(4)) { --o: 1; }
+  .wk-lineup li:nth-child(4) { --x: calc(var(--hw) * 1.7 + 16px); } .wk-lineup li:nth-child(5) { --x: calc(var(--hw) * .9 + 8px); }
+  .wk-lineup li:nth-child(1) { --x: calc(var(--hw) * -.9 - 8px); } .wk-lineup li:nth-child(2) { --x: calc(var(--hw) * -1.7 - 16px); }
+  .wk-lineup li:is(:nth-child(1), :nth-child(5)) { z-index: 2; } .wk-lineup li:is(:nth-child(2), :nth-child(4)) { z-index: 1; }
+  /* 1 and 5 are the inner pair here, so they arrive first */
+  .wk-armed .wk-lineup li:is(:nth-child(1), :nth-child(5)) { --t: 0s; } .wk-armed .wk-lineup li:is(:nth-child(2), :nth-child(4)) { --t: .12s; }
   .wk-lineup .wk-cap { position: absolute; left: 50%; top: calc(50% + var(--hw) * 424 / 392 + 19px); translate: -50% 0; margin: 0; font-size: 0; white-space: nowrap; }
   .wk-lineup .wk-cap span { margin: 0; font: 500 12px/1 var(--wk-serif); color: var(--wk-ink2); }
   .wk-cap { font-size: 11px; } .wk-cap span { font-size: 12px; }
-  .wk-st-vy { padding: 26px 0; }
-  .wk-pair { --ph: 46cqw; }
   .wk-st-fp { aspect-ratio: 16 / 10; }
 }
 @media (prefers-reduced-motion: reduce) {

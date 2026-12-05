@@ -22,7 +22,7 @@ export function nightSeam() {
   const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
   const cv = document.createElement('canvas'); cv.className = 'ns-cv'; cv.setAttribute('aria-hidden', 'true'); seam.append(cv);
   const ctx = cv.getContext('2d');
-  let dark = false, seen = false, raf = 0, last = 0, p = 0, items = [];
+  let dark = false, seen = false, raf = 0, last = 0, p = 0, items = [], moved = false;
 
   // the day's tile: 24 cells, flowers centred on cells 1, 7, 13, 19 and leaves on 4, 10, 16, 22
   function lay() {
@@ -71,13 +71,15 @@ export function nightSeam() {
   function loop(now) {
     raf = 0;
     if (!dark || !seen) return;
+    // read where the seam is once a frame, not once per scroll event
+    if (moved) { moved = false; progress(); }
     if (now - last > 32) { last = now; const busy = draw(now); if (reduced && !busy) return; }
     raf = requestAnimationFrame(loop);
   }
   const kick = () => { if (!raf && dark && seen) raf = requestAnimationFrame(loop); };
 
-  new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; kick(); }, { rootMargin: '200px 0px' }).observe(seam);
-  addEventListener('scroll', () => { if (dark) { progress(); kick(); } }, { passive: true });
+  new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; moved = true; kick(); }, { rootMargin: '200px 0px' }).observe(seam);
+  addEventListener('scroll', () => { if (dark) { moved = true; kick(); } }, { passive: true });
   addEventListener('resize', () => { if (dark) { lay(); progress(); kick(); } });
   const sync = () => {
     const on = root.dataset.theme === 'dark';

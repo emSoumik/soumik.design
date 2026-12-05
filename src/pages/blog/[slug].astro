@@ -3,10 +3,12 @@ import { Picture, getImage } from 'astro:assets';
 import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import PostHeader from '../../components/blog/PostHeader.astro';
+import Anchors from '../../components/blog/Anchors.astro';
 import Title from '../../components/blog/Title.astro';
 import { REFS } from '../../components/blog/refs';
 import { components } from '../../components/mdx';
 import { published, day, iso } from '../../lib/content';
+import { cardFor, readMinutes } from '../../lib/og';
 
 export async function getStaticPaths() {
   const all = await published('blog');
@@ -19,13 +21,13 @@ const { data } = entry;
 (Astro.locals as { refs?: string[] }).refs = data.refs;
 const { Content } = await render(entry);
 // link previews want a png: some scrapers won't show webp or avif
-const cover = data.cover && await getImage({ src: data.cover, format: 'png', width: 1200 });
-const card = cover && { src: cover.src, width: cover.attributes.width as number, height: cover.attributes.height as number, alt: data.coverAlt ?? '' };
-// about 230 words a minute, code and components included, rounded up
-const minutes = Math.max(1, Math.ceil((entry.body ?? '').split(/\s+/).length / 230));
+const cover = data.cover && await getImage({ src: data.cover, format: 'jpg', width: 1200, height: 630, fit: 'cover', quality: 85 });
+// a cover photo, when a post has one, wins over its drawn card
+const card = cover ? { src: cover.src, width: cover.attributes.width as number, height: cover.attributes.height as number, type: 'image/jpeg', alt: data.coverAlt ?? '' } : await cardFor(`blog/${entry.id}`);
+const minutes = readMinutes(entry.body);
 const refs = data.refs.filter((id) => REFS[id]);
 ---
-<Base title={data.title} description={data.description} type="article" published={data.date} image={card || undefined} back={{ href: '/blog/', label: 'the blog' }}>
+<Base title={data.title} description={data.description} type="article" published={data.date} noindex={data.draft} image={card} back={{ href: '/blog/', label: 'the blog' }}>
   <script is:inline>document.documentElement.classList.add('js')</script>
   <article class="blog bp">
     <div class="bp-progress" aria-hidden="true"></div>
@@ -45,6 +47,7 @@ const refs = data.refs.filter((id) => REFS[id]);
     <div class="prose">
       <Content components={components} />
     </div>
+    <Anchors />
     <footer class="bp-end">
       {refs.length > 0 && (
         <section aria-labelledby="refs-h">

@@ -1,4 +1,4 @@
-// the vault prototype's pieces. the newest go first. the shader and dock copy is the old vault's own
+// the vault prototype's pieces. the films first, then the dock, then the shaders. the shader and dock copy is the old vault's own
 export type Piece = {
   slug: string;
   kind: 'Shader' | 'Component' | 'Garden';
@@ -6,6 +6,9 @@ export type Piece = {
   video?: string;
   title: string;
   line: string;
+  /** the quick look's words: one short line (two lines on a phone, at most), then how it works as titled steps */
+  gist: string;
+  steps: [string, string][];
   /** a still of the first scene at /assets/vault/stills/<still>.{avif,webp}, shown under the canvas until it draws */
   still?: string;
   /** reel scenes the demo walks (shaders) */
@@ -30,9 +33,18 @@ const GARDEN: [string, string] = ['The pixel garden', '/blog/a-garden-that-tends
 const POST = '/blog/a-garden-that-tends-itself/';
 const FILMED = 'The garden’s own sprites and stitch order, slowed to fifteen seconds';
 
+/** pieces with a write-up in docs/<slug>.mdx: each reads as a page at /vault/<slug>/ */
+export const WRITEUPS = ['dock', 'order-pass', 'riso-glyphs', 'dithered-asterisk'];
+
 export const PIECES: Piece[] = [
   {
     slug: 'daisy', kind: 'Garden', title: 'Daisy, stitch by stitch', tone: 'paper', scenes: [], video: 'garden/daisy',
+    gist: "Every flower here is sewn a cell at a time. This one, slowed to fifteen seconds.",
+    steps: [
+      ["Stem first", "It climbs out of the soil a cell at a time, and the leaves join as it passes them."],
+      ["The head from its centre out", "A cell’s place in the queue is its distance from the middle, so the yellow eye closes first and the lilac tips land last."],
+      ["Never slower than a breath", "A stitch lands every 26 milliseconds and no flower takes more than 900. Each one plays a note in D major pentatonic."],
+    ],
     line: 'Every flower in my garden is sewn in one cell at a time, in an order fixed before the first stitch lands. Here is a daisy slowed from under a second to fifteen, every stitch numbered as it goes in.',
     about: [
       'The stem goes first. It climbs out of the soil a cell at a time, and the leaves join as the stem reaches them, one side then the other. Only then does the head begin.',
@@ -45,6 +57,13 @@ export const PIECES: Piece[] = [
   },
   {
     slug: 'rose', kind: 'Garden', title: 'Rose, stitch by stitch', tone: 'paper', scenes: [], video: 'garden/rose',
+    gist: "About a hundred stitches, stem to outer petals, slowed far enough to count.",
+    steps: [
+      ["Same rules as every flower", "Stem from the soil up, leaves as it passes them, then the head from its centre out."],
+      ["A chart drawn by hand", "The head is ten rows of letters, one per cell, like a cross-stitch pattern written in code."],
+      ["Roles, not colours", "Each letter is a petal, a crease or a fold. The garden picks the colourway that stands apart from its neighbours."],
+      ["Same seed, same plant", "Tap a rose and it turns into the next of its kind, but it keeps its stem."],
+    ],
     line: 'A rose from the garden, slowed down far enough to count. About a hundred stitches, from the first cell of stem to the last fold of the outer petals.',
     about: [
       'Same rules as every flower: stem from the soil up, leaves as it passes them, then the head from its centre out. The head is a chart drawn by hand, ten rows of letters, one letter per cell, like a cross-stitch pattern written in code.',
@@ -56,7 +75,32 @@ export const PIECES: Piece[] = [
     r: 4 / 5,
   },
   {
+    slug: 'dock', kind: 'Component', title: 'The dock', tone: 'paper', scenes: [],
+    gist: "WhyClub’s navigation: one piece that’s a pill, a bar or a panel.",
+    steps: [
+      ["One shell, three shapes", "A bar at the top of the page, a pill further down, a panel when you tap a tab."],
+      ["A morph, not a swap", "Each change runs on a spring. This is the real component, built from the store."],
+      ["Where your thumb is", "It stays small while you browse and opens up when you ask it to."],
+    ],
+    line: 'WhyClub’s navigation: one piece at the bottom of the screen that is a pill, a bar or a panel, depending on where you are.',
+    about: [
+      'It’s one shell that morphs between three shapes. At the top of the page it’s a bar. Further down it shrinks to a pill. Tap a tab and it opens into a panel: Shop, Account or More.',
+      'Each change is a morph on a spring, not a swap. This is the real component, built from the store and running in a frame. The notes around it are measured from the live dock.',
+      'On WhyClub the navigation lives at the bottom of the screen, where your thumb already is.',
+      'Instead of a header and a separate menu, it’s one thing that stays small while you browse and opens up when you ask it to. The tour walks it through each shape until you tap it.',
+    ],
+    madeWith: 'The real component, built from the WhyClub store, running in a frame', partOf: part,
+    links: [['WhyClub case study', CASE], ['whyclub.in', 'https://whyclub.in']],
+    r: 15 / 16,
+  },
+  {
     slug: 'order-pass', kind: 'Shader', title: 'Order stage shaders', tone: 'ink', scenes: [0, 1, 2, 3], still: 'order-pass',
+    gist: "A pass for every WhyClub order that changes its light as the order moves.",
+    steps: [
+      ["One shader, four stages", "A bloom when it’s confirmed, a box once it’s packed, a comet when it ships, a bouquet when it’s home."],
+      ["Light under every scene", "A grainy field in the stage’s colour, an iridescent edge and a light leak that slides as you tilt."],
+      ["No banding", "A cosine palette keeps the colour smooth, and dither on top stops the gradients banding."],
+    ],
     line: 'Every WhyClub order gets a pass that changes as the order moves. Each stage has its own light, written by hand in WebGL.',
     about: [
       'One fragment shader draws all four stages. A bloom opens when the order is confirmed, a glowing box bobs once it’s packed, a comet runs the route to a pin when it ships, and a bouquet sits at different depths of focus when it’s home.',
@@ -70,6 +114,12 @@ export const PIECES: Piece[] = [
   },
   {
     slug: 'riso-glyphs', kind: 'Shader', title: 'Riso glyphs', tone: 'paper', scenes: [4], still: 'riso-glyphs',
+    gist: "The beta pass’s badges, printed like a riso in hand-written WebGL.",
+    steps: [
+      ["Printed, not drawn", "Paper tooth, a faint ink-starved band, then grain."],
+      ["Tilt it", "Move your pointer over it and the light moves with you."],
+      ["Where it came from", "It started with the drop pass and spread to the beta pass’s badges."],
+    ],
     line: 'The beta pass’s badges, printed like a riso: paper tooth, a faint ink-starved band, then grain. Hand-written WebGL.',
     about: [
       'The glyphs are printed like a riso: paper tooth, a faint ink-starved band, then grain. Move your pointer over it to tilt the light.',
@@ -81,6 +131,12 @@ export const PIECES: Piece[] = [
   },
   {
     slug: 'dithered-asterisk', kind: 'Shader', title: 'Dithered asterisk', tone: 'paper', scenes: [5], still: 'dithered-asterisk',
+    gist: "An asterisk for the beta pass, its halo drawn in ordered-dither dots.",
+    steps: [
+      ["2px dots", "The halo is drawn as 2px ordered-dither dots, in hand-written WebGL."],
+      ["Tilt it", "Move your pointer over it and the light moves with you."],
+      ["Where it came from", "It started with the drop pass and spread to the beta pass."],
+    ],
     line: 'An asterisk for the beta pass whose halo is drawn as ordered-dither dots, in hand-written WebGL.',
     about: [
       'The asterisk’s halo is drawn as 2px ordered-dither dots. Move your pointer over it to tilt the light.',
@@ -89,18 +145,5 @@ export const PIECES: Piece[] = [
     madeWith: GLSL, partOf: part,
     links: [['How the shaders were built', BUILT], ['whyclub.in', 'https://whyclub.in']],
     r: 1,
-  },
-  {
-    slug: 'dock', kind: 'Component', title: 'The dock', tone: 'paper', scenes: [],
-    line: 'WhyClub’s navigation: one piece at the bottom of the screen that is a pill, a bar or a panel, depending on where you are.',
-    about: [
-      'It’s one shell that morphs between three shapes. At the top of the page it’s a bar. Further down it shrinks to a pill. Tap a tab and it opens into a panel: Shop, Account or More.',
-      'Each change is a morph on a spring, not a swap. This is the real component, built from the store and running in a frame. The notes around it are measured from the live dock.',
-      'On WhyClub the navigation lives at the bottom of the screen, where your thumb already is.',
-      'Instead of a header and a separate menu, it’s one thing that stays small while you browse and opens up when you ask it to. The tour walks it through each shape until you tap it.',
-    ],
-    madeWith: 'The real component, built from the WhyClub store, running in a frame', partOf: part,
-    links: [['WhyClub case study', CASE], ['whyclub.in', 'https://whyclub.in']],
-    r: 15 / 16,
   },
 ];

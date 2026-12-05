@@ -119,7 +119,8 @@ const id = `ph-${slug}`;
 )}
 
 <script>
-  // the live part of a header loads only once it's near the screen
+  // the live part of a header loads only once it's near the screen (fetched at once, mounted after the page's arrival has played)
+  const settled: Promise<unknown> = (window as { __pt?: Promise<unknown> }).__pt ?? Promise.resolve();
   const LIVE: Record<string, () => Promise<{ mount: (el: HTMLElement) => void }>> = {
     garden: () => import('./live/garden'),
     xray: () => import('./live/xray'),
@@ -130,7 +131,7 @@ const id = `ph-${slug}`;
       if (!e.isIntersecting) continue;
       io.unobserve(e.target);
       const el = e.target as HTMLElement;
-      LIVE[el.dataset.ph!]?.().then((m) => m.mount(el)).catch((err) => console.warn('header unavailable', err));
+      Promise.all([LIVE[el.dataset.ph!]?.(), settled]).then(([m]) => m && m.mount(el)).catch((err) => console.warn('header unavailable', err));
     }
   }, { rootMargin: '300px 0px' });
   document.querySelectorAll<HTMLElement>('[data-ph]').forEach((el) => io.observe(el));
@@ -155,7 +156,7 @@ const id = `ph-${slug}`;
   .ph-tools { display: flex; gap: 4px; margin-right: -12px; }
   .ph-btn { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--ink); font: 500 13px/1 var(--pixel); cursor: pointer; border-radius: 8px; transition: transform .16s var(--ease), opacity .2s var(--ease); }
   .ph-btn:disabled { opacity: .35; cursor: default; }
-  .ph-btn:not(:disabled):active { transform: scale(.97); }
+  .ph-btn:not(:disabled):active { transform: scale(.96); }
   .ph-btn .px { background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; padding-bottom: 3px; }
   .ph-snd i { width: 12px; height: 10px; background: currentColor; clip-path: polygon(0 30%, 30% 30%, 60% 0, 60% 100%, 30% 70%, 0 70%); position: relative; }
   .ph-snd[aria-pressed=false] { color: var(--ink-3); }

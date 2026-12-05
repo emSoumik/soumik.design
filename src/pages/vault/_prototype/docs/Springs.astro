@@ -1,0 +1,44 @@
+---
+// the dock's six springs as a table you can pick from, with the picked one's curve drawn above it. the live dock's own
+// moves pick their row as they happen (vault.ts), so the curve follows the demo. durations are what springEasing
+// computes for each spec: the last moment the spring is more than 0.001 from rest
+const SPRINGS: [string, number, number, string][] = [
+  ['open', 0.4, 0.82, 'Bar or pill to a panel'],
+  ['switch', 0.34, 0.9, 'One panel to another'],
+  ['close', 0.28, 1, 'A panel back to the bar'],
+  ['collapse', 0.42, 1, 'Bar to pill'],
+  ['expand', 0.38, 1, 'Pill to bar'],
+  ['resize', 0.3, 1, 'Labels dropping or coming back'],
+];
+const ms = (r: number, z: number) => {
+  const o = (2 * Math.PI) / r;
+  const p = (t: number) => {
+    if (z >= 1) return 1 - Math.exp(-o * t) * (1 + o * t);
+    const w = o * Math.sqrt(1 - z * z);
+    return 1 - Math.exp(-z * o * t) * (Math.cos(w * t) + ((z * o) / w) * Math.sin(w * t));
+  };
+  let last = 0;
+  for (let t = 0; t <= 3; t += 0.001) if (Math.abs(1 - p(t)) > 0.001) last = t;
+  return Math.round((last + 0.001) * 1000);
+};
+---
+<figure class="dsp" data-springs>
+  <svg class="dsp-plot" viewBox="0 0 320 132" aria-hidden="true">
+    <line class="dsp-rest" x1="0" x2="320" y1="24" y2="24" />
+    <line class="dsp-rest" x1="0" x2="320" y1="120" y2="120" />
+    <path class="dsp-curve" d="" />
+    <circle class="dsp-dot" r="4" cx="0" cy="120" />
+  </svg>
+  <table class="dsp-t">
+    <thead><tr><th scope="col">Spring</th><th scope="col">Response</th><th scope="col">Damping</th><th scope="col">Settles</th></tr></thead>
+    <tbody>
+      {SPRINGS.map(([name, r, z, use], i) => (
+        <tr data-spring={name} data-r={r} data-z={z} data-ms={ms(r, z)} data-on={i === 0 ? '' : undefined}>
+          <th scope="row"><button type="button" aria-pressed={String(i === 0)}>{name[0].toUpperCase() + name.slice(1)}</button><span>{use}</span></th>
+          <td>{r} s</td><td>{z}</td><td>{ms(r, z)} ms</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  <figcaption>Pick a spring to draw it. The dock's own moves pick theirs as they happen.</figcaption>
+</figure>

@@ -1,0 +1,18 @@
+---
+// a piece's write-up as its own page: the vault with that piece open and reading (VaultLab's `read`), so a link, a
+// refresh or a search result lands on the words, and back folds them into the card over the wall
+import Base from '../../layouts/Base.astro';
+import VaultLab from './_prototype/VaultLab.astro';
+import { PIECES, WRITEUPS } from './_prototype/pieces';
+import { cardFor } from '../../lib/og';
+
+export function getStaticPaths() {
+  return WRITEUPS.map((slug) => ({ params: { slug } }));
+}
+const { slug } = Astro.params;
+const p = PIECES.find((x) => x.slug === slug)!;
+const card = await cardFor('vault');
+---
+<Base image={card} title={`${p.title} · Vault`} description={p.line} type="article">
+  <VaultLab read={slug} />
+</Base>

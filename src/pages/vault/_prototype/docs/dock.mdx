@@ -1,0 +1,105 @@
+import Springs from './Springs.astro';
+import Shapes from './Shapes.astro';
+
+On a phone, WhyClub has one piece of navigation, and it sits at the bottom of the screen where your thumb already is. At the top of a page it's a bar with five tabs. Scroll down and it folds into a small pill at the left edge. Tap Shop, Account or More and the bar grows upward into a panel, and the tab you tapped stays at its foot so the same tab closes it.
+
+Instead of a header and a separate menu, it's one thing that stays small while you browse and opens up when you ask it to. The demo here is the real component, built from the store and running in a frame, and every number below comes from its source.
+
+<Shapes />
+
+### One shell
+
+The dock uses no animation library. Only one element changes size, the shell. The bar, the pill and the panel are three layers stacked inside it that fade and scale, and you see one at a time.
+
+```css
+.morph-dock__shell[data-ready="true"] {
+  transition:
+    width var(--dock-duration) var(--dock-easing),
+    height var(--dock-duration) var(--dock-easing),
+    border-radius var(--dock-duration) var(--dock-easing),
+    transform var(--dock-duration) var(--dock-easing);
+}
+```
+
+The shell is anchored bottom left at a 16px gutter, and `transform` moves it along x. A centred bar sliding to x = 0 is what makes the pill travel left as it shrinks. The `data-ready` guard is set one frame after mount, so the first paint lands in place instead of animating in from zero.
+
+The layers swap with a short overlap. The old one leaves in 140ms, fading, blurring by 4px and scaling to 0.96. The new one waits 80ms, then comes in over 200ms. Leaving fast and arriving just after keeps two sets of labels from sitting on top of each other.
+
+### Springs as CSS
+
+Each move gets its own spring, written the way Apple describes springs: a `response` in seconds (one undamped swing, lower is snappier) and a `dampingRatio` (1 settles without overshoot, below 1 overshoots). A tap carries no momentum, so only the two panel moves overshoot: opening by 1.1%, switching panels barely at all. The rest are critically damped, and closing is the quickest because you're done with it.
+
+<Springs />
+
+CSS can't run a spring, but `linear()` can replay one. The dock samples the spring's closed form at 49 points, 48 even steps, and hands the string to the shell as `--dock-easing`:
+
+```ts
+const settle = springSettleSeconds(spec);
+for (let i = 0; i <= 48; i++) {
+  const v = i === 48 ? 1
+    : springProgress(spec, settle * i / 48);
+  points.push(+v.toFixed(4));
+}
+easing = `linear(${points.join(', ')})`;
+durationMs = Math.round(settle * 1000);
+```
+
+The duration comes from the spring too: the last moment it's more than 0.001 away from rest, found by stepping through it a millisecond at a time. That tolerance is why every move outlasts its response: a critically damped spring needs about 1.47 times its response to get that close, so collapse, at 0.42s, runs 618ms.
+
+### Interrupting a move
+
+If you tap Shop and then tap it again halfway through the open, a CSS transition turns around from wherever the shell is on screen. The new move's spring starts from the current width and height, so nothing jumps and there's no code to cancel or measure anything. A keyframe animation or a JavaScript tween would have to read the current size and restart from it by hand.
+
+The catch is that only the shell may transition size. The panel's contents keep a fixed width and sit 64px up from its bottom edge, so the shell grows around them and uncovers them without a single reflow. The bar stays centred under a wider panel, so the tabs never move under your finger while it opens.
+
+### When it changes shape
+
+Scrolling decides between the bar and the pill. Each direction keeps its own running total, and changing direction zeroes the other one, with a 4px dead zone so a trembling thumb doesn't count.
+
+| Scroll | What happens |
+| --- | --- |
+| 28px down | Labels drop, the bar goes from 64 to 56 tall |
+| 88px down | The bar folds into the pill |
+| 150px up | The pill opens back into the bar |
+| 72px up | Labels come back |
+| Within 80px of the top | Always the full bar |
+
+Getting the bar back takes 150px up but losing it takes only 88px down, so a small scroll back while you read leaves the pill alone. A tap on the pill brings the bar back at once.
+
+A panel closes on Escape, a tap outside the dock, focus leaving it, a navigation starting, or the page scrolling underneath. Scrolling means you've moved on, so it folds away quietly, without the feedback a tap gets.
+
+### Sizes
+
+The bar is five 64px cells plus 8px of padding, 328 wide. The pill is 60 by 56 with a 28px radius. A panel is as wide as the screen minus both gutters, never under 240 or over 360, and as tall as what's in it:
+
+```ts
+height = 8      // padding
+  + header
+  + 184 + 8     // photo tiles, shop only
+  + rows        // 56 each, 68 with a glyph
+  + 8 + 64;     // padding, then the bar
+```
+
+So Shop opens tallest, and Account and More, four plain rows each, stop well short of it. Every inner radius is 20px, the shell's 28 minus its 8px padding, so the corners stay concentric.
+
+### Glass
+
+The bar and pill are frosted: light glass is a pale grey at 60% opacity with `blur(24px) saturate(1.9)`. An open panel turns nearly solid, like the tab bar it replaced. When the browser has no `backdrop-filter`, or you've asked for reduced transparency or more contrast, the dock is solid all the time.
+
+### Accessibility
+
+Shop, Account and More carry `aria-expanded` and point at the panel, and their label becomes "Close Shop menu" while it's open. Opening from the keyboard moves focus to the first row, and Escape puts it back on the tab. Layers that aren't showing are `aria-hidden`, and a polite live region says what changed. With reduced motion on, the shell stops animating its size and the layers cross-fade in 120ms with no scale.
+
+### Running it here
+
+The vault loads the built dock in an iframe and talks to it with `postMessage`. The dock reports its shape, the box of every part, and the spring of each move, which is how the table above knows what just ran. A tour walks it pill, bar, panel while it's on screen. A press inside the frame, or a move nobody asked for, hands it to you and stops the tour.
+
+The frame is held at the shop panel's height, measured from the built dock and raised if a taller panel ever opens, so the card never grows or shrinks around it.
+
+### Limitations
+
+It's a phone pattern. At 768px and wider the dock hides and the store uses its header. It also hides while the keyboard is open and doesn't render at checkout.
+
+A tap has no velocity, so the springs only shape time. A drag would need the finger's speed carried into the spring, and a curve sampled into `linear()` always starts from rest.
+
+Animating `width` and `height` costs layout on every frame. It's one small element with `contain: layout paint style`, which keeps that work inside the shell, but a heavier component would want the same move built from `transform` and `clip-path`.

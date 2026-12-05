@@ -1,0 +1,79 @@
+---
+// heading anchors: on a desktop, hovering a post's heading shows a small button at its left edge that copies the
+// link to that section. phones get nothing. mounted once, after the post's prose
+---
+<p class="hx-live" aria-live="polite"></p>
+
+<script>
+  const live = document.querySelector<HTMLElement>('.hx-live');
+  const ICON = (cls: string, d: string) =>
+    `<svg class="${cls}" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  const LINK = ICON('i-link', 'M6.8 9.2a2.9 2.9 0 0 0 4.1 0l2.3-2.3a2.9 2.9 0 0 0-4.1-4.1l-.9.9M9.2 6.8a2.9 2.9 0 0 0-4.1 0L2.8 9.1a2.9 2.9 0 0 0 4.1 4.1l.9-.9');
+  const CHECK = ICON('i-check', 'M3.2 8.4l3.1 3.1 6.5-6.9');
+
+  // the clipboard api first; an old-style copy when it's refused (http, older safari)
+  const copy = async (text: string) => {
+    try { await navigator.clipboard.writeText(text); return true; } catch {}
+    const t = Object.assign(document.createElement('textarea'), { value: text });
+    t.setAttribute('readonly', '');
+    t.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
+    const back = document.activeElement as HTMLElement | null;
+    document.body.append(t);
+    t.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch {}
+    t.remove();
+    back?.focus({ preventScroll: true });
+    return ok;
+  };
+
+  document.querySelectorAll<HTMLElement>('.blog .prose > h2[id]').forEach((h) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'hx';
+    // the heading is named by its own text only, so "copy link" never joins every heading's name
+    const t = document.createElement('span');
+    t.id = `${h.id}-t`;
+    t.append(...h.childNodes);
+    h.append(t);
+    h.setAttribute('aria-labelledby', t.id);
+    b.setAttribute('aria-label', `copy link to ${t.textContent?.trim() || 'this section'}`);
+    b.innerHTML = LINK + CHECK;
+    let held = 0;
+    b.addEventListener('click', async () => {
+      const ok = await copy(location.origin + location.pathname + '#' + h.id);
+      if (live) live.textContent = '';
+      requestAnimationFrame(() => { if (live) live.textContent = ok ? 'link copied' : "couldn't copy the link"; });
+      if (!ok) return;
+      b.classList.add('done');
+      clearTimeout(held);
+      held = window.setTimeout(() => b.classList.remove('done'), 1200);
+    });
+    h.append(b);
+  });
+</script>
+
+<style is:global>
+  .hx-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .hx { display: none; }
+  @media (min-width: 820px) and (hover: hover) and (pointer: fine) {
+    /* sits in the margin, centred on the heading's first line (half its line height; .52em is the serif h2's 1.04) */
+    .hx { position: absolute; left: -36px; top: calc(.52em - 14px); top: calc(.5lh - 14px); display: grid; place-items: center; width: 28px; height: 28px; padding: 0;
+      font: inherit; border: 0; border-radius: 8px; background: transparent; color: var(--ink-3); cursor: pointer; opacity: 0;
+      transition: opacity .15s var(--ease), color .2s, background-color .2s, transform .16s var(--ease); }
+    /* a bridge over the gap to the heading, so the pointer never drops the hover on its way across */
+    .hx::before { content: ""; position: absolute; inset: -6px -10px -6px -6px; }
+    .blog .prose > h2:hover .hx, .hx:focus-visible, .hx.done { opacity: 1; }
+    .hx:hover { color: var(--ink); background: rgba(31, 29, 27, .05); }
+    .hx:active { transform: scale(.94); }
+    .hx svg { grid-area: 1 / 1; transform-origin: 50% 50%; transition: opacity .15s cubic-bezier(.2, 0, 0, 1), transform .15s cubic-bezier(.2, 0, 0, 1); }
+    .hx .i-check, .hx.done .i-link { opacity: 0; transform: scale(.25); }
+    .hx.done .i-check { opacity: 1; transform: none; }
+    /* whichever icon is arriving takes a little longer than the one leaving */
+    .hx:not(.done) .i-link, .hx.done .i-check { transition-duration: .2s; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hx svg { transform: none !important; transition: opacity .12s !important; }
+    .hx:active { transform: none; }
+  }
+</style>

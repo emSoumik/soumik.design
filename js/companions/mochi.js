@@ -33,7 +33,7 @@ const TAP = [
 const TAP_MOODS = ['wave', 'point', 'happy', 'curious', 'smug', 'excited'];
 const PLANT = ['ooh, a flower.', "it's getting pretty out here.", "ok you're a gardener now."];
 // which mood fits a watched spot, when the caller doesn't say
-const SPOTS = [['#work-whyclub', 'excited'], ['#work-shaders', 'typing'], ['.wk-end', 'wave']];
+const SPOTS = [['#work-whyclub', 'excited'], ['#work-shaders', 'typing'], ['.sf-main', 'wave']];
 
 const CSS = `
 .mo { --w: 104px; position: fixed; z-index: 60; right: max(6px, env(safe-area-inset-right)); bottom: env(safe-area-inset-bottom, 0px);

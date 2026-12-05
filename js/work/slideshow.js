@@ -94,8 +94,8 @@ export const SLIDESHOW_CSS = `
 .wcs-bg{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 .wcs-bg i{position:absolute;inset:0;opacity:0;transition:opacity .6s ease;background:radial-gradient(85% 75% at 14% 6%,color-mix(in srgb,var(--t1) 40%,transparent),transparent 66%),radial-gradient(80% 70% at 90% 98%,color-mix(in srgb,var(--t2) 46%,transparent),transparent 64%),radial-gradient(60% 50% at 78% 18%,color-mix(in srgb,var(--t2) 18%,transparent),transparent 70%)}
 .wcs-bg i.is-on{opacity:1}
-.wcs-bg::after{content:"";position:absolute;inset:0;opacity:.09;mix-blend-mode:multiply;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .09 0 0 0 0 .06 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
-.wcs-dev{position:relative;z-index:1;grid-area:1/1;justify-self:center;opacity:0;pointer-events:none;transition:opacity .45s ease,transform .8s ${EASE};will-change:transform,opacity}
+.wcs-bg::after{content:"";position:absolute;inset:0;opacity:.09;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .09 0 0 0 0 .06 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+.wcs-dev{position:relative;z-index:1;grid-area:1/1;justify-self:center;opacity:0;pointer-events:none;transition:opacity .45s ease,transform .8s ${EASE}}
 .wcs-stage[data-device=desktop] .wcs-win,.wcs-stage[data-device=phone] .wcs-phone{opacity:1;transform:none}
 .wcs-win{align-self:center;width:90cqw;transform:translateY(5%) scale(.94)}
 .wcs-body{border-radius:clamp(8px,2.2cqw,13px);background:#fff;overflow:hidden;box-shadow:0 0 0 .5px rgba(22,20,15,.16),0 1px 1px rgba(22,20,15,.08),0 6px 14px -4px rgba(40,30,15,.14),0 28px 52px -18px rgba(40,30,15,.34)}
@@ -115,7 +115,7 @@ export const SLIDESHOW_CSS = `
 .wcs-phone .wcs-screen{aspect-ratio:392/848;border-radius:5.8cqw}
 .wcs-phone .wcs-screen::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(115deg,rgba(255,255,255,.1),rgba(255,255,255,0) 32%);z-index:5}
 @container (max-width:520px){.wcs-stage[data-device=phone]{aspect-ratio:1/1.1}.wcs-phone{width:44cqw;margin-top:5cqw;padding:1.2cqw;border-radius:9cqw}.wcs-phone .wcs-screen{border-radius:7.8cqw}}
-.wcs-shot{position:absolute;inset:0;margin:0;opacity:0;transform:scale(1.03);transition:opacity .6s ease,transform 1.1s ${EASE};will-change:opacity,transform}
+.wcs-shot{position:absolute;inset:0;margin:0;opacity:0;transform:scale(1.03);transition:opacity .6s ease,transform 1.1s ${EASE}}
 .wcs-shot img,.wcs-shot video{display:block;width:100%;height:100%;object-fit:cover;object-position:top;pointer-events:none;-webkit-user-drag:none}
 .wcs-shot img{transition:opacity .24s cubic-bezier(.23,1,.32,1)}
 .wcs-shot img.wcs-wait{opacity:0}

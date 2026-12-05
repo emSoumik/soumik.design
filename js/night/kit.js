@@ -276,44 +276,54 @@ export function pad(degs = [], { gain = .02, cutoff = 1400, attack = 1200, type 
   };
 }
 // where a nature sound goes: to = { ac, dry, wet } puts it into another context's buses (the night's sound.js),
-// otherwise it plays through the kit's own. a panner, a send to the room, and a way to let both go afterwards
-function route(to, pan, wet) {
+// otherwise it plays through the kit's own. dryK scales the direct side so far voices sit back in the trees
+function route(to, pan, wet, dryK = 1) {
   const a = to?.ac || audio(); if (!a) return null;
   const p = a.createStereoPanner(), dry = to ? to.dry : bus, room = to ? to.wet : verb;
-  p.pan.value = clamp(pan, -1, 1); p.connect(dry);
-  let w = null;
+  p.pan.value = clamp(pan, -1, 1);
+  let d = null, w = null;
+  if (dryK === 1) p.connect(dry);
+  else { d = a.createGain(); d.gain.value = dryK; p.connect(d); d.connect(dry); }
   if (wet && room) { w = a.createGain(); w.gain.value = wet; p.connect(w); w.connect(room); }
-  return { a, p, done: () => { try { p.disconnect(); w?.disconnect(); } catch {} } };
+  return { a, p, done: () => { try { p.disconnect(); d?.disconnect(); w?.disconnect(); } catch {} } };
 }
-// one cricket's chirp: a few quick pulses of a near-pure high tone, each falling a hair in pitch. an individual
-// keeps its own f (pitch), pulses and gap (its pulse rate); when (s) schedules it ahead
-export function cricket({ gain = .004, pan = Math.random() * 1.6 - .8, to = null, f = 4200 + Math.random() * 900, pulses = 3 + (Math.random() < .5 ? 1 : 0), gap = .045, when = 0, wet = to ? .12 : 0 } = {}) {
+// one cricket's chirp: warm field-cricket stridulation (~3.7–4.5 kHz) with a soft catch on the first syllable, a faint
+// 2nd-harmonic wing resonance, and an exponential release so it never clicks
+export function cricket({ gain = .0045, pan = Math.random() * 1.6 - .8, to = null, f = 3760 + Math.random() * 640, pulses = 3 + (Math.random() < .5 ? 1 : 0), gap = .046, when = 0, wet = to ? .28 : 0 } = {}) {
   const r = route(to, pan, wet); if (!r) return;
   const { a, p } = r, t = a.currentTime + when;
+  let s = t;
   for (let i = 0; i < pulses; i++) {
-    const o = a.createOscillator(), g = a.createGain(), s = t + i * gap, k = gain * (i === pulses - 1 ? .75 : 1);
-    o.type = 'sine'; o.frequency.setValueAtTime(f * 1.008, s); o.frequency.exponentialRampToValueAtTime(f, s + .025);
-    g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(k, s + .005); g.gain.linearRampToValueAtTime(0, s + .028);
-    o.connect(g); g.connect(p); o.start(s); o.stop(s + .04);
-    o.onended = () => { try { o.disconnect(); g.disconnect(); } catch {} };
+    const k = gain * (i === 0 ? .64 : i === pulses - 1 ? .68 : 1);
+    const o = a.createOscillator(), o2 = a.createOscillator(), g2 = a.createGain(), g = a.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(f * 1.007, s); o.frequency.exponentialRampToValueAtTime(f * .996, s + .024);
+    o2.type = 'sine'; o2.frequency.value = Math.min(a.sampleRate * .45, f * 2); g2.gain.value = .08;
+    g.gain.setValueAtTime(.0001, s); g.gain.linearRampToValueAtTime(k, s + .005); g.gain.exponentialRampToValueAtTime(.0001, s + .026);
+    o.connect(g); o2.connect(g2); g2.connect(g); g.connect(p);
+    o.start(s); o2.start(s); o.stop(s + .035); o2.stop(s + .035);
+    o.onended = () => { try { o.disconnect(); o2.disconnect(); g2.disconnect(); g.disconnect(); } catch {} };
+    s += gap * (.96 + Math.random() * .08);
   }
-  setTimeout(r.done, (when + pulses * gap + .4) * 1000);
+  setTimeout(r.done, (s - a.currentTime + .4) * 1000);
 }
-// a small bird: quick upward whistles. slow (0..1) is evening song: fewer phrases are asked for by the caller, but
-// each is longer, slower and lower, its notes drawn out and falling at the end
-export function bird({ gain = .012, pan = Math.random() * 1.4 - .7, to = null, slow = 0, wet = to ? .5 : 1 } = {}) {
-  const r = route(to, pan, wet); if (!r) return;
-  const { a, p } = r, t = a.currentTime, base = (2300 + Math.random() * 900) * (1 - slow * .15);
-  const n = 2 + Math.floor(Math.random() * 3) + Math.round(slow * 2), len = .06 + slow * .09;
+// a twilight songbird far in the trees: gentle 1–3 semitone inflections (never a wide slide-whistle), a soft syrinx
+// overtone, and a distant wet balance; slow (0..1) draws the evening phrase out and settles downward at the end
+export function bird({ gain = .009, pan = Math.random() * 1.3 - .65, to = null, slow = 0, wet = to ? .85 : 1 } = {}) {
+  const r = route(to, pan, wet, to ? .42 : 1); if (!r) return;
+  const { a, p } = r, t = a.currentTime, base = (1880 + Math.random() * 720) * (1 - slow * .15);
+  const steps = [1.06, .95, 1.11, .91, 1.04], n = 2 + Math.floor(Math.random() * 3) + Math.round(slow * 1.5), len = .075 + slow * .1;
   let s = t;
   for (let i = 0; i < n; i++) {
-    const o = a.createOscillator(), g = a.createGain(), last = i === n - 1;
-    const f0 = base * (1 + i * .04), f1 = slow > .3 && last ? base * .8 : base * (1.7 - slow * .35);
+    const o = a.createOscillator(), o2 = a.createOscillator(), g2 = a.createGain(), g = a.createGain(), last = i === n - 1;
+    const f0 = base * steps[i % steps.length], f1 = last && slow > .25 ? f0 * .89 : f0 * (i % 2 ? .94 : 1.12 - slow * .05);
+    const k = gain * (last ? .78 : .88 + Math.random() * .2);
     o.type = 'sine'; o.frequency.setValueAtTime(f0, s); o.frequency.exponentialRampToValueAtTime(f1, s + len);
-    g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(gain, s + .01); g.gain.exponentialRampToValueAtTime(.0001, s + len + .02);
-    o.connect(g); g.connect(p); o.start(s); o.stop(s + len + .04);
-    o.onended = () => { try { o.disconnect(); g.disconnect(); } catch {} };
-    s += .09 + Math.random() * .05 + slow * .12;
+    o2.type = 'sine'; o2.frequency.setValueAtTime(f0 * 2, s); o2.frequency.exponentialRampToValueAtTime(f1 * 2, s + len); g2.gain.value = .1;
+    g.gain.setValueAtTime(.0001, s); g.gain.linearRampToValueAtTime(k, s + .015); g.gain.exponentialRampToValueAtTime(.0001, s + len + .025);
+    o.connect(g); o2.connect(g2); g2.connect(g); g.connect(p);
+    o.start(s); o2.start(s); o.stop(s + len + .04); o2.stop(s + len + .04);
+    o.onended = () => { try { o.disconnect(); o2.disconnect(); g2.disconnect(); g.disconnect(); } catch {} };
+    s += .1 + Math.random() * .055 + slow * .13;
   }
   setTimeout(r.done, (s - t + .6) * 1000);
 }
