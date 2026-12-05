@@ -29,7 +29,7 @@ img, video { display: block; max-width: 100%; height: auto; }
   transition: background-color .2s var(--ease), box-shadow .2s var(--ease), transform .16s var(--ease); }
 .me:active { transform: scale(.96); }
 .me picture { display: contents; }
-.me img { width: 36px; height: 36px; object-fit: contain; mix-blend-mode: multiply; transition: transform .5s var(--spring); }
+.me img { width: 36px; height: 36px; object-fit: contain; transition: transform .5s var(--spring); }
 .me small { display: block; color: var(--ink-2); font-size: 11px; }
 /* the back button on case-study pages: a round chevron in place of the pill */
 .back { display: inline-grid; place-items: center; width: 44px; height: 44px; margin: -2px 0 -2px -4px; border-radius: 50%; background: #fff; color: var(--ink); box-shadow: 0 0 0 1px var(--line);

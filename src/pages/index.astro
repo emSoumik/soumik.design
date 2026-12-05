@@ -221,7 +221,7 @@ const soc = SOCIALS.filter((s) => !s.href.startsWith('mailto:'));
   html.tuck .nav .me::after { opacity: 1; transition: opacity .2s var(--ease) .22s; }
   .nav .ic { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; }
   .nav .ic picture { display: contents; }
-  .nav .ic img { width: 30px; height: 30px; object-fit: contain; mix-blend-mode: multiply; translate: 0 2px; transition: transform .5s var(--spring); }
+  .nav .ic img { width: 30px; height: 30px; object-fit: contain; translate: 0 2px; transition: transform .5s var(--spring); }
   .nav .seg { padding: 0 16px; }
   .nav .more .seg + .seg::before { content: ""; position: absolute; left: -2px; top: 13px; bottom: 13px; width: 1px; background: rgba(31, 29, 27, .12); }
   .nav .arr { display: inline-block; margin-left: 6px; transition: transform .4s var(--spring), opacity .2s; }
@@ -378,7 +378,6 @@ const soc = SOCIALS.filter((s) => !s.href.startsWith('mailto:'));
   @media (hover: hover) and (pointer: fine) { :root[data-theme="dark"] .nav::before { background: rgba(16, 17, 22, .72); } }
   /* at the top the pill is clear, so about me is read on the night itself */
   :root[data-theme="dark"]:not(.moved):not(.open):not(.tuck) .nav .me { color: var(--ink); }
-  :root[data-theme="dark"] .nav .ic img { mix-blend-mode: normal; }
   :root[data-theme="dark"] .nav .more .seg + .seg::before { background: rgba(246, 239, 210, .16); }
   :root[data-theme="dark"] .nav .me::after { box-shadow: inset 0 0 0 1px rgba(246, 239, 210, .2); }
   :root[data-theme="dark"] .nav :is(.me, .seg):focus-visible { outline-color: #f6efd2; }
@@ -392,7 +391,7 @@ const soc = SOCIALS.filter((s) => !s.href.startsWith('mailto:'));
   :root[data-theme="dark"] .ab { color: #f2f2f0; background: rgba(18, 19, 24, .96);
     box-shadow: 0 0 0 1px rgba(246, 239, 210, .12), inset 0 1px 0 rgba(255, 255, 255, .06), 0 24px 50px -20px rgba(0, 0, 0, .8); }
   @media (hover: hover) and (pointer: fine) { :root[data-theme="dark"] .ab { background: rgba(18, 19, 24, .82); } }
-  :root[data-theme="dark"] .ab-top img { mix-blend-mode: normal; background: #ffd84d; border-radius: 50%; }
+  :root[data-theme="dark"] .ab-top img { background: #ffd84d; border-radius: 50%; }
   :root[data-theme="dark"] .ab-top h2, :root[data-theme="dark"] .ab dt { color: rgba(242, 242, 240, .5); }
   :root[data-theme="dark"] .ab-top h2 i, :root[data-theme="dark"] .ab p a { color: #f2f2f0; }
   :root[data-theme="dark"] .ab p { color: rgba(242, 242, 240, .74); }

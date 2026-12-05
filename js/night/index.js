@@ -46,7 +46,7 @@ export function mountNight(button, { rearm, prefetch = false, drift = true, stil
   return scene;
 }
 
-// dev only: "n" plays the toggle, "m" the music, "t" sends a train; __night for the console (see PLAN.md in js/night-prototype if present)
+// dev only: "n" plays the toggle, "m" the music, "t" sends a train; __night for the console
 function dev(N, scene, sound) {
   window.__night = { N, scene, sound };
   addEventListener('keydown', e => {

@@ -102,7 +102,7 @@ js/                     the home page's scripts, bundled by Astro as they are
   content.js            copy and links: email, socials, project links, the bee's facts
   feel.js               sound design and haptics
   night/                night mode: index.js mounts it, scene.js tells the story, takes.js how the day turns, world.js draws the valley, sound.js and pad.js are its sound
-  foot/                 the footer's behaviour (index.js), the visit counter and its map card (counter/), the flower that grows on copy (sprout.js)
+  foot/                 the footer's behaviour (index.js), and the visit counter and its map card (counter/)
   icons.js              the line icons (socials, copy, arrows)
   garden/
     pixels.js           the pixel garden: planting, growing, the self-clearing loop

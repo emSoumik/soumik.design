@@ -18,10 +18,10 @@ import { parts, poster, landLines, wordBoxes, life, style, CSS, SDA, SplitText, 
 const DESK = '(min-width: 900px) and (min-height: 560px)';
 // in px of the screen's height (H) unless said otherwise
 const TUNE = {
-  desk: { sMin: 1.3, sMax: 2.1, gap: 14, clear: 40, spill: 56, label: [.03, .22], rise: [.06, .24, .06], land: .44, end: 0,
-    row: .3, line: .24, acts: .2, lineup: .46, fig: .5 },
+  desk: { sMin: 1.3, sMax: 2.1, gap: 14, clear: 40, spill: 56, label: [.03, .22], rise: [.06, .24, .06], land: .44, end: .22,
+    ship: .14, row: .3, line: .24, acts: .2, lineup: .46, fig: .5 },
   phone: { sMin: 1.15, sMax: 1.55, gap: 10, clear: 24, spill: 0, label: [.02, .2], rise: [.05, .22, .06], land: .4, end: .3,
-    row: .28, line: .22, acts: .18, lineup: .4, fig: .38 },
+    ship: .12, row: .28, line: .22, acts: .18, lineup: .4, fig: .38 },
 };
 const CSS_H = `
 #projects .tk-rail { position: absolute; left: 0; width: 1px; visibility: hidden; pointer-events: none; }
@@ -78,9 +78,8 @@ export default function mount(ctx) {
     card.style.top = Math.round(cardY - openY) + 'px';
     const L = landLines(po, P, open.getBoundingClientRect());
 
-    // from the poster's top meeting the screen's bottom to the landing's end (desktop: the section's top at the
-    // screen's top; phone: the heading T.end down the screen)
-    const D = desk ? H - cardY : (openY - cardY) + (1 - T.end) * H;
+    // from the poster's top meeting the screen's bottom to the landing's end (heading T.end down the screen)
+    const D = (openY - cardY) + (1 - T.end) * H;
     const rail = sg.rail(cardY, D), u = v => v * H / D;
     const r0 = u(T.rise[0]), rd = u(T.rise[1]), rs = u(T.rise[2]), l0 = u(T.land), done = .99, d = done - l0;
     const one = d * .56, two = d * .5, risen = r0 + rd + rs * (po.lines.length - 1);
@@ -143,18 +142,36 @@ export default function mount(ctx) {
       }
     });
     sg.commit();
-    // the landing's end: a mark whose top meets the screen's bottom as the rail ends; past it the heading is the real one
-    const mark = document.createElement('i');
-    mark.className = 'tk-rail';
-    mark.style.cssText = `top:${Math.round(cardY + D)}px;height:1px`;
-    work.append(mark);
-    let was = false;
+    // two marks for work/ship.js, both running to bottom:0 so fast jumps can't skip them:
+    // - land (cardY + D): heading has handed off to the real h2 (starts the readability dwell timer)
+    // - ship (cardY + D + T.ship * H): further desktop/mobile scroll point (scroll wins if reached before the timer)
+    const landY = Math.round(cardY + D);
+    const shipY = Math.round(cardY + D + T.ship * H);
+    const mk = (top, kind) => {
+      const el = document.createElement('i');
+      el.className = 'tk-rail';
+      el.dataset.tk = kind;
+      el.style.cssText = `top:${top}px;bottom:0`;
+      work.append(el);
+      return el;
+    };
+    const marks = [mk(landY, 'land'), mk(shipY, 'ship')];
+    const state = { land: false, ship: false };
+    let init = true;
     landIO = new IntersectionObserver(es => {
-      const e = es[es.length - 1], on = e.boundingClientRect.top < (e.rootBounds?.bottom ?? innerHeight) - .5;
-      if (on !== was) { was = on; work.dispatchEvent(new Event(on ? 'tide:landed' : 'tide:left')); }
+      const initial = init;
+      init = false;
+      for (const e of es) {
+        const k = e.target.dataset.tk;
+        const on = e.boundingClientRect.top < (e.rootBounds?.bottom ?? innerHeight) - .5;
+        if (on === state[k]) continue;
+        state[k] = on;
+        if (k === 'land') work.dispatchEvent(new Event(on ? 'tide:landed' : 'tide:left'));
+        else if (k === 'ship' && on) work.dispatchEvent(new CustomEvent('tide:ship', { detail: { initial } }));
+      }
     });
-    landIO.observe(mark);
-    landIO.mark = mark;
+    marks.forEach(m => landIO.observe(m));
+    landIO.marks = marks;
 
     endY = absTop(work);
     if (import.meta.env.DEV) {
@@ -165,7 +182,8 @@ export default function mount(ctx) {
     return P;
   }
   function teardown() {
-    landIO?.disconnect(); landIO?.mark.remove(); landIO = null;
+    landIO?.disconnect(); landIO?.marks.forEach(m => m.remove()); landIO = null;
+    work.dispatchEvent(new Event('tide:rest'));
     sg?.destroy(); sg = null;
     splits.forEach(sp => sp.revert()); splits = [];
     card?.remove(); card = null;

@@ -28,7 +28,7 @@ const CSS = `
 .ab-in > * { opacity: 0; }
 .ab-top { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .ab-top picture { display: contents; }
-.ab-top img { width: 52px; height: 52px; object-fit: contain; mix-blend-mode: multiply; margin: -4px -2px -4px -6px; }
+.ab-top img { width: 52px; height: 52px; object-fit: contain; margin: -4px -2px -4px -6px; }
 .ab-top h2 { font: 500 24px/1.1 var(--allo-head); letter-spacing: -.03em; color: rgba(31,29,27,.5); }
 .ab-top h2 i { font-style: normal; color: #1f1d1b; }
 .ab-x { all: unset; cursor: pointer; margin-left: auto; align-self: flex-start; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;

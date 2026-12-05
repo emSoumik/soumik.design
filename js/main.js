@@ -30,7 +30,8 @@ requestAnimationFrame(() => requestAnimationFrame(() => snd.classList.add('live'
 snd.addEventListener('click', () => { feel.muted = !feel.muted; if (!feel.muted) feel.hello(); });
 document.addEventListener('click', e => { if (e.target.closest('a, button') && !e.target.closest('.mo, #snd, #clear, #night')) feel.tap(); }, true);
 // copying the email in the footer grows a flower out of it (js/foot/); it answers with its own note a beat after the tap
-document.addEventListener('foot:copied', e => { const { x, kind } = e.detail || {}; if (kind) setTimeout(() => feel.plant(1, x, { kind }), 140); });
+// the footer's copy: a sparkle's note as the glint sets off round the capsule
+document.addEventListener('foot:copied', e => { const { x, glint } = e.detail || {}; if (glint) feel.sparkle(x); });
 document.addEventListener('foot:scrub', e => { const { v, x } = e.detail || {}; feel.scrub(v, x); });
 
 // ---- garden + bee. pixel flowers by default; ?garden=ink brings back the watercolour

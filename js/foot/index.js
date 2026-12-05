@@ -1,6 +1,6 @@
 // the footer's behaviour (src/components/SiteFoot.astro): the capsule that opens in place, copying the address via
 // Invoker Commands (with click fallback), soumik's time in bengaluru, warm icon tooltips, back to the top, the reveal,
-// the visit count on the home page (js/foot/counter/), and a pixel flower for every copy.
+// the visit count on the home page (js/foot/counter/), and a glint round the rim for every copy.
 // on home, main.js hears 'foot:copied'.
 import { EMAIL } from '../content.js';
 
@@ -21,7 +21,6 @@ function selectAddress(el) {
 
 export function mountFoot(root = document.querySelector('[data-sf]')) {
   if (!root) return () => {};
-  if (import.meta.env.DEV) import('./pick.js').then((m) => m.pick(root));
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const offs = [];
   const on = (el, ev, fn, o) => { if (!el) return; el.addEventListener(ev, fn, o); offs.push(() => el.removeEventListener(ev, fn, o)); };
@@ -31,7 +30,6 @@ export function mountFoot(root = document.querySelector('[data-sf]')) {
   let statusTimer = 0;
   let clockTimer = 0;
   let warmTimer = 0;
-  let sprouts = 0;
   const copiedTimers = new Map();
 
   const btns = $$('[data-sf-copy]');
@@ -54,24 +52,42 @@ export function mountFoot(root = document.querySelector('[data-sf]')) {
     statusTimer = setTimeout(() => announce(''), failed ? 4000 : 2200);
   };
 
-  async function plant(source) {
-    const host = source.querySelector('[data-sf-sprouts]');
-    if (!host) return;
-    try {
-      const { sprout } = await import('./sprout.js');
-      const s = sprout();
-      const el = document.createElement('span');
-      el.className = 'sf-sprout';
-      el.style.setProperty('--x', `${(18 + Math.random() * 64).toFixed(1)}%`);
-      el.innerHTML = s.html;
-      if (host.children.length >= 4) host.firstElementChild.remove();
-      host.append(el);
-      sprouts++;
-      const x = el.getBoundingClientRect().left;
-      document.dispatchEvent(new CustomEvent('foot:copied', { detail: { x, kind: s.kind, n: sprouts } }));
-    } catch {
-      document.dispatchEvent(new CustomEvent('foot:copied', { detail: { n: 0 } }));
+  // copied: light runs round the capsule's rim from above the copy icon, both ways, meets on the far side and the rim
+  // glows once. one svg on the open face's edge (stroke centred on it); reduced motion gets only the glow
+  function glint(source) {
+    const m = source.closest('[data-sf-morph]');
+    const face = m?.querySelector('[data-sf-face="b"]');
+    const icon = source.querySelector('.c4-copy') || source;
+    if (!m || !face) return;
+    const w = face.offsetWidth, h = face.offsetHeight, r = h / 2;
+    const ir = icon.getBoundingClientRect(), fr = face.getBoundingClientRect();
+    const x0 = Math.min(w - r, Math.max(r, (ir.left + ir.width / 2 - fr.left) * (w / fr.width)));
+    const cw = `M${x0} 0H${w - r}A${r} ${r} 0 0 1 ${w - r} ${h}H${r}A${r} ${r} 0 0 1 ${r} 0H${x0}`;
+    const ccw = `M${x0} 0H${r}A${r} ${r} 0 0 0 ${r} ${h}H${w - r}A${r} ${r} 0 0 0 ${w - r} 0H${x0}`;
+    m.querySelector('.c4-glint')?.remove();
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'c4-glint');
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    svg.setAttribute('aria-hidden', 'true');
+    svg.style.left = `${face.offsetLeft}px`;
+    svg.style.width = `${w}px`;
+    svg.innerHTML = `<path class="gl-rim" pathLength="1000" d="${cw}"/><path class="gl-run" pathLength="1000" d="${cw}"/><path class="gl-run" pathLength="1000" d="${ccw}"/>`;
+    m.append(svg);
+    const [rim, ...runs] = svg.querySelectorAll('path');
+    const ease = 'cubic-bezier(.65, 0, .35, 1)';
+    const done = [];
+    if (!reduced.matches) {
+      runs.forEach((p) => {
+        p.style.strokeDasharray = '110 2000';
+        done.push(p.animate(
+          [{ strokeDashoffset: 110, opacity: 0 }, { opacity: 1, offset: .12 }, { opacity: 1, offset: .82 }, { strokeDashoffset: -445, opacity: 0 }],
+          { duration: 760, easing: ease, fill: 'forwards' }).finished);
+      });
     }
+    done.push(rim.animate([{ opacity: 0 }, { opacity: .9, offset: .35 }, { opacity: 0 }],
+      { duration: 620, delay: reduced.matches ? 0 : 560, easing: 'ease-out', fill: 'forwards' }).finished);
+    Promise.all(done).then(() => svg.remove(), () => {});
+    document.dispatchEvent(new CustomEvent('foot:copied', { detail: { x: ir.left + ir.width / 2, glint: true } }));
   }
 
   async function runCopy(source, target) {
@@ -98,7 +114,7 @@ export function mountFoot(root = document.querySelector('[data-sf]')) {
     source.setAttribute('data-copied', '');
     announce('email copied');
     copiedTimers.set(source, setTimeout(() => source.removeAttribute('data-copied'), 2200));
-    plant(source);
+    glint(source);
   }
 
   // native Invoker Commands when available; a single click fallback otherwise, so a click never copies twice
@@ -119,7 +135,8 @@ export function mountFoot(root = document.querySelector('[data-sf]')) {
   const morphs = $$('[data-sf-morph]').map((m) => {
     const bg = m.querySelector('.c4-bg-wrap') || m.querySelector('.c4-bg');
     const faces = { a: m.querySelector('[data-sf-face="a"]'), b: m.querySelector('[data-sf-face="b"]') };
-    // the white surface clips to the face that shows; the ink clips to "say hi" shut and to the whole face open
+    // the white surface clips to the face that shows. the ink (a px past the capsule on every side) clips to "say hi"
+    // shut and to the whole open face, ring included
     const ink = m.querySelector('.c4-ink');
     const say = faces.a.querySelector('.c4-say');
     const fit = () => {
@@ -128,12 +145,13 @@ export function mountFoot(root = document.querySelector('[data-sf]')) {
       bg.style.setProperty('--cut', `${Math.max(0, (W - f.offsetWidth) / 2)}px`);
       if (!ink) return;
       const r = open
-        ? { x: f.offsetLeft + 4, y: f.offsetTop + 4, w: f.offsetWidth - 8, h: f.offsetHeight - 8 }
+        ? { x: f.offsetLeft - 1, y: -1, w: f.offsetWidth + 2, h: H + 2 }
         : { x: f.offsetLeft + say.offsetLeft, y: f.offsetTop + say.offsetTop, w: say.offsetWidth, h: say.offsetHeight };
-      ink.style.setProperty('--il', `${r.x}px`);
-      ink.style.setProperty('--it', `${r.y}px`);
-      ink.style.setProperty('--ir', `${W - r.x - r.w}px`);
-      ink.style.setProperty('--ib', `${H - r.y - r.h}px`);
+      const px = (v) => `${Math.max(0, v)}px`;
+      ink.style.setProperty('--il', px(r.x + 1));
+      ink.style.setProperty('--it', px(r.y + 1));
+      ink.style.setProperty('--ir', px(W + 1 - r.x - r.w));
+      ink.style.setProperty('--ib', px(H + 1 - r.y - r.h));
     };
     const set = (open, focus) => {
       if (open === !!m.dataset.open) return;

@@ -5,12 +5,6 @@
 // class "foot" stays: ReadDock keys its bottom clearance off it; .sf-main stays for mochi.
 import { SOCIALS, EMAIL, MUSIC_CREDIT } from '../../js/content.js';
 import { icon } from '../../js/icons.js';
-import Contact from './foot/Contact.astro';
-import Sheet from './foot/Sheet.astro';
-
-// PROTOTYPE: in dev the footer shows three takes (capsule, contact, sheet) behind a picker (js/foot/pick.js, ?foot=).
-// production ships the capsule until one is picked; then delete the others
-const DEV = import.meta.env.DEV;
 
 interface Props { seam?: boolean; counter?: boolean }
 const { seam = false, counter = false } = Astro.props;
@@ -24,7 +18,7 @@ const ext = (s: { label: string }) => s.label + ' (opens in a new tab)';
 <footer class="foot sf" data-sf>
   <div class="sf-in">
 
-    <div class="c4 sf-main" data-take="capsule" data-sf-morph data-sf-r style="--d:.06s">
+    <div class="c4 sf-main" data-sf-morph data-sf-r style="--d:.06s">
       <span class="c4-bg-wrap" aria-hidden="true">
         <span class="c4-ring"></span>
         <span class="c4-bg"></span>
@@ -48,17 +42,13 @@ const ext = (s: { label: string }) => s.label + ' (opens in a new tab)';
             <span class="sf-tb" aria-hidden="true">copied, say hi</span>
           </span>
           <span class="sf-ic c4-copy" aria-hidden="true"><Fragment set:html={icon('copy', 'sf-i-a')} /><Fragment set:html={icon('check', 'sf-i-b')} /></span>
-          <span class="sf-sprouts" data-sf-sprouts aria-hidden="true"></span>
         </button>
         <div class="c4-acts">
-          <span class="c4-div" aria-hidden="true"></span>
           <a class="c4-ic c4-open" href={'mailto:' + EMAIL} aria-label="Write an email" data-tip="write an email"><Fragment set:html={icon('out')} /></a>
-          <button type="button" class="c4-ic c4-x" data-sf-toggle aria-expanded="false" aria-controls="sf-mail" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg></button>
+          <button type="button" class="c4-ic c4-x" data-sf-toggle aria-expanded="false" aria-controls="sf-mail" aria-label="Close" data-tip="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg></button>
         </div>
       </div>
     </div>
-    {DEV && <Contact />}
-    {DEV && <Sheet />}
     <div class="c4-base" data-sf-r style="--d:.12s">
       {counter && <div class="sf-vis" data-sf-vis hidden></div>}
       <div class="sf-colophon">
@@ -176,11 +166,6 @@ const ext = (s: { label: string }) => s.label + ' (opens in a new tab)';
   .sf-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .sf-status[data-failed] { position: static; display: block; width: auto; height: auto; margin-top: 12px; overflow: visible; clip-path: none; white-space: normal; font-size: 13px; color: var(--f-ink2); text-align: center; }
 
-  /* pixel flowers that grow off the top of whatever was copied */
-  .sf-sprouts { position: absolute; left: 0; right: 0; top: 2px; height: 0; pointer-events: none; user-select: none; }
-  .sf-sprout { --c: 3px; position: absolute; bottom: 0; left: var(--x, 50%); translate: -50% 0; display: block; }
-  .sf-sprout svg { width: calc(var(--w) * var(--c)); height: calc(var(--h) * var(--c)); overflow: visible; }
-
   /* shared bits of the base bar */
   .sf-vis { display: inline-flex; align-items: center; min-height: 44px; opacity: 0; transition: opacity 380ms var(--f-ease); }
   .sf-vis[hidden] { display: none; }
@@ -201,61 +186,84 @@ const ext = (s: { label: string }) => s.label + ' (opens in a new tab)';
     .sf-up:hover svg { transform: translateY(-2.5px); }
   }
 
-  /* prototype takes: only the picked one shows (capsule when none is) */
-  .sf:not([data-foot="contact"]) [data-take="contact"], .sf:not([data-foot="sheet"]) [data-take="sheet"],
-  .sf[data-foot]:not([data-foot="capsule"]) [data-take="capsule"] { display: none; }
-
-  /* the capsule: a pure white pill on a 1px clipped ring (dark mode collapses the shadow to the ring). inside it the
-     ink: the dark of "say hi", one layer that clip-paths from the button's box to the whole capsule when it opens */
+  /* the capsule. a pure white pill on a 1px ring (dark mode drops the shadow to the ring) with the ink inside: the
+     dark of "say hi", one layer that clip-paths from the button out over the whole capsule. shut, a button in a pill;
+     open, one dark pill that holds the address. sizes are tokens here, set apart for desktop and phones below */
   .c4 {
+    --h: 52px;
+    --pad: 4px;
+    --hit: 44px;
+    --glyph: 18px;
     --on: var(--f-paper);
     --on2: rgba(255, 255, 255, .6);
-    --on-wash: rgba(255, 255, 255, .12);
-    --on-line: rgba(255, 255, 255, .2);
+    --on-wash: rgba(255, 255, 255, .1);
+    --on-wash2: rgba(255, 255, 255, .17);
+    --open: 520ms;
+    --shut: 380ms;
     position: relative; display: grid; justify-items: center; width: fit-content; max-width: 100%; margin: 0 auto;
   }
-  :root[data-theme="dark"] .c4 { --on2: rgba(0, 0, 0, .58); --on-wash: rgba(0, 0, 0, .08); --on-line: rgba(0, 0, 0, .16); }
+  :root[data-theme="dark"] .c4 { --on2: rgba(0, 0, 0, .55); --on-wash: rgba(0, 0, 0, .06); --on-wash2: rgba(0, 0, 0, .11); }
   .c4-bg-wrap {
     position: absolute;
     inset: 0;
     pointer-events: none;
-    filter: drop-shadow(0 1px 2px rgba(31, 29, 27, .05)) drop-shadow(0 10px 24px rgba(31, 29, 27, .07));
+    filter: drop-shadow(0 1px 1px rgba(31, 29, 27, .04)) drop-shadow(0 6px 14px rgba(31, 29, 27, .06));
   }
   :root[data-theme="dark"] .c4-bg-wrap { filter: none; }
   .c4-ring, .c4-bg { position: absolute; border-radius: 999px; clip-path: inset(0 var(--cut, 0px) round 999px); }
   .c4-ring { inset: -1px; background: var(--f-ring); }
   .c4-bg { inset: 0; background: var(--f-surface); }
+  /* a px past the ring on every side, so open it covers the ring too and no white fringe shows at its edge */
   .c4-ink {
     position: absolute;
-    inset: 0;
+    inset: -1px;
     pointer-events: none;
     background: var(--f-ink);
-    clip-path: inset(var(--it, 4px) var(--ir, 50%) var(--ib, 4px) var(--il, 4px) round 999px);
-    transition: background-color 180ms var(--f-ease);
+    clip-path: inset(var(--it, 5px) var(--ir, 70%) var(--ib, 5px) var(--il, 5px) round 999px);
   }
 
-  .c4-a, .c4-b { grid-area: 1 / 1; position: relative; display: flex; align-items: center; width: max-content; padding: 4px; }
+  .c4-a, .c4-b { grid-area: 1 / 1; position: relative; display: flex; align-items: center; width: max-content; height: var(--h); padding: var(--pad); }
   .c4-b, .c4[data-open] .c4-a { opacity: 0; pointer-events: none; }
   .c4[data-open] .c4-b { opacity: 1; pointer-events: auto; }
-  .c4-socs { display: flex; align-items: center; gap: 2px; padding-left: 6px; }
-  .c4-acts { display: flex; align-items: center; gap: 2px; }
-  .c4-div { flex: none; width: 1px; height: 18px; margin: 0 4px 0 2px; background: var(--on-line); }
+  .c4-socs { display: flex; align-items: center; margin-left: 4px; }
+  .c4-acts { display: flex; align-items: center; margin-left: 2px; }
 
-  .sf .c4-say, .sf .c4-mail { display: inline-flex; align-items: center; height: 44px; border-radius: 999px; white-space: nowrap; color: var(--on); transition: background-color 180ms var(--f-ease), transform 160ms var(--f-ease); }
-  .sf .c4-say { gap: 8px; padding: 0 18px 0 15px; font-size: 13.5px; font-weight: 500; letter-spacing: -.005em; }
+  .sf .c4-say, .sf .c4-mail, .sf .c4-ic { height: 100%; border-radius: 999px; transition: background-color 180ms var(--f-ease), color 180ms var(--f-ease), transform 160ms var(--f-ease); }
+  .sf .c4-say { display: inline-flex; align-items: center; gap: 8px; padding: 0 18px 0 15px; color: var(--on); font-size: 13.5px; font-weight: 500; letter-spacing: -.005em; white-space: nowrap; }
   .c4-say-i { width: 16px; height: 16px; }
-  .sf .c4-ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--f-ink2); transition: color 180ms var(--f-ease), background-color 180ms var(--f-ease), transform 160ms var(--f-ease); }
-  .c4-ic svg { width: 18px; height: 18px; }
-  .sf .c4-b .c4-ic { color: var(--on2); }
-  .sf .c4-x { color: var(--on); }
-  .sf .c4-mail { position: relative; gap: 10px; padding: 0 12px 0 18px; }
+  .sf .c4-ic { position: relative; display: grid; place-items: center; width: var(--hit); color: var(--f-ink2); }
+  /* every icon's hover (and the close's resting fill) is a disc centred in the target, never a smear to its edges */
+  .c4-ic::before {
+    content: ''; position: absolute; left: 50%; top: 50%; width: var(--disc, 34px); height: var(--disc, 34px);
+    margin: calc(var(--disc, 34px) / -2) 0 0 calc(var(--disc, 34px) / -2); border-radius: 50%;
+    background: var(--f-wash); opacity: 0; scale: .8;
+    transition: opacity 160ms var(--f-ease), scale 200ms var(--f-ease), background-color 160ms var(--f-ease);
+  }
+  .c4-ic svg { position: relative; }
+  .c4-b .c4-ic::before { background: var(--on-wash); }
+  .c4-ic svg { width: var(--glyph); height: var(--glyph); }
+  /* x's open glyph reads bigger than the boxed ones beside it */
+  .c4-socs [data-tip="x"] svg { width: calc(var(--glyph) - 2px); height: calc(var(--glyph) - 2px); }
+
+  /* open: the address is the button (press to copy), then write and a system-style close: a filled disc in a full target */
+  .sf .c4-mail { position: relative; display: inline-flex; align-items: center; gap: 10px; padding: 0 14px 0 18px; color: var(--on); white-space: nowrap; }
   .c4-addr { font-weight: 500; letter-spacing: -.01em; }
   .c4-copy { color: var(--on2); transition: color 180ms var(--f-ease); }
   .c4-mail[data-copied] .c4-copy { color: var(--on); }
-  .c4 .sf-sprouts { top: 0; }
+  .sf .c4-b .c4-ic { color: var(--on2); }
+  .sf .c4-x { position: relative; color: var(--on); }
+  .sf .c4-b .c4-x::before { --disc: 30px; background: var(--on-wash2); opacity: 1; scale: 1; }
+  .c4-x svg { width: 14px; height: 14px; }
+
+  /* copied: a glint of light leaves the copy icon both ways round the rim, meets on the far side and the rim glows
+     once. drawn by js/foot/index.js on the capsule's edge, so by day it lights the dark pill and at night the dark page */
+  .c4-glint { position: absolute; top: 0; height: 100%; overflow: visible; pointer-events: none; }
+  .c4-glint path { fill: none; stroke: #fff; stroke-linecap: round; }
+  .c4-glint .gl-run { stroke-width: 2; filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 8px rgba(255, 216, 77, .8)); }
+  .c4-glint .gl-rim { stroke-width: 1.5; opacity: 0; filter: drop-shadow(0 0 6px rgba(255, 255, 255, .7)); }
   :is(.c4-ic, .c4-mail):active { transform: scale(.96); }
-  :is(.c4-say, .c4-ic, .c4-mail):focus-visible { border-radius: 999px; outline-offset: 0; }
-  .c4-b :focus-visible { outline-color: var(--on); outline-offset: -4px; }
+  :is(.c4-say, .c4-ic, .c4-mail):focus-visible { outline-offset: -2px; border-radius: 999px; }
+  .c4-b :focus-visible { outline-color: var(--on); }
 
   /* hairline base bar: visits left (home), colophon centre/left, back to top right; dom order matches visual order */
   .c4-base {
@@ -275,29 +283,37 @@ const ext = (s: { label: string }) => s.label + ' (opens in a new tab)';
   .c4-meta > span + span::before { content: '·'; margin: 0 8px; color: var(--f-line2); }
   .c4-time { color: var(--f-ink2); font-weight: 500; font-variant-numeric: tabular-nums; }
 
-  /* opening: the white pill widens, the ink spreads out of "say hi", the links go first and the address arrives on the
-     ink. closing runs it back, the address leaving first */
+  /* opening: the white pill widens, the ink spreads out of "say hi", the links leave first and the address writes
+     itself onto the ink with write and close just behind. shutting is quicker and runs it back */
   @media (prefers-reduced-motion: no-preference) {
-    .c4-ring, .c4-bg, .c4-ink { transition: clip-path 560ms var(--f-morph), background-color 180ms var(--f-ease); }
-    .c4-a, .c4-b { transition: opacity 160ms var(--f-ease), filter 200ms var(--f-ease), transform 460ms var(--f-morph); }
-    .c4-a { transition-delay: 140ms; }
-    .c4[data-open] .c4-a { filter: blur(3px); transform: scale(.97); transition-delay: 0ms; }
-    .c4-b { filter: blur(4px); transform: translateX(-10px); }
-    .c4[data-open] .c4-b { filter: none; transform: none; transition-duration: 280ms, 280ms, 560ms; transition-delay: 130ms; }
+    .c4-ring, .c4-bg, .c4-ink { transition: clip-path var(--shut) var(--f-morph), background-color 180ms var(--f-ease); }
+    .c4[data-open] :is(.c4-ring, .c4-bg, .c4-ink) { transition-duration: var(--open), 180ms; }
+    .c4-a { transition: opacity 200ms var(--f-ease) 150ms, filter 200ms var(--f-ease) 150ms, transform var(--shut) var(--f-morph); }
+    .c4[data-open] .c4-a { filter: blur(3px); transform: scale(.97); transition-duration: 120ms, 120ms, var(--open); transition-delay: 0ms; }
+    .c4-b { filter: blur(4px); transform: translateX(-8px); transition: opacity 120ms var(--f-ease), filter 120ms var(--f-ease), transform var(--shut) var(--f-morph); }
+    .c4[data-open] .c4-b { filter: none; transform: none; transition-duration: 240ms, 240ms, var(--open); transition-delay: 110ms; }
+    .c4-acts > * { transition: opacity 120ms var(--f-ease), scale 120ms var(--f-ease), background-color 180ms var(--f-ease), color 180ms var(--f-ease), transform 160ms var(--f-ease); }
+    .c4:not([data-open]) .c4-acts > * { opacity: 0; scale: .8; }
+    .c4[data-open] .c4-open { transition-duration: 260ms, 360ms, 180ms, 180ms, 160ms; transition-delay: 230ms, 230ms, 0ms, 0ms, 0ms; }
+    .c4[data-open] .c4-x { transition-duration: 260ms, 360ms, 180ms, 180ms, 160ms; transition-delay: 280ms, 280ms, 0ms, 0ms, 0ms; }
     /* the address writes itself in, a letter at a time; it leaves all at once */
-    .c4-l { display: inline-block; white-space: pre; transition: opacity 120ms var(--f-ease), filter 120ms var(--f-ease), transform 120ms var(--f-ease); }
+    .c4-l { display: inline-block; white-space: pre; transition: opacity 100ms var(--f-ease), filter 100ms var(--f-ease), transform 100ms var(--f-ease); }
     .c4:not([data-open]) .c4-l { opacity: 0; filter: blur(3px); transform: translateY(4px); }
-    .c4[data-open] .c4-l { transition-duration: 260ms, 260ms, 360ms; transition-delay: calc(140ms + var(--i) * 9ms); }
+    .c4[data-open] .c4-l { transition-duration: 260ms, 260ms, 360ms; transition-delay: calc(140ms + var(--i) * 8ms); }
     /* press: the ink gives a little under the finger */
     .c4:not([data-open]):has(.c4-say:active) .c4-ink {
       clip-path: inset(calc(var(--it) + 2px) calc(var(--ir) + 3px) calc(var(--ib) + 2px) calc(var(--il) + 3px) round 999px);
       transition-duration: 120ms;
     }
   }
+
+  /* desktop: pointer states and tooltips; everything at its resting size */
   @media (hover: hover) and (pointer: fine) {
     .c4:not([data-open]):has(.c4-say:hover) .c4-ink { background: var(--f-ink-hi); }
-    .c4-mail:hover, .c4-b .c4-ic:hover { background: var(--on-wash); color: var(--on); }
-    .c4-a .c4-ic:hover { color: var(--f-ink); background: var(--f-wash); }
+    .c4-a .c4-ic:hover { color: var(--f-ink); }
+    .c4-open:hover { color: var(--on); }
+    .c4-ic:hover::before { opacity: 1; scale: 1; }
+    .sf .c4-b .c4-x:hover::before { background: color-mix(in srgb, var(--on) 26%, transparent); }
     .c4-mail:hover .c4-copy { color: var(--on); }
   }
 
@@ -308,24 +324,36 @@ const ext = (s: { label: string }) => s.label + ' (opens in a new tab)';
     .sf-colophon { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; border-top: var(--f-hair) solid var(--f-line); padding-top: 12px; }
   }
 
-  /* phones: the same capsule, centred; only the type and padding tighten */
+  /* phones: a thumb's capsule. taller, wider targets and larger type than desktop; open, the address leads and
+     write and close sit tight beside it. it never needs a second row */
   @media (max-width: 560px) {
     .sf-in { padding-top: 32px; }
-    .sf .c4-mail { gap: 8px; padding: 0 10px 0 15px; font-size: 13px; }
-    .c4-base { margin-top: 22px; }
+    .c4 { --h: 56px; --hit: 48px; --glyph: 20px; --open: 480ms; --shut: 340ms; }
+    .sf .c4-say { gap: 9px; padding: 0 20px 0 17px; font-size: 15px; }
+    .c4-say-i { width: 18px; height: 18px; }
+    .sf .c4-mail { gap: 9px; padding: 0 12px 0 18px; font-size: 14.5px; }
+    .c4-copy svg { width: 16px; height: 16px; }
+    .c4 { --disc: 40px; }
+    .sf .c4-b .c4-x::before { --disc: 32px; }
+    .c4-x svg { width: 15px; height: 15px; }
+    .c4-base { margin-top: 24px; }
     .c4-meta { flex-direction: column; align-items: flex-start; gap: 2px; line-height: 1.35; font-size: 12.5px; }
     .c4-meta > span:first-child { font-size: 13px; }
     .c4-meta > span + span::before { content: none; }
     .sf-up { padding-left: 12px; }
     .sf-status[data-failed] { text-align: start; }
   }
-
-  /* the smallest phones (320-359px): tighten the pill and drop the mail link so copy + close stay roomy */
+  /* 360-400px phones: narrower targets and a step smaller address so the open capsule still fits the measure */
+  @media (max-width: 400px) {
+    .c4 { --hit: 42px; }
+    .sf .c4-mail { padding: 0 8px 0 16px; font-size: 13.5px; }
+  }
+  /* the smallest phones (320-359px): write goes (copy and close stay), and the shut capsule tightens */
   @media (max-width: 359px) {
-    .sf .c4-say { padding: 0 14px 0 12px; gap: 6px; font-size: 13px; }
-    .sf .c4-ic { width: 40px; }
-    .c4-acts .c4-div, .sf .c4-open { display: none; }
-    .sf .c4-mail { padding: 0 8px 0 14px; font-size: 12.5px; }
+    .c4 { --hit: 40px; --glyph: 19px; }
+    .sf .c4-say { padding: 0 15px 0 13px; gap: 7px; font-size: 14px; }
+    .sf .c4-open { display: none; }
+    .sf .c4-mail { font-size: 13px; }
     .sf-up { font-size: 12.5px; }
   }
 
@@ -333,8 +361,6 @@ const ext = (s: { label: string }) => s.label + ' (opens in a new tab)';
   @media (prefers-reduced-motion: no-preference) {
     .sf-armed [data-sf-r] { opacity: 0; transform: translateY(8px); transition: opacity 600ms var(--f-ease) var(--d, 0s), transform 700ms var(--f-ease) var(--d, 0s); }
     .sf-armed.is-in [data-sf-r] { opacity: 1; transform: none; }
-    .sf-sprout { animation: sf-grow .72s steps(11, end) both; }
-    @keyframes sf-grow { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
   }
 </style>
 

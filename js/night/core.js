@@ -205,7 +205,6 @@ const CSS = `
 :root.nt-on .hero .ui, :root.nt-on .hero .ui * { transition: color .7s steps(5), background-color .7s steps(5) !important; }
 /* nothing grows at night, so the garden's own controls step out */
 :root.nt-dark .hero .clear, :root.nt-dark .hero .hint { opacity: 0 !important; visibility: hidden; transition: opacity .4s, visibility 0s .4s !important; }
-:root.nt-dark .me img, :root.nt-dark .nav .ic img { mix-blend-mode: normal; }
 :root.nt-dark .hint .fl span:nth-child(3n+1) { color: #ffd84d; } :root.nt-dark .hint .fl span:nth-child(3n+2) { color: #f594b8; } :root.nt-dark .hint .fl span:nth-child(3n) { color: #8fd3ff; }
 @media (hover: hover) and (pointer: fine) {
   :root.nt-dark .icons a:hover, :root.nt-dark .snd:hover { background: rgba(246, 239, 210, .08); }

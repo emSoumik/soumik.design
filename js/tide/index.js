@@ -18,8 +18,8 @@
 //   - reduced motion: no transition; content plainly visible.
 //   - never write styles on every scroll event: drive everything from css scroll-driven animations, gsap ScrollTrigger
 //     (scrub) or rAF.
-//   - optional: dispatch 'tide:rest' on work before measuring, then 'tide:landed' / 'tide:left' as the poster hands the
-//     heading over and takes it back (js/work/ship.js turns "then built." to "then shipped." on them).
+//   - optional: dispatch 'tide:rest' on work before measuring, then 'tide:landed' / 'tide:ship' / 'tide:left' as the
+//     poster hands the heading over, crosses the scroll trigger, and takes it back (js/work/ship.js).
 export const PICK = 'h';
 
 export const TAKES = {
