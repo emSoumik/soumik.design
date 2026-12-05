@@ -1,6 +1,5 @@
 // the centre play/pause badge both film players share: the home film (js/work/vayu-film.js) and the case study's
-// (src/components/project/Player.astro). BADGE is its inside, pulse() plays it. styles in badge.css
-import './badge.css';
+// (src/components/project/Player.astro). BADGE is its inside, pulse() plays it. styles in player.css
 
 // the play triangle's centroid sits on the centre (x 7.38 + 13.86 / 3 = 12), which is what reads as centred; its box
 // sits right of it. round joins keep that, and it matches the pause bars' height so the two weigh the same

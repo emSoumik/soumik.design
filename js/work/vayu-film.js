@@ -1,5 +1,6 @@
 // inline film switch (App | Film 1:56), case-study player with chapters, and cinema expand overlay for #work-vayu.
-import { BADGE, pulse as pulseBadge } from '../player/badge.js';
+import { playerMarkup } from '../player/markup.js';
+import { mountPlayer } from '../player/core.js';
 const A = '/assets/work/vayu/';
 const SRC = `${A}film-720.v2.mp4`;
 const SMALL = `${A}film-480.v2.mp4`;
@@ -19,17 +20,11 @@ const EASE = 'cubic-bezier(.23, 1, .32, 1)';
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fine = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
-const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const el = (html) => {
   const t = document.createElement('template');
   t.innerHTML = html.trim();
   return t.content.firstElementChild;
 };
-const lean = () => {
-  const c = navigator.connection;
-  return !!c && (!!c.saveData || /^(slow-2g|2g|3g)$/.test(c.effectiveType || ''));
-};
-const pick = () => (lean() || (innerWidth <= 600 && devicePixelRatio < 2) ? SMALL : SRC);
 
 const appClips = (stage) => [...stage.querySelectorAll('video:not([data-vyfilm])')];
 const holdApp = (stage) => appClips(stage).forEach((c) => c.pause());
@@ -50,14 +45,6 @@ const PP = () => `<span class="vyf-pp">${I.playSm.replace(' style="transform:tra
 const I = {
   phone: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="1.75" width="7" height="12.5" rx="1.6"/><path d="M7.25 12h1.5"/></svg>',
   playSm: '<svg style="transform:translateX(.5px)" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4.5 3.1v9.8a.65.65 0 0 0 1 .55l7.7-4.9a.65.65 0 0 0 0-1.1l-7.7-4.9a.65.65 0 0 0-1 .55Z"/></svg>',
-  play: '<svg class="i-play" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4.5 2.9v10.2a.7.7 0 0 0 1.07.6l8.1-5.1a.7.7 0 0 0 0-1.2l-8.1-5.1a.7.7 0 0 0-1.07.6Z"/></svg>',
-  pause: '<svg class="i-pause" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3.5" y="2.5" width="3" height="11" rx="1"/><rect x="9.5" y="2.5" width="3" height="11" rx="1"/></svg>',
-  snd: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6h2.3L8 3.4v9.2L4.8 10H2.5z" fill="currentColor"/><path class="on" d="M10.6 6a2.8 2.8 0 0 1 0 4M12.6 4.2a5.4 5.4 0 0 1 0 7.6"/><path class="off" d="M10.8 6.2l3.4 3.6M14.2 6.2l-3.4 3.6"/></svg>',
-  chaps: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2.75 4h.01M2.75 8h.01M2.75 12h.01M6 4h7.5M6 8h7.5M6 12h7.5"/></svg>',
-  full: '<svg class="i-full" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg>',
-  unfull: '<svg class="i-unfull" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5V6H2.5M10 2.5V6h3.5M10 13.5V10h3.5M6 13.5V10H2.5"/></svg>',
-  expand: '<svg class="i-exp" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5l-4.2 4.2M6.5 13.5h-4v-4M2.5 13.5l4.2-4.2"/></svg>',
-  collapse: '<svg class="i-col" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 6.5h-4v-4M9.5 6.5l4.2-4.2M2.5 9.5h4v4M6.5 9.5l-4.2 4.2"/></svg>',
   close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>',
 };
 
@@ -71,13 +58,6 @@ function createFilm() {
   v.setAttribute('aria-hidden', 'true');
   return v;
 }
-
-const arm = (v) => {
-  if (!v.getAttribute('src')) {
-    v.preload = 'auto';
-    v.src = pick();
-  }
-};
 
 function createSwitch(stage, onSelect) {
   const seg = el(`<div class="vyf-seg" role="radiogroup" aria-label="Show Vayu app or film">
@@ -146,332 +126,39 @@ function createSwitch(stage, onSelect) {
   };
 }
 
+// the controls are the shared player (js/player/): this only adds what the home film does differently. a tap on the
+// picture in the card opens the film big (pausing and skipping happen there), and f expands before it goes full screen
 function createPlayer(v, { onChapter, onRequestExpand, onRequestCollapse, onFullscreen }) {
-  const spans = CHAPTERS.map(([t], i) => (CHAPTERS[i + 1]?.[0] ?? D) - t);
-  const uid = `vyf-ch-${Math.random().toString(36).slice(2, 7)}`;
-  const ui = el(`<div class="vyf-ui" tabindex="-1" role="group" aria-label="The Vayu film, 1 minute 56 seconds. Space plays or pauses, arrow keys skip, M toggles sound, C opens chapters, F expands.">
-    <div class="vyf-mid" aria-hidden="true">
-      <span class="vyf-flash pbadge" data-kind="play">${BADGE}</span>
-      <span class="vyf-skip is-back">−10s</span>
-      <span class="vyf-skip is-fwd">+10s</span>
-    </div>
-    <div class="vyf-bar">
-      <div class="vyf-l">
-        <span class="vyf-chap" aria-hidden="true"></span>
-        <button type="button" class="vyf-btn" data-play aria-label="Pause">${I.play}${I.pause}</button>
-        <button type="button" class="vyf-btn" data-snd aria-pressed="true" aria-label="Mute">${I.snd}</button>
-        <span class="vyf-time" aria-hidden="true" data-now>0:00</span>
-      </div>
-      <div class="vyf-scrub" data-track role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax="${D}" aria-valuenow="0" aria-valuetext="0:00, ${CHAPTERS[0][1]}">
-        <span class="vyf-rail">${spans.map((s) => `<span class="vyf-chseg" style="flex:${s}"><i></i></span>`).join('')}</span>
-        <span class="vyf-tip" aria-hidden="true"></span>
-      </div>
-      <div class="vyf-r">
-        <span class="vyf-time is-left" aria-hidden="true" data-left>−${fmt(D)}</span>
-        <button type="button" class="vyf-btn" data-chs aria-expanded="false" aria-controls="${uid}" aria-label="Chapters">${I.chaps}</button>
-        <button type="button" class="vyf-btn" data-full aria-label="Full screen">${I.full}${I.unfull}</button>
-        <button type="button" class="vyf-btn" data-exp aria-label="Expand film">${I.expand}${I.collapse}</button>
-        <div class="vyf-menu" id="${uid}" hidden>
-          <p class="vyf-menu-h" aria-hidden="true">Chapters</p>
-          <ol aria-label="Chapters">
-            ${CHAPTERS.map(([t, title], i) => `<li><button type="button" data-ch="${i}"><span class="t">${fmt(t)}</span>${title}</button></li>`).join('')}
-          </ol>
-        </div>
-      </div>
-    </div>
-  </div>`);
-
-  const q = (s) => ui.querySelector(s);
-  const playBtn = q('[data-play]');
-  const sndBtn = q('[data-snd]');
-  const chsBtn = q('[data-chs]');
-  const fullBtn = q('[data-full]');
-  const expBtn = q('[data-exp]');
-  const menu = q('.vyf-menu');
-  const track = q('[data-track]');
-  const rail = q('.vyf-rail');
-  const tip = q('.vyf-tip');
-  const nowEl = q('[data-now]');
-  const leftEl = q('[data-left]');
-  const chapEl = q('.vyf-chap');
-  const flash = q('.vyf-flash');
-  const segs = [...ui.querySelectorAll('.vyf-chseg')];
-  const chBtns = [...ui.querySelectorAll('[data-ch]')];
-  const ends = CHAPTERS.map(([t], i) => CHAPTERS[i + 1]?.[0] ?? D);
-
-  let idle = 0;
-  let chapT = 0;
-  let lastCh = -1;
-  let pending = null;
-  let expanded = false;
-  let isFs = false;
-  let hostEl = null;
-
-  const cur = () => pending ?? (v.currentTime || 0);
-  const chapterAt = (t) => {
-    let idx = 0;
-    CHAPTERS.forEach(([start], i) => { if (t >= start) idx = i; });
-    return idx;
-  };
-
-  const showChapter = (c) => {
-    chapEl.textContent = `${String(c + 1).padStart(2, '0')}  ${CHAPTERS[c][1]}`;
-    chapEl.classList.add('on');
-    clearTimeout(chapT);
-    chapT = setTimeout(() => chapEl.classList.remove('on'), 2400);
-  };
-
-  const wake = () => {
-    ui.classList.add('awake');
-    clearTimeout(idle);
-    if (!v.paused) {
-      idle = setTimeout(() => {
-        const a = document.activeElement;
-        if (!menu.hidden || (a && a !== ui && ui.contains(a) && a.matches(':focus-visible'))) return;
-        ui.classList.remove('awake');
-      }, 2000);
-    }
-  };
-
-  const pulse = (kind) => pulseBadge(flash, kind);
-
-  const tick = () => {
-    const t = cur();
-    const c = chapterAt(t);
-    segs.forEach((s, i) => {
-      const p = Math.max(0, Math.min(1, (t - CHAPTERS[i][0]) / (ends[i] - CHAPTERS[i][0])));
-      s.style.setProperty('--p', String(p));
-    });
-    chBtns.forEach((b, i) => (i === c ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
-    nowEl.textContent = fmt(t);
-    leftEl.textContent = `−${fmt(Math.max(0, D - t))}`;
-    track.setAttribute('aria-valuenow', String(Math.round(t)));
-    track.setAttribute('aria-valuetext', `${fmt(t)}, ${CHAPTERS[c][1]}`);
-    onChapter?.(c, CHAPTERS[c][1]);
-    if (c !== lastCh) {
-      if (lastCh !== -1 && !v.paused) showChapter(c);
-      lastCh = c;
-    }
-  };
-
-  const sync = () => {
-    ui.classList.toggle('playing', !v.paused);
-    ui.classList.toggle('loud', !v.muted);
-    playBtn.setAttribute('aria-label', v.paused ? 'Play' : 'Pause');
-    sndBtn.setAttribute('aria-pressed', String(!v.muted));
-    sndBtn.setAttribute('aria-label', v.muted ? 'Unmute' : 'Mute');
-    wake();
-  };
-
-  const play = (sound = !v.muted) => {
-    arm(v);
-    v.muted = !sound;
-    v.play()?.catch?.(() => {});
-  };
-
-  const toggle = () => {
-    if (v.paused) { play(!v.muted); pulse('play'); }
-    else { v.pause(); pulse('pause'); }
-  };
-
-  const seekTo = (t) => {
-    arm(v);
-    const to = Math.max(0, Math.min(D - 0.1, t));
-    if (v.readyState === 0) pending = to;
-    else v.currentTime = to;
-    tick();
-    wake();
-  };
-
-  const stepChapter = (d) => {
-    const c = chapterAt(cur());
-    const to = d < 0 && cur() - CHAPTERS[c][0] > 2 ? c : Math.max(0, Math.min(CHAPTERS.length - 1, c + d));
-    seekTo(CHAPTERS[to][0]);
-    showChapter(to);
-  };
-
-  const openMenu = (yes, focus = true) => {
-    menu.hidden = !yes;
-    chsBtn.setAttribute('aria-expanded', String(yes));
-    ui.classList.toggle('menu', yes);
-    if (yes) (chBtns[chapterAt(cur())] ?? chBtns[0]).focus();
-    else if (focus) chsBtn.focus();
-    wake();
-  };
-
-  v.addEventListener('loadedmetadata', () => {
-    if (pending !== null) { v.currentTime = pending; pending = null; }
-  });
-  v.addEventListener('play', sync);
-  v.addEventListener('pause', sync);
-  v.addEventListener('volumechange', sync);
-  v.addEventListener('timeupdate', tick);
-
-  playBtn.addEventListener('click', (e) => { e.stopPropagation(); toggle(); });
-  sndBtn.addEventListener('click', (e) => { e.stopPropagation(); v.muted = !v.muted; wake(); });
-  chsBtn.addEventListener('click', (e) => { e.stopPropagation(); openMenu(menu.hidden); });
-  fullBtn.addEventListener('click', (e) => { e.stopPropagation(); onFullscreen(); });
-  expBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    openMenu(false, false);
-    if (expanded) onRequestCollapse();
-    else onRequestExpand();
-  });
-
-  chBtns.forEach((b, i) => b.addEventListener('click', (e) => {
-    e.stopPropagation();
-    seekTo(CHAPTERS[i][0]);
-    showChapter(i);
-    play(!v.muted);
-    openMenu(false);
+  const ui = el(playerMarkup({
+    id: `vyf-ch-${Math.random().toString(36).slice(2, 7)}`,
+    duration: D,
+    chapters: CHAPTERS,
+    expand: true,
+    cls: 'fp vyf-ui',
+    attrs: 'data-fp="home" tabindex="-1" role="group" aria-label="The Vayu film, 1 minute 56 seconds. Space plays or pauses, arrow keys skip, M toggles sound, C opens chapters, F expands."',
   }));
-
-  menu.addEventListener('keydown', (e) => {
-    const i = chBtns.indexOf(document.activeElement);
-    if (e.key === 'Escape') { e.stopPropagation(); openMenu(false); }
-    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault();
-      chBtns[(i + (e.key === 'ArrowDown' ? 1 : -1) + chBtns.length) % chBtns.length].focus();
-    } else if (e.key === 'Home' || e.key === 'End') {
-      e.preventDefault();
-      chBtns[e.key === 'Home' ? 0 : chBtns.length - 1].focus();
-    } else if (e.key === 'Tab') openMenu(false, false);
-    else return;
-    e.stopPropagation();
-  });
-
-  const onOutside = (e) => {
-    if (!menu.hidden && !menu.contains(e.target) && !chsBtn.contains(e.target)) openMenu(false, false);
-  };
-  document.addEventListener('pointerdown', onOutside);
-
-  const at = (x) => { const r = rail.getBoundingClientRect(); return Math.max(0, Math.min(1, (x - r.left) / (r.width || 1))); };
-  const hover = (x) => {
-    const p = at(x);
-    const t = p * D;
-    tip.textContent = `${fmt(t)}  ${CHAPTERS[chapterAt(t)][1]}`;
-    const r = rail.getBoundingClientRect();
-    const o = track.getBoundingClientRect();
-    const w = tip.offsetWidth / 2;
-    const px = Math.max(w - (r.left - o.left) - 8, Math.min(r.right - o.left - w + 8, r.left - o.left + p * r.width));
-    tip.style.transform = `translateX(${px.toFixed(1)}px) translateX(-50%)`;
-  };
-  track.addEventListener('click', (e) => e.stopPropagation());
-  track.addEventListener('pointermove', (e) => hover(e.clientX));
-  track.addEventListener('pointerdown', (e) => {
-    e.stopPropagation();
-    track.setPointerCapture(e.pointerId);
-    ui.classList.add('scrub');
-    seekTo(at(e.clientX) * D);
-    hover(e.clientX);
-    const move = (m) => { seekTo(at(m.clientX) * D); hover(m.clientX); };
-    const up = () => { track.removeEventListener('pointermove', move); ui.classList.remove('scrub'); };
-    track.addEventListener('pointermove', move);
-    track.addEventListener('pointerup', up, { once: true });
-    track.addEventListener('pointercancel', up, { once: true });
-  });
-  track.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); e.shiftKey ? stepChapter(1) : seekTo(cur() + 5); }
-    else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); e.shiftKey ? stepChapter(-1) : seekTo(cur() - 5); }
-    else if (e.key === 'Home') { e.preventDefault(); e.stopPropagation(); seekTo(0); }
-    else if (e.key === 'End') { e.preventDefault(); e.stopPropagation(); seekTo(D - 1); }
-  });
-
-  ui.addEventListener('keydown', (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.target.closest?.('.vyf-menu')) return;
-    const k = e.key.toLowerCase();
-    if ((k === ' ' || k === 'enter') && e.target.tagName === 'BUTTON') return;
-    let done = true;
-    if (k === ' ' || k === 'k') toggle();
-    else if (k === 'arrowright' || k === 'l') e.shiftKey ? stepChapter(1) : seekTo(cur() + (k === 'l' ? 10 : 5));
-    else if (k === 'arrowleft' || k === 'j') e.shiftKey ? stepChapter(-1) : seekTo(cur() - (k === 'j' ? 10 : 5));
-    else if (k === 'm') { v.muted = !v.muted; wake(); }
-    else if (k === 'c') openMenu(menu.hidden);
-    else if (k === 'f') { if (expanded || isFs) onFullscreen(); else onRequestExpand(); }
-    else if (k === 'home') seekTo(0);
-    else if (/^[0-9]$/.test(k)) seekTo((Number(k) / 10) * D);
-    else done = false;
-    if (done) e.preventDefault();
-  });
-
-  let lastTap = 0;
-  let tapT = 0;
-  const onPictureTap = (e, targetBox) => {
-    if (e.target.closest('.vyf-bar, .vyf-menu')) return;
-    // in the card the picture is the way in: a tap opens the film big, and pausing and skipping happen there
-    if (!expanded && !isFs) { if (e.button > 0) return; onRequestExpand(); return; }
-    if (e.pointerType === 'mouse') { toggle(); return; }
-    const r = targetBox.getBoundingClientRect();
-    const x = (e.clientX - r.left) / (r.width || 1);
-    const now = performance.now();
-    if (now - lastTap < 280 && (x < 0.35 || x > 0.65)) {
-      clearTimeout(tapT);
-      lastTap = 0;
-      const fwd = x > 0.5;
-      seekTo(cur() + (fwd ? 10 : -10));
-      const s = ui.querySelector(fwd ? '.is-fwd' : '.is-back');
-      s.classList.remove('go');
-      void s.offsetWidth;
-      s.classList.add('go');
-      return;
-    }
-    lastTap = now;
-    const asleep = !ui.classList.contains('awake') && !v.paused;
-    tapT = setTimeout(() => { if (asleep) wake(); else toggle(); }, 240);
-  };
-
-  const attachHost = (elHost) => {
-    hostEl = elHost;
-    elHost.addEventListener('pointermove', onHostMove);
-    elHost.addEventListener('pointerup', onHostUp);
-  };
-  const detachHost = () => {
-    if (!hostEl) return;
-    hostEl.removeEventListener('pointermove', onHostMove);
-    hostEl.removeEventListener('pointerup', onHostUp);
-    hostEl = null;
-  };
-  const onHostMove = (e) => { if (e.pointerType === 'mouse') wake(); };
-  const onHostUp = (e) => onPictureTap(e, hostEl);
-  ui.addEventListener('focusin', wake);
-  ui.addEventListener('keydown', wake);
-
-  const setExpanded = (val) => {
-    expanded = val;
-    ui.classList.toggle('is-expanded', val);
-    expBtn.setAttribute('aria-label', val ? 'Collapse film' : 'Expand film');
-  };
-
-  const setFullscreen = (val) => {
-    isFs = val;
-    ui.classList.toggle('is-fs', val);
-    fullBtn.setAttribute('aria-label', val ? 'Exit full screen' : 'Full screen');
-  };
-
-  sync();
-  tick();
-
-  return {
-    el: ui,
-    expBtn,
-    fullBtn,
-    play,
-    wake,
-    tick,
-    openMenu,
-    setExpanded,
-    setFullscreen,
-    attachHost,
-    detachHost,
-    destroy() {
-      clearTimeout(idle);
-      clearTimeout(chapT);
-      clearTimeout(tapT);
-      detachHost();
-      document.removeEventListener('pointerdown', onOutside);
+  let player = null;
+  player = mountPlayer(ui, v, {
+    src: SRC,
+    small: SMALL,
+    duration: D,
+    chapters: CHAPTERS,
+    onChapter,
+    onExpand: onRequestExpand,
+    onCollapse: onRequestCollapse,
+    onFull: onFullscreen,
+    onTap: (e) => {
+      if (player.expanded || player.fullscreen) return false;
+      if (e.button <= 0) onRequestExpand();
+      return true;
     },
-  };
+    onKey: (k) => {
+      if (k !== 'f') return false;
+      if (player.expanded || player.fullscreen) onFullscreen(); else onRequestExpand();
+      return true;
+    },
+  });
+  return player;
 }
 
 function createStageFilm(stage, v, shade) {
@@ -662,7 +349,7 @@ function createOverlay(v, shade, player, inlinePic, stage, read, isFsOpen) {
       if (start) pic.animate(SHADOW, { duration: 220, easing: EASE });
     }).catch(() => {});
 
-    player.expBtn.focus({ preventScroll: true });
+    player.exp.focus({ preventScroll: true });
     player.wake();
     addEventListener('scroll', onScroll, { passive: true });
     addEventListener('resize', onResize);
@@ -712,7 +399,7 @@ function createOverlay(v, shade, player, inlinePic, stage, read, isFsOpen) {
       layer.hidden = true;
       anims.forEach((a) => a.cancel());
       anims = [];
-      if (focusInside) player.expBtn.focus({ preventScroll: true });
+      if (focusInside) player.exp.focus({ preventScroll: true });
     }).catch(() => {});
   };
 
@@ -720,7 +407,7 @@ function createOverlay(v, shade, player, inlinePic, stage, read, isFsOpen) {
   // through), and a flick or a long enough pull sends it home; anything less springs back
   let drag = null;
   const onDown = (e) => {
-    if (!open || e.pointerType === 'mouse' || drag || isFsOpen?.() || e.target.closest('.vyf-bar, .vyf-menu')) return;
+    if (!open || e.pointerType === 'mouse' || drag || isFsOpen?.() || e.target.closest('.fp-bar, .fp-menu')) return;
     if (anims.some((a) => a.playState === 'running')) return;
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dy: 0, on: false, t0: 0 };
   };
@@ -890,7 +577,7 @@ function createFullscreen(v, shade, player, stageFilm, overlay) {
       ),
     ];
 
-    player.fullBtn.focus({ preventScroll: true });
+    player.full.focus({ preventScroll: true });
     player.wake();
     document.addEventListener('keydown', onKey);
   };
@@ -937,7 +624,7 @@ function createFullscreen(v, shade, player, stageFilm, overlay) {
       unlockScroll();
       anims.forEach((a) => a.cancel());
       anims = [];
-      if (focusInside) player.fullBtn.focus({ preventScroll: true });
+      if (focusInside) player.full.focus({ preventScroll: true });
     }).catch(() => {});
   };
 
@@ -1025,13 +712,13 @@ export function mountVayuFilm(art, { read = '' } = {}) {
   v.addEventListener('pause', mark);
 
   const onStageClick = (e) => {
-    if (mode !== 'app' || e.target.closest('.vyf-bar, .vyf-menu')) return;
+    if (mode !== 'app' || e.target.closest('.fp-bar, .fp-menu')) return;
     toFilm();
   };
   stage.addEventListener('click', onStageClick);
   stage.dataset.vyMode = 'app';
 
-  const warm = () => arm(v);
+  const warm = () => player.load();
   for (const t of [sw.el, stage]) {
     t.addEventListener('pointerenter', warm);
     t.addEventListener('touchstart', warm, { passive: true });
@@ -1181,171 +868,22 @@ const STYLE = `
   opacity: 0;
   transition: opacity 240ms ${EASE};
 }
-.vfs:has(.vyf-ui:is(.awake, :not(.playing), .scrub, .menu, :has(.vyf-bar :focus-visible))) .vyf-shade,
-.vfa-stage:has(.vyf-ui:is(.awake, :not(.playing), .scrub, .menu, :has(.vyf-bar :focus-visible))) .vyf-shade { opacity: 1; }
+.vfs:has(.vyf-ui:is(.awake, :not(.playing), .scrub, .menu, :has(.fp-bar :focus-visible))) .vyf-shade,
+.vfa-stage:has(.vyf-ui:is(.awake, :not(.playing), .scrub, .menu, :has(.fp-bar :focus-visible))) .vyf-shade { opacity: 1; }
 
-/* quiet player ui overlay */
+/* the shared player's layer (js/player/player.css) as the card's, the big film's and full screen's overlay */
 .vyf-ui {
   position: absolute;
   inset: 0;
   z-index: 1;
-  pointer-events: none;
-  color: #fff;
-  font: 500 12px/1 var(--allo);
-  font-variant-numeric: tabular-nums;
   outline: none;
   -webkit-user-select: none;
   user-select: none;
   transition: opacity 200ms ${EASE};
 }
-.vyf-bar {
-  position: absolute;
-  inset: auto 0 0;
-  display: flex;
-  align-items: center;
-  padding: 0 6px 2px;
-  opacity: 0;
-  transition: opacity 240ms ${EASE};
-}
-.vyf-ui:is(.awake, :not(.playing), .scrub, .menu, :has(.vyf-bar :focus-visible)) .vyf-bar { opacity: 1; }
 .vyf-ui.playing:not(.awake) { pointer-events: none; }
 .vfs:has(.vyf-ui.playing:not(.awake)) .vfs-pic,
 .vfa-stage:has(.vyf-ui.playing:not(.awake)) .vfa-pic { cursor: none; }
-.vyf-l, .vyf-r { position: relative; display: flex; align-items: center; flex: none; }
-
-.vyf-btn {
-  all: unset;
-  box-sizing: border-box;
-  pointer-events: auto;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
-  cursor: pointer;
-  color: rgba(255, 255, 255, .92);
-  transition: color 150ms ease, transform 150ms ${EASE};
-  touch-action: manipulation;
-}
-.vyf-btn svg { grid-area: 1 / 1; width: 15px; height: 15px; display: block; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .28)); }
-.vyf-btn:active { transform: scale(.96); }
-.vyf-btn:focus-visible { outline: none; }
-.vyf-btn:focus-visible svg { outline: 1.5px solid #fff; outline-offset: 5px; border-radius: 3px; }
-@media (hover: hover) and (pointer: fine) { .vyf-btn:hover { color: #fff; } }
-
-/* contextual icon crossfade: play/pause + sound + expand/collapse + fullscreen */
-.vyf-btn[data-play] svg, .vyf-btn[data-exp] svg, .vyf-btn[data-full] svg {
-  transition: opacity 200ms cubic-bezier(.2, 0, 0, 1), transform 200ms cubic-bezier(.2, 0, 0, 1), filter 200ms cubic-bezier(.2, 0, 0, 1);
-}
-.vyf-btn .i-pause, .vyf-ui.playing .vyf-btn .i-play,
-.vyf-btn .i-col, .vyf-ui.is-expanded .vyf-btn .i-exp,
-.vyf-btn .i-unfull, .vyf-ui.is-fs .vyf-btn .i-full { opacity: 0; transform: scale(.25); filter: blur(2px); pointer-events: none; }
-.vyf-ui.playing .vyf-btn .i-pause,
-.vyf-ui.is-expanded .vyf-btn .i-col,
-.vyf-ui.is-fs .vyf-btn .i-unfull { opacity: 1; transform: scale(1); filter: blur(0); }
-.vyf-ui.is-fs [data-exp] { display: none; }
-[data-snd] .on, .vyf-ui.loud [data-snd] .off { display: none; }
-.vyf-ui.loud [data-snd] .on { display: inline; }
-.vyf-btn[aria-expanded="true"] { color: #fff; }
-
-.vyf-time { padding: 0 6px; color: rgba(255, 255, 255, .92); white-space: nowrap; text-shadow: 0 1px 2px rgba(0, 0, 0, .32); }
-.vyf-time.is-left { color: rgba(255, 255, 255, .64); }
-
-/* segmented chapter scrub rail */
-.vyf-scrub { position: relative; pointer-events: auto; flex: 1; align-self: stretch; display: flex; align-items: center; min-width: 44px; margin: 0 6px; cursor: pointer; touch-action: none; }
-.vyf-scrub:focus-visible { outline: none; }
-.vyf-scrub:focus-visible .vyf-rail { box-shadow: 0 0 0 3px rgba(255, 255, 255, .35); border-radius: 2px; }
-.vyf-rail { display: flex; gap: 3px; width: 100%; height: 2px; transition: transform 180ms ${EASE}; }
-@media (hover: hover) and (pointer: fine) { .vyf-scrub:hover .vyf-rail { transform: scaleY(1.75); } }
-.vyf-ui.scrub .vyf-rail { transform: scaleY(1.75); }
-.vyf-chseg { position: relative; height: 100%; border-radius: 1px; overflow: hidden; background: rgba(255, 255, 255, .3); }
-.vyf-chseg i { position: absolute; inset: 0; background: #fff; transform-origin: left; transform: scaleX(var(--p, 0)); }
-.vyf-tip {
-  position: absolute;
-  left: 0;
-  bottom: calc(50% + 12px);
-  padding: 5px 8px;
-  border-radius: 6px;
-  white-space: pre;
-  background: rgba(16, 16, 18, .86);
-  color: #fff;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1);
-  font: 500 11px/1 var(--allo);
-  font-variant-numeric: tabular-nums;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 120ms ease-out;
-}
-@media (hover: hover) and (pointer: fine) { .vyf-scrub:hover .vyf-tip { opacity: 1; } }
-.vyf-ui.scrub .vyf-tip { opacity: 1; }
-
-/* chapter toast above bar */
-.vyf-chap {
-  position: absolute;
-  left: 12px;
-  bottom: 100%;
-  margin-bottom: 2px;
-  white-space: pre;
-  font: 500 12px/1.2 var(--allo);
-  color: #fff;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, .48);
-  opacity: 0;
-  transform: translateY(4px);
-  transition: opacity 240ms ${EASE}, transform 240ms ${EASE};
-  pointer-events: none;
-}
-.vyf-chap.on { opacity: 1; transform: translateY(0); }
-
-/* chapters popover */
-.vyf-menu {
-  position: absolute;
-  right: 4px;
-  bottom: calc(100% + 4px);
-  z-index: 20;
-  pointer-events: auto;
-  min-width: 224px;
-  padding: 6px;
-  border-radius: 12px;
-  background: rgba(16, 16, 18, .92);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  color: #fff;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(255, 255, 255, .12);
-  transform-origin: 100% 100%;
-  transition: opacity 160ms ${EASE}, transform 160ms ${EASE};
-}
-@starting-style { .vyf-menu { opacity: 0; transform: translateY(4px) scale(.97); } }
-.vyf-menu-h { margin: 4px 8px 6px; font: 500 11px/1 var(--allo); color: rgba(255, 255, 255, .52); }
-.vyf-menu ol { margin: 0; padding: 0; list-style: none; }
-.vyf-menu button {
-  all: unset;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 36px;
-  padding: 0 8px;
-  border-radius: 8px;
-  cursor: pointer;
-  font: 400 13px/1.2 var(--allo);
-  color: rgba(255, 255, 255, .78);
-  white-space: nowrap;
-  touch-action: manipulation;
-  transition: background-color 140ms ease, color 140ms ease;
-}
-.vyf-menu .t { width: 32px; font: 400 11px/1 var(--allo); color: rgba(255, 255, 255, .5); font-variant-numeric: tabular-nums; }
-.vyf-menu button[aria-current], .vyf-menu button[aria-current] .t { color: #fff; }
-.vyf-menu button:focus-visible { outline: none; background: rgba(255, 255, 255, .14); }
-@media (hover: hover) and (pointer: fine) { .vyf-menu button:hover { background: rgba(255, 255, 255, .1); color: #fff; } }
-
-/* center feedback */
-.vyf-mid { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
-.vyf-mid > * { grid-area: 1 / 1; }
-.vyf-skip { justify-self: start; margin-left: 14%; padding: 7px 11px; border-radius: 999px; background: rgba(0, 0, 0, .48); font-size: 13px; opacity: 0; }
-.vyf-skip.is-fwd { justify-self: end; margin: 0 14% 0 0; }
-.vyf-skip.go { animation: vyf-skip 650ms ${EASE}; }
-@keyframes vyf-skip { 0% { opacity: 0; } 20% { opacity: 1; } 100% { opacity: 0; } }
 
 /* option a cinema overlay: below dock (50) */
 .vfa { position: fixed; inset: 0; z-index: 45; --vfa-ink: #1f1d1b; --vfa-ink2: rgba(31, 29, 27, .62); --vfa-line: rgba(31, 29, 27, .12); --vfa-wash: rgba(31, 29, 27, .05); --vfa-veil: rgba(255, 255, 255, .94); }
@@ -1404,49 +942,7 @@ const STYLE = `
 @media (hover: hover) and (pointer: fine) { .vfa-close:hover { background: var(--vfa-wash); color: var(--vfa-ink); } }
 
 @media (max-width: 640px) {
-  .vyf-bar { padding: 0 2px; }
-  .vyf-scrub { margin: 0 4px; }
   .vyf-ui:not(.is-expanded):not(.is-fs) [data-full] { display: none; }
-  .vyf-menu {
-    top: calc(100% + 8px);
-    bottom: auto;
-    right: 0;
-    min-width: 240px;
-    background: #fff;
-    color: #1f1d1b;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, .14), 0 0 0 1px rgba(31, 29, 27, .08);
-    transform-origin: 100% 0;
-  }
-  :root[data-theme="dark"] .vyf-menu {
-    background: #141416;
-    color: #f2f2f0;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, .65), 0 0 0 1px rgba(255, 255, 255, .14);
-  }
-  @starting-style { .vyf-menu { opacity: 0; transform: translateY(-4px) scale(.97); } }
-  .vyf-menu-h { color: rgba(31, 29, 27, .52); }
-  .vyf-menu button { min-height: 44px; font-size: 14.5px; color: rgba(31, 29, 27, .74); }
-  .vyf-menu .t { color: rgba(31, 29, 27, .5); }
-  .vyf-menu button[aria-current], .vyf-menu button[aria-current] .t { color: #1f1d1b; }
-  .vyf-menu button:focus-visible { background: rgba(31, 29, 27, .06); }
-  :root[data-theme="dark"] .vyf-menu-h { color: rgba(242, 242, 240, .52); }
-  :root[data-theme="dark"] .vyf-menu button { color: rgba(242, 242, 240, .74); }
-  :root[data-theme="dark"] .vyf-menu .t { color: rgba(242, 242, 240, .5); }
-  :root[data-theme="dark"] .vyf-menu button[aria-current], :root[data-theme="dark"] .vyf-menu button[aria-current] .t { color: #f2f2f0; }
-  :root[data-theme="dark"] .vyf-menu button:focus-visible { background: rgba(255, 255, 255, .1); }
-  .vyf-ui.is-fs .vyf-menu {
-    background: rgba(20, 20, 22, .94);
-    color: #fff;
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, .7), inset 0 0 0 1px rgba(255, 255, 255, .14);
-  }
-  .vyf-ui.is-fs .vyf-menu-h { color: rgba(255, 255, 255, .52); }
-  .vyf-ui.is-fs .vyf-menu button { color: rgba(255, 255, 255, .78); }
-  .vyf-ui.is-fs .vyf-menu .t { color: rgba(255, 255, 255, .5); }
-  .vyf-ui.is-fs .vyf-menu button[aria-current], .vyf-ui.is-fs .vyf-menu button[aria-current] .t { color: #fff; }
-  .vyf-ui.is-fs .vyf-menu button:focus-visible { background: rgba(255, 255, 255, .14); }
 }
 
 /* seamless in-viewport fullscreen: exact 16:9 fit on pure black with full player UI */
@@ -1457,28 +953,15 @@ const STYLE = `
 .vyf-fs-frame { position: relative; width: min(100dvw, 100dvh * 16 / 9); aspect-ratio: 16 / 9; }
 .vyf-fs-pic { position: absolute; inset: 0; overflow: hidden; background: #000; cursor: pointer; }
 .vyf-fs-pic video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
-.vyf-fs-frame:has(.vyf-ui:is(.awake, :not(.playing), .scrub, .menu, :has(.vyf-bar :focus-visible))) .vyf-shade { opacity: 1; }
+.vyf-fs-frame:has(.vyf-ui:is(.awake, :not(.playing), .scrub, .menu, :has(.fp-bar :focus-visible))) .vyf-shade { opacity: 1; }
 .vyf-fs-frame:has(.vyf-ui.playing:not(.awake)) .vyf-fs-pic { cursor: none; }
-@media (max-height: 520px) {
-  .vyf-ui.is-fs .vyf-menu {
-    top: auto;
-    bottom: calc(100% + 4px);
-    max-height: calc(100dvh - 76px);
-    overflow-y: auto;
-    transform-origin: 100% 100%;
-  }
-  @starting-style { .vyf-ui.is-fs .vyf-menu { opacity: 0; transform: translateY(4px) scale(.97); } }
-}
 @media (max-width: 520px) {
-  .vyf-time.is-left { display: none; }
   .vfa-meta strong { display: none; }
   .vfa-read { padding: 0 12px; font-size: 13px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .vyf-seg, .vyf-seg button, .vyf-seg.is-ready .vyf-ink,
-  .vyf-shade, .vyf-ui, .vyf-bar, .vyf-btn, .vyf-btn[data-play] svg, .vyf-btn[data-exp] svg, .vyf-btn[data-full] svg,
-  .vyf-rail, .vyf-tip, .vyf-chap, .vyf-menu, .vfa-read, .vfa-read span, .vfa-close { transition: none !important; }
-  .vyf-skip.go { animation: none !important; }
+  .vyf-shade, .vyf-ui, .vfa-read, .vfa-read span, .vfa-close { transition: none !important; }
 }
 `;
