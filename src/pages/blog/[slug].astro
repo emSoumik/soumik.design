@@ -27,7 +27,7 @@ const card = cover ? { src: cover.src, width: cover.attributes.width as number, 
 const minutes = readMinutes(entry.body);
 const refs = data.refs.filter((id) => REFS[id]);
 ---
-<Base title={data.title} description={data.description} type="article" published={data.date} noindex={data.draft} image={card} back={{ href: '/blog/', label: 'the blog' }}>
+<Base title={data.title} description={data.description} type="article" published={data.date} updated={data.updated} noindex={data.draft} image={card} back={{ href: '/blog/', label: 'the blog' }}>
   <script is:inline>document.documentElement.classList.add('js')</script>
   <article class="blog bp">
     <div class="bp-progress" aria-hidden="true"></div>

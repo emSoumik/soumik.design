@@ -1,19 +1,18 @@
 ---
 // the reading pages' nav: the home page's dock, low in the middle, so every page is steered from the same place.
-// back · about me (yellow) · projects · vault · blog. reading down it tucks into the yellow bud in the corner, out of the
+// back · about me (yellow) · projects · blog · vault. reading down it tucks into the yellow bud in the corner, out of the
 // text's way, with a ring that fills as you read; scroll up, reach the end, or tap the bud and it opens out again
 interface Props { back: { href: string; label: string } }
 const { back } = Astro.props;
 const here = Astro.url.pathname;
-// [label, href, the paths it's current on]. the projects list lives on the home page, so it links there directly
-// (/projects/ only redirects) and is current on a case study
-const LINKS: [string, string, string][] = [['projects', '/#projects', '/projects/'], ['vault', '/vault/', '/vault/'], ['blog', '/blog/', '/blog/']];
+// [label, href, the paths it's current on]. projects is current on a case study too
+const LINKS: [string, string, string][] = [['projects', '/projects/', '/projects/'], ['blog', '/blog/', '/blog/'], ['vault', '/vault/', '/vault/']];
 ---
 <nav class="rdock" id="pt-dock" aria-label="Main">
   <a class="rd-back" href={back.href} aria-label={`back to ${back.label}`}>
     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
   </a>
-  <a class="rd-me" href="/#about">
+  <a class="rd-me" href="/about/" aria-current={here.startsWith('/about/') ? 'page' : undefined}>
     <span class="rd-ic">
       <picture><source srcset="/assets/brand/avatar.avif" type="image/avif"><img src="/assets/brand/avatar.webp" alt="" width="30" height="30" decoding="async"></picture>
       <svg class="rd-ring" viewBox="0 0 44 44" aria-hidden="true"><circle class="rd-track" cx="22" cy="22" r="20.5" /><circle class="rd-arc" cx="22" cy="22" r="20.5" pathLength="1" /></svg>

@@ -20,7 +20,7 @@ const card = await cardFor(`projects/${entry.id}`);
 <Base title={data.title} description={data.summary} type="article" published={data.date} noindex={data.draft} image={card} back={{ href: '/#projects', label: 'projects' }}>
   <article>
     <header class="article-head">
-      <p class="eyebrow"><a href="/#projects">{data.kind}</a><span aria-hidden="true">·</span>{data.date.getUTCFullYear()}{data.draft && <span class="draft">draft</span>}</p>
+      <p class="eyebrow"><a href="/projects/">{data.kind}</a><span aria-hidden="true">·</span>{data.date.getUTCFullYear()}{data.draft && <span class="draft">draft</span>}</p>
       <h1>{data.title}</h1>
       <p class="lede">{data.summary}</p>
       <dl class="facts">

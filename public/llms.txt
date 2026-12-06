@@ -1,0 +1,16 @@
+# Soumik Halder
+
+> Soumik Halder is a Design Engineer working in UX, UI, product and interaction design, based in Bengaluru, India: designing interfaces and writing the code that builds them.
+
+## Pages
+- [Home](https://soumik.design/): the portfolio, a pixel garden with the work below it
+- [About](https://soumik.design/about/): who Soumik is and how to say hi
+- [Projects](https://soumik.design/projects/): WhyClub, Vayu and Font Preview, each designed and then built
+- [Blog](https://soumik.design/blog/): notes on how things were made
+- [Vault](https://soumik.design/vault/): shaders, components and experiments, each running live
+
+## Elsewhere
+- [LinkedIn](https://www.linkedin.com/in/soumik7/)
+- [GitHub](https://github.com/emSoumik)
+- [X](https://x.com/soumikkhalder)
+- [Instagram](https://www.instagram.com/soumikhalder_/)

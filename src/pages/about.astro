@@ -1,0 +1,29 @@
+---
+// /about/: who i am, as a page search can find (the home page's about card says the same in a bubble).
+// a plain stand-in until the new about section replaces it; keep the url, the title and the ProfilePage data
+import Base from '../layouts/Base.astro';
+import { EMAIL, SOCIALS, WHYCLUB } from '../../js/content.js';
+import { DESCRIPTION, profilePage } from '../lib/ld';
+
+// the header says the line home says; search gets its own (DESC is home's description already)
+const DESC = DESCRIPTION;
+const META = 'About Soumik Halder, a Design Engineer in Bengaluru, India, who designs interfaces and writes the code that builds them.';
+// a page about one person: a ProfilePage with the whole Person in it (lib/ld.ts), so it stands on its own in search
+const ld = profilePage('https://soumik.design/about/', 'About Soumik Halder', new Date('2026-12-06'));
+const out = SOCIALS.filter((s) => !s.href.startsWith('mailto:'));
+---
+<Base title="About" description={META}>
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(ld)} />
+  <div class="blog bi">
+    <header class="bi-head">
+      <p>about</p>
+      <h1>Hi, I’m <em>Soumik</em></h1>
+      <p>{DESC}</p>
+    </header>
+    <div class="prose">
+      <p>I design interfaces and then write the code that builds them. Usually those are two jobs done by two people, and the small details, like how a button feels when you tap it, get lost in between. I like doing both so they don’t. I live and work in Bengaluru, India.</p>
+      <p>The biggest thing I’ve made is <a href={WHYCLUB.href}>WhyClub</a>, a streetwear label from India. The design, the graphics, the store and the backend behind every order are mine. You can see it and the rest in <a href="/projects/">projects</a>, read how things were made on the <a href="/blog/">blog</a>, or play with the experiments in the <a href="/vault/">vault</a>.</p>
+      <p>Say hi at <a href={`mailto:${EMAIL}`}>{EMAIL}</a>, or find me on {out.map((s, i) => <>{i ? (i === out.length - 1 ? ' and ' : ', ') : ''}<a href={s.href} rel="me">{s.label}</a></>)}.</p>
+    </div>
+  </div>
+</Base>

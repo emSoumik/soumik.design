@@ -10,6 +10,7 @@ import Titles from '../components/Titles.astro';
 import ReadDock from '../components/ReadDock.astro';
 import SiteFoot from '../components/SiteFoot.astro';
 import { CARD, type Card } from '../lib/og';
+import { PERSON_REF, WEBSITE_ID } from '../lib/ld';
 
 interface Props {
   title: string;
@@ -18,17 +19,38 @@ interface Props {
   /** the link preview: a png or jpg, 1200 wide (lib/og.ts cardFor). defaults to the site's card */
   image?: Card;
   published?: Date;
+  /** when an article last changed (defaults to published) */
+  updated?: Date;
+  /** the url search should file this page under, when another page says the same thing (defaults to this one) */
+  canonical?: string;
   /** keep a page out of search, like a list with nothing in it yet */
   noindex?: boolean;
   /** where the round back button goes (the garden when left out) */
   back?: { href: string; label: string };
 }
 // every reading page gets the round back button; without its own target it goes back to the garden
-const { title, description, type = 'website', image, published, noindex = false, back = { href: '/', label: 'the garden' } } = Astro.props;
-const canonical = new URL(Astro.url.pathname, Astro.site);
+const { title, description, type = 'website', image, published, updated, noindex = false, back = { href: '/', label: 'the garden' } } = Astro.props;
+const canonical = new URL(Astro.props.canonical ?? Astro.url.pathname, Astro.site);
 const card = image ?? CARD;
 const og = new URL(card.src, Astro.site);
 const here = Astro.url.pathname;
+// a post or a case study tells search who wrote it and when (the blog's are BlogPostings, the rest Articles)
+const article = type === 'article' && published && !noindex && {
+  '@context': 'https://schema.org',
+  '@type': here.startsWith('/blog/') ? 'BlogPosting' : 'Article',
+  '@id': `${canonical}#article`,
+  headline: title,
+  description,
+  url: `${canonical}`,
+  mainEntityOfPage: `${canonical}`,
+  image: [`${og}`],
+  datePublished: published.toISOString(),
+  dateModified: (updated ?? published).toISOString(),
+  inLanguage: 'en',
+  author: PERSON_REF,
+  publisher: PERSON_REF,
+  isPartOf: { '@id': WEBSITE_ID },
+};
 // the faces on screen before any scrolling: titles are Allo Display everywhere, with the pixel kicker above them off the blog
 const faces = here.startsWith('/blog/') ? ['sans', 'display'] as const : ['sans', 'display', 'pixel'] as const;
 ---
@@ -40,12 +62,12 @@ const faces = here.startsWith('/blog/') ? ['sans', 'display'] as const : ['sans'
 <title>{title} · Soumik Halder</title>
 <meta name="description" content={description}>
 <meta name="author" content="Soumik Halder">
-{noindex && <meta name="robots" content="noindex">}
-<link rel="canonical" href={canonical}>
+{noindex ? <meta name="robots" content="noindex"> : <meta name="robots" content="max-image-preview:large">}
+{!noindex && <link rel="canonical" href={canonical}>}
 <meta name="theme-color" content="#ffffff">
 <meta property="og:type" content={type}>
 <meta property="og:site_name" content="Soumik Halder">
-<meta property="og:url" content={canonical}>
+{!noindex && <meta property="og:url" content={new URL(here, Astro.site)}>}
 <meta property="og:title" content={title}>
 <meta property="og:description" content={description}>
 <meta property="og:image" content={og}>
@@ -68,8 +90,10 @@ const faces = here.startsWith('/blog/') ? ['sans', 'display'] as const : ['sans'
 <Fonts preload={[...faces]} />
 <PageTransitions />
 <Speculation />
+{article && <script type="application/ld+json" set:html={JSON.stringify(article)} />}
 <Titles />
 <Analytics />
+<slot name="head" />
 </head>
 <body>
 <main class="page">

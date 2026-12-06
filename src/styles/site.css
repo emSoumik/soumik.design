@@ -263,6 +263,7 @@ img, video { display: block; max-width: 100%; height: auto; }
 .bi-list { list-style: none; padding: 0; border-top: 1px solid var(--line); }
 .bi-list li { border-bottom: 1px solid var(--line); }
 .bi-post { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 380px); gap: 24px 48px; align-items: center; padding: 28px 0; }
+.bi-post.solo { grid-template-columns: minmax(0, 1fr); }
 .bi-post .meta { font: 500 12px/1 var(--pixel); color: var(--ink-2); font-variant-numeric: tabular-nums; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .bi-post h2 { font: 400 clamp(32px, 3.6vw, 44px)/1.02 var(--serif); letter-spacing: -.008em; margin-top: 14px; text-wrap: balance; }
 .bi-post h2 em { font-style: italic; }

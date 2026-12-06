@@ -261,7 +261,12 @@ const toWork = () => tide.to() || work.scrollIntoView({ behavior: reduced ? 'aut
 // the about card closes itself first, then asks for the same scroll
 addEventListener('pass:work', toWork);
 // the about card's work link closes the card first, then scrolls. binding it here too would scroll under the open card
-document.querySelectorAll('[data-work]').forEach(b => { if (!b.closest('.ab')) b.addEventListener('click', toWork); });
+// the dock's projects is a real link to /projects/ (so search finds the page): a plain press scrolls, a new-tab click still goes there
+document.querySelectorAll('[data-work]').forEach(b => { if (!b.closest('.ab')) b.addEventListener('click', e => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  toWork();
+}); });
 // the dock arrives quiet and fills in once you leave the top (which also untucks it): a line 24px down the hero says when,
 // so a scroll never reads or writes anything. projects gets its dot while the list is on screen
 new IntersectionObserver(es => { const m = !es[es.length - 1].isIntersecting; root.classList.toggle('moved', m); if (m) tuck(false); })
@@ -338,6 +343,8 @@ if (moon && 'WebGL2RenderingContext' in window) {
 // ---- about: the bee flies over and becomes the panel; mochi steps aside
 // (the dock's about is the bud while it's tucked: then a tap opens the dock, not the card)
 document.querySelectorAll('[data-about]').forEach(b => b.addEventListener('click', e => {
+  // the dock's about is a real link to /about/: a new-tab click still goes there
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   e.preventDefault();
   if (b.closest('.nav') && root.classList.contains('tuck')) { tuck(false); root.classList.add('open'); return; }
   if (about.isOpen) about.close(); else { mochi.hush(); about.open(b); }

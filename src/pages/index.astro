@@ -10,8 +10,12 @@ import { SOCIALS } from '../../js/content.js';
 import SiteFoot from '../components/SiteFoot.astro';
 import { icon } from '../../js/icons.js';
 import { CARD } from '../lib/og';
+import { WEBSITE, profilePage } from '../lib/ld';
 
 const card = new URL(CARD.src, Astro.site);
+// the site, this page and the person it's about, for search (lib/ld.ts). bump the date when what it says about him changes
+const profile = profilePage('https://soumik.design/', 'Soumik Halder - Design Engineer Portfolio', new Date('2026-12-06'));
+const ld = { ...profile, '@graph': [WEBSITE, ...profile['@graph']] };
 
 // the work section links a project to its case study only once that case study is published (a draft would 404 on soumik.design)
 const cases = (await published('work')).map((e) => e.id);
@@ -23,7 +27,7 @@ const soc = SOCIALS.filter((s) => !s.href.startsWith('mailto:'));
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Soumik - Design Engineer Portfolio</title>
+<title>Soumik Halder - Design Engineer Portfolio</title>
 <meta name="description" content="I’m Soumik Halder, a Design Engineer working in UX, UI, product and interaction design.">
 <meta name="author" content="Soumik Halder">
 <meta name="robots" content="index, follow, max-image-preview:large">
@@ -48,48 +52,7 @@ const soc = SOCIALS.filter((s) => !s.href.startsWith('mailto:'));
 <meta name="twitter:description" content="I’m Soumik Halder, a Design Engineer working in UX, UI, product and interaction design.">
 <meta name="twitter:image" content={card}>
 <meta name="twitter:image:alt" content={CARD.alt}>
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "WebSite",
-      "@id": "https://soumik.design/#website",
-      "url": "https://soumik.design/",
-      "name": "Soumik Halder",
-      "alternateName": ["soumik.design", "Soumik Design", "Soumik"],
-      "publisher": { "@id": "https://soumik.design/#person" }
-    },
-    {
-      "@type": "ProfilePage",
-      "@id": "https://soumik.design/#profile",
-      "url": "https://soumik.design/",
-      "name": "Soumik - Design Engineer Portfolio",
-      "isPartOf": { "@id": "https://soumik.design/#website" },
-      "mainEntity": { "@id": "https://soumik.design/#person" }
-    },
-    {
-      "@type": "Person",
-      "@id": "https://soumik.design/#person",
-      "name": "Soumik Halder",
-      "givenName": "Soumik",
-      "familyName": "Halder",
-      "alternateName": ["Soumik", "soumik.design"],
-      "jobTitle": "Design Engineer",
-      "description": "I’m Soumik Halder, a Design Engineer working in UX, UI, product and interaction design.",
-      "url": "https://soumik.design/",
-      "image": "https://soumik.design/assets/brand/avatar.png",
-      "email": "mailto:soumikhalder026@gmail.com",
-      "knowsAbout": ["Design engineering", "Interface design", "UI design", "UX design", "Interaction design", "Product design", "Motion design", "WebGL", "GLSL shaders", "Frontend development", "Brand design"],
-      "sameAs": [
-        "https://www.linkedin.com/in/soumik7/",
-        "https://x.com/soumikkhalder",
-        "https://github.com/emSoumik"
-      ]
-    }
-  ]
-}
-</script>
+<script type="application/ld+json" set:html={JSON.stringify(ld)} />
 <link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16.png">
@@ -193,7 +156,7 @@ const soc = SOCIALS.filter((s) => !s.href.startsWith('mailto:'));
   .cw { position: absolute; font: 500 clamp(11px, .95vw, 13px)/1 var(--display); letter-spacing: .06em; text-transform: uppercase; color: var(--ink); }
   .cw.tl { left: 6%; top: -2.6em; } .cw.tr { right: 2%; top: -2.6em; } .cw.bl { left: 0; bottom: -2.6em; } .cw.br { right: 0; bottom: -2.6em; }
 
-  /* the dock: about me (yellow), projects, vault, blog, fixed low in the middle so it's there all the way down.
+  /* the dock: about me (yellow), projects, blog, vault, fixed low in the middle so it's there all the way down.
      it arrives quiet, just words on the white; once you scroll it fills in. planting tucks it into the yellow bud,
      out of the garden's way, and a tap on the bud opens it again. --dock is the hero's gap; the hint and clear stack above it */
   :root { --dock: calc(max(22px, calc(env(safe-area-inset-bottom) + 12px)) + max(0px, 560px - 100svh)); --dock-f: max(22px, calc(env(safe-area-inset-bottom) + 12px)); --ios: cubic-bezier(.32, .72, 0, 1); }
@@ -532,7 +495,7 @@ if (location.hash === '#projects') { document.documentElement.classList.add('lan
       <div class="sk-p">
         <div class="sk-head"><p class="sk-title">WhyClub</p><p class="sk-idx">A live store</p>
           <p class="sk-line">A streetwear label from India that sells oversized graphic tees in small drops. The name came from its founder. Everything else is mine: the design, the graphics, the store and the backend.</p>
-          <p class="sk-acts">{cases.includes('whyclub') && <span class="sk-read" skullet-block>Read the case study <span>→</span></span>}<span class="sk-out sk-visit" skullet-block><i></i>Visit WhyClub <span>↗</span></span></p></div>
+          <p class="sk-acts">{cases.includes('whyclub') && <a class="sk-read" href="/projects/whyclub/" skullet-block>Read the case study <span>→</span></a>}<span class="sk-out sk-visit" skullet-block><i></i>Visit WhyClub <span>↗</span></span></p></div>
         <div class="sk-fig sk-why"><div class="sk-lineup">
           {[['Shop', 'Two to a row. The + is quick add.'], ['Quick add', 'Size and price, without leaving.'], ['Home', 'One drop per screen. Swipe for the next.'], ['Product', 'Details rise over the photo.'], ['Bag', 'Each piece on one line, then checkout.']].map(([name, does], i) =>
             <div class={i === 2 ? 'is-main' : undefined}><div class="sk-glass"><i skullet-block></i></div><p class="sk-cap"><span>{name}</span>{does}</p></div>)}
@@ -541,13 +504,13 @@ if (location.hash === '#projects') { document.documentElement.classList.add('lan
       <div class="sk-p">
         <div class="sk-head"><p class="sk-title">Vayu <span class="sk-dev" lang="hi">वायु</span></p><p class="sk-idx">A mobile app, made for FigBuild 2026</p>
           <p class="sk-line">Air-aware routes and a calm daily summary, and a watch that taps your wrist when the air turns bad. It began as a film and a concept for FigBuild 2026 with Shardul N. I redesigned it and built the app on live air data.</p>
-          <p class="sk-acts">{cases.includes('vayu') && <span class="sk-read" skullet-block>Read the case study <span>→</span></span>}<span class="sk-out" skullet-block><i></i>Devpost <span>↗</span></span></p></div>
+          <p class="sk-acts">{cases.includes('vayu') && <a class="sk-read" href="/projects/vayu/" skullet-block>Read the case study <span>→</span></a>}<span class="sk-out" skullet-block><i></i>Devpost <span>↗</span></span></p></div>
         <div class="sk-fig"><div class="sk-vywrap"><div class="sk-phone" skullet-block></div></div><div class="sk-seg" skullet-block></div><p class="sk-cap"><span>Swipe the hour, change the city, and the sky takes the colour of the air.</span>The app on live air data, in the order you’d use it: today, then the walk.</p></div>
       </div>
       <div class="sk-p">
         <div class="sk-head"><p class="sk-title">Font Preview</p><p class="sk-idx">A macOS app, open source</p>
           <p class="sk-line">Quick Look for fonts on macOS. Select a font file in Finder, press Space, and see the whole font without installing it, WOFF2 included. I kept running into this myself, so I built it.</p>
-          <p class="sk-acts">{cases.includes('font-preview') && <span class="sk-read" skullet-block>Try it here <span>→</span></span>}<span class="sk-out" skullet-block><i></i>GitHub <span>↗</span></span></p></div>
+          <p class="sk-acts">{cases.includes('font-preview') && <a class="sk-read" href="/projects/font-preview/" skullet-block>Try it here <span>→</span></a>}<span class="sk-out" skullet-block><i></i>GitHub <span>↗</span></span></p></div>
         <div class="sk-fig"><div class="sk-stage" skullet-block></div><p class="sk-cap"><span>Press Space on a font file.</span>The family set in itself, every size, then every glyph. Day or night, from a switch in the corner.</p></div>
       </div>
     </div></skullet-reveal>
@@ -560,6 +523,7 @@ if (location.hash === '#projects') { document.documentElement.classList.add('lan
     <p>A mobile app and a watch that show the air around you and the cleanest way through it. It began as a concept for FigBuild 2026, with Shardul N.{cases.includes('vayu') && <> <a href="/projects/vayu/">Read the case study</a>.</>}</p>
     <h3><a href="https://github.com/emSoumik/font-preview">Font Preview</a></h3>
     <p>A free, open-source Quick Look extension for macOS. Press Space on a font file in Finder and see the whole font, WOFF2 included, without installing it.</p>
+    <p><a href="/about/">About</a> · <a href="/projects/">Projects</a> · <a href="/blog/">Blog</a> · <a href="/vault/">Vault</a></p>
     <p><a href="mailto:soumikhalder026@gmail.com">soumikhalder026@gmail.com</a> · <a href="https://www.linkedin.com/in/soumik7/">LinkedIn</a> · <a href="https://x.com/soumikkhalder">X</a></p>
   </noscript></section>
   {/* opened on /#projects: jump to the section as soon as it's parsed, before the first frame (the head holds that frame
@@ -570,11 +534,11 @@ if (location.hash === '#projects') { document.documentElement.classList.add('lan
 
 <!-- the dock stays on screen all the way down, so it lives outside the hero (whose ui fades out on scroll) -->
 <nav class="nav in" id="pt-dock" style="--d:.9s" aria-label="Main">
-  <button class="me" data-about><span class="ic"><picture><source srcset="/assets/brand/avatar.avif" type="image/avif"><img src="/assets/brand/avatar.webp" alt="" width="28" height="28" decoding="async"></picture></span><span class="lb">about me</span></button>
+  <a class="me" href="/about/" data-about><span class="ic"><picture><source srcset="/assets/brand/avatar.avif" type="image/avif"><img src="/assets/brand/avatar.webp" alt="" width="28" height="28" decoding="async"></picture></span><span class="lb">about me</span></a>
   <span class="more">
-    <a class="seg" href="#projects" data-work>projects<span class="arr" aria-hidden="true">↓</span></a>
-    <a class="seg" href="/vault/">vault</a>
+    <a class="seg" href="/projects/" data-work>projects<span class="arr" aria-hidden="true">↓</span></a>
     <a class="seg" href="/blog/">blog</a>
+    <a class="seg" href="/vault/">vault</a>
   </span>
 </nav>
 

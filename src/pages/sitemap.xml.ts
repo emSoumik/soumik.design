@@ -1,4 +1,3 @@
-import { WRITEUPS } from './vault/_prototype/pieces';
 // /sitemap.xml: the pages worth finding, grouped. drafts stay out (their pages are noindex too), so new writing joins when it's finished.
 import type { APIRoute } from 'astro';
 import { published, iso } from '../lib/content';
@@ -14,9 +13,11 @@ export const GET: APIRoute = async ({ site }) => {
 
   const groups: [name: string, urls: Url[]][] = [
     ['home', [['/']]],
-    ['projects', projects],
+    ['about', [['/about/']]],
+    ['projects', projects.length ? [['/projects/'], ...projects] : []],
     ['blog', posts.length ? [['/blog/', latest], ...posts] : []],
-    ['vault', [['/vault/'], ...WRITEUPS.map((slug): Url => [`/vault/${slug}/`])]],
+    // a piece's own page shows the same wall as /vault/ and files itself under it (its canonical), so only the wall is listed
+    ['vault', [['/vault/']]],
   ];
 
   const entry = ([path, changed]: Url) =>

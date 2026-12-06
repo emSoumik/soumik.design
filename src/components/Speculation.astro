@@ -5,9 +5,8 @@
 // fetched, never prerendered: its garden, wordmark and hint play an intro on load that a hidden prerender would use
 // up. pages that are prerendered hold their css animations until they're shown (components/transitions/PageTransitions.astro)
 // this renders in <head> of Base.astro and index.astro.
-// '/' also matches '/#projects' and '/#about' (patterns ignore the hash). /projects/ and /work only redirect to the home
-// page, so they're never speculated: following them would prerender the home page the long way round
-const REDIRECTS = ['/projects', '/projects/', '/work', '/work/*'];
+// '/' also matches '/#projects' and '/#about' (patterns ignore the hash). /work only redirects, so it's never speculated
+const REDIRECTS = ['/work', '/work/*'];
 const rules = {
   prerender: [{
     source: 'document',
