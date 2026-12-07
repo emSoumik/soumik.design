@@ -26,8 +26,12 @@ function injectCSS() {
 const pic = (src, alt, w = 392, h = 848) =>
   `<picture><source type="image/avif" srcset="${src}.avif"><img src="${src}.webp" alt="${alt}" width="${w}" height="${h}" decoding="async" draggable="false"></picture>`;
 // the poster is the video's background too: ios safari paints a starting clip blank until its first frame decodes
+// phones get the clips that have one (MOBILE) as a "-m" cut sized for a phone's stage, mp4 first: h.264 is decoded in
+// hardware on every phone, vp9 on cheap ones often isn't, and a software decode fights the night's canvases for the cpu
+const MOBILE = new Set([A('p-hero'), V('vy-cover-phone'), V('vy-cover-phone-night'), F('fp-demo')]);
+const PHONE = '(max-width: 640px)';
 const clip = (src, alt, poster = src, w = '', h = '') =>
-  `<video muted loop playsinline disablepictureinpicture preload="none" poster="${poster}.webp" style="background:url(${poster}.webp) top / cover no-repeat"${w ? ` width="${w}" height="${h}"` : ''} aria-label="${alt}"><source type="video/webm" src="${src}.v2.webm"><source type="video/mp4" src="${src}.v2.mp4"></video>`;
+  `<video muted loop playsinline disablepictureinpicture preload="none" poster="${poster}.webp" style="background:url(${poster}.webp) top / cover no-repeat"${w ? ` width="${w}" height="${h}"` : ''} aria-label="${alt}">${MOBILE.has(src) ? `<source media="${PHONE}" type="video/mp4" src="${src}-m.v2.mp4"><source media="${PHONE}" type="video/webm" src="${src}-m.v2.webm">` : ''}<source type="video/webm" src="${src}.v2.webm"><source type="video/mp4" src="${src}.v2.mp4"></video>`;
 
 // whyclub: five screens in the order you'd shop, home a size up in the middle and playing, a name and a line under each
 const LINEUP = [
