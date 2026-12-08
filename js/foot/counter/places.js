@@ -1,8 +1,7 @@
-// where the visitors are: press the line and a card grows out of it (a sheet from the bottom on phones) holding one
-// sentence, a dotted world with a dot for every country (sized by its people, the top three named) and one line that
-// reads whichever country you're on. hover a dot, or press and drag across the map (a note per country, like the
-// days), or focus it and use the arrow keys. nothing loads until someone reaches for the line; countries under five
-// people never reach the page
+// where the visitors are: press the line and a card grows out of it immediately (a sheet from the bottom on phones),
+// holding the headline right away plus a skeleton placeholder while the world map data finishes loading, then sweeping
+// in the dotted world with a dot per country (sized by its people, top three named) and an interactive readout line.
+// pre-warms quietly on idle once the footer counter is shown; countries under five people never reach the page.
 import { getPlaces } from './places-data.js';
 import { useCss, fmt, plural, country, sinceText } from './shared.js';
 
@@ -39,20 +38,81 @@ const CSS = `
 .vp-tag[data-left] { padding: 0 8px 0 0; translate: calc(var(--x) - 100%) calc(var(--y) - 50%); }
 .vp-tag b { font-weight: 500; color: var(--f-ink); font-variant-numeric: tabular-nums; }
 .vp-tag[data-quiet] { opacity: 0; }
+.vp-map:not([data-ready]) .vp-tag { opacity: 0; }
 .vp-map[data-hot] .vp-tag:not([data-on]) { opacity: 0; }
 .vp-map[data-hot] .vp-tag[data-on] { opacity: 1; }
 .sf .vp-read { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; margin: 0; min-height: 1.45em; font-variant-numeric: tabular-nums; }
 .vp-read b { font-weight: 500; color: var(--f-ink); }
 .vp-read > span:first-child { color: var(--f-ink2); }
 .vp-read > span:last-child { flex: none; }
+
+/* skeleton placeholder locked to the exact 120:50 map aspect ratio so the card opens immediately with zero jump */
+.vp-sk-map {
+  aspect-ratio: 120 / 50;
+  border-radius: 10px;
+  background-color: var(--f-wash);
+  background-image: radial-gradient(color-mix(in oklab, var(--f-ink) 14%, transparent) 1px, transparent 1px);
+  background-size: 9px 9px;
+  overflow: hidden;
+  position: relative;
+}
+.vp-sk-map::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, color-mix(in oklab, var(--f-paper) 65%, transparent) 50%, transparent 100%);
+  transform: translateX(-100%);
+}
+.vp-sk-bar {
+  display: inline-block;
+  height: 11px;
+  border-radius: 4px;
+  background: var(--f-wash2);
+  vertical-align: middle;
+}
+.vp-sk-a { width: 152px; }
+.vp-sk-b { width: 72px; }
+.vp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.vp-err {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  aspect-ratio: 120 / 50;
+  border-radius: 10px;
+  background: var(--f-wash);
+  color: var(--f-ink2);
+  text-align: center;
+  padding: 12px;
+}
+.sf .vp-retry {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--f-ink);
+  box-shadow: inset 0 0 0 1px var(--f-line2);
+  transition: background-color 160ms var(--f-ease), transform 140ms var(--f-ease);
+}
+.sf .vp-retry:active { transform: scale(.96); }
+@media (hover: hover) and (pointer: fine) { .sf .vp-retry:hover { background: var(--f-wash2); } }
+
+@keyframes vp-sweep { to { transform: translateX(100%); } }
+@keyframes vp-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
 @media (prefers-reduced-motion: no-preference) {
+  .vp-sk-map::after { animation: vp-sweep 1.35s var(--f-ease) infinite; }
+  .vp-sk-bar { animation: vp-pulse 1.35s ease-in-out infinite; }
   .vp { transition: clip-path 340ms var(--f-morph), opacity 200ms var(--f-ease), visibility 0s linear 340ms; }
   .vp[data-open] { transition: clip-path 560ms var(--f-morph), opacity 160ms var(--f-ease), visibility 0s; }
   .vp > * { transition: opacity 280ms var(--f-ease), filter 280ms var(--f-ease); }
   .vp[data-open] > * { transition-delay: calc(120ms + var(--k, 0) * 70ms); }
   .vp:not([data-open]) > * { opacity: 0; filter: blur(3px); transition-duration: 120ms; }
   .vp:not([data-open]) .vp-tag { opacity: 0; }
-  .vp[data-open] .vp-tag:not([data-quiet]) { transition-delay: calc(900ms + var(--r, 0) * 90ms); }
+  .vp[data-open] .vp-map[data-ready] .vp-tag:not([data-quiet]) { transition-delay: calc(740ms + var(--r, 0) * 90ms); }
   .vp[data-open] .vp-map[data-hot] .vp-tag { transition-delay: 0s; }
 }
 /* phones: a sheet from the bottom edge, over the dock, rather than a card over the footer's own lines */
@@ -74,9 +134,20 @@ const loadAtlas = () => (atlas ||= import('./atlas-data.js'));
 const warm = () => { getPlaces(); loadAtlas(); };
 
 const ease = (x) => 1 - (1 - x) ** 3;
-const spring = (x) => 1 - Math.exp(-6 * x) * Math.cos(9 * x); // a little overshoot, then settles
+const spring = (x) => 1 - Math.exp(-6 * x) * Math.cos(9 * x);
 const short = (c) => country(c).replace(/^the /, '');
 const share = (n, all) => { const p = (n / all) * 100; return p < 1 ? 'under 1%' : `${Math.round(p)}%`; };
+
+function headHtml(d, countryCount) {
+  const all = d.visitors;
+  const countries = Math.max(d.countries || 0, countryCount || 0);
+  const since = sinceText(d.since, true);
+  const placesPart = countries
+    ? ` from <b>${fmt(countries)}</b> ${plural(countries, 'country', 'countries')}`
+    : '';
+  return `<b>${fmt(all)}</b> ${plural(all, 'person', 'people')}${placesPart}` +
+    (since ? ` <span class="vp-since">${since}</span>` : '');
+}
 
 // the map: land as faint dots, a dot per country. onHot(i) hears the country you're on (-1 for none)
 function map(places, data, { reduced, onHot }) {
@@ -171,7 +242,6 @@ function map(places, data, { reduced, onHot }) {
       document.dispatchEvent(new CustomEvent('foot:scrub', { detail: { v: pts[i].n / max, x: (b.left + xy(pts[i])[0]) / innerWidth } }));
     }
   };
-  // the nearest dot; a hover has to be close, a finger takes whichever is nearest
   const near = (e, any) => {
     const b = cv.getBoundingClientRect();
     const x = e.clientX - b.left, y = e.clientY - b.top;
@@ -184,7 +254,6 @@ function map(places, data, { reduced, onHot }) {
   const move = (e) => { if (down) light(near(e, true), true); else if (e.pointerType === 'mouse') light(near(e, false)); };
   const lift = () => { down = false; };
   const leave = (e) => { if (e.pointerType === 'mouse' && !down && !wrap.matches(':focus-visible')) light(-1); };
-  // keys go through the countries biggest first
   const key = (e) => {
     const n = pts.length;
     const k = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
@@ -211,7 +280,6 @@ function map(places, data, { reduced, onHot }) {
     wrap.addEventListener('keydown', key);
   }
 
-  // redraw for a new width or theme
   const ro = new ResizeObserver(() => { if (pitch && Math.abs(wrap.clientWidth / W - pitch) > .01 && size()) redraw(); });
   ro.observe(wrap);
   const mo = new MutationObserver(() => { if (size()) redraw(); });
@@ -220,8 +288,14 @@ function map(places, data, { reduced, onHot }) {
   return {
     el: wrap,
     pts,
-    play() { if (!size()) return; t0 = performance.now(); redraw(); },
-    reset() { light(-1); },
+    play() {
+      if (!size()) return;
+      wrap.removeAttribute('data-ready');
+      t0 = performance.now();
+      redraw();
+      requestAnimationFrame(() => wrap.setAttribute('data-ready', ''));
+    },
+    reset() { light(-1); wrap.removeAttribute('data-ready'); },
     destroy() { cancelAnimationFrame(raf); ro.disconnect(); mo.disconnect(); },
   };
 }
@@ -243,9 +317,10 @@ export function card({ btn, root, reduced, visits: d }) {
   btn.setAttribute('aria-haspopup', 'dialog');
   btn.setAttribute('aria-label', btn.getAttribute('aria-label').replace('Show more', 'Show where they are'));
 
-  let m = null, open = false, gone = false, loading = false, io = null, playT = 0;
+  let m = null, open = false, gone = false, loading = false, io = null, playT = 0, wantFocus = false, openedAt = 0;
 
-  // keep the card on screen, and start its clip from the line's own box
+  const setDelays = () => { [...box.children].forEach((x, k) => x.style.setProperty('--k', String(k))); };
+
   const place = () => {
     box.style.setProperty('--dx', '0px');
     const r = box.getBoundingClientRect();
@@ -258,14 +333,31 @@ export function card({ btn, root, reduced, visits: d }) {
     box.style.setProperty('--from', `inset(${ins(b.top - c.top)} ${ins(c.right - b.right)} ${ins(c.bottom - b.bottom)} ${ins(b.left - c.left)} round 10px)`);
   };
 
+  const renderSkeleton = () => {
+    box.setAttribute('aria-busy', 'true');
+    box.innerHTML =
+      `<p class="vp-head">${headHtml(d)}</p>` +
+      `<div class="vp-map vp-sk-map" role="status"><span class="vp-sr">Loading visitor map</span></div>` +
+      `<p class="vp-read" aria-hidden="true"><span class="vp-sk-bar vp-sk-a"></span><span class="vp-sk-bar vp-sk-b"></span></p>`;
+    setDelays();
+  };
+
+  const renderError = () => {
+    box.removeAttribute('aria-busy');
+    box.innerHTML =
+      `<p class="vp-head">${headHtml(d)}</p>` +
+      `<div class="vp-map vp-err" role="status"><span>Couldn’t load the map right now.</span><button type="button" class="vp-retry">Try again</button></div>` +
+      `<p class="vp-read"><span>Check back in a moment</span><span></span></p>`;
+    setDelays();
+    box.querySelector('.vp-retry')?.addEventListener('click', () => { renderSkeleton(); ensureMap(); });
+  };
+
   const build = (places, data) => {
+    box.removeAttribute('aria-busy');
     const all = d.visitors;
-    const countries = Math.max(d.countries || 0, places.length);
-    const since = sinceText(d.since, true);
     const head = document.createElement('p');
     head.className = 'vp-head';
-    head.innerHTML = `<b>${fmt(all)}</b> ${plural(all, 'person', 'people')} from <b>${fmt(countries)}</b> ${plural(countries, 'country', 'countries')}` +
-      (since ? ` <span class="vp-since">${since}</span>` : '');
+    head.innerHTML = headHtml(d, places.length);
     const read = document.createElement('p');
     read.className = 'vp-read';
     const top = places.slice(0, 2).map(([c]) => country(c));
@@ -282,47 +374,64 @@ export function card({ btn, root, reduced, visits: d }) {
         m.el.setAttribute('aria-valuetext', `${say}, ${share(p.n, all)} of everyone`);
       },
     });
-    box.append(head, m.el, read);
-    [...box.children].forEach((x, k) => x.style.setProperty('--k', String(k)));
+    box.replaceChildren(head, m.el, read);
+    setDelays();
+  };
+
+  const ensureMap = async () => {
+    if (m || loading) return;
+    loading = true;
+    btn.setAttribute('aria-busy', 'true');
+    const [places, data] = await Promise.all([getPlaces(), loadAtlas().catch(() => null)]);
+    btn.removeAttribute('aria-busy');
+    loading = false;
+    if (gone || m) return;
+    if (!places || !data) {
+      if (open) renderError();
+      return;
+    }
+    build(places, data);
+    if (open) {
+      place();
+      const wait = reduced ? 0 : Math.max(0, 160 - (performance.now() - openedAt));
+      clearTimeout(playT);
+      playT = setTimeout(() => open && m.play(), wait);
+      if (wantFocus) { m.el.focus({ preventScroll: true }); wantFocus = false; }
+    }
   };
 
   const outside = (e) => { if (open && !box.contains(e.target) && !btn.contains(e.target)) hide(); };
   const esc = (e) => { if (e.key === 'Escape' && open) { hide(true); e.preventDefault(); } };
 
-  const show = async (keyboard) => {
-    if (!m) {
-      if (loading) return;
-      loading = true;
-      btn.setAttribute('aria-busy', 'true');
-      const [places, data] = await Promise.all([getPlaces(), loadAtlas().catch(() => null)]);
-      btn.removeAttribute('aria-busy');
-      loading = false;
-      if (gone || m) return;
-      // nothing to show: stay closed, and the next press asks again
-      if (!places || !data) return;
-      build(places, data);
-    }
+  const show = (keyboard) => {
+    wantFocus = !!keyboard;
+    if (!m) renderSkeleton();
     open = true;
+    openedAt = performance.now();
     place();
     box.getBoundingClientRect();
     box.inert = false;
     box.setAttribute('data-open', '');
     btn.setAttribute('aria-expanded', 'true');
-    // the map draws itself in once the card has begun to open
-    clearTimeout(playT);
-    playT = setTimeout(() => open && m.play(), reduced ? 0 : 160);
-    if (keyboard) m.el.focus({ preventScroll: true });
     document.addEventListener('pointerdown', outside, true);
     document.addEventListener('keydown', esc);
     addEventListener('resize', place);
-    // scrolled away: put it back
     io?.disconnect();
     io = new IntersectionObserver((es) => { if (!es[0].isIntersecting) hide(); });
     io.observe(btn);
+    if (m) {
+      clearTimeout(playT);
+      playT = setTimeout(() => open && m.play(), reduced ? 0 : 160);
+      if (wantFocus) { m.el.focus({ preventScroll: true }); wantFocus = false; }
+    } else {
+      ensureMap();
+    }
   };
+
   const hide = (focus = false) => {
     if (!open) return;
     open = false;
+    wantFocus = false;
     clearTimeout(playT);
     place();
     box.removeAttribute('data-open');
@@ -337,12 +446,21 @@ export function card({ btn, root, reduced, visits: d }) {
   };
   const click = (e) => (open ? hide() : show(e.detail === 0));
 
+  // pre-warm map data and atlas quietly once the counter is in the footer, skipping data saver / 2g
+  let warmIdle = 0;
+  const conn = navigator.connection;
+  if (!conn || (!conn.saveData && !/2g/.test(conn.effectiveType || ''))) {
+    const idle = window.requestIdleCallback;
+    warmIdle = idle ? idle(warm, { timeout: 2500 }) : setTimeout(warm, 400);
+  }
+
   btn.addEventListener('pointerenter', warm);
   btn.addEventListener('focus', warm);
   btn.addEventListener('pointerdown', warm);
   btn.addEventListener('click', click);
   return () => {
     gone = true;
+    if (warmIdle) (window.cancelIdleCallback || clearTimeout)(warmIdle);
     hide();
     btn.removeEventListener('pointerenter', warm);
     btn.removeEventListener('focus', warm);

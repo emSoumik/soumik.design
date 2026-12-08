@@ -81,7 +81,7 @@ const recent = [];
 // flowers growing now, by id: the note they were planted on, their family, and how far their run has got
 const grows = new Map();
 // the first note after the context starts is scheduled a hair ahead, so ios doesn't clip it
-let warm = false, waiting = 0, resuming = null;
+let warm = false, pending = null, resuming = null;
 let moodV = 0;
 const listeners = new Set();
 // away: the page isn't the one in front, so nothing sounds (anything else making sound listens via onAway)
@@ -182,19 +182,21 @@ function weigh(w) {
 }
 
 // run a sound fn only when audio is ready and not muted. a context still starting (the very first tap) waits
-// for it, then plays a few tens of ms ahead so the attack isn't lost
+// for it, then plays a few tens of ms ahead so the attack isn't lost. background ornaments never queue behind unlock
 function sound(fn, w = 0) {
   if (muted || away || !ctx) return;
   if (ctx.state !== 'running') {
-    if (waiting >= 4) return;
-    waiting++;
-    resuming = resuming || ctx.resume();
+    if (!w) return;
+    pending = { fn, w, at: performance.now() };
+    if (resuming) return;
+    resuming = ctx.resume();
     resuming.then(() => {
-      waiting--; resuming = null;
-      if (muted || away || !ctx || ctx.state !== 'running') return;
+      const p = pending; pending = null; resuming = null;
+      if (!p || muted || away || !ctx || ctx.state !== 'running') return;
+      if (performance.now() - p.at > 350) return;
       warm = true;
-      try { weigh(w); fn(ctx.currentTime + .04); } catch (e) {}
-    }, () => { waiting--; resuming = null; });
+      try { weigh(p.w); p.fn(ctx.currentTime + .04); } catch (e) {}
+    }, () => { pending = null; resuming = null; });
     return;
   }
   let t = ctx.currentTime;

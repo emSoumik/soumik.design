@@ -59,7 +59,7 @@ export function inkBox(el, o) {
 // br: the em ("then built.") starts its own line, so the poster is always the same two lines
 export function poster(frame, P, { s, left, top, width, gap, cls = '', br = false }) {
   const card = document.createElement('div');
-  card.className = 'wk-root tk-card ' + cls; card.setAttribute('aria-hidden', 'true');
+  card.className = 'wk-root tk-card ' + cls; card.setAttribute('aria-hidden', 'true'); card.inert = true;
   const label = P.label.cloneNode(true), h2 = P.h2.cloneNode(true);
   for (const c of [label, h2]) { c.removeAttribute('data-wk-r'); c.removeAttribute('style'); }
   if (br) h2.querySelector('em')?.before(document.createElement('br'));

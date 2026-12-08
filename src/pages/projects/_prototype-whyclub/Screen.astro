@@ -6,14 +6,14 @@
 // file is on data-full for the viewer, which would otherwise open the small one
 // every one opens in the viewer: its caption is the title there, desc (or the alt) the line under it
 import type { Shot } from './copy';
-interface Props extends Shot { crop?: boolean; class?: string; 'data-at'?: number; view?: boolean; title?: string; small?: boolean }
-const { src, alt, caption, desc, video = false, crop = false, art = false, class: cls, 'data-at': at, view = true, title, small = false } = Astro.props;
+interface Props extends Shot { crop?: boolean; class?: string; 'data-at'?: number; view?: boolean; title?: string; small?: boolean; eager?: boolean }
+const { src, alt, caption, desc, video = false, crop = false, art = false, class: cls, 'data-at': at, view = true, title, small = false, eager = false } = Astro.props;
 ---
 <figure class:list={['scr', { crop, art }, cls]} data-at={at} data-view={view ? '' : undefined} data-title={caption ?? title} data-desc={desc ?? alt}
   tabindex={view ? 0 : undefined} role={view ? 'button' : undefined} aria-label={view ? `Open ${caption ?? title ?? 'screen'} larger` : undefined}>
   <div class="glass">
     {video ? (
-      <video muted loop playsinline disablepictureinpicture preload="none" poster={`${src}.webp`} aria-label={alt}>
+      <video muted loop playsinline disablepictureinpicture preload={eager ? 'auto' : 'none'} poster={`${src}.webp`} style={`background:url(${src}.webp) top / cover no-repeat`} aria-label={alt}>
         <source src={`${src}.v2.webm`} type="video/webm">
         <source src={`${src}.v2.mp4`} type="video/mp4">
       </video>
@@ -21,7 +21,7 @@ const { src, alt, caption, desc, video = false, crop = false, art = false, class
     ) : (
       <picture>
         <source srcset={small ? `${src}.s.avif 400w, ${src}.avif 784w` : `${src}.avif`} sizes={small ? '200px' : undefined} type="image/avif">
-        <img src={`${src}.webp`} srcset={small ? `${src}.s.webp 400w, ${src}.webp 784w` : undefined} sizes={small ? '200px' : undefined} data-full={small ? `${src}.webp` : undefined} alt={alt} loading="lazy" decoding="async" draggable="false">
+        <img src={`${src}.webp`} srcset={small ? `${src}.s.webp 400w, ${src}.webp 784w` : undefined} sizes={small ? '200px' : undefined} data-full={small ? `${src}.webp` : undefined} width={art || crop ? undefined : 784} height={art || crop ? undefined : 1696} alt={alt} loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : undefined} decoding="async" draggable="false">
       </picture>
     )}
   </div>

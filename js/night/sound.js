@@ -2,8 +2,8 @@
 // from dusk a few field crickets in the grass answering one another; frogs across the lake; now and then a far tawny
 // owl, a silky gust through the blades, calm water lapping the shore, the distant train over the viaduct (train.js),
 // and a soft grass whisper where a hand brushes the meadow. Nothing drones except the music from blue hour: the
-// licensed track (music.js) once credited in MUSIC_CREDIT (js/content.js), or the wide-stereo nocturnal synth score
-// (pad.js), both routed through one music bus so they share the valley's air, loudness and meters.
+// licensed ambient track (music.js) by default, with the nocturnal synth score (pad.js) as error fallback / dev toggle,
+// both routed through one music bus so they share the valley's air, loudness and meters.
 //
 // KEY: F major / D minor tuned +50 cents sharp of A440 (A4 = 452.9 Hz), matching the licensed track's harmonics.
 // Chimes walk D minor pentatonic (D F G A C) on that tuning, scaled by 1/sqrt(n) under polyphonic load so clearing or
@@ -14,9 +14,7 @@ import { cricket, bird } from './kit.js';
 import { createMusic } from './music.js';
 import { createPad } from './pad.js';
 import { createTrain, TAKE, TAKES } from './train.js';
-import { MUSIC_CREDIT } from '../content.js';
 
-const CREDITED = (import.meta.env.DEV || import.meta.env.PUBLIC_PREVIEW) || !!MUSIC_CREDIT.title;
 const NAT = 1.35, CHIME = .62;
 export const MIX = { music: 1, nature: 1, train: 1 };
 
@@ -33,14 +31,14 @@ function hold(p, t) {
 export function createSound({ music: wantMusic = true } = {}) {
   const mus = createMusic();
   const P = (import.meta.env.DEV || import.meta.env.PUBLIC_PREVIEW) ? new URLSearchParams(location.search) : null, q = P?.get('music');
-  const lean = navigator.connection && (navigator.connection.saveData || /(^|-)2g$/.test(navigator.connection.effectiveType || ''));
-  let src = q === 'synth' || !CREDITED || (lean && q !== 'track') ? 'synth' : 'track';
+  let src = q === 'synth' ? 'synth' : 'track';
   let take = TAKES[P?.get('train')] ? P.get('train') : TAKE;
   let ac = null, ownAc = false, built = false, alive = false, dir = false, pending = false;
-  let master = null, out = null, musicBus = null, chimeBus = null, verb = null, graphNodes = [];
+  let master = null, out = null, scrollGain = null, musicBus = null, chimeBus = null, verb = null, graphNodes = [];
   let natDry = null, natWet = null, trDry = null, trWet = null, natMeter = null, nat = null, pad = null, noise = null, unmute = null, unaway = null;
-  let musicWanted = wantMusic && q !== 'off', nextFade = 7.5, nextOffset = 0, lastRustle = 0, lastBuzz = 0;
-  let nextBird = 0, nextFrog = 0, nextOwl = 0, nextWind = 0, nextLap = 0, nightAt = 0, prevT = 0, dusked = false;
+  let musicWanted = wantMusic && q !== 'off', nextFade = 9.5, nextOffset = 0, lastRustle = 0, lastBuzz = 0;
+  let scrollTarget = 1, scrollZeroT = 0;
+  let nextBird = 0, nextFrog = 0, nextOwl = 0, nextWind = 0, nextLap = 0, nightAt = 0, fullNightAt = 0, preloaded = false, prevT = 0, dusked = false;
   let crickets = [], train = null, trainDog = 0, trainHeard = false, chimeLvl = 1;
   const notes = [], recent = [], lastGuest = { flutter: 0, dart: 0, land: 0 };
   const lv = { bird: 0, cricket: 0, frog: 0, rustle: 0, owl: 0, wind: 0, water: 0, train: 0 };
@@ -64,11 +62,13 @@ export function createSound({ music: wantMusic = true } = {}) {
     lim.threshold.value = -2.5; lim.knee.value = 1.5; lim.ratio.value = 12; lim.attack.value = .003; lim.release.value = .15;
     master = ac.createGain(); master.gain.value = feel.muted ? 0 : 1;
     out = ac.createGain(); out.gain.value = 1;
-    out.connect(shelf); shelf.connect(lim); lim.connect(master); master.connect(ac.destination);
+    scrollGain = ac.createGain(); scrollGain.gain.value = scrollTarget;
+    out.connect(scrollGain); scrollGain.connect(shelf); shelf.connect(lim); lim.connect(master); master.connect(ac.destination);
 
-    // the valley room: 2.9 s dark outdoor hall + soft distant ridge echo (ret compensates W3C ConvolverNode -6.9 dB norm)
+    // the valley room: outdoor hall + soft distant ridge echo (shorter IR on mobile keeps scroll audio glitch-free)
+    const mobile = matchMedia('(pointer: coarse)').matches;
     const conv = ac.createConvolver(), ret = ac.createGain();
-    conv.buffer = impulse(ac, { secs: 2.9, pre: .032, decay: 5, bright: .42, dark: .035, early: 10 });
+    conv.buffer = impulse(ac, { secs: mobile ? 1.4 : 2.9, pre: .03, decay: mobile ? 4.4 : 5, bright: .42, dark: .035, early: 10 });
     ret.gain.value = .85;
     verb = ac.createGain(); verb.gain.value = 1;
     verb.connect(conv); conv.connect(ret); ret.connect(out);
@@ -94,7 +94,7 @@ export function createSound({ music: wantMusic = true } = {}) {
     trWet.connect(verb); trWet.connect(natWetTap);
     natWetTap.connect(natMeter);
     nat = { ac, dry: natDry, wet: natWet };
-    graphNodes = [shelf, lim, master, out, conv, ret, verb, dl, fb, lp, er, musicBus, mVerb, chimeBus, natDry, natWet, trDry, trWet, natMeter, natWetTap];
+    graphNodes = [shelf, lim, master, out, scrollGain, conv, ret, verb, dl, fb, lp, er, musicBus, mVerb, chimeBus, natDry, natWet, trDry, trWet, natMeter, natWetTap];
 
     noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
     const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -365,6 +365,9 @@ export function createSound({ music: wantMusic = true } = {}) {
     unlock() { const a = wake(); mus.unlock?.(a); if (a && a.state === 'suspended' && !feel.away) a.resume(); },
     // subtle dusk/dawn breath on the sun/moon button (replaces the wide slide-whistle)
     toggle(on) {
+      // the first press: the room (its graph and reverb) is built two frames after the press, so it shares a task with
+      // neither the press's paint nor the night's own setup
+      if (!built) { requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => built || ensure() ? S.toggle(on) : 0, 0))); return; }
       if (!live()) return;
       const d0 = on ? -3 : -5, d1 = on ? -5 : -3;
       swell(d0, { gain: .022, attack: .04, dur: .75, from: 480, to: 1450, sweep: .25, fifth: .2, wet: .75, x: .82, spread: .1 });
@@ -372,29 +375,61 @@ export function createSound({ music: wantMusic = true } = {}) {
     },
     start(X) {
       alive = true; dir = true;
-      nextFade = 7.5; nextOffset = 0;
+      nextFade = 9.5; nextOffset = 0;
       const t = X.t || 0;
       nextBird = t + 2200; nextFrog = t + rnd(8500, 14500); nextOwl = t + rnd(38000, 85000);
       nextWind = t + rnd(24000, 56000); nextLap = t + rnd(15000, 38000);
-      nightAt = 0; prevT = X.T || 0; dusked = false;
+      nightAt = 0; fullNightAt = 0; preloaded = false; prevT = X.T || 0; dusked = false;
       hatch(X.mobile);
-      if (ensure() && ac.state === 'suspended' && !feel.away) ac.resume();
+      // the context was woken inside the press (unlock); its room is built two frames on, out of the night's setup
+      const go = () => { if (alive && ensure() && ac.state === 'suspended' && !feel.away) ac.resume(); };
+      if (built) go(); else requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(go, 0)));
     },
     turn(on) {
       dir = on;
       if (!on) this.fadeMusic(2400);
     },
     fadeMusic(ms = 2400) { mus.track = null; mus.stop(ms); pad?.stop(ms); pending = false; },
+    // fades the night soundscape smoothly as the hero scrolls out of view (projects below stays silent)
+    scroll(v) {
+      const next = clamp(v);
+      if (Math.abs(next - scrollTarget) < .002 && (next > 0 || scrollTarget === 0)) return;
+      const prev = scrollTarget;
+      scrollTarget = next;
+      clearTimeout(scrollZeroT); scrollZeroT = 0;
+      if (!scrollGain || !ac) return;
+      const t = ac.currentTime;
+      hold(scrollGain.gain, t);
+      scrollGain.gain.setTargetAtTime(next, t, next < prev ? .15 : .24);
+      if (next === 0) {
+        scrollZeroT = setTimeout(() => {
+          scrollZeroT = 0;
+          if (scrollTarget === 0 && scrollGain && ac) {
+            const now = ac.currentTime;
+            hold(scrollGain.gain, now);
+            scrollGain.gain.setValueAtTime(0, now);
+          }
+        }, 1200);
+      }
+    },
     update(X) {
       const T = X.T;
       feel.mood?.(clamp((T - .18) / .5));
       if (X.drift || feel.away) return;
-      // blue hour entrance (T > .68) overlaps the tail of duskSwell so sunset hands smoothly into night
-      const want = musicWanted && X.on && dir && T > .68;
+      // decode quietly once dusk has nearly settled (never during the opening sunset animation)
+      if (src === 'track' && musicWanted && !feel.muted && !preloaded && X.on && dir && T > .88) {
+        preloaded = true;
+        mus.load('ambient');
+      }
+      // let night and nature breathe first (~3 s after full night arrives), then ease the track in gently
+      if (X.on && dir && T >= .98) { if (!fullNightAt) fullNightAt = X.t; }
+      else fullNightAt = 0;
+      const musicReady = fullNightAt > 0 && X.t - fullNightAt >= 3000;
+      const want = musicWanted && X.on && dir && musicReady;
       const playing = src === 'synth' ? pad?.playing() : mus.playing() || pending;
       if (want && !playing && !feel.muted) {
         const fade = nextFade, offset = nextOffset;
-        nextFade = 7.5; nextOffset = 0;
+        nextFade = 9.5; nextOffset = 0;
         if (src === 'synth') { if (live()) pad.play(fade); }
         else if (live()) {
           pending = true;
@@ -410,8 +445,9 @@ export function createSound({ music: wantMusic = true } = {}) {
       feel.mood?.(0);
       trainOff();
       pad?.destroy?.();
+      clearTimeout(scrollZeroT); scrollZeroT = 0; scrollTarget = 1;
       const a = ac, m = master, own = ownAc, gn = graphNodes;
-      built = false; pad = null; ac = null; master = null; out = null; musicBus = null; chimeBus = null; graphNodes = [];
+      built = false; pad = null; ac = null; master = null; out = null; scrollGain = null; musicBus = null; chimeBus = null; graphNodes = [];
       verb = null; natDry = null; natWet = null; trDry = null; trWet = null; natMeter = null; nat = null; noise = null; train = null; crickets = [];
       if (!a) return;
       if (m) { const t = a.currentTime; hold(m.gain, t); m.gain.linearRampToValueAtTime(0, t + .22); }
@@ -502,7 +538,6 @@ export function createSound({ music: wantMusic = true } = {}) {
         else {
           nextFade = .35;
           nextOffset = src === 'track' ? 4 : 0;
-          if (lean && CREDITED && src === 'synth' && q !== 'synth') { S.fadeMusic(220); src = 'track'; nextOffset = 4; }
         }
       }
       return musicWanted;
@@ -533,7 +568,7 @@ export function createSound({ music: wantMusic = true } = {}) {
       const n = performance.now(), ago = v => v ? Math.round(n - v) : null;
       const musicPlaying = src === 'synth' ? !!pad?.playing() : mus.playing();
       return {
-        source: src, musicPlaying, pending, trackPos: +mus.pos().toFixed(2), musicWanted, ctx: ac?.state || null,
+        source: src, musicPlaying, pending, trackPos: +mus.pos().toFixed(2), musicWanted, scrollGain: +scrollTarget.toFixed(3), ctx: ac?.state || null,
         crickets: crickets.length, train: !!train?.active, take,
         continuous: musicPlaying ? ['music'] : [],
         lastEventMsAgo: Object.fromEntries(Object.entries(lv).map(([k, v]) => [k, ago(v)])),

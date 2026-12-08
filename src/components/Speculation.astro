@@ -37,7 +37,7 @@ const rules = {
   var c = navigator.connection;
   if (c && (c.saveData || /2g/.test(c.effectiveType || ''))) return;
   var at = {}, tag = {}, rest = 0;
-  var SKIP = /^\/(projects|work)\/?$|^\/work\/|^\/(assets|_astro)\/|\.xml$/;
+  var SKIP = /^\/work\/?$|^\/work\/|^\/(assets|_astro)\/|\.xml$/;
   function key(a) {
     if (!(a instanceof HTMLAnchorElement) || a.target || a.hasAttribute('download') || /\bnofollow\b/.test(a.rel)) return null;
     var u = new URL(a.href, location.href);

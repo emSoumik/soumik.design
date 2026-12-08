@@ -71,21 +71,27 @@ export function mountFoot(root = document.querySelector('[data-sf]')) {
     svg.setAttribute('aria-hidden', 'true');
     svg.style.left = `${face.offsetLeft}px`;
     svg.style.width = `${w}px`;
-    svg.innerHTML = `<path class="gl-rim" pathLength="1000" d="${cw}"/><path class="gl-run" pathLength="1000" d="${cw}"/><path class="gl-run" pathLength="1000" d="${ccw}"/>`;
+    // each way: a soft tail and a short bright head at its front, run together so the light tapers like a comet
+    const ways = [cw, ccw];
+    svg.innerHTML = `<path class="gl-rim" pathLength="1000" d="${cw}"/>` +
+      ways.map((d) => `<path class="gl-tail" pathLength="1000" d="${d}"/><path class="gl-head" pathLength="1000" d="${d}"/>`).join('');
     m.append(svg);
-    const [rim, ...runs] = svg.querySelectorAll('path');
+    const rim = svg.querySelector('.gl-rim');
     const ease = 'cubic-bezier(.65, 0, .35, 1)';
+    const TAIL = 150, HEAD = 34, END = 500;
     const done = [];
     if (!reduced.matches) {
-      runs.forEach((p) => {
-        p.style.strokeDasharray = '110 2000';
+      svg.querySelectorAll('.gl-tail, .gl-head').forEach((p) => {
+        const len = p.classList.contains('gl-head') ? HEAD : TAIL;
+        const lead = TAIL - len;
+        p.style.strokeDasharray = `${len} 2000`;
         done.push(p.animate(
-          [{ strokeDashoffset: 110, opacity: 0 }, { opacity: 1, offset: .12 }, { opacity: 1, offset: .82 }, { strokeDashoffset: -445, opacity: 0 }],
-          { duration: 760, easing: ease, fill: 'forwards' }).finished);
+          [{ strokeDashoffset: TAIL - lead, opacity: 0 }, { opacity: 1, offset: .14 }, { opacity: 1, offset: .8 }, { strokeDashoffset: -(END - TAIL / 2) - lead, opacity: 0 }],
+          { duration: 820, easing: ease, fill: 'forwards' }).finished);
       });
     }
-    done.push(rim.animate([{ opacity: 0 }, { opacity: .9, offset: .35 }, { opacity: 0 }],
-      { duration: 620, delay: reduced.matches ? 0 : 560, easing: 'ease-out', fill: 'forwards' }).finished);
+    done.push(rim.animate([{ opacity: 0 }, { opacity: .85, offset: .3 }, { opacity: 0 }],
+      { duration: 700, delay: reduced.matches ? 0 : 600, easing: 'ease-out', fill: 'forwards' }).finished);
     Promise.all(done).then(() => svg.remove(), () => {});
     document.dispatchEvent(new CustomEvent('foot:copied', { detail: { x: ir.left + ir.width / 2, glint: true } }));
   }
@@ -237,7 +243,7 @@ export function mountFoot(root = document.querySelector('[data-sf]')) {
     morphs.forEach(({ m, set }) => watch(m, (hit) => { if (!hit) set(false); }));
   }
 
-  // visit counter (home only): fetched once the footer is near
+  // visit counter: fetched once the footer is near
   const slot = $('[data-sf-vis]');
   let stopCounter = () => {};
   let run = 0;

@@ -2,6 +2,8 @@ import { getCollection } from 'astro:content';
 
 // drafts are published too, everywhere: they keep their "draft" label on the page, so a reader knows it isn't finished
 export const showDrafts = true;
+// flip to true once blog articles are ready to join sitemap.xml and Google Search; /blog/ itself stays indexed
+export const indexBlogPosts = false;
 
 export async function published<C extends 'work' | 'blog'>(collection: C) {
   const entries = await getCollection(collection, (e) => showDrafts || !e.data.draft);

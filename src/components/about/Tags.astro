@@ -1,0 +1,18 @@
+---
+// PROTOTYPE (about lab): the focus areas as tags. pressing one marks, in the story, the phrases that show it
+// (FOCUS_PROOF), each focus in its own garden colour; press again to clear. wire with mountTags() from ./tags
+import './tags.css';
+import { FOCUS } from './copy';
+interface Props { label?: boolean; class?: string }
+const { label = true, class: cls = '' } = Astro.props;
+---
+<div class={`tg ${cls}`} data-tags role="group" aria-label="Focus areas">
+  {label && <p class="tg-l">Focus areas</p>}
+  <div class="tg-row">
+    {FOCUS.map((f) => (
+      <button type="button" class="tg-t" data-tag={f.key} aria-pressed="false" style={`--c: var(--tg-${f.key})`}>
+        <span class="tg-dot" aria-hidden="true"></span>{f.label}
+      </button>
+    ))}
+  </div>
+</div>

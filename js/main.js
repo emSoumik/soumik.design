@@ -14,9 +14,6 @@ const MOCHI = false;
 css(BEE_CSS + BUTTERFLY_CSS);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const touch = matchMedia('(hover: none)').matches;
-// the hint is split into letters so the whole line can bob
-const hintFl = document.querySelector('.hint .fl');
-hintFl.innerHTML = [...hintFl.textContent.replace('click', touch ? 'tap' : 'click')].map((ch, i) => ch === ' ' ? ' ' : `<span style="--i:${i}">${ch}</span>`).join('');
 
 
 setTimeout(() => document.querySelector('.mark h1').classList.remove('load'), 3400);
@@ -28,7 +25,7 @@ paintSnd(); feel.onMute(paintSnd);
 // the icon animates only after the saved state has painted, never on load
 requestAnimationFrame(() => requestAnimationFrame(() => snd.classList.add('live')));
 snd.addEventListener('click', () => { feel.muted = !feel.muted; if (!feel.muted) feel.hello(); });
-document.addEventListener('click', e => { if (e.target.closest('a, button') && !e.target.closest('.mo, #snd, #clear, #night')) feel.tap(); }, true);
+document.addEventListener('click', e => { if (e.target.closest('a, button') && !e.target.closest('.mo, #snd, #clear, #night, #hint')) feel.tap(); }, true);
 // copying the email in the footer grows a flower out of it (js/foot/); it answers with its own note a beat after the tap
 // the footer's copy: a sparkle's note as the glint sets off round the capsule
 document.addEventListener('foot:copied', e => { const { x, glint } = e.detail || {}; if (glint) feel.sparkle(x); });
@@ -73,7 +70,6 @@ try {
 // have shown (.waited) gets the handover; a fast one just gets the hint, on its old timing
 const waited = performance.now() > 1250;
 document.documentElement.classList.toggle('waited', waited);
-document.getElementById('hint').style.setProperty('--d', waited ? '1.1s' : `${Math.max(0, 1600 - performance.now()) | 0}ms`);
 document.documentElement.classList.add('ready');
 
 const spots = () => garden.patches().flatMap(p => p.flowers);
@@ -128,10 +124,10 @@ const any = a => a[Math.floor(Math.random() * a.length)];
 let inviteT;
 const want = () => garden.patches().length < 3 ? 0 : Math.min(FLY_MAX, 1 + Math.floor(garden.patches().length / 5));
 function invite(ms) { clearTimeout(inviteT); inviteT = setTimeout(() => { if (flies.count < want()) flies.add(); }, reduced ? 0 : ms); }
-function grown() { showClear(); invite(1500); }
+function grown() { invite(1500); }
 
 // ---- clear: everything unstitches, the butterflies scatter, fresh soil
-const clearBtn = document.getElementById('clear');
+const clearBtn = document.getElementById('clear'), clearTip = document.getElementById('clear-tip');
 const root = document.documentElement;
 
 // ---- the dock tucks into its yellow bud while you garden; a tap on the bud opens it again. its layout never changes:
@@ -154,13 +150,39 @@ function tuck(on) {
   } else removeEventListener('scroll', untuckOnScroll);
 }
 
-let clearing = false;
+const CLEAR_AT = 3;
+let clearing = false, nightClear = null, clearTipShown = false, clearTipT = 0;
 function showClear(on = true) {
-  if (!garden.clear) return;
+  if (!nightClear && !garden.clear) return;
   clearBtn.classList.toggle('on', on);
   clearBtn.tabIndex = on ? 0 : -1;
+  if (!on) hideClearTip();
 }
+function hideClearTip() {
+  clearTimeout(clearTipT); clearTipT = 0;
+  clearTip?.classList.remove('on');
+  clearTip?.setAttribute('aria-hidden', 'true');
+}
+function maybeHintClear(text = 'garden’s full — clear for fresh soil') {
+  if (!clearTip || clearTipShown || !clearBtn.classList.contains('on')) return;
+  clearTipShown = true;
+  clearTip.textContent = text;
+  clearTip.setAttribute('aria-hidden', 'false');
+  clearTip.classList.add('on');
+  clearTimeout(clearTipT);
+  clearTipT = setTimeout(hideClearTip, 4500);
+  addEventListener('scroll', hideClearTip, { once: true, passive: true });
+}
+const clearCtrl = {
+  claim(fn) { nightClear = fn; clearTipShown = false; hideClearTip(); showClear(false); },
+  release() { nightClear = null; clearTipShown = false; hideClearTip(); showClear(sinceClear >= CLEAR_AT && (garden.count?.() ?? garden.patches().length) > 0); },
+  show(on) { if (nightClear) showClear(on); },
+  hint(text) { if (nightClear) maybeHintClear(text); },
+  resetHint() { clearTipShown = false; hideClearTip(); },
+};
 clearBtn.addEventListener('click', async () => {
+  hideClearTip();
+  if (nightClear) { nightClear(clearBtn); return; }
   if (clearing) return;
   clearing = true;
   clearBtn.classList.remove('dig'); void clearBtn.offsetWidth; clearBtn.classList.add('dig');
@@ -170,6 +192,7 @@ clearBtn.addEventListener('click', async () => {
   bee.talk(any(['all gone!', 'oh! fresh soil', 'bzz… where’d they go?', 'again? yes!']), 1800);
   await garden.clear();
   sinceClear = 0;
+  clearTipShown = false;
   showClear(false);
   // keep the focus somewhere sensible for keyboard folks
   if (document.activeElement === clearBtn) hint.focus({ preventScroll: true });
@@ -189,9 +212,10 @@ function plant(x, y, slop) {
   planted++; sinceClear++;
   // a visitor who keeps planting may see the day drift into evening (night/scene.js): build the night behind the page.
   // not on data saver or 2g, and not on a phone, where two webgl contexts aren't worth a drift that may never come
-  if (planted === 6 && !lean && !touch) whenIdle(() => buildNight());
+  if (planted === 6 && !lean && !touch) whenIdle(() => getNight().catch(() => {}));
   nudgeHint();
-  showClear();
+  if (sinceClear >= CLEAR_AT) showClear();
+  if (garden.count && garden.cap && garden.count() >= Math.ceil(garden.cap() * .75)) maybeHintClear();
   const fl = p?.flowers?.length ? p.flowers[Math.floor(Math.random() * p.flowers.length)] : null;
   // usually the bee rushes over; now and then a butterfly gets there first and the bee lets it
   if (fl && flies.count && Math.random() < .3) {
@@ -311,32 +335,88 @@ const whenStill = (f, ok = () => true) => {
 // its code comes down early on idle (fetch and parse only), so a scroll that reaches it only has to build it
 if (!lean) addEventListener('load', () => { setTimeout(() => whenIdle(() => import('./work/work.js').catch(() => {})), 1500); setTimeout(() => whenStill(mountWork), 5200); }, { once: true });
 
-// ---- night: the moon in the top bar. its code (js/night/, a chunk of its own) comes down on idle where the connection
-// allows, and the night is built ahead a little later, on idle while the garden is on screen and nothing scrolls (the
-// gpu that compiles its programs also draws the scroll): two webgl2 canvases, nothing sized or drawn, so a press only
-// has to start it. a pointer heading for the moon, focus
-// or a finger landing on it builds it at once. after that the scene owns the button. no webgl2, no moon
-const moon = document.getElementById('night');
-let nightChunk = null, night = null;
-const loadNight = () => nightChunk ||= import('./night/index.js');
-function buildNight(mod) {
-  if (night || !moon || moon.hidden) return night;
-  if (!mod) { loadNight().then(m => buildNight(m)).catch(() => {}); return null; }
-  // rearm: a night built ahead that lost its gpu context before it was ever shown is built again on the next press
-  try { night = mod.mountNight(moon, { rearm: () => { night = null; }, prefetch: !lean, drift: !touch, still: f => whenStill(f, () => !hero.classList.contains('off')) }); } catch (e) { console.warn('night unavailable', e); moon.hidden = true; }
-  return night;
+// ---- night: the sun in the top bar. its chunk comes down on idle; the night itself (two webgl2 canvases, their
+// programs compiling off the main thread) is built ahead once the page is still: on a phone only where the driver
+// compiles in the background (KHR_parallel_shader_compile), otherwise its programs wait for the press. a press paints
+// first (the dusk wash) and builds after; if the night isn't ready, the sun's rays light one by one as it gets there
+const moon = document.getElementById('night'), ntWait = document.getElementById('nt-wait');
+const rays = moon ? [...moon.querySelectorAll('.ry')] : [];
+let nightChunk = null, night = null, building = null, ntLoadedT = 0, ntRaysT = 0, ntP = 0, ntCreep = 0;
+// a fetch that failed (a dropped connection) is tried again on the next ask, not remembered
+const loadNight = () => nightChunk ||= import('./night/index.js').catch(e => { nightChunk = null; throw e; });
+const painted = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+// the cue: the share of rays lit is how ready the night is (never goes back), the next one breathes while it waits
+function nightProgress(p) {
+  ntP = Math.max(ntP, Math.min(1, p));
+  const n = Math.floor(ntP * rays.length + 1e-6);
+  rays.forEach((r, i) => { r.classList.toggle('lit', i < n); r.classList.toggle('next', i === n); });
 }
+function setNightLoading(on, handoff = false) {
+  // already waiting (the scene asks too once it's built): keep the cue that's running
+  if (on && root.classList.contains('nt-loading')) return;
+  clearTimeout(ntLoadedT); clearTimeout(ntRaysT); clearInterval(ntCreep);
+  if (on) {
+    moon?.setAttribute('aria-busy', 'true');
+    root.classList.remove('nt-loaded');
+    root.classList.add('nt-loading');
+    ntWait?.setAttribute('aria-hidden', 'false');
+    // the rays only go out for a wait you'd notice: a night that's nearly there just sets
+    ntP = 0; nightProgress(0);
+    ntRaysT = setTimeout(() => root.classList.add('nt-rays'), 250);
+    // until the night reports, the code is on its way: a slow creep, never a fake fill
+    const t0 = performance.now();
+    ntCreep = setInterval(() => nightProgress(.24 * (1 - Math.exp(-(performance.now() - t0) / 900))), 120);
+    return;
+  }
+  moon?.removeAttribute('aria-busy');
+  const was = root.classList.contains('nt-loading');
+  root.classList.remove('nt-loading');
+  if (was && handoff) {
+    nightProgress(1);
+    root.classList.add('nt-loaded');
+    ntLoadedT = setTimeout(() => { root.classList.remove('nt-loaded', 'nt-rays'); ntWait?.setAttribute('aria-hidden', 'true'); }, 700);
+  } else {
+    root.classList.remove('nt-loaded', 'nt-rays');
+    ntWait?.setAttribute('aria-hidden', 'true');
+  }
+}
+// one build, whoever asks first (idle, hover, focus, planting, the press). rearm: a night built ahead that lost its
+// gpu context before it was ever shown is built again on the next press
+const getNight = () => building ||= loadNight().then(m => m.mountNight(moon, {
+  rearm: () => { night = null; building = null; },
+  prefetch: !lean,
+  drift: !touch,
+  lazy: touch,
+  clear: clearCtrl,
+  onLoading: setNightLoading,
+  onProgress: p => { if (root.classList.contains('nt-loading')) { clearInterval(ntCreep); nightProgress(p); } },
+})).then(s => (night = s), e => { building = null; throw e; });
+const noNight = e => { console.warn('night unavailable', e); setNightLoading(false); if (moon) moon.hidden = true; };
 if (moon && 'WebGL2RenderingContext' in window) {
   moon.hidden = false;
-  let mod = null;
-  const ahead = () => whenIdle(() => loadNight().then(m => { mod = m; setTimeout(() => whenStill(() => buildNight(m), () => !hero.classList.contains('off')), 1500); }, () => {}));
+  const atHero = () => !hero.classList.contains('off');
+  const ahead = () => setTimeout(() => whenStill(() => loadNight().then(() => {
+    setTimeout(() => whenStill(() => getNight().catch(() => {}), atHero), touch ? 2500 : 2000);
+  }, () => {}), atHero), touch ? 4200 : 2200);
   if (!lean) { if (document.readyState === 'complete') ahead(); else addEventListener('load', ahead, { once: true }); }
-  ['pointerenter', 'focus', 'pointerdown'].forEach(t => moon.addEventListener(t, () => loadNight().then(m => { mod = m; buildNight(m); }, () => {}), { once: true }));
+  // reaching for it: a mouse or keyboard may build it now; a finger only fetches the code (a build there would hold
+  // the press's own paint)
+  ['pointerenter', 'focus'].forEach(t => moon.addEventListener(t, () => { if (!touch) getNight().catch(() => {}); else loadNight().catch(() => {}); }, { once: true }));
+  moon.addEventListener('pointerdown', () => loadNight().catch(() => {}), { once: true });
   moon.addEventListener('click', async () => {
-    if (night) return;
-    // ready: built and started inside this press, so its sound may start. not yet: wait for it (the press stays honoured)
-    if (!mod) { moon.setAttribute('aria-busy', 'true'); try { mod = await loadNight(); } catch (e) { console.warn('night unavailable', e); moon.hidden = true; return; } finally { moon.removeAttribute('aria-busy'); } }
-    buildNight(mod)?.toggle(true);
+    // built: the scene's own listener (added after this one) has it; a phone built it lazily, so its programs compile now
+    if (night) { night.warm?.(); return; }
+    // the night's sound plays through the page's audio context: wake it inside the press, before anything awaits (ios
+    // won't start it later)
+    if (feel.context?.state === 'suspended' && !feel.away) feel.context.resume().catch(() => {});
+    setNightLoading(true);
+    await painted();
+    let inst;
+    try { inst = await getNight(); } catch (e) { noNight(e); return; }
+    inst.warm?.();
+    inst.toggle(true);
+    // it was ready all along (built and settled ahead): nothing to wait for
+    if (inst.isReady?.()) setNightLoading(false, true);
   });
 }
 
@@ -345,8 +425,12 @@ if (moon && 'WebGL2RenderingContext' in window) {
 document.querySelectorAll('[data-about]').forEach(b => b.addEventListener('click', e => {
   // the dock's about is a real link to /about/: a new-tab click still goes there
   if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  if (b.closest('.nav') && root.classList.contains('tuck')) { e.preventDefault(); tuck(false); root.classList.add('open'); return; }
+  // dev: the about lab (src/pages/lab/_about) stays reachable from localhost's dock, opening the last take seen
+  if (import.meta.env.DEV && b.closest('.nav')) { e.preventDefault(); let v = '1'; try { const k = localStorage.getItem('about-lab-v'); if (/^[1-3]$/.test(k)) v = k; } catch {} location.href = `/lab/about/${v}/`; return; }
+  // production: let the dock link navigate straight to /about/ (with the me view transition)
+  if (b.closest('.nav')) return;
   e.preventDefault();
-  if (b.closest('.nav') && root.classList.contains('tuck')) { tuck(false); root.classList.add('open'); return; }
   if (about.isOpen) about.close(); else { mochi.hush(); about.open(b); }
 }));
 

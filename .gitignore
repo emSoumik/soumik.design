@@ -7,9 +7,6 @@ dist/
 .wrangler/
 .dev.vars
 
-# licensed night track: stays out of git (and the deploy) until MUSIC_CREDIT.title is filled in js/content.js, then remove this line
-public/assets/night/music/
-
 # local only: claude settings, launch configs and worktrees
 .claude/
 

@@ -1,0 +1,219 @@
+/* PROTOTYPE (about lab), take 3 · letter. one column of text on pure white; the skim phrases are 500 ink at rest and
+   quick read marks them and dims the rest. phone first, the desktop layout from 1100 */
+.t3 {
+  --ink: #1f1d1b; --ink2: #6b6a69; --body: rgba(31, 29, 27, .88); --hair: rgba(31, 29, 27, .12);
+  --dim: rgba(31, 29, 27, .22); --red: #e8412f; --mark: rgba(255, 208, 74, .55); --ul: rgba(31, 29, 27, .28);
+  --ease: cubic-bezier(.23, 1, .32, 1); --morph: cubic-bezier(.32, .72, 0, 1); --pop: cubic-bezier(.34, 1.56, .64, 1);
+  --fade: .35s;
+  position: relative;
+  /* full bleed: undo base's .page padding so every number is measured from the viewport */
+  margin: calc(-1 * clamp(20px, 9vw, 112px)) calc(-1 * var(--gut)) 0;
+  padding: 12px 0 0;
+  background: #fff; color: var(--ink);
+  font: 400 16.5px/1.6 var(--allo);
+  -webkit-font-smoothing: antialiased;
+}
+.t3 :focus-visible { outline: 1.5px solid currentColor; outline-offset: 3px; border-radius: 4px; }
+.t3-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.t3 :is(.t3-tog, .fn) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+/* ---- the control: one sticky switch; a white bar on phones */
+.t3-ctl {
+  position: sticky; top: 12px; z-index: 5;
+  display: flex; align-items: center; height: 44px;
+  padding-inline: calc((100% - min(100% - 40px, 560px)) / 2);
+  background: #fff; box-shadow: 0 -12px 0 #fff, inset 0 -1px 0 var(--hair);
+}
+.t3-tog { display: inline-flex; align-items: center; gap: 10px; height: 44px; font-size: 15px; color: var(--ink2); transition: color .2s var(--ease), transform .15s var(--ease); }
+.t3-tog[aria-pressed="true"] { color: var(--ink); }
+.t3-tog:active { transform: scale(.97); }
+/* a real switch: a white knob on a grey track, the track goes ink when on */
+.t3-sw { position: relative; flex: none; width: 32px; height: 18px; border-radius: 9px; background: rgba(31, 29, 27, .3); transition: background-color .2s var(--ease); }
+.t3-knob { position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .18); transition: transform .32s var(--pop); }
+.t3-tog[aria-pressed="true"] .t3-sw { background: var(--ink); }
+.t3-tog[aria-pressed="true"] .t3-knob { transform: translateX(14px); }
+@media (hover: hover) and (pointer: fine) {
+  .t3-tog:hover { color: var(--ink); }
+  .t3-tog:hover .t3-knob { transform: translateX(2px); }
+  .t3-tog[aria-pressed="true"]:hover .t3-knob { transform: translateX(12px); }
+}
+
+/* the index rail only exists on desktop */
+.t3-track { display: none; }
+
+/* ---- the letter column */
+.t3-col { width: min(100% - 40px, 560px); margin: 28px auto 0; }
+.t3-hi { font: 600 64px/1.08 var(--allo-head); font-variation-settings: "ROND" 60; letter-spacing: -.03em; color: var(--ink); margin: 0 0 18px; text-wrap: balance; }
+/* the focus tags, between the greeting and the letter */
+.t3-tags { margin: 0 0 24px; }
+
+/* the portrait, centered with negative space on phones, pinned in the right margin at 4:5 on desktop */
+.t3-photo { position: relative; width: min(72%, 272px); aspect-ratio: 4 / 5; margin: 28px auto 40px; border-radius: 10px; overflow: hidden; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px rgba(0, 0, 0, .06); }
+.t3-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.t3-photo::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(31, 29, 27, .1); pointer-events: none; }
+
+.t3-letter section { scroll-margin-top: 72px; }
+.t3-letter section + section { margin-top: 1em; }
+.t3-letter section + section:has(> h2) { margin-top: 72px; }
+/* section heads in the greeting's face */
+.t3-letter h2 { font: 600 24px/1.2 var(--allo-head); font-variation-settings: "ROND" 60; letter-spacing: -.015em; color: var(--ink); text-wrap: balance; margin: 0 0 16px; }
+.t3-letter p { margin: 0; color: var(--body); text-wrap: pretty; transition: color var(--fade) var(--ease); }
+.t3-letter p + p, .t3-letter p + aside + p, .t3-letter aside + p { margin-top: 1em; }
+.t3-letter h2 + aside + p { margin-top: 0; }
+.t3-letter b { font-weight: 500; }
+/* the skim phrases: 500 ink at rest, and a highlighter stroke behind them that v3.ts sweeps in reading order. slice
+   (not clone) lays one background across every line of a phrase, so a growing width marks line one, then line two */
+.t3 .sk { font-weight: 500; color: var(--ink);
+  background: linear-gradient(var(--mark), var(--mark)) 0 88% / 0% .78em no-repeat;
+  box-decoration-break: slice; -webkit-box-decoration-break: slice;
+  transition: background-size .26s var(--ease) var(--d, 0ms); }
+.t3[data-mode="quick"] .sk { background-size: 100% .78em; }
+.t3 .mk { transition: opacity var(--fade) var(--ease); }
+
+/* inline links: a resting hairline, and an ink underline that draws in on hover */
+.t3 .lk .lt { text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) 0 calc(100% - .04em) / 0% 1px no-repeat,
+    linear-gradient(var(--ul), var(--ul)) 0 calc(100% - .04em) / 100% 1px no-repeat;
+  transition: background-size .18s var(--ease); }
+@media (hover: hover) and (pointer: fine) { .t3 .lk:hover .lt { background-size: 100% 1px, 100% 1px; } }
+
+.t3-go a { display: inline-flex; align-items: center; gap: .35em; min-height: 44px; margin-block: -6px; color: var(--ink); font-weight: 500; transition: color var(--fade) var(--ease); }
+.t3-arr { display: inline-block; transition: transform .2s var(--ease); }
+@media (hover: hover) and (pointer: fine) { .t3-go a:hover .t3-arr { transform: translateX(3px); } }
+
+/* ---- quick read: everything but the skim phrases goes to .22; titles, the greeting, the sign-off and the margin
+   notes stay */
+.t3[data-mode="quick"] .t3-letter p:not(.t3-side p),
+.t3[data-mode="quick"] .t3-go a,
+.t3[data-mode="quick"] .t3-ps { color: var(--dim); }
+.t3[data-mode="quick"] .t3-letter .sk { color: var(--ink); }
+.t3[data-mode="quick"] .t3-letter p:not(.t3-side p) .mk,
+.t3[data-mode="quick"] .fn,
+.t3[data-mode="quick"] .t3-brief { opacity: .22; }
+.t3[data-mode="quick"] .sk .mk { opacity: 1; }
+.t3[data-mode="quick"] .t3-letter p:not(.t3-side p) { --ul: rgba(31, 29, 27, .06); }
+.t3[data-mode="quick"][data-focus="de"] mark.fp[data-fp~="de"],
+.t3[data-mode="quick"][data-focus="hci"] mark.fp[data-fp~="hci"],
+.t3[data-mode="quick"][data-focus="pd"] mark.fp[data-fp~="pd"],
+.t3[data-mode="quick"][data-focus="ux"] mark.fp[data-fp~="ux"] { color: var(--ink); }
+.t3[data-mode="quick"] .ph { text-decoration-color: rgba(232, 65, 47, .2); }
+
+/* ---- the brief. phones: a footnote that unfolds under its paragraph */
+.ph { text-decoration-line: underline; text-decoration-color: transparent; text-decoration-thickness: 1.5px; text-underline-offset: .22em; transition: text-decoration-color var(--fade) var(--ease); }
+/* the "1": a 24px box that doesn't grow the line, inside a 44px hit area */
+.t3 .fn {
+  position: relative; display: inline-block; vertical-align: super; width: 24px; height: 24px; margin: -12px -18px -12px 1px; padding-left: 1px;
+  font: 600 .64em/24px var(--allo); text-align: left; color: var(--red);
+  transition: opacity var(--fade) var(--ease), transform .15s var(--ease);
+}
+.fn::before { content: ""; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; translate: -50% -50%; }
+.t3 .fn:active { transform: scale(.97); }
+
+.t3-brief { display: grid; grid-template-rows: 0fr; visibility: hidden;
+  transition: grid-template-rows .3s var(--morph), visibility 0s linear .3s, opacity var(--fade) var(--ease); }
+.t3-brief-in { min-height: 0; overflow: hidden; clip-path: inset(0 0 100% 0); transition: clip-path .3s var(--morph); }
+.t3-brief[data-open] { grid-template-rows: 1fr; visibility: visible; transition-delay: 0s; cursor: pointer; }
+.t3-brief[data-open] .t3-brief-in { clip-path: inset(0); }
+.t3-brief-pad { position: relative; padding: 14px 0 4px 24px; font-size: 15px; line-height: 1.5; }
+.t3 .t3-letter .t3-brief-pad > p { margin: 0; transition: none; }
+.t3-brief-n { position: absolute; left: 4px; top: 14px; font: 600 12px/1.5 var(--allo); color: var(--red); }
+.t3-brief-l { color: var(--ink2) !important; }
+.t3-brief-q { color: var(--ink) !important; margin-top: 4px !important; }
+.t3-brief-s { color: var(--ink2) !important; margin-top: 6px !important; font-size: 13px; }
+
+/* margin notes beside a section: desktop only */
+.t3-note { display: none; }
+
+/* ---- the end: the sign-off, then the note again so nothing is lost if never tapped */
+.t3-end { margin-top: 56px; display: flow-root; }
+.t3-so { font: 600 64px/1 var(--allo-head); font-variation-settings: "ROND" 60; letter-spacing: -.03em; text-align: right; color: var(--ink); margin: 0; }
+.t3-date { text-align: right; font-size: 15px; color: var(--ink2); margin: 10px 0 0; font-variant-numeric: tabular-nums; }
+.t3-ps { margin: 48px 0 0; padding-top: 16px; box-shadow: inset 0 1px 0 var(--hair); font-size: 14px; line-height: 1.55; color: var(--ink2); text-wrap: pretty; transition: color var(--fade) var(--ease); }
+.t3-ps-n { color: var(--red); font-weight: 600; }
+.t3-ps-s { display: block; margin-top: 4px; font-size: 13px; }
+
+/* ---- desktop: rail far left, the letter column, and a right margin where the photo and the notes ride */
+@media (min-width: 1100px) {
+  .t3 {
+    /* the column steps left on narrower desktops so the right margin keeps room for the photo and the notes */
+    --L: max(200px, min(50cqw - 330px, 100cqw - 1016px));
+    --M: clamp(240px, 100cqw - var(--L) - 656px, 360px);
+    --pin: 104px; /* where the margin's items stick */
+    --cap: 14.5px; /* from the greeting's line top to the cap height of "Hi," */
+    container-type: inline-size;
+    padding-top: 112px;
+    font-size: 18px; line-height: 1.7;
+  }
+  /* the control rides above the index in the rail, taking no room in the flow */
+  .t3-ctl {
+    position: sticky; top: 24px; display: flex;
+    width: max-content; height: 44px; margin: 0 0 -44px 48px; padding: 0;
+    background: none; box-shadow: none;
+  }
+  .t3-tog { font-size: 14px; }
+  .t3-track { display: block; position: absolute; left: 48px; top: 0; bottom: 0; padding-top: 188px; pointer-events: none; }
+  .t3-rail { position: sticky; top: 88px; display: flex; flex-direction: column; pointer-events: auto; }
+  .t3-rail a { display: flex; align-items: center; min-height: 44px; font-size: 14px; line-height: 1.3; color: var(--ink2); transition: color .2s var(--ease), transform .2s var(--ease); }
+  .t3-rail a[aria-current="true"] { color: var(--ink); }
+  @media (hover: hover) and (pointer: fine) { .t3-rail a:hover { color: var(--ink); transform: translateX(2px); } }
+
+  .t3-col { position: relative; width: 560px; margin: 0 0 0 var(--L); }
+  .t3-hi { font-size: 96px; line-height: 1.04; margin-bottom: 40px; }
+  .t3-tags { margin-bottom: 40px; }
+  .t3-letter section { position: relative; scroll-margin-top: 120px; }
+  .t3-letter p + p, .t3-letter p + aside + p, .t3-letter aside + p { margin-top: 1.1em; }
+
+  /* the photo's track runs from the greeting's cap height down to the building section (or to the brief on a short
+     screen; v3.ts sets --ph); the photo sticks inside it, then scrolls away */
+  .t3-pin { position: absolute; left: calc(100% + 64px); top: var(--cap); width: var(--M); height: var(--ph, auto); }
+  .t3-photo { position: sticky; top: var(--pin); width: 100%; max-width: none; aspect-ratio: 4 / 5; margin: 0; }
+
+  .t3-so { font-size: 96px; line-height: .92; }
+
+  /* margin items: each rides beside its own stretch of the letter, sticky, then hands over to the next. text sits
+     flush with the photo's left edge; the brief's red rule hangs in the gutter */
+  .t3[data-brief="side"] .ph { text-decoration-color: var(--red); }
+  .t3[data-brief="side"] .fn { display: none; }
+  .t3[data-brief="side"] .t3-ps { display: none; }
+  .t3[data-brief="side"] .t3-brief {
+    position: absolute; top: var(--bt, 0); bottom: 0; left: calc(100% + 64px); width: 240px;
+    display: block; visibility: visible; text-align: left;
+  }
+  .t3[data-mode="quick"][data-brief="side"] .t3-brief { opacity: 1; }
+  .t3[data-brief="side"] .t3-brief-in { position: sticky; top: var(--bs, var(--pin)); clip-path: none; overflow: visible; }
+  .t3[data-brief="side"] .t3-brief-pad { padding: 0; font-size: 14px; }
+  .t3[data-brief="side"] .t3-brief-n { display: none; }
+  /* a red rule beside the note draws in when either the phrase or the note is hovered */
+  .t3[data-brief="side"] .t3-brief-in::after {
+    content: ""; position: absolute; left: -14px; top: 3px; bottom: 3px; width: 1.5px; background: var(--red);
+    transform: scaleY(0); transform-origin: 50% 0; transition: transform .3s var(--ease);
+  }
+  .t3[data-brief="side"] .t3-brief-l { transition: color .2s var(--ease); }
+  .t3[data-brief="side"]:has(.ph:hover, .t3-brief:hover) .t3-brief-in::after { transform: none; }
+  .t3[data-brief="side"]:has(.ph:hover, .t3-brief:hover) .t3-brief-l { color: var(--ink) !important; }
+  .t3[data-brief="side"]:has(.ph:hover, .t3-brief:hover) .ph { color: var(--ink); text-decoration-thickness: 2px; }
+
+  .t3[data-brief="side"] .t3-note { display: block; position: absolute; top: 0; bottom: 0; left: calc(100% + 64px); width: 240px; }
+  .t3-note-in { position: sticky; top: var(--pin); font-size: 14px; line-height: 1.5; }
+  .t3 .t3-letter .t3-note p { margin: 0; color: var(--ink); }
+  .t3 .t3-letter .t3-note .t3-note-l { color: var(--ink2); margin-bottom: 8px; }
+  .t3 .t3-letter .t3-note .t3-note-i + .t3-note-i { margin-top: 10px; }
+  .t3 .t3-letter .t3-note .t3-note-m { color: var(--ink2); margin-top: 6px; font-size: 13px; }
+  .t3-note-i a { display: inline-flex; align-items: center; min-height: 24px; font-weight: 500; color: var(--ink);
+    background: linear-gradient(currentColor, currentColor) 0 calc(100% - 2px) / 0% 1px no-repeat; transition: background-size .18s var(--ease); }
+  .t3-note-i span { display: block; color: var(--ink2); }
+  .t3-note-fp .mk { width: 20px; height: 20px; margin-right: 8px; vertical-align: middle; border-radius: 5px; }
+  @media (hover: hover) and (pointer: fine) { .t3-note-i a:hover { background-size: 100% 1px; } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t3 { --fade: .15s; }
+  .t3 .sk, .t3-knob, .t3 .lk .lt, .t3-arr, .t3-note-i a { transition: none; }
+  .t3[data-mode] .t3-letter p, .t3 .mk, .t3 .fn, .t3-brief, .t3-go a, .t3-ps { transition-duration: 0s; }
+  .t3-brief, .t3-brief-in, .t3[data-brief="side"] .t3-brief-in::after { transition: none; }
+  .t3-tog:active, .t3 .fn:active { transform: none; }
+  .t3-tog:hover .t3-knob { transform: none; }
+  .t3-tog[aria-pressed="true"]:hover .t3-knob { transform: translateX(14px); }
+  .t3-go a:hover .t3-arr, .t3-rail a:hover { transform: none; }
+}

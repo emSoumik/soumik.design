@@ -49,7 +49,7 @@ Query flags: `?garden=ink` loads the old watercolour garden (`js/garden/watercol
 - Every animation needs a `prefers-reduced-motion` path (flowers appear without stitching, butterflies sit still, scroll effects off). `main.js` reads `reduced` and `touch` once at load.
 - Tap targets ≥ 44px. The garden canvas is hidden from assistive tech; real content stays in plain HTML.
 - Images ship as AVIF with WebP fallback; keep both when adding assets under `public/assets/`. Images inside a post go next to its `index.mdx` and Astro optimises them.
-- Code comments are short, lowercase, and explain intent (match the existing style). Copy in the UI is lowercase and informal.
+- Code comments are short, lowercase, and explain intent (match the existing style). Copy in the UI is lowercase and informal, except the about page and its lab takes, which use sentence case everywhere (controls, links, his name), by his call on 6 Dec 2026.
 - `_drafts/` is git-ignored and never deployed.
 
 ## Localhost-only dev tooling (untracked)

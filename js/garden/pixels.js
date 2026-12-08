@@ -310,8 +310,9 @@ export function createGarden(canvas, opts = {}) {
   let nextId = 1, ripenT = 0, userPlanted = false, fieldPlanted = false, fieldW = 0, fieldH = 0, timers = [];
   let cssW = 0, cssH = 0, dpr = 1, cell = 6, grain = null, grainPat = null;
   let raf = 0, visible = true, destroyed = false, breeze = null, breezeT = 0, sparkT = 0, dirty = true, growing = false;
+  const cap = () => cssW <= 640 ? FULL.phone : FULL.desk;
   const api = { onChange: opts.onChange, plant, patches: () => live.map(pub), flowerAt: (x, y, slop) => { const f = hit(x, y, slop); return f && pub(f); },
-    press, release, hover, peek, clear, destroy, _stats: { frames: 0 } };
+    press, release, hover, peek, clear, destroy, count: () => live.length, cap, _stats: { frames: 0 } };
   const pub = f => ({ id: f.id, kind: f.kind, form: f.form, x: f.x, y: f.y, flowers: [{ x: f.x, y: f.y, r: f.r * f.u + 2 }] });
   const unit = () => cell;
   const changed = () => api.onChange?.(api.patches());
@@ -333,10 +334,10 @@ export function createGarden(canvas, opts = {}) {
   // a plant stands with its head at (gx, gy); its base is the ground cell under its stem. a regrown plant (same seed,
   // another form) keeps the base and moves the head: gx = base.gx - fl.root[0], gy = base.gy - fl.root[1]
   const seat = f => { f.base = { gx: f.gx + f.root[0], gy: f.gy + f.root[1] }; return f; };
-  function add(x, y, rnd, t0, kind) {
+  function add(x, y, rnd, t0, kind, opening = false) {
     const fl = typeof kind === 'object' ? kind : sow(rnd, kind);
     const u = unit(fl);
-    const f = { id: nextId++, x, y, u, gx: Math.round(x / u), gy: Math.round(y / u), ...fl, t0, step: Math.min(STEP, 900 / fl.cells.length), shown: reduced ? Infinity : 0, sway: 0 };
+    const f = { id: nextId++, x, y, u, gx: Math.round(x / u), gy: Math.round(y / u), ...fl, t0, step: Math.min(STEP, 900 / fl.cells.length), shown: reduced ? Infinity : 0, sway: 0, opening };
     f.x = f.gx * u + u / 2; f.y = f.gy * u + u / 2;
     seat(f);
     live.push(f);
@@ -352,7 +353,6 @@ export function createGarden(canvas, opts = {}) {
   // quietly unpicks, stitch by stitch in reverse over about three seconds, and every TEND.every the next oldest,
   // until it's back at full. planting doesn't knock anything out; the garden just slowly makes space on its own clock
   let tendT = 0, fullAt = 0, nextAt = 0;
-  const cap = () => cssW <= 640 ? FULL.phone : FULL.desk;
   function unpick(old, at = now()) {
     live.splice(live.indexOf(old), 1);
     old.shown = old.cells.length;
@@ -685,7 +685,7 @@ export function createGarden(canvas, opts = {}) {
     // grow one at a time, from the middle outwards, each one sparkling as it opens
     const pts = bed.sort(middle);
     pts.forEach((p, i) => {
-      const f = add(p.x, p.y, frnd, start + (reduced ? 0 : 500 + i * 420), p.fl);
+      const f = add(p.x, p.y, frnd, start + (reduced ? 0 : 500 + i * 420), p.fl, true);
       if (i % 2 === 0 || i < 3) twinkle(f, 1, f.t0 - now() + f.cells.length * f.step * .8);
     });
     const srnd = mulberry(5);
@@ -786,7 +786,7 @@ export function createGarden(canvas, opts = {}) {
       }
       const k = reduced ? f.cells.length : Math.floor((t - f.t0) / f.step) + 1;
       // which part the newest stitch is (stem, leaf or petal) and how far through the flower, so its sound can follow
-      if (k > f.shown && f.shown < f.cells.length) { const n = Math.min(k, f.cells.length), o = f.cells[n - 1].o; opts.onStitch?.(f, o === 2 ? 'petal' : o ? 'leaf' : 'stem', n / f.cells.length); f.shown = k; }
+      if (k > f.shown && f.shown < f.cells.length) { const n = Math.min(k, f.cells.length), o = f.cells[n - 1].o; if (!f.opening) opts.onStitch?.(f, o === 2 ? 'petal' : o ? 'leaf' : 'stem', n / f.cells.length); f.shown = k; }
       if (k < f.cells.length) busy = true;
       paint(f, k);
     }

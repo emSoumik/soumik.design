@@ -1,0 +1,112 @@
+---
+// PROTOTYPE (about lab) take 2 · Annotated: the portrait is the index. thin leader lines run from pins on his photo to
+// five one-line notes in the margins (numbered pins and a list on phones); each note leads into its part of the story
+// below. plan: ./PLAN.md
+import '../../../components/about/marks.css';
+import './v2.css';
+import Tags from '../../../components/about/Tags.astro';
+import { ME, BRIEF, WHYCLUB, FULL, NOTES } from '../../../components/about/copy';
+
+// the rail's short labels; vayu has no title, so it reads as part of "about me"
+const RAIL = [
+  { key: 'start', label: 'About me' },
+  { key: 'whyclub', label: 'Building' },
+  { key: 'fontpreview', label: 'Small problems' },
+  { key: 'interests', label: 'Interests' },
+];
+const spyOf = (id: string) => (id === 'vayu' ? 'start' : id);
+
+// which margin each note takes (the pin's side of the photo would cross the face, so the sign and shoes go left)
+const LEFT = new Set(['vayu', 'fontpreview']);
+
+// the brief's phrase becomes a button: lights the margin note on desktop, unfolds a quote under its paragraph otherwise
+const PHRASE = 'the problem statement itself';
+const mark = (html: string) =>
+  html.replace(PHRASE, `<button type="button" class="t2-ph" data-ph aria-expanded="false" aria-controls="t2-brief">${PHRASE}</button>`);
+
+const sections = FULL.sections.map((s, i) => ({ ...s, title: s.title ?? (i === 0 ? FULL.title : undefined) }));
+---
+<div class="t2" data-brief="fold">
+  <div class="t2-track">
+    <nav class="t2-rail" aria-label="sections">
+      {RAIL.map((r, i) => (
+        <a href={`#t2-${r.key}`} data-spy-link={r.key} aria-current={i === 0 ? 'true' : undefined}>{r.label}</a>
+      ))}
+    </nav>
+  </div>
+
+  <div class="t2-main">
+    <header class="t2-head">
+      <h1>{ME.full}</h1>
+      <p class="t2-role">{ME.role} in {ME.place}</p>
+      <Tags class="t2-tags" label={false} />
+    </header>
+
+    <div class="t2-fig" data-fig>
+      <div class="t2-ph-box" data-pt-me>
+        <picture>
+          <source srcset={`${ME.photo.src}.avif`} type="image/avif" />
+          <img src={`${ME.photo.src}.webp`} width={ME.photo.w} height={ME.photo.h} alt={ME.photo.alt} fetchpriority="high" decoding="async" />
+        </picture>
+        {NOTES.map((n, i) => (
+          <button type="button" class="t2-pin" data-pin={i} style={`--x:${n.x}%;--y:${n.y}%;--i:${i}`} aria-label={`Note ${i + 1}, on ${n.at}`}>
+            <span aria-hidden="true">{i + 1}</span>
+          </button>
+        ))}
+      </div>
+      <svg class="t2-lines" aria-hidden="true" focusable="false">
+        {NOTES.map((_, i) => <path data-line={i} pathLength="1" style={`--i:${i}`} />)}
+      </svg>
+      <ol class="t2-notes">
+        {NOTES.map((n, i) => (
+          <li class="t2-note" data-note={i} data-side={LEFT.has(n.to) ? 'l' : 'r'} style={`--i:${i};--y:${n.y}%`}>
+            <a href={`#t2-${n.to}`} data-to={n.to}>
+              <span class="t2-no" aria-hidden="true">{i + 1}</span>
+              <span class="t2-tx">{n.text}<span class="t2-rd" aria-hidden="true"> Read</span></span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </div>
+
+    <article class="t2-story">
+      <p class="t2-kick">The whole story</p>
+      <div class="t2-letter">
+        {sections.map((s) => (
+          <section id={`t2-${s.id}`} data-spy={spyOf(s.id)}>
+            {s.title && <h2>{s.title}</h2>}
+            {s.blocks.map((b) =>
+              b.t === 'p' ? (
+                <p set:html={mark(b.html)} />
+              ) : b.t === 'brief' ? (
+                <aside class="t2-brief" id="t2-brief" aria-label={BRIEF.label}>
+                  <div class="t2-brief-in">
+                    <div class="t2-brief-pad">
+                      <p class="t2-brief-l">{BRIEF.label}</p>
+                      <p class="t2-brief-q">“{BRIEF.text}”</p>
+                      <p class="t2-brief-s">{BRIEF.source}</p>
+                    </div>
+                  </div>
+                </aside>
+              ) : b.t === 'proof' ? (
+                <div class="t2-proof">
+                  <p class="t2-proof-h">One order, {WHYCLUB.order.id}: {WHYCLUB.order.item}, size {WHYCLUB.order.size}.</p>
+                  <ol>
+                    {WHYCLUB.system.map((x) => <li><b>{x.label}</b> {x.line}</li>)}
+                  </ol>
+                </div>
+              ) : b.t === 'go' ? (
+                <p class="t2-go"><a href={b.key === 'font-preview' ? '/projects/font-preview/' : `/projects/${b.key}/`}>→ {b.text}</a></p>
+              ) : null,
+            )}
+          </section>
+        ))}
+      </div>
+    </article>
+  </div>
+</div>
+
+<script>
+  import { mountAnnotated } from './v2';
+  mountAnnotated();
+</script>

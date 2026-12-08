@@ -383,6 +383,7 @@ export function createFlowers(X) {
     // the blooms, for the guests: where each heart is, how big, how lit
     list() { const t = now(); return list.filter(f => !f.sink).map(f => { const p = pose(f, t); return p && p.open > .6 ? { id: f.id, x: p.heart[0], y: p.heart[1], top: p.top, r: p.ih * .3, k: p.gain, fam: f.fam, rot: p.rot } : null; }).filter(Boolean); },
     count: () => list.filter(f => !f.sink).length,
+    cap,
     // debug: one flower of a given kind at (x, y), skipping the seedling if grown
     plantAt(x, y, fam, grown) { const f = plant(x, y, FAM[fam] ? fam : 'lily-glow'); if (grown) f.born -= 9; return f.id; },
   };

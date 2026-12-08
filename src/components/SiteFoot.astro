@@ -7,7 +7,7 @@ import { SOCIALS, EMAIL, MUSIC_CREDIT } from '../../js/content.js';
 import { icon } from '../../js/icons.js';
 
 interface Props { seam?: boolean; counter?: boolean }
-const { seam = false, counter = false } = Astro.props;
+const { seam = false, counter = true } = Astro.props;
 
 const soc = SOCIALS.filter((s) => !s.href.startsWith('mailto:'));
 const year = new Date().getFullYear();
@@ -31,7 +31,7 @@ const ext = (s: { label: string }) => s.label + ' (opens in a new tab)';
         </button>
         <div class="c4-socs">
           {soc.map((s) => (
-            <a class="c4-ic" href={s.href} target="_blank" rel="noopener" aria-label={ext(s)} data-tip={s.label.toLowerCase()}><Fragment set:html={icon(s.label)} /></a>
+            <a class="c4-ic" href={s.href} target="_blank" rel="noopener me" aria-label={ext(s)} data-tip={s.label.toLowerCase()}><Fragment set:html={icon(s.label)} /></a>
           ))}
         </div>
       </div>
@@ -259,17 +259,18 @@ const ext = (s: { label: string }) => s.label + ' (opens in a new tab)';
      once. drawn by js/foot/index.js on the capsule's edge, so by day it lights the dark pill and at night the dark page */
   .c4-glint { position: absolute; top: 0; height: 100%; overflow: visible; pointer-events: none; }
   .c4-glint path { fill: none; stroke: #fff; stroke-linecap: round; }
-  .c4-glint .gl-run { stroke-width: 2; filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 8px rgba(255, 216, 77, .8)); }
-  .c4-glint .gl-rim { stroke-width: 1.5; opacity: 0; filter: drop-shadow(0 0 6px rgba(255, 255, 255, .7)); }
+  .c4-glint .gl-tail { stroke-width: 2; stroke-opacity: .28; filter: blur(1px); }
+  .c4-glint .gl-head { stroke-width: 2.5; filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 7px rgba(255, 216, 77, .9)); }
+  .c4-glint .gl-rim { stroke-width: 2.5; opacity: 0; filter: drop-shadow(0 0 4px rgba(255, 255, 255, .8)) drop-shadow(0 0 10px rgba(255, 216, 77, .5)); }
   :is(.c4-ic, .c4-mail):active { transform: scale(.96); }
   :is(.c4-say, .c4-ic, .c4-mail):focus-visible { outline-offset: -2px; border-radius: 999px; }
   .c4-b :focus-visible { outline-color: var(--on); }
 
-  /* hairline base bar: visits left (home), colophon centre/left, back to top right; dom order matches visual order */
+  /* hairline base bar: colophon left, visits centre, back to top right */
   .c4-base {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    justify-content: space-between;
     gap: 16px;
     margin-top: clamp(32px, 4.5vw, 48px);
     padding-top: 14px;
@@ -279,6 +280,9 @@ const ext = (s: { label: string }) => s.label + ' (opens in a new tab)';
     font-variant-numeric: tabular-nums;
   }
   .sf-colophon { display: contents; }
+  .c4-base .c4-meta { grid-column: 1; grid-row: 1; justify-self: start; }
+  .c4-base .sf-vis { grid-column: 2; grid-row: 1; }
+  .c4-base .sf-up { grid-column: 3; grid-row: 1; justify-self: end; }
   .c4-meta { display: flex; align-items: center; flex-wrap: nowrap; white-space: nowrap; }
   .c4-meta > span + span::before { content: '·'; margin: 0 8px; color: var(--f-line2); }
   .c4-time { color: var(--f-ink2); font-weight: 500; font-variant-numeric: tabular-nums; }
@@ -319,7 +323,7 @@ const ext = (s: { label: string }) => s.label + ' (opens in a new tab)';
 
   /* content breakpoint: when the three-zone bar stops fitting comfortably, visits takes its own hairline ledger row */
   @media (max-width: 720px) {
-    .c4-base { flex-direction: column; align-items: stretch; gap: 0; margin-top: 24px; padding-top: 0; border-top: 0; }
+    .c4-base { display: flex; flex-direction: column; align-items: stretch; gap: 0; margin-top: 24px; padding-top: 0; border-top: 0; }
     .c4-base .sf-vis { width: 100%; border-top: var(--f-hair) solid var(--f-line); padding: 4px 0; }
     .sf-colophon { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; border-top: var(--f-hair) solid var(--f-line); padding-top: 12px; }
   }

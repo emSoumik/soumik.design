@@ -12,11 +12,11 @@
 // roundness barely shows below ~30px, so the text cut has it fixed; only display sizes get the axis.
 // the oblique is drawn, not slanted: font-style: italic picks it (400 and 500 ship).
 // this renders in <head> of Base.astro and index.astro. `preload` names the faces a page shows above the fold
-type Face = 'sans' | 'display' | 'pixel';
+type Face = 'sans' | 'display' | 'oblique' | 'pixel';
 interface Props { preload?: Face[] }
 const { preload = ['sans', 'pixel'] } = Astro.props;
 
-const FILE: Record<Face, string> = { sans: 'allo', display: 'allo-display', pixel: 'pixelify-sans' };
+const FILE: Record<Face, string> = { sans: 'allo', display: 'allo-display', oblique: 'allo-oblique-400', pixel: 'pixelify-sans' };
 // latin also carries the arrows and ⌘ the dock and links use
 const LATIN = 'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2190-2199, U+2212, U+2215, U+2318, U+2713, U+2715, U+FEFF, U+FFFD';
 const EXT = 'U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF';
@@ -34,16 +34,18 @@ ${face('Instrument Serif', 'instrument-serif', 'font-style: normal; font-weight:
 ${face('Pixelify Sans', FILE.pixel, 'font-style: normal; font-weight: 500 600;')}
 /* stand-ins while a face loads: a font the device already has, scaled to the real one's average letter width, with
    its ascent and descent (measured from the font files, over this site's own copy) */
-@font-face { font-family: "Allo fallback"; src: local("Arial"), local("Roboto"); size-adjust: 105.5%; ascent-override: 91.8%; descent-override: 22.9%; line-gap-override: 0%; }
+@font-face { font-family: "Allo fallback"; font-style: normal; src: local("Arial"), local("Roboto"); size-adjust: 105.3%; ascent-override: 91.8%; descent-override: 22.9%; line-gap-override: 0%; }
+@font-face { font-family: "Allo fallback"; font-style: italic; src: local("Arial Italic"), local("Arial-ItalicMT"), local("Roboto Italic"); size-adjust: 105.3%; ascent-override: 91.8%; descent-override: 22.9%; line-gap-override: 0%; }
+@font-face { font-family: "Allo Display fallback"; font-style: normal; src: local("Arial"), local("Roboto"); size-adjust: 95.6%; ascent-override: 101.5%; descent-override: 24.6%; line-gap-override: 0%; }
 @font-face { font-family: "Instrument Serif fallback"; font-style: normal; src: local("Georgia"); size-adjust: 76.2%; ascent-override: 129.9%; descent-override: 40.7%; line-gap-override: 0%; }
 @font-face { font-family: "Instrument Serif fallback"; font-style: italic; src: local("Georgia Italic"), local("Georgia-Italic"); size-adjust: 78.5%; ascent-override: 126.1%; descent-override: 39.5%; line-gap-override: 0%; }
-@font-face { font-family: "Pixelify Sans fallback"; src: local("Menlo"), local("Courier New"), local("Droid Sans Mono"), local("Roboto Mono"); size-adjust: 82.6%; ascent-override: 111.4%; descent-override: 33.9%; line-gap-override: 0%; }
+@font-face { font-family: "Pixelify Sans fallback"; src: local("Menlo"), local("Courier New"), local("Droid Sans Mono"), local("Roboto Mono"); size-adjust: 90.2%; ascent-override: 102.3%; descent-override: 31.0%; line-gap-override: 0%; }
 
 /* the stacks every page builds on. text: UI, reading, labels. head: titles (Allo Display, then the text cut for any
    letter it doesn't carry) */
 :root {
   --allo: "Allo", "Allo fallback", -apple-system, system-ui, sans-serif;
-  --allo-head: "Allo Display", "Allo", "Allo fallback", -apple-system, system-ui, sans-serif;
+  --allo-head: "Allo Display", "Allo Display fallback", "Allo", "Allo fallback", -apple-system, system-ui, sans-serif;
   --inst-serif: "Instrument Serif", "Instrument Serif fallback", Georgia, serif;
   --rond: 60;
 }

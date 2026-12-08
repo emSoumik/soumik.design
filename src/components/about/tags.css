@@ -1,0 +1,29 @@
+/* PROTOTYPE (about lab): focus tags and the marks they light in the text */
+:root { --tg-de: #e8412f; --tg-hci: #2447d8; --tg-pd: #1f8a3a; --tg-ux: #e3a21a; }
+.tg-l { margin: 0 0 10px; font: 500 13px/1.3 var(--allo); color: #6b6a69; }
+.tg-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.tg-t {
+  position: relative; display: inline-flex; align-items: center; gap: 0; height: 34px; padding: 0 14px;
+  border: 0; border-radius: 999px; background: rgba(31, 29, 27, .06); color: rgba(31, 29, 27, .72);
+  font: 500 15px/1 var(--allo); letter-spacing: -.005em; cursor: pointer; white-space: nowrap;
+  transition: background-color .2s cubic-bezier(.23, 1, .32, 1), color .2s, transform .12s;
+}
+.tg-t::after { content: ""; position: absolute; inset: -5px -2px; } /* 44px tall hit area */
+.tg-t:active { transform: scale(.96); }
+.tg-t:focus-visible { outline: 1.5px solid currentColor; outline-offset: 3px; }
+.tg-dot { width: 0; height: 7px; border-radius: 50%; background: var(--c); opacity: 0; transition: width .22s cubic-bezier(.23, 1, .32, 1), margin .22s cubic-bezier(.23, 1, .32, 1), opacity .18s; }
+.tg-t[aria-pressed="true"] { background: #1f1d1b; color: #fff; }
+.tg-t[aria-pressed="true"] .tg-dot { width: 7px; margin-right: 8px; opacity: 1; }
+@media (hover: hover) and (pointer: fine) {
+  .tg-t:hover { background: rgba(31, 29, 27, .1); color: #1f1d1b; }
+  /* hover previews what a press does: its colour dot grows in */
+  .tg-t:hover .tg-dot { width: 7px; margin-right: 8px; opacity: .9; }
+  .tg-t[aria-pressed="true"]:hover { background: #1f1d1b; color: #fff; }
+}
+/* the marks: invisible until their focus is picked, then a flat highlight in the focus's colour */
+mark.fp { color: inherit; background: none; border-radius: 3px; box-decoration-break: clone; -webkit-box-decoration-break: clone; transition: background-color .3s cubic-bezier(.23, 1, .32, 1); }
+[data-focus="de"] mark.fp[data-fp~="de"] { background: color-mix(in srgb, var(--tg-de) 20%, transparent) }
+[data-focus="hci"] mark.fp[data-fp~="hci"] { background: color-mix(in srgb, var(--tg-hci) 16%, transparent) }
+[data-focus="pd"] mark.fp[data-fp~="pd"] { background: color-mix(in srgb, var(--tg-pd) 18%, transparent) }
+[data-focus="ux"] mark.fp[data-fp~="ux"] { background: color-mix(in srgb, var(--tg-ux) 30%, transparent) }
+@media (prefers-reduced-motion: reduce) { .tg-t, .tg-dot, mark.fp { transition: none; } }

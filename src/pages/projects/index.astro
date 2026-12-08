@@ -1,39 +1,80 @@
 ---
-// /projects/: every project in one list, a real page so search can find it (the home page keeps its own scrolled list)
+// /projects/: standalone indexable route rendering the same designed projects showcase as home (js/work/work.js).
+// search and direct visits get the full showcase; the reading dock still routes straight to /#projects.
 import Base from '../../layouts/Base.astro';
-import { published, iso } from '../../lib/content';
+import { published } from '../../lib/content';
 import { cardFor } from '../../lib/og';
+import { WHYCLUB, VAYU, FONTPREVIEW } from '../../../js/content.js';
+import { icon } from '../../../js/icons.js';
 
-// the home page's order
-const ORDER = ['whyclub', 'vayu', 'font-preview'];
-const rank = (id: string) => (ORDER.includes(id) ? ORDER.indexOf(id) : ORDER.length);
-const work = (await published('work')).sort((a, b) => rank(a.id) - rank(b.id) || b.data.date.valueOf() - a.data.date.valueOf());
+const work = await published('work');
+const cases = work.map((e) => e.id);
 const card = await cardFor('projects');
 ---
 <Base noindex={!work.some((p) => !p.data.draft)} image={card} title="Projects" description="Projects by Soumik Halder, a design engineer: WhyClub, Vayu and Font Preview, each designed and then built.">
-  <div class="blog bi">
-    <header class="bi-head">
-      <p>projects</p>
-      <h1>Designed, then <em>built</em></h1>
-      <p>Things I designed and then built myself, from the first sketch to the code that runs them.</p>
-    </header>
-    <ul class="bi-list">
-      {work.map(({ id, data }) => (
-        <li>
-          <a class="bi-post solo" href={`/projects/${id}/`} data-pt-src={id}>
-            <div>
-              <p class="meta">
-                <span>{data.kind}</span>
-                <time datetime={iso(data.date)}>{data.date.getFullYear()}</time>
-                {data.draft && <span class="draft">draft</span>}
-              </p>
-              <h2>{data.title}</h2>
-              <p>{data.summary}</p>
-              <span class="go">{data.kind === 'open source' ? 'try it' : 'read it'} <i aria-hidden="true">→</i></span>
-            </div>
-          </a>
-        </li>
-      ))}
-    </ul>
-  </div>
+  <section id="projects" aria-label="Projects" data-cases={cases.join(' ') || undefined}>
+    <div class="wk-ssr">
+      <a class="wk-back" href="/"><Fragment set:html={icon('left')} /><span>Back to home</span></a>
+      <div class="wk-open">
+        <p class="wk-label">projects</p>
+        <h1 class="wk-h2"><span class="sr">Projects: </span>Things I designed, <em>then built.</em></h1>
+      </div>
+      <article class="wk-p">
+        <h2 class="wk-title">WhyClub</h2>
+        <p class="wk-idx">A live store</p>
+        <p class="wk-line">A streetwear label from India that sells oversized graphic tees in small drops. The name came from its founder. Everything else is mine: the design, the graphics, the store and the backend.</p>
+        <p class="wk-acts">
+          {cases.includes('whyclub') && <a href="/projects/whyclub/">Read the case study</a>}
+          <a href={WHYCLUB.design} target="_blank" rel="noopener">Visit WhyClub</a>
+        </p>
+      </article>
+      <article class="wk-p">
+        <h2 class="wk-title">Vayu</h2>
+        <p class="wk-idx">A mobile app, made for FigBuild 2026</p>
+        <p class="wk-line">Air-aware routes and a calm daily summary, and a watch that taps your wrist when the air turns bad. It began as a film and a concept for FigBuild 2026 with Shardul N. I redesigned it and built the app on live air data.</p>
+        <p class="wk-acts">
+          {cases.includes('vayu') && <a href="/projects/vayu/">Read the case study</a>}
+          <a href={VAYU.href} target="_blank" rel="noopener">Devpost</a>
+        </p>
+      </article>
+      <article class="wk-p">
+        <h2 class="wk-title">Font Preview</h2>
+        <p class="wk-idx">A macOS app, open source</p>
+        <p class="wk-line">Quick Look for fonts on macOS. Select a font file in Finder, press Space, and see the whole font without installing it, WOFF2 included. I kept running into this myself, so I built it.</p>
+        <p class="wk-acts">
+          {cases.includes('font-preview') && <a href="/projects/font-preview/">Try it here</a>}
+          <a href={FONTPREVIEW.href} target="_blank" rel="noopener">GitHub</a>
+        </p>
+      </article>
+    </div>
+  </section>
 </Base>
+
+<script>
+  import { mountWork } from '../../../js/work/work.js';
+  import { feel } from '../../../js/feel.js';
+
+  const section = document.getElementById('projects');
+  if (section) mountWork(section, { standalone: true });
+  document.addEventListener('click', (e) => {
+    if ((e.target as Element).closest?.('a')) feel.tap();
+  }, true);
+</script>
+
+<style>
+  :global(main.page:has(> #projects)) { padding: 0; }
+  #projects { position: relative; overflow-x: clip; }
+  .wk-ssr { max-width: 880px; margin: 0 auto; padding: clamp(48px, 7vh, 72px) clamp(16px, 4vw, 48px) clamp(56px, 9vh, 96px); }
+  .wk-ssr .wk-back { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; margin-bottom: clamp(12px, 2vw, 22px); font: 500 14.5px/1 var(--allo-head); font-variation-settings: "ROND" 50; letter-spacing: -.012em; color: var(--ink-2); }
+  .wk-ssr .wk-back :global(svg) { display: block; flex: none; width: 16px; height: 16px; margin-left: -3px; }
+  .wk-ssr .wk-back span { transform: translateY(-.5px); }
+  @media (min-width: 1120px) {
+    .wk-ssr .wk-back { position: absolute; left: clamp(24px, 3.5vw, 48px); top: clamp(36px, 6.2vh, 62px); margin-bottom: 0; }
+  }
+  .wk-ssr .wk-open { display: grid; gap: 14px; margin-bottom: clamp(64px, 9vw, 112px); }
+  .wk-ssr .wk-p { text-align: center; max-width: 560px; margin: 0 auto; }
+  .wk-ssr .wk-p + .wk-p { margin-top: clamp(96px, 12vw, 152px); }
+  .wk-ssr .wk-idx { margin-top: 8px; font: italic 400 16px/1.35 var(--allo); color: var(--ink-2); }
+  .wk-ssr .wk-line { margin-top: 12px; font: 400 15px/1.5 var(--allo); color: var(--ink-2); }
+  .wk-ssr .wk-acts { display: flex; justify-content: center; gap: 14px; margin-top: 18px; }
+</style>

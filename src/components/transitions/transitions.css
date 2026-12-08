@@ -1,9 +1,10 @@
 /* page transitions: the overlays and view-transition animations for every trip (see PageTransitions.astro).
    the seam and its fringe are inline svg data uris; the fringe is a 24 x 5 grid of 7px cells that thins out away from the seam (bayer order). */
 @view-transition { navigation: auto; }
+::view-transition { pointer-events: none; }
 /* a page prerendered by the speculation rules (components/Speculation.astro) holds its intro until it's shown */
 html.pt-held *, html.pt-held *::before, html.pt-held *::after { animation-play-state: paused !important; }
-:root { --pt-ios: cubic-bezier(.32, .72, 0, 1); --pt-out: cubic-bezier(.23, 1, .32, 1); --pt-inout: cubic-bezier(.65, 0, .35, 1); }
+:root { --pt-ios: cubic-bezier(.32, .72, 0, 1); --pt-aave: cubic-bezier(.19, 1, .22, 1); --pt-out: cubic-bezier(.23, 1, .32, 1); --pt-inout: cubic-bezier(.65, 0, .35, 1); }
 
 /* the overlays that exist only for the length of a transition */
 .pt-seam, .pt-veil, .pt-frame { position: fixed; inset: 0; pointer-events: none; z-index: 2147483000; contain: strict; }
@@ -30,6 +31,12 @@ html.pt-held *, html.pt-held *::before, html.pt-held *::after { animation-play-s
 /* a snapshot of the frosted dock keeps its blur as a square box around the pill, so the blur is off for the trip, on
    the page leaving (pt-leaving, from pageswap) and the one arriving (data-pt, until the trip ends) */
 :is(html.pt-leaving, html[data-pt]) :is(.rdock, body > .nav) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* drop the 50px phone shadow during mobile view-transition capture so ink-overflow textures stay tight */
+@media (max-width: 640px) {
+  :is(html.pt-leaving, html[data-pt="lineup"]) :is(.wk-glass, .open .phone .glass) {
+    box-shadow: 0 0 0 2.6cqw var(--wk-bezel, #141414), 0 0 0 calc(2.6cqw + 1px) var(--wk-bezel-edge, #3b3b3b);
+  }
+}
 
 @media (prefers-reduced-motion: no-preference) {
   html[data-pt]::view-transition-old(root), html[data-pt]::view-transition-new(root) { mix-blend-mode: normal; }
@@ -39,7 +46,7 @@ html.pt-held *, html.pt-held *::before, html.pt-held *::after { animation-play-s
   html[data-pt="quiet"]::view-transition-new(root) { animation: 280ms var(--pt-out) 60ms both pt-rise; }
   /* the dock: one pill moving between the two pages' places (the bud's corner, home's lower line) while the two
      crossfade at their own size, centred, so nothing in it stretches. above everything, the seam included */
-  html[data-pt]::view-transition-group(pt-mast) { z-index: 3; animation-duration: 420ms; animation-timing-function: var(--pt-ios); }
+  html[data-pt]::view-transition-group(pt-mast) { z-index: 100; animation-duration: 420ms; animation-timing-function: var(--pt-ios); }
   /* the browser's own crossfade (plus-lighter, one timing): the same dock on both pages stays solid all the way */
   html[data-pt]::view-transition-old(pt-mast), html[data-pt]::view-transition-new(pt-mast) { width: auto; height: auto; left: 50%; translate: -50% 0; }
   html[data-pt-mast="swap"]::view-transition-old(pt-mast) { mix-blend-mode: normal; animation: 180ms ease-in both pt-fade-out; }
@@ -47,7 +54,7 @@ html.pt-held *, html.pt-held *::before, html.pt-held *::after { animation-play-s
   /* a case study's row of screens named on the way out, when the page arriving has nothing to pair them with (quiet) */
   html[data-pt="quiet"]::view-transition-group(*.pt-ph), html[data-pt="quiet"]::view-transition-group(*.pt-nm) { animation: none; }
   html[data-pt="quiet"]::view-transition-old(*.pt-ph), html[data-pt="quiet"]::view-transition-old(*.pt-nm) { animation: 140ms var(--pt-out) both pt-fade-out; }
-  html[data-pt]::view-transition-group(pt-dot) { z-index: 4; animation-duration: 420ms; animation-timing-function: var(--pt-ios); }
+  html[data-pt]::view-transition-group(pt-dot) { z-index: 101; animation-duration: 420ms; animation-timing-function: var(--pt-ios); }
 
   /* ---- seam. the band's top is p; the reveal edge sits under the seam row, at p + 10 going down, p + 45 going up
      (the band is flipped, fringe above). same curve and length on both, so the edge never leaves the seam */
@@ -93,17 +100,22 @@ html.pt-held *, html.pt-held *::before, html.pt-held *::after { animation-play-s
   html[data-pt="window"]::view-transition-new(*.pt-main) { animation: none; opacity: 0; }
   html[data-pt="window"]::view-transition-old(*.pt-ph), html[data-pt="window"]::view-transition-old(*.pt-nm) { animation: 160ms ease-out both pt-fade-out; }
 
-  /* ---- lineup. each screen's group is moved by js (fly() below), at the new screen's size the whole way, so a screen
-     drawn scaled on one page and at size on the other never swells mid-flight. names slide on the browser's own */
-  html[data-pt="lineup"]::view-transition-old(root) { animation: 220ms var(--pt-out) both pt-fade-out; }
-  html[data-pt="lineup"]::view-transition-new(root) { animation: 560ms var(--pt-ios) 60ms both pt-lift; }
-  html[data-pt="lineup"]::view-transition-group(*.pt-ph) { animation: none; transform-origin: 0 0; }
-  html[data-pt="lineup"]::view-transition-group(*.pt-nm) { animation-duration: 640ms; animation-timing-function: var(--pt-ios); }
-  /* the same screenshot on both sides: the arriving one settles over the leaving one, no dip in between */
+  /* ---- lineup. each screen's group is moved by js (fly() in PageTransitions), at the new screen's size the whole way,
+     so a screen drawn scaled on one page and at size on the other never swells mid-flight. names slide on the browser's own */
+  html[data-pt="lineup"]::view-transition-old(root) { animation: 120ms linear both pt-fade-out; }
+  html[data-pt="lineup"]::view-transition-new(root) { animation: 440ms var(--pt-out) 80ms both pt-lift; }
+  html[data-pt="lineup"]::view-transition-group(*.pt-ph) { z-index: 50; animation-duration: 520ms; animation-timing-function: var(--pt-aave); }
+  html[data-pt="lineup"]::view-transition-group(*.pt-nm) { z-index: 51; animation-duration: 520ms; animation-timing-function: var(--pt-aave); }
+  /* crop-locked snapshots: arriving screen carries the captured live frame immediately so old -> new never flashes white */
+  html[data-pt="lineup"]::view-transition-old(*.pt-ph), html[data-pt="lineup"]::view-transition-new(*.pt-ph) { object-fit: cover; block-size: 100%; mix-blend-mode: normal; }
   html[data-pt="lineup"]::view-transition-old(*.pt-ph), html[data-pt="lineup"]::view-transition-old(*.pt-nm) { mix-blend-mode: normal; animation: none; }
-  html[data-pt="lineup"]::view-transition-new(*.pt-ph), html[data-pt="lineup"]::view-transition-new(*.pt-nm) { mix-blend-mode: normal; animation: 640ms ease-in-out both pt-fade-in; }
+  html[data-pt="lineup"]::view-transition-new(*.pt-ph) { animation: 200ms ease-out both pt-fade-in; }
+  html[data-pt="lineup"]::view-transition-new(*.pt-nm) { mix-blend-mode: normal; animation: 240ms ease-out both pt-fade-in; }
+  /* on close, fade out returning names quickly so they never linger over the next project */
+  html[data-pt="lineup"][data-pt-dir="close"]::view-transition-old(*.pt-nm) { animation: 160ms linear both pt-fade-out; }
+  html[data-pt="lineup"][data-pt-dir="close"]::view-transition-new(*.pt-nm) { animation: 240ms var(--pt-out) 120ms both pt-fade-in; }
   /* one that's off screen or hidden on the other page has nothing to settle into: it goes with its page */
-  html[data-pt="lineup"]::view-transition-old(*.pt-ph):only-child, html[data-pt="lineup"]::view-transition-old(*.pt-nm):only-child { animation: 220ms var(--pt-out) both pt-fade-out; }
+  html[data-pt="lineup"]::view-transition-old(*.pt-ph):only-child, html[data-pt="lineup"]::view-transition-old(*.pt-nm):only-child { animation: 140ms linear both pt-fade-out; }
 
   /* ---- wake. the source's two taps, then its screen. one keyframe list each, eased per step */
   @keyframes pt-tap {
@@ -155,4 +167,17 @@ html.pt-held *, html.pt-held *::before, html.pt-held *::after { animation-play-s
   ::view-transition-old(root) { animation: 120ms linear both pt-fade-out; }
   ::view-transition-new(root) { animation: 120ms linear both pt-fade-in; }
   .pt-flick { display: none; }
+}
+
+/* ---- me: the dock's avatar opens into the about page's photo, and closes back into it (PageTransitions: isAbout).
+   the page itself is quiet under it; the photo rides above the dock */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-pt="me"]::view-transition-old(root) { animation: 160ms var(--pt-out) both pt-fade-out; }
+  html[data-pt="me"]::view-transition-new(root) { animation: 380ms var(--pt-out) 120ms both pt-rise; }
+  html[data-pt="me"]::view-transition-group(pt-me) { z-index: 2; animation-duration: 620ms; animation-timing-function: var(--pt-ios); }
+  html[data-pt="me"]::view-transition-old(pt-me), html[data-pt="me"]::view-transition-new(pt-me) { height: 100%; object-fit: cover; }
+  html[data-pt="me"][data-pt-dir="open"]::view-transition-old(pt-me) { animation: 180ms var(--pt-out) both pt-fade-out; }
+  html[data-pt="me"][data-pt-dir="open"]::view-transition-new(pt-me) { animation: 300ms var(--pt-out) 40ms both pt-fade-in; }
+  html[data-pt="me"][data-pt-dir="close"]::view-transition-old(pt-me) { animation: 360ms var(--pt-out) 160ms both pt-fade-out; }
+  html[data-pt="me"][data-pt-dir="close"]::view-transition-new(pt-me) { animation: 200ms var(--pt-out) 220ms both pt-fade-in; }
 }

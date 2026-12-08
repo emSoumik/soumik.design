@@ -22,7 +22,7 @@ export function nightSeam() {
   const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
   const cv = document.createElement('canvas'); cv.className = 'ns-cv'; cv.setAttribute('aria-hidden', 'true'); seam.append(cv);
   const ctx = cv.getContext('2d');
-  let dark = false, seen = false, raf = 0, last = 0, p = 0, items = [], moved = false;
+  let dark = false, seen = false, raf = 0, last = 0, p = 0, items = [], moved = false, lastDusk = '', baked = false, laid = false;
 
   // the day's tile: 24 cells, flowers centred on cells 1, 7, 13, 19 and leaves on 4, 10, 16, 22
   function lay() {
@@ -40,7 +40,8 @@ export function nightSeam() {
   function progress() {
     const r = seam.getBoundingClientRect(), H = innerHeight;
     p = reduced ? 1 : Math.min(1, Math.max(0, (H - r.top - .1 * H) / (.35 * H)));
-    seam.style.setProperty('--ns-dusk', reduced ? 1 : Math.min(1, Math.max(0, (H - r.top) / (.4 * H))).toFixed(3));
+    const dusk = reduced ? '1' : Math.min(1, Math.max(0, (H - r.top) / (.4 * H))).toFixed(2);
+    if (dusk !== lastDusk) { lastDusk = dusk; seam.style.setProperty('--ns-dusk', dusk); }
   }
 
   function draw(now) {
@@ -71,22 +72,43 @@ export function nightSeam() {
   function loop(now) {
     raf = 0;
     if (!dark || !seen) return;
+    // set out the first frame after dark (not in the flip itself: its restyle is still pending there)
+    if (!laid) { laid = true; bake(); fit(cv); lay(); moved = true; }
     // read where the seam is once a frame, not once per scroll event
     if (moved) { moved = false; progress(); }
     if (now - last > 32) { last = now; const busy = draw(now); if (reduced && !busy) return; }
     raf = requestAnimationFrame(loop);
   }
-  const kick = () => { if (!raf && dark && seen) raf = requestAnimationFrame(loop); };
+  // the blooms are baked (a webgl2 pass of their own) while the evening plays, on idle, so the moment the page turns
+  // dark only has to draw them
+  const bake = () => { if (!baked) { baked = true; blooms(); } };
+  const kick = () => {
+    if (!dark || !seen) return;
+    if (!raf) raf = requestAnimationFrame(loop);
+  };
 
   new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; moved = true; kick(); }, { rootMargin: '200px 0px' }).observe(seam);
-  addEventListener('scroll', () => { if (dark) { moved = true; kick(); } }, { passive: true });
-  addEventListener('resize', () => { if (dark) { lay(); progress(); kick(); } });
+  addEventListener('scroll', () => { if (dark && seen) { moved = true; kick(); } }, { passive: true });
+  const coarse = matchMedia('(pointer: coarse)');
+  let lastW = innerWidth, rzT = 0;
+  addEventListener('resize', () => {
+    if (!dark || (innerWidth === lastW && coarse.matches)) return;
+    lastW = innerWidth;
+    clearTimeout(rzT);
+    rzT = setTimeout(() => { if (laid) { lay(); progress(); } kick(); }, 150);
+  });
+  let baking = false;
   const sync = () => {
+    // the night has started: bake ahead, when the page has a moment
+    if (!baked && !baking && root.classList.contains('nt5-on')) {
+      baking = true;
+      (window.requestIdleCallback || (f => setTimeout(f, 600)))(bake, { timeout: 2400 });
+    }
     const on = root.dataset.theme === 'dark';
     if (on === dark) return;
     dark = on;
-    if (on) { blooms(); fit(cv); lay(); progress(); kick(); }
+    if (on) { moved = true; kick(); }
   };
-  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-theme', 'class'] });
   sync();
 }

@@ -1,0 +1,12 @@
+/* PROTOTYPE (about lab): the small marks before link words (copy.ts MARKS). a take can retune size and gap */
+.lk { text-decoration: none; color: inherit; white-space: nowrap; }
+.lk .lt { white-space: normal; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; text-decoration-color: rgba(31, 29, 27, .28); transition: text-decoration-color .15s; }
+@media (hover: hover) and (pointer: fine) { .lk:hover .lt { text-decoration-color: currentColor; } }
+.mk { display: inline-grid; place-items: center; width: .95em; height: .95em; margin-right: .3em; vertical-align: -.12em; border-radius: .24em; overflow: hidden; }
+.mk svg, .mk img { display: block; width: 100%; height: 100%; }
+.mk-svg { border-radius: 0; width: .7em; }
+.mk-svg svg { height: 1em; }
+.mk-tile { background: var(--mk); box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .12); }
+.mk-img, .mk-face { box-shadow: 0 0 0 .5px rgba(31, 29, 27, .14); }
+.mk-face { border-radius: 50%; }
+.lk:focus-visible { outline: 1.5px solid currentColor; outline-offset: 3px; border-radius: 3px; }

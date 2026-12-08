@@ -70,6 +70,18 @@
     return { x: (innerWidth - w) / 2, y: Math.max(20, (innerHeight - (innerWidth < 640 ? 160 : 130) - h) / 2), w, h };
   };
 
+  const snapFrame = (v: HTMLVideoElement) => {
+    try {
+      if (v.readyState < 2 || !v.videoWidth || !v.videoHeight) return v.poster;
+      const cv = document.createElement('canvas');
+      cv.width = Math.min(392, v.videoWidth);
+      cv.height = Math.round(cv.width * v.videoHeight / v.videoWidth);
+      cv.getContext('2d')?.drawImage(v, 0, 0, cv.width, cv.height);
+      const u = cv.toDataURL('image/webp', 0.85);
+      return u.startsWith('data:image/webp') ? u : cv.toDataURL('image/jpeg', 0.82);
+    } catch { return v.poster; }
+  };
+
   const build = (el: HTMLElement) => {
     const box = document.createElement('div');
     box.className = 'media';
@@ -77,15 +89,45 @@
     box.style.borderRadius = getComputedStyle(src).borderRadius;
     const v = src.querySelector('video'), img = src.querySelector('img');
     if (v) {
+      const frame = snapFrame(v);
+      const t0 = v.currentTime || 0;
+      if (frame) box.style.background = `url("${frame}") top / cover no-repeat`;
       const nv = document.createElement('video');
-      Object.assign(nv, { muted: true, loop: true, playsInline: true, poster: v.poster, currentTime: v.currentTime });
+      Object.assign(nv, { muted: true, loop: true, playsInline: true, preload: 'auto', poster: frame || v.poster });
       v.querySelectorAll('source').forEach((s) => nv.append(s.cloneNode()));
+      if (t0 > 0) {
+        nv.style.opacity = '0';
+        const resume = () => {
+          const go = () => { nv.style.opacity = ''; if (!reduced) nv.play().catch(() => {}); };
+          if (isFinite(nv.duration) && t0 < nv.duration) {
+            let done = false;
+            const ok = () => { if (done) return; done = true; go(); };
+            nv.addEventListener('seeked', ok, { once: true });
+            setTimeout(ok, 350);
+            try { nv.currentTime = t0; } catch { ok(); }
+          } else go();
+        };
+        nv.addEventListener('loadedmetadata', resume, { once: true });
+      } else if (!reduced) {
+        nv.play().catch(() => {});
+      }
       box.append(nv);
-      if (!reduced) nv.play().catch(() => {});
     } else if (img) {
+      const cur = img.currentSrc || img.src;
+      const full = img.dataset.full || cur;
+      if (cur) box.style.background = `url("${cur}") top / cover no-repeat`;
       const ni = new Image();
-      ni.src = img.dataset.full || img.currentSrc || img.src;
       ni.alt = img.alt;
+      if (full !== cur) {
+        ni.style.opacity = '0';
+        const show = () => { ni.style.transition = 'opacity 140ms ease-out'; ni.style.opacity = '1'; };
+        ni.src = full;
+        if (ni.complete && ni.naturalWidth) ni.style.opacity = '1';
+        else if (ni.decode) ni.decode().then(show, show);
+        else ni.addEventListener('load', show, { once: true });
+      } else {
+        ni.src = cur;
+      }
       box.append(ni);
     }
     return box;

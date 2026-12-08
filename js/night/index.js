@@ -5,19 +5,28 @@ import { createNight } from './core.js';
 import { createScene } from './scene.js';
 import { createSound } from './sound.js';
 import { nightSeam } from './seam.js';
-import { blooms } from './bloom.js';
+
+// a frame for the page between the pieces of the build, so a press (or a scroll) paints while the night is put together
+const breathe = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
 
 // rearm: called when a night built ahead (never shown) loses its gpu context, so main.js builds a fresh one on the next
-// press. prefetch: fetch the night's pictures now. drift: whether planting may drift the day into evening
-export function mountNight(button, { rearm, prefetch = false, drift = true, still = f => (window.requestIdleCallback || (g => g()))(f, { timeout: 4000 }) } = {}) {
-  // what the night adds to the page, so a night that never showed can be taken out whole
+// press. prefetch: fetch the night's pictures now. drift: whether planting may drift the day into evening.
+// lazy: built ahead on a phone; its programs only compile now if the driver can do it off the main thread
+// (KHR_parallel_shader_compile), otherwise on the press (scene.warm). onProgress(0 … 1): how ready it is, for the cue
+export async function mountNight(button, { rearm, prefetch = false, drift = true, clear = null, onLoading = null, onProgress = null, lazy = false } = {}) {
+  // what the night adds to the page, so a night that never showed can be taken out whole. the build yields between
+  // its pieces, so only what each piece added counts (the page may add its own nodes meanwhile)
   const nodes = () => [...document.head.children, ...document.body.children, ...(document.querySelector('.seam')?.children || [])];
-  const before = new Set(nodes());
-  const N = createNight(button);
+  const mine = [];
+  const piece = f => { const before = new Set(nodes()); const v = f(); mine.push(...nodes().filter(n => !before.has(n))); return v; };
+  const N = piece(() => createNight(button));
+  onProgress?.(.3);
+  await breathe();
   const sound = createSound();
-  const scene = createScene(N, { sound, seed: 5, guests: 'glass', drift });
-  nightSeam();
-  const mine = nodes().filter(n => !before.has(n));
+  const scene = piece(() => createScene(N, { sound, seed: 5, guests: 'glass', drift, clear, onLoading }));
+  onProgress?.(.42);
+  await breathe();
+  piece(() => nightSeam());
   const { world, light } = scene.X;
   // a lost gpu context (a phone reclaiming memory, a driver reset) can't be drawn back: give the page its day back and
   // put the moon away rather than leave a black hero. a night built ahead that never showed is just built again
@@ -27,8 +36,10 @@ export function mountNight(button, { rearm, prefetch = false, drift = true, stil
     if (e instanceof Error) console.warn('night unavailable', e);
     const fresh = !scene.started();
     try { scene.halt(); } catch {}
+    onLoading?.(false, false);
+    clear?.release?.();
     const root = document.documentElement;
-    root.classList.remove('nt-on', 'nt-lock', 'nt-dark', 'nt5-on', 'nt5-drift', 'nt5-shut', 'nt5-moon');
+    root.classList.remove('nt-on', 'nt-lock', 'nt-dark', 'nt5-on', 'nt5-drift', 'nt5-shut', 'nt5-moon', 'nt-loading', 'nt-loaded');
     delete root.dataset.theme;
     document.querySelectorAll('canvas.nt-layer').forEach(c => { c.style.display = 'none'; });
     const g = document.getElementById('garden'); if (g) g.style.visibility = '';
@@ -37,10 +48,27 @@ export function mountNight(button, { rearm, prefetch = false, drift = true, stil
     button.hidden = true;
   };
   [world.canvas, light.canvas].forEach(c => c.addEventListener('webglcontextlost', lost, { once: true }));
-  // the clock runs once every program is built and drawn once; a broken one means no night
-  // then the seam's sprites (a gl context, a compile, nine readbacks) are baked by day on a still page, after the world's compile so
-  // the two never share a frame, and turning dark never waits on them
-  Promise.all([world.settle(), light.settle()]).then(() => { scene.ready(); setTimeout(() => still(() => blooms()), 1000); }, lost);
+  // start the sunset as soon as world's core shaders settle; light settles in parallel while the 4.6 s evening plays
+  // seam blooms bake lazily inside seam.js only once dark and near the viewport
+  // the cue follows the driver where it can tell (the share of programs built), and creeps where it can't
+  let warmed = null;
+  const warm = () => warmed ||= (() => {
+    const t0 = performance.now();
+    const tick = () => {
+      if (scene.isReady() || gone) return;
+      const f = world.progress() ?? 1 - Math.exp(-(performance.now() - t0) / 1600);
+      onProgress?.(.42 + .53 * Math.min(1, f));
+      setTimeout(tick, 100);
+    };
+    tick();
+    return world.settle().then(() => {
+      onProgress?.(1);
+      scene.ready();
+      light.settle().then(() => scene.lightReady(), lost);
+    }, lost);
+  })();
+  scene.warm = warm;
+  if (!lazy || world.parallel) warm();
   if (prefetch) light.load();
   if ((import.meta.env.DEV || import.meta.env.PUBLIC_PREVIEW)) dev(N, scene, sound);
   return scene;

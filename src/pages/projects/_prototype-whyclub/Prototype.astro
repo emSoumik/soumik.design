@@ -23,8 +23,31 @@ import Viewer from './Viewer.astro';
   } else {
     // seen: the ones on screen, so a hidden tab can stop them and start them again
     const seen = new Set<HTMLVideoElement>();
+    const playFrom = (v: HTMLVideoElement) => {
+      const raw = v.dataset.ptTime;
+      if (raw) {
+        delete v.dataset.ptTime;
+        const t0 = parseFloat(raw) || 0;
+        const seekAndPlay = () => {
+          if (!seen.has(v) || document.hidden) return;
+          const finish = () => { v.style.opacity = ''; v.play().catch(() => {}); };
+          if (t0 > 0 && isFinite(v.duration) && t0 < v.duration) {
+            let done = false;
+            const go = () => { if (done) return; done = true; finish(); };
+            v.addEventListener('seeked', go, { once: true });
+            setTimeout(go, 400);
+            try { v.currentTime = t0; } catch { go(); }
+          } else finish();
+        };
+        if (v.readyState >= 1) seekAndPlay();
+        else v.addEventListener('loadedmetadata', seekAndPlay, { once: true });
+        return;
+      }
+      v.style.opacity = '';
+      v.play().catch(() => {});
+    };
     const run = (v: HTMLVideoElement) => {
-      if (seen.has(v) && !document.hidden) { v.preload = 'auto'; v.play().catch(() => {}); } else v.pause();
+      if (seen.has(v) && !document.hidden) { v.preload = 'auto'; playFrom(v); } else v.pause();
     };
     const io = new IntersectionObserver((entries) => {
       for (const { target, isIntersecting } of entries) {
@@ -34,6 +57,9 @@ import Viewer from './Viewer.astro';
       }
     }, { threshold: 0.35 });
     document.addEventListener('visibilitychange', () => seen.forEach(run));
-    document.querySelectorAll<HTMLVideoElement>('.scr video, video.bare').forEach((v) => io.observe(v));
+    document.querySelectorAll<HTMLVideoElement>('.scr video, video.bare').forEach((v) => {
+      if (v.poster && !v.poster.startsWith('data:')) { const pi = new Image(); pi.src = v.poster; (v as any)._posterImg = pi; }
+      io.observe(v);
+    });
   }
 </script>

@@ -13,7 +13,7 @@
 // an element's own css is its rest, so anything whose timeline isn't running just stands in place. without scroll-driven
 // animations (firefox, safari before 26) or with reduced motion there's no tide: work.js shows the section itself, and
 // the lineup stands at rest
-import { parts, poster, landLines, wordBoxes, life, style, CSS, SDA, SplitText, EASE, track, sample, px, stage } from './kit.js';
+import { parts, poster, landLines, wordBoxes, life, style, CSS, SDA, splitLines, EASE, track, sample, px, stage } from './native.js';
 
 const DESK = '(min-width: 900px) and (min-height: 560px)';
 // in px of the screen's height (H) unless said otherwise
@@ -52,10 +52,12 @@ export default function mount(ctx) {
     work.dispatchEvent(new Event('tide:rest'));
     const P = parts(work);
     if (!P) return null;
-    root.classList.add('tide-own', 'tk-calm');
-    // rest first, so everything is measured where it ends up
-    work.querySelector('.wk-lineup')?.classList.add('is-out');
     const T = matchMedia(DESK).matches ? TUNE.desk : TUNE.phone, desk = T === TUNE.desk;
+    root.classList.add('tide-open');
+    root.classList.toggle('tide-own', desk);
+    root.classList.toggle('tk-calm', desk);
+    // desktop drives the lineup off scroll; mobile lets work.js's enter-once spring run and stay settled
+    if (desk) work.querySelector('.wk-lineup')?.classList.add('is-out');
     const H = innerHeight, sec = work.getBoundingClientRect(), at = el => el.getBoundingClientRect().top - sec.top;
     sg = stage(work);
     open = P.label.parentElement;
@@ -87,14 +89,14 @@ export default function mount(ctx) {
       const t = r0 + rs * i, to = L.lines[i] || L.lines[0];
       const x = track(0, [[l0, l0 + one, to.x, EASE.io2]]), k = track(1, [[l0, l0 + one, 1 / s, EASE.io2]]);
       const y = track(0, [[done - two, done, to.y, EASE.io2]]), yp = track(115, [[t, t + rd, 0, EASE.out3]]);
-      sg.play(el, rail, sample(v => ({ transform: `translate(${px(x(v))}, ${px(y(v))}) translateY(${yp(v).toFixed(2)}%) scale(${k(v).toFixed(5)})` }), 120));
+      sg.play(el, rail, sample(v => ({ transform: `translate(${px(x(v))}, ${px(y(v))}) translateY(${yp(v).toFixed(2)}%) scale(${k(v).toFixed(5)})` }), 28));
     };
     po.lines.forEach(lineT);
     const lab = po.labelLines[0];
     if (lab) {
       const x = track(0, [[done - two, done, L.label.x, EASE.io2]]), y = track(0, [[done - two, done, L.label.y, EASE.io2]]);
       const yp = track(115, [[u(T.label[0]), u(T.label[0] + T.label[1]), 0, EASE.out3]]);
-      sg.play(lab, rail, sample(v => ({ transform: `translate(${px(x(v))}, ${px(y(v))}) translateY(${yp(v).toFixed(2)}%)` }), 120));
+      sg.play(lab, rail, sample(v => ({ transform: `translate(${px(x(v))}, ${px(y(v))}) translateY(${yp(v).toFixed(2)}%)` }), 28));
     }
     // the masks clip the rise, then open so the lines can travel; the poster hands over to the real heading at the end
     const step = (f, at1) => sample(v => f(v < at1), 2, [at1 - 1e-4, at1]);
@@ -102,21 +104,21 @@ export default function mount(ctx) {
     sg.play(card, rail, step(c => ({ opacity: c ? 1 : 0 }), 1));
     for (const el of [P.label, P.h2]) sg.play(el, rail, step(c => ({ opacity: c ? 0 : 1 }), 1));
 
-    // ---- each project: its lines out of masks at their own rows, then its buttons; whyclub's side phones spread ----
-    work.querySelectorAll('.wk-p').forEach(p => {
+    // desktop: each project scrubs in off its own rail; mobile keeps work.js's lightweight enter-once reveals
+    if (desk) work.querySelectorAll('.wk-p').forEach(p => {
       for (const row of p.querySelectorAll('.wk-idx, .wk-title, .wk-line')) {
-        const sp = SplitText.create(row, { type: 'lines', mask: 'lines', linesClass: 'tk-r' });
+        const sp = splitLines(row, { linesClass: 'tk-r' });
         splits.push(sp);
         const y0 = at(row), Dr = Math.min(H, row.offsetHeight + T.row * H), rr = sg.rail(y0, Dr);
         sp.lines.forEach(ln => {
           const t = (at(ln) - y0 + .02 * H) / Dr, yp = track(105, [[t, t + T.line * H / Dr, 0, EASE.out3]]);
-          sg.play(ln, rr, sample(v => ({ transform: `translateY(${yp(v).toFixed(2)}%)` }), 48));
+          sg.play(ln, rr, sample(v => ({ transform: `translateY(${yp(v).toFixed(2)}%)` }), 16));
         });
       }
       const acts = p.querySelector('.wk-acts');
       if (acts) {
         const Da = T.row * H, ra = sg.rail(at(acts), Da), e = track(0, [[.02 * H / Da, (.02 + T.acts) * H / Da, 1, EASE.out3]]);
-        sg.play(acts, ra, sample(v => ({ opacity: e(v).toFixed(3), transform: `translateY(${px(14 * (1 - e(v)))})` }), 48));
+        sg.play(acts, ra, sample(v => ({ opacity: e(v).toFixed(3), transform: `translateY(${px(14 * (1 - e(v)))})` }), 16));
       }
       const fig = p.querySelector('.wk-fig'), row = fig?.querySelector('.wk-lineup');
       if (row) {
@@ -129,16 +131,15 @@ export default function mount(ctx) {
             const b = li.getBoundingClientRect(), dx = cx - (b.left + b.width / 2), outer = Math.abs(dx) > far * .75;
             const t0 = (outer ? .14 : .06) * H / Dl, t1 = t0 + .3 * H / Dl;
             const e = track(0, [[t0, t1, 1, EASE.spring]]), o = track(0, [[t0, t0 + (t1 - t0) * .26, 1]]);
-            sg.play(li, rl, sample(v => ({ translate: `${px(dx * (1 - e(v)))} 0px`, scale: (.8 + .2 * e(v)).toFixed(4), opacity: o(v).toFixed(3) }), 96));
+            sg.play(li, rl, sample(v => ({ translate: `${px(dx * (1 - e(v)))} 0px`, scale: (.8 + .2 * e(v)).toFixed(4), opacity: o(v).toFixed(3) }), 28));
             const cap = li.querySelector('.wk-cap');
-            if (cap) { const c = track(0, [[t0 + (t1 - t0) * .4, t0 + (t1 - t0) * .75, 1]]); sg.play(cap, rl, sample(v => ({ opacity: c(v).toFixed(3) }), 24)); }
+            if (cap) { const c = track(0, [[t0 + (t1 - t0) * .4, t0 + (t1 - t0) * .75, 1]]); sg.play(cap, rl, sample(v => ({ opacity: c(v).toFixed(3) }), 12)); }
           });
         }
       } else if (fig) {
-        // a stage opens from its centre line as it comes up (hidden too: a playing video can paint through a clip)
         const Df = T.fig * H, rf = sg.rail(at(fig), Df);
-        const a = track(50, [[0, 1, -25, EASE.out2]]);
-        sg.play(fig, rf, sample(v => ({ 'clip-path': `inset(${a(v).toFixed(2)}% -50vw ${a(v).toFixed(2)}% -50vw)`, visibility: v > 0 ? 'visible' : 'hidden' }), 48, [1e-4]));
+        const e = track(0, [[0, 1, 1, EASE.out2]]);
+        sg.play(fig, rf, sample(v => ({ opacity: e(v).toFixed(3), transform: `translateY(${px(18 * (1 - e(v)))}) scale(${(.985 + .015 * e(v)).toFixed(4)})` }), 16));
       }
     });
     sg.commit();
@@ -192,5 +193,5 @@ export default function mount(ctx) {
   }
 
   const L = life(ctx, { build, teardown, endY: () => endY });
-  return { to: L.to, destroy() { L.destroy(); st.remove(); root.classList.remove('tide-own', 'tk-calm'); } };
+  return { to: L.to, destroy() { L.destroy(); st.remove(); root.classList.remove('tide-open', 'tide-own', 'tk-calm'); } };
 }

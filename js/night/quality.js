@@ -2,7 +2,9 @@
 // when the night can't keep up, steps down one rung at a time: the world canvas's resolution first, then the light
 // canvas's, then the number of blades, then the bloom's widest pass. a step that doesn't help (a display capped at
 // 30 Hz, say) is taken back and it stops stepping down. it climbs back only after a long smooth stretch, and waits
-// longer each time a climb fails. phones and small machines start one rung down; a capable laptop stays at the top.
+// longer each time a climb fails. phones and small machines start one rung down, a budget phone (4 GB or less, 4 cores
+// or fewer, or on data saver or a slow connection) starts on the light's own rungs, so it isn't janky for the half
+// minute the steps down would take; a capable laptop stays at the top. a frame that stalls skips two rungs.
 // ?tier=n pins a rung (0 is full quality)
 const TIERS = [
   { world: 2, light: 2, blades: 1, bloom: 0 },
@@ -21,6 +23,9 @@ function createQuality() {
   const q = new URLSearchParams(location.search), pin = q.has('tier') ? Math.max(0, Math.min(TIERS.length - 1, +q.get('tier') | 0)) : -1;
   const mobile = innerWidth <= 640 || matchMedia('(pointer: coarse)').matches;
   const small = (navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4;
+  const conn = navigator.connection, thin = !!conn && (conn.saveData || /^(slow-2g|2g|3g)$/.test(conn.effectiveType));
+  // a budget phone: where it starts (the world at 1x, the light at 1.25x)
+  const low = mobile && (small || thin), LOW = 5;
   // what each canvas would use at full quality (the canvases fill it in), so a rung that changes nothing is skipped
   const base = { world: 2, light: 2 };
   const subs = new Set();
@@ -48,7 +53,7 @@ function createQuality() {
     // a fresh night: start where this device should, and forget what the last one learned
     reset() {
       age = acc = n = last = slowRun = smooth = 0; wait = UP_OK; trial = null; floor = -1;
-      go(pin >= 0 ? pin : mobile || small ? next(0, 1) : 0, pin >= 0 ? 'pinned' : 'start');
+      go(pin >= 0 ? pin : low ? LOW : mobile || small ? next(0, 1) : 0, pin >= 0 ? 'pinned' : 'start');
     },
     // once a frame, with the time since the last one (ms)
     tick(dt) {
@@ -66,8 +71,9 @@ function createQuality() {
       }
       slowRun = m > SLOW ? slowRun + 1 : 0;
       if ((slowRun >= 2 || m > STALL) && (floor < 0 || tier < floor)) {
-        const i = next(tier, 1);
-        if (i !== tier) { trial = { down: true, from: tier, m }; go(i, 'slow'); }
+        // well under 25 fps: two rungs at once, so a weak phone finds its level in seconds, not half a minute
+        const one = next(tier, 1), i = m > STALL && (floor < 0 || one < floor) ? next(one, 1) : one;
+        if (i !== tier) { trial = { down: true, from: tier, m }; go(i, m > STALL ? 'stall' : 'slow'); }
         return;
       }
       smooth = m < FAST ? smooth + WIN : 0;
@@ -76,7 +82,7 @@ function createQuality() {
         if (i !== tier) { trial = { down: false, from: tier, m }; go(i, 'smooth'); }
       }
     },
-    state: () => ({ tier, last: +last.toFixed(1), ...TIERS[tier], base: { ...base }, mobile, small, pin, floor }),
+    state: () => ({ tier, last: +last.toFixed(1), ...TIERS[tier], base: { ...base }, mobile, small, low, pin, floor }),
     // debug: force a rung
     set(i) { go(Math.max(0, Math.min(TIERS.length - 1, i | 0)), 'set'); },
   };

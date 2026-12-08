@@ -22,10 +22,12 @@ export const IMGS = {
 const ORDER = ['lilies-blue', 'flower-blue', 'flower-cobalt', 'lily-xray', 'lily-glow', 'lily-prism'];
 
 export function createLight(N) {
+  const hero = document.querySelector('.hero');
+  const boxSize = () => ({ w: hero?.clientWidth || innerWidth, h: hero?.clientHeight || innerHeight });
   const canvas = document.createElement('canvas');
   canvas.className = 'nt-layer nt5-gl'; canvas.style.zIndex = 40; canvas.setAttribute('aria-hidden', 'true');
   document.body.append(canvas);
-  const G = createGL(canvas);
+  const G = createGL(canvas, { bloom: true });
   if (!G) throw new Error('[night] needs WebGL2');
   const gl = G.gl;
   const prog = fs => {
@@ -35,12 +37,22 @@ export function createLight(N) {
   };
   const PR = { sprite: prog(SH.SPRITE_FS), glow: prog(SH.GLOW_FS), star: prog(SH.STAR_FS), stem: prog(SH.STEM_FS), out: G.program(G.FS_VS, SH.OUT_FS, { ways: [['canvas', 0]] }) };
   const ID = new Float32Array([1, 0, 0, 1]);
-  // the guests and the sky's rare lights (meteors, the comet): compiled in the background from the start and checked
-  // on first use, so a shader still being drawn can't take the whole night down
+  // the guests and the sky's rare lights (meteors, the comet): compiled lazily on first use so they never compete with
+  // SKY_FS during startup
   const later = n => {
-    const P = (() => { const P = G.program(SH.QUAD_VS, SH[n], { optional: true }), mats = new Map(); P.m2 = function (k, m) { if (!mats.has(k)) mats.set(k, gl.getUniformLocation(P.p, k)); gl.uniformMatrix2fv(mats.get(k), false, m); return this; }; return P; })();
-    let ok = null;
-    return () => { if (ok === null) { try { P.check(); ok = true; } catch (e) { console.warn(e.message); ok = false; } } return ok ? P : false; };
+    let P = null, ok = null;
+    return () => {
+      if (ok === null) {
+        try {
+          P = G.program(SH.QUAD_VS, SH[n], { optional: true });
+          const mats = new Map();
+          P.m2 = function (k, m) { if (!mats.has(k)) mats.set(k, gl.getUniformLocation(P.p, k)); gl.uniformMatrix2fv(mats.get(k), false, m); return this; };
+          P.check();
+          ok = true;
+        } catch (e) { console.warn(e.message); ok = false; }
+      }
+      return ok ? P : false;
+    };
   };
   const LATER = { LUX_FS: later('LUX_FS'), STREAK_FS: later('STREAK_FS'), METEOR_FS: later('METEOR_FS'), COMET_FS: later('COMET_FS') };
   const lux = LATER.LUX_FS;
@@ -64,7 +76,9 @@ export function createLight(N) {
   // the halo keeps its reach (the governor's last rung drops its widest level)
   let W = 0, H = 0, dpr = 1, sceneT = null;
   function size() {
-    W = innerWidth; H = innerHeight;
+    const b = boxSize();
+    if (!b.w || !b.h) return;
+    W = b.w; H = b.h;
     const full = quality.base.light = Math.min(devicePixelRatio || 1, 2), T = quality.T;
     dpr = Math.min(full, T.light);
     const cw = Math.round(W * dpr), ch = Math.round(H * dpr);
@@ -75,7 +89,7 @@ export function createLight(N) {
     canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
     G.bloomSize(Math.round(W * full), Math.round(H * full), 6 - T.bloom);
   }
-  // sized when the night starts (start() and the drift call size()), so a night built ahead holds no big targets
+  // sized when the night starts or on first light draw, so a night built ahead holds no big targets
   quality.on(T => { if (sceneT) size(T); });
 
   // R(rot) · diag(sx, sy), column-major
@@ -86,6 +100,7 @@ export function createLight(N) {
   let lit = false, shown = true;
   const open = () => {
     if (lit) return; lit = true;
+    if (!sceneT) size();
     G.bind(sceneT); gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
   };
@@ -118,7 +133,7 @@ export function createLight(N) {
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
     },
     // nothing lit: the canvas goes black, which screens to nothing
-    clear() { G.bind(null); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); },
+    clear() { if (!canvas.width || !canvas.height) return; G.bind(null); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); },
 
     // a photograph h px tall with its anchor (default: the bloom's heart) at x, y
     // hold: deep colour eased under this (0: off); hot: the brightest parts lifted; core: a lift round the picture's

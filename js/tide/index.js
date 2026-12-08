@@ -23,16 +23,19 @@
 export const PICK = 'h';
 
 export const TAKES = {
-  d: ['rise', () => import('./d.js')],
-  e: ['card', () => import('./e.js')],
   h: ['page', () => import('./h.js')],
+  ...(import.meta.env.DEV ? {
+    d: ['rise', () => import('./d.js')],
+    e: ['card', () => import('./e.js')],
+  } : {}),
 };
 // the other session's sheet (js/sheet.js, mountSheet), when it's there; a glob so a missing file doesn't break the build
 const SHEET = import.meta.glob('../sheet.js');
 if (SHEET['../sheet.js']) TAKES.g = ['sheet', () => SHEET['../sheet.js']().then(m => ({ default: ctx => m.mountSheet({ work: ctx.work, hero: ctx.hero, reduced: ctx.reduced }) }))];
 
 const CSS = `
-:root.tide-own .wk-armed [data-wk-r] { opacity: 1; transform: none; transition: none; }
+:root.tide-own .wk-armed [data-wk-r],
+:root.tide-open .wk-armed .wk-open [data-wk-r] { opacity: 1; transform: none; transition: none; }
 @supports (animation-timeline: view()) { :root.tide-hero .hero > .ui, :root.tide-hero #garden { animation: none; } }
 `;
 
@@ -56,11 +59,35 @@ export function mountTide({ work, reduced, ready }) {
     onTheme: fn => new MutationObserver(() => fn(root.dataset.theme === 'dark')).observe(root, { attributes: true, attributeFilter: ['data-theme'] }),
     whenWork,
   };
-  // on idle, or at once if the page opens already scrolled
-  let live = null;
-  const go = () => TAKES[key][1]().then(m => m.default(ctx)).then(h => { live = h; }).catch(e => console.warn('tide unavailable', e));
-  if (scrollY > innerHeight * .2) go();
-  else if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 600 }); else setTimeout(go, 600);
+  // wait until the visitor heads down (or deep idle past hero bloom) so initial load & first scroll stay unblocked
+  let live = null, started = false, io = null, idleT = 0;
+  const go = () => {
+    if (started) return;
+    started = true;
+    io?.disconnect(); io = null;
+    clearTimeout(idleT);
+    TAKES[key][1]().then(m => m.default(ctx)).then(h => { live = h; }).catch(e => console.warn('tide unavailable', e));
+  };
+  const conn = navigator.connection;
+  const lean = !!conn?.saveData || /^(slow-2g|2g)$/.test(conn?.effectiveType || '');
+  if (scrollY > innerHeight * .2 || location.hash === '#projects') {
+    go();
+  } else {
+    if ('IntersectionObserver' in window) {
+      io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) go(); }, { rootMargin: '0px 0px 75% 0px' });
+      io.observe(work);
+    }
+    if (!lean) {
+      const armIdle = () => {
+        idleT = setTimeout(() => {
+          if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 2500 });
+          else go();
+        }, 5400);
+      };
+      if (document.readyState === 'complete') armIdle();
+      else addEventListener('load', armIdle, { once: true });
+    }
+  }
 
-  return { to: () => (live?.to ? live.to() !== false : false) };
+  return { to: () => { go(); return live?.to ? live.to() !== false : false; } };
 }

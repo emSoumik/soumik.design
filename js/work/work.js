@@ -5,6 +5,7 @@
 // beside it) and Font Preview (its Quick Look demo looping). The page's closing is the site footer (src/components/SiteFoot.astro), not part of this section. Mochi (js/mochi.js) narrates from the corner; nothing here knows about her.
 // Night mode sets data-theme="dark" on <html>; the section turns pitch black from the same tokens.
 import { WHYCLUB, VAYU, FONTPREVIEW } from '../content.js';
+import { icon } from '../icons.js';
 import { mountVayuFilm } from './vayu-film.js';
 import { ship } from './ship.js';
 
@@ -23,19 +24,28 @@ function injectCSS() {
   document.head.appendChild(s);
 }
 
-const pic = (src, alt, w = 392, h = 848) =>
-  `<picture><source type="image/avif" srcset="${src}.avif"><img src="${src}.webp" alt="${alt}" width="${w}" height="${h}" decoding="async" draggable="false"></picture>`;
+const pic = (src, alt, w = 392, h = 848, sizes = '') => {
+  const avif = sizes ? `${src}.s.avif 400w, ${src}.avif ${w}w` : `${src}.avif`;
+  const webp = sizes ? `${src}.s.webp 400w, ${src}.webp ${w}w` : `${src}.webp`;
+  const sz = sizes ? ` sizes="${sizes}"` : '';
+  return `<picture><source type="image/avif" srcset="${avif}"${sz}><img src="${src}.webp"${sizes ? ` srcset="${webp}"${sz}` : ''} alt="${alt}" width="${w}" height="${h}" loading="lazy" decoding="async" draggable="false"></picture>`;
+};
 // the poster is the video's background too: ios safari paints a starting clip blank until its first frame decodes
+// phones get the clips that have one (MOBILE) as a "-m" cut sized for a phone's stage, mp4 first: h.264 is decoded in
+// hardware on every phone, vp9 on cheap ones often isn't, and a software decode fights the night's canvases for the cpu
+const MOBILE = new Set([A('p-hero'), V('vy-cover-phone'), V('vy-cover-phone-night'), F('fp-demo')]);
+const PHONE = '(max-width: 640px)';
 const clip = (src, alt, poster = src, w = '', h = '') =>
-  `<video muted loop playsinline disablepictureinpicture preload="none" poster="${poster}.webp" style="background:url(${poster}.webp) top / cover no-repeat"${w ? ` width="${w}" height="${h}"` : ''} aria-label="${alt}"><source type="video/webm" src="${src}.v2.webm"><source type="video/mp4" src="${src}.v2.mp4"></video>`;
+  `<video muted loop playsinline disablepictureinpicture preload="none" poster="${poster}.webp" style="background:url(${poster}.webp) top / cover no-repeat"${w ? ` width="${w}" height="${h}"` : ''} aria-label="${alt}">${MOBILE.has(src) ? `<source media="${PHONE}" type="video/mp4" src="${src}-m.v2.mp4"><source media="${PHONE}" type="video/webm" src="${src}-m.v2.webm">` : ''}<source type="video/webm" src="${src}.v2.webm"><source type="video/mp4" src="${src}.v2.mp4"></video>`;
 
 // whyclub: five screens in the order you'd shop, home a size up in the middle and playing, a name and a line under each
+const WHY_SZ = '(max-width: 640px) 22vw, 150px';
 const LINEUP = [
-  { media: pic(A('m-02'), 'The shop on a phone: a two-column grid of tees with prices.', 784, 1696), name: 'Shop', does: 'Two to a row. The + is quick add.' },
-  { media: pic(A('m-04'), 'Quick add open over the shop: photos, the price, sizes and Add to bag.', 784, 1696), name: 'Quick add', does: 'Size and price, without leaving.' },
+  { media: pic(A('m-02'), 'The shop on a phone: a two-column grid of tees with prices.', 784, 1696, WHY_SZ), name: 'Shop', does: 'Two to a row. The + is quick add.' },
+  { media: pic(A('m-04'), 'Quick add open over the shop: photos, the price, sizes and Add to bag.', 784, 1696, WHY_SZ), name: 'Quick add', does: 'Size and price, without leaving.' },
   { media: clip(A('p-hero'), 'The home page on a phone, swiping between drops.'), name: 'Home', does: 'One drop per screen. Swipe for the next.', main: true },
-  { media: pic(A('m-03'), 'The product page on a phone for the Please, I’m a Star tee.', 784, 1696), name: 'Product', does: 'Details rise over the photo.' },
-  { media: pic(A('m-cart'), 'The bag with one tee, a free socks offer and the order summary.', 784, 1696), name: 'Bag', does: 'Each piece on one line, then checkout.' },
+  { media: pic(A('m-03'), 'The product page on a phone for the Please, I’m a Star tee.', 784, 1696, WHY_SZ), name: 'Product', does: 'Details rise over the photo.' },
+  { media: pic(A('m-cart'), 'The bag with one tee, a free socks offer and the order summary.', 784, 1696, WHY_SZ), name: 'Bag', does: 'Each piece on one line, then checkout.' },
 ];
 // the lineup's entrance: the four phones spring out from behind home once the row is in view (see the css)
 // a bare screen in the case study's glass: the bezel is drawn as rings, so it never changes the screen's size.
@@ -48,24 +58,30 @@ const ico = (n) => `<img src="/assets/brand/sites/${n}.png" alt="" width="16" he
 // the github mark, for the open-source link
 const GH = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
 
-export function mountWork(section) {
+export function mountWork(section, { standalone = false } = {}) {
   injectCSS();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   // the page lists its published case studies in data-cases; a draft gets no link, so nothing here can 404
   const cases = section.dataset.cases?.split(' ') ?? [];
   const read = (id, label) => (cases.includes(id) ? `<a class="wk-read" href="/projects/${id}/">${label} ${arrow}</a>` : '');
+  const openTag = standalone ? 'h1' : 'h2';
+  const itemTag = standalone ? 'h2' : 'h3';
+  const labelHtml = standalone ? 'projects' : '<a href="/projects/">projects</a>';
+  const openPrefix = standalone ? '<span class="sr">Projects: </span>' : '';
+  const backHtml = standalone ? `<a class="wk-back" href="/">${icon('left')}<span>Back to home</span></a>` : '';
 
   section.classList.add('wk-root');
   const html = `
     <div class="wk-col">
+      ${backHtml}
       <div class="wk-open">
-        <p class="wk-label" data-wk-r>projects</p>
-        <h2 class="wk-h2" data-wk-r style="--d:.08s">Things I designed, <em>then built.</em></h2>
+        <p class="wk-label" data-wk-r>${labelHtml}</p>
+        <${openTag} class="wk-h2" data-wk-r style="--d:.08s">${openPrefix}Things I designed, <em>then built.</em></${openTag}>
       </div>
 
       <article class="wk-p" id="work-whyclub">
         <header class="wk-head">
-          <h3 class="wk-title" data-wk-r>WhyClub</h3>
+          <${itemTag} class="wk-title" data-wk-r>WhyClub</${itemTag}>
           <p class="wk-idx" data-wk-r>A live store</p>
           <p class="wk-line" data-wk-r>A streetwear label from India that sells oversized graphic tees in small drops. The name came from its founder. Everything else is mine: the design, the graphics, the store and the backend.</p>
           <p class="wk-acts" data-wk-r>
@@ -84,7 +100,7 @@ export function mountWork(section) {
 
       <article class="wk-p" id="work-vayu">
         <header class="wk-head">
-          <h3 class="wk-title" data-wk-r>Vayu</h3>
+          <${itemTag} class="wk-title" data-wk-r>Vayu</${itemTag}>
           <p class="wk-idx" data-wk-r>A mobile app, made for FigBuild 2026</p>
           <p class="wk-line" data-wk-r>Air-aware routes and a calm daily summary, and a watch that taps your wrist when the air turns bad. It began as a film and a concept for FigBuild 2026 with Shardul N. I redesigned it and built the app on live air data.</p>
           <p class="wk-acts" data-wk-r>
@@ -100,7 +116,7 @@ export function mountWork(section) {
 
       <article class="wk-p" id="work-fontpreview">
         <header class="wk-head">
-          <h3 class="wk-title" data-wk-r>Font Preview</h3>
+          <${itemTag} class="wk-title" data-wk-r>Font Preview</${itemTag}>
           <p class="wk-idx" data-wk-r>A macOS app, open source</p>
           <p class="wk-line" data-wk-r>Quick Look for fonts on macOS. Select a font file in Finder, press Space, and see the whole font without installing it, WOFF2 included. I kept running into this myself, so I built it.</p>
           <p class="wk-acts" data-wk-r>
@@ -171,10 +187,69 @@ export function mountWork(section) {
     }
   }
 
+  // ---- continuous handoff from /projects/whyclub/ (PageTransitions): paint captured screen frames immediately so a
+  // cold back-navigation never flashes white boxes or restarts the center Home video from 0s
+  const ptSnap = window.__ptSnap;
+  if (ptSnap?.slug === 'whyclub' && ptSnap.snap) {
+    host.querySelectorAll('.wk-lineup [data-at]').forEach((scr) => {
+      const idx = scr.dataset.at, url = ptSnap.snap[idx], glass = scr.querySelector('.wk-glass');
+      if (!url || !glass) return;
+      glass.style.background = `url("${url}") top / cover no-repeat`;
+      const img = glass.querySelector('img'), vid = glass.querySelector('video');
+      if (img && !(img.complete && img.naturalWidth > 0)) {
+        img.style.opacity = '0';
+        const show = () => {
+          const vt = document.documentElement.matches(':active-view-transition');
+          img.style.transition = vt ? 'none' : 'opacity 140ms ease-out';
+          img.style.opacity = '1';
+          setTimeout(() => { glass.style.background = ''; img.style.transition = ''; }, 200);
+        };
+        if (img.decode) img.decode().then(show, show);
+        else img.addEventListener('load', show, { once: true });
+      }
+      if (vid) {
+        vid.poster = url;
+        vid.style.background = `url("${url}") top / cover no-repeat`;
+        const t0 = ptSnap.vt?.[idx];
+        if (t0 > 0) {
+          vid.dataset.ptTime = String(t0);
+          vid.style.opacity = '0';
+          vid.preload = 'auto';
+        }
+      }
+    });
+  }
+
   // ---- the clips play while on screen, posters only under reduced motion ----------------
   // seen: the ones on screen, so a hidden tab can stop them and start them again
   const seen = new Set();
   let staggerN = 0;
+  const playClip = (v) => {
+    const raw = v.dataset.ptTime;
+    if (raw) {
+      delete v.dataset.ptTime;
+      const t0 = parseFloat(raw) || 0;
+      const startAt = () => {
+        if (dead || !seen.has(v)) return;
+        const finish = () => {
+          v.style.opacity = '';
+          v.play()?.catch?.(() => {});
+        };
+        if (t0 > 0 && isFinite(v.duration) && t0 < v.duration) {
+          let done = false;
+          const go = () => { if (done) return; done = true; finish(); };
+          v.addEventListener('seeked', go, { once: true });
+          setTimeout(go, 400);
+          try { v.currentTime = t0; } catch { go(); }
+        } else finish();
+      };
+      if (v.readyState >= 1) startAt();
+      else v.addEventListener('loadedmetadata', startAt, { once: true });
+      return;
+    }
+    v.style.opacity = '';
+    v.play()?.catch?.(() => {});
+  };
   const run = (v) => {
     if (dead) return;
     if (v.closest('.wk-stage')?.dataset.vyMode === 'film') { clearTimeout(v._wk); v.pause(); return; }
@@ -182,10 +257,12 @@ export function mountWork(section) {
       v.preload = 'auto';
       // staggered so several clips never start decoding in the same frame
       clearTimeout(v._wk);
-      v._wk = setTimeout(() => { if (!dead && seen.has(v) && !document.hidden) v.play()?.catch?.(() => {}); }, 160 * (++staggerN % 3));
+      v._wk = setTimeout(() => { if (!dead && seen.has(v) && !document.hidden) playClip(v); }, 160 * (++staggerN % 3));
     } else { clearTimeout(v._wk); v.pause(); }
   };
   host.querySelectorAll('video').forEach((v) => {
+    // keep a decoded Image handle to the poster so PageTransitions can snapshot Home even before video buffers on slow 4G
+    if (v.poster && !v.poster.startsWith('data:')) { const pi = new Image(); pi.src = v.poster; v._posterImg = pi; }
     observe(v, (on) => { if (on) seen.add(v); else seen.delete(v); run(v); }, { threshold: 0.35 });
   });
   cleanups.push(mountVayuFilm($('#work-vayu'), { read: cases.includes('vayu') ? '/projects/vayu/' : '' }));
@@ -237,12 +314,23 @@ const STYLE = `
 }
 
 /* opener */
+.wk-back { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding-right: 12px; margin-bottom: clamp(12px, 2vw, 22px);
+  font: 500 14.5px/1 var(--allo-head); font-variation-settings: "ROND" 50; letter-spacing: -.012em; color: var(--wk-ink2);
+  transition: color .2s var(--wk-ease), transform .16s var(--wk-ease); }
+.wk-back svg { display: block; flex: none; width: 16px; height: 16px; margin-left: -3px; transition: transform .35s var(--wk-spring); }
+.wk-back span { transform: translateY(-.5px); }
+.wk-back:active { transform: scale(.96); }
+@media (min-width: 1120px) {
+  .wk-back { position: absolute; left: clamp(24px, 3.5vw, 48px); top: clamp(36px, 6.2vh, 62px); margin-bottom: 0; }
+}
+@media (hover: hover) and (pointer: fine) { .wk-back:hover { color: var(--wk-ink); } .wk-back:hover svg { transform: translateX(-3px); } }
+@media (prefers-reduced-motion: reduce) { .wk-back, .wk-back svg { transition: none; } .wk-back:hover svg { transform: none; } }
 .wk-open { display: grid; gap: 14px; margin-bottom: clamp(64px, 9vw, 112px); }
 .wk-label { margin: 0; font: 500 15px/1 var(--pixel, ${MONO}); letter-spacing: .02em; color: var(--wk-ink); }
 .wk-h2 { margin: 0; max-width: 16em; font: 500 clamp(28px, 3.2vw, 40px)/1.1 var(--wk-serif); letter-spacing: -.035em; text-wrap: balance; }
 .wk-h2 em, .wk-hi em { font-style: normal; color: var(--wk-ink2); }
-/* the clause moves as one: it never breaks as "then / shipped." */
-.wk-h2 em { white-space: nowrap; }
+/* the clause moves as one: inline-block locks its line box so torph's TextMorph never shifts h2 height */
+.wk-h2 em { display: inline-block; vertical-align: baseline; line-height: 1; white-space: nowrap; }
 
 /* a project: its name, what it is (a book's subtitle: the oblique, sentence case), one line and its links, centred over its stage */
 .wk-p + .wk-p { margin-top: clamp(96px, 12vw, 152px); }

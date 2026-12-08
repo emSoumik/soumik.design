@@ -1,0 +1,130 @@
+---
+// about page (margin take): quiet reading column with far-left desktop index rail, centered top header + focus tags
+// above the portrait, telescopic paragraphs, and linked problem-statement notes (right margin on desktop, floating
+// popover on phones/tablets)
+import './marks.css';
+import './margin.css';
+import Tags from './Tags.astro';
+import { BRIEF, FULL, MARKS, ME, PEEKS, QUICK, WHYCLUB, type Section } from './copy';
+
+const RAIL = [
+  { id: 'start', label: 'About me', ids: ['start', 'vayu'] },
+  { id: 'whyclub', label: 'Building', ids: ['whyclub'] },
+  { id: 'fontpreview', label: 'Small problems', ids: ['fontpreview'] },
+  { id: 'interests', label: 'Interests', ids: ['interests'] },
+];
+
+const disc = (to: string, cls: string, label: string) =>
+  `<button type="button" class="t1-disc ${cls}" aria-expanded="false" aria-controls="t1-u-${to}" aria-label="${label}"><span class="t1-pm" aria-hidden="true"></span></button>`;
+const OPEN = 'Read this part in full';
+const FOLD = 'Fold back to the quick read';
+const tail = (html: string, to: string, cls: string, label: string) => `${html}\u00a0${disc(to, cls, label)}`;
+
+const PHRASE = 'the problem statement itself';
+const phrase = (html: string) =>
+  html.replace(PHRASE, `<button type="button" class="ph" aria-controls="t1-brief">${PHRASE}</button>`);
+
+const sentences = (t: string) => t.split(/(?<=\.)\s+/);
+
+const sec = (id: string) => FULL.sections.find((s) => s.id === id) as Section;
+const groups = RAIL.map((r) => ({
+  ...r,
+  title: sec(r.ids[0]).title || FULL.title,
+  parts: QUICK.paras.filter((p) => r.ids.includes(p.to)),
+}));
+
+const o = WHYCLUB.order;
+---
+<div class="t1">
+  <nav class="t1-rail" aria-label="On this page">
+    <ol>
+      {RAIL.map((r) => <li><a href={`#t1-g-${r.id}`} data-rail={r.id}>{r.label}</a></li>)}
+    </ol>
+  </nav>
+
+  <div class="t1-col">
+    <header class="t1-head">
+      <h1>{ME.full}</h1>
+      <p class="t1-role">{ME.role}, {ME.place}</p>
+      <Tags class="t1-tags" label={false} />
+      <div class="t1-me" data-pt-me>
+        <picture>
+          <source srcset={`${ME.photo.src}.avif`} type="image/avif" />
+          <img src={`${ME.photo.src}.webp`} width={ME.photo.w} height={ME.photo.h} alt={ME.photo.alt} fetchpriority="high" decoding="async" />
+        </picture>
+      </div>
+    </header>
+
+    <div class="t1-ctl">
+      <button type="button" class="t1-all" aria-expanded="false" aria-controls={QUICK.paras.map((p) => `t1-u-${p.to}`).join(' ')}>
+        <span class="t1-all-t" data-open-t="Back to the quick read">Read the whole story</span><span class="t1-disc t1-disc-s" aria-hidden="true"><span class="t1-pm"></span></span>
+      </button>
+    </div>
+
+    <div class="t1-text">
+      {groups.map((g) => (
+        <div class="t1-grp" id={`t1-g-${g.id}`} data-group={g.id} tabindex="-1" aria-labelledby={`t1-h-${g.id}`}>
+          <h2 id={`t1-h-${g.id}`}>{sentences(g.title).map((t, i) => <>{i > 0 && ' '}<span class="t1-s">{t}</span></>)}</h2>
+          {g.parts.map((p) => {
+            const s = sec(p.to);
+            return (
+              <div class="t1-part" data-sec={p.to}>
+                <Fragment set:html={disc(p.to, 't1-disc-g', OPEN)} />
+                <div class="t1-lw">
+                  <div class="t1-lw-in">
+                    <p class="t1-lead" set:html={tail(p.html, p.to, 't1-disc-i', OPEN)} />
+                  </div>
+                </div>
+                <div class="t1-unf" id={`t1-u-${p.to}`} inert>
+                  <div class="t1-unf-in">
+                    <section class="t1-sec" id={p.to} tabindex="-1" aria-label={s.title || g.title}>
+                      {s.blocks.map((b, i) => {
+                        const last = i === s.blocks.length - 1;
+                        if (b.t === 'p') return <p set:html={last ? tail(phrase(b.html), p.to, 't1-disc-i t1-disc-x', FOLD) : phrase(b.html)} />;
+                        if (b.t === 'go') return (
+                          <p class="t1-go"><a class="lk" href={PEEKS[b.key].href} data-peek={b.key}><Fragment set:html={MARKS[b.key] || ''} /><span class="lt">{b.text}</span></a>{last && <Fragment set:html={tail('', p.to, 't1-disc-i t1-disc-x', FOLD)} />}</p>
+                        );
+                        if (b.t === 'brief') return (
+                          <div class="t1-fold t1-fold-brief" data-note="brief">
+                            <div class="t1-fold-in">
+                              <aside class="t1-note t1-brief" id="t1-brief" aria-label={BRIEF.label}>
+                                <p class="t1-n-label">{BRIEF.label}</p>
+                                <blockquote><p>“{BRIEF.text}”</p></blockquote>
+                                <p class="t1-n-src">{BRIEF.source}</p>
+                              </aside>
+                            </div>
+                          </div>
+                        );
+                        return (
+                          <div class="t1-proof" data-note="proof">
+                            <p class="t1-trk-head">Order {o.id} · {o.item}, {o.size}</p>
+                            <ol class="t1-trk" aria-label="One order through what I built">
+                              {WHYCLUB.system.map((st) => (
+                                <li>
+                                  <span class="t1-dot" aria-hidden="true"></span>
+                                  <span class="t1-st">
+                                    <span class="t1-st-row"><b>{st.label}</b>{st.by && <span class="t1-by">{PEEKS[st.by].title}</span>}</span>
+                                    <span class="t1-st-line">{st.line}</span>
+                                  </span>
+                                </li>
+                              ))}
+                            </ol>
+                          </div>
+                        );
+                      })}
+                    </section>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  </div>
+</div>
+
+<script>
+  import { mountAboutMargin } from './margin';
+  mountAboutMargin();
+</script>

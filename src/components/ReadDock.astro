@@ -5,7 +5,8 @@
 interface Props { back: { href: string; label: string } }
 const { back } = Astro.props;
 const here = Astro.url.pathname;
-// [label, href, the paths it's current on]. projects is current on a case study too
+// [label, href, the paths it's current on]. projects links to the standalone /projects/ showcase so visits from other
+// pages or tabs land cleanly at the top (no #projects scroll-jump), while home keeps its own scrolled showcase below the garden
 const LINKS: [string, string, string][] = [['projects', '/projects/', '/projects/'], ['blog', '/blog/', '/blog/'], ['vault', '/vault/', '/vault/']];
 ---
 <nav class="rdock" id="pt-dock" aria-label="Main">
@@ -51,7 +52,7 @@ const LINKS: [string, string, string][] = [['projects', '/projects/', '/projects
   .rd-me { padding: 0 18px 0 5px; background: #ffd84d; color: #1f1d1b; }
   .rd-ic { position: relative; width: 34px; height: 34px; display: grid; place-items: center; }
   .rd-ic picture { display: contents; }
-  .rd-ic img { width: 30px; height: 30px; object-fit: contain; translate: 0 2px; transition: transform .5s var(--spring); }
+  .rd-ic img { width: 30px; height: 30px; object-fit: contain; transition: transform .5s var(--spring); }
   /* the reading ring: only on the bud, a hairline track under the arc. the arc follows the page's scroll timeline where
      there is one, else js writes --rd-p onto it while it shows */
   .rd-ring { position: absolute; inset: -5px; width: 44px; height: 44px; rotate: -90deg; fill: none; stroke-width: 2; stroke-linecap: round;

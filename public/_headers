@@ -10,6 +10,9 @@
 /
   ! Cache-Control
   Cache-Control: public, max-age=10
+/about/*
+  ! Cache-Control
+  Cache-Control: public, max-age=10
 /blog/*
   ! Cache-Control
   Cache-Control: public, max-age=10

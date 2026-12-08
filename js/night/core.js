@@ -202,9 +202,9 @@ const CSS = `
 :root.nt-on .bee, :root.nt-on .bfs { opacity: 0; pointer-events: none; transition: opacity .5s; }
 :root.nt-dark { --paper: #000; --ink: #f6efd2; --ink-2: rgba(246, 239, 210, .66); --ink-3: rgba(246, 239, 210, .5); --line: rgba(246, 239, 210, .16); }
 :root.nt-dark body { background: #000; }
-:root.nt-on .hero .ui, :root.nt-on .hero .ui * { transition: color .7s steps(5), background-color .7s steps(5) !important; }
-/* nothing grows at night, so the garden's own controls step out */
-:root.nt-dark .hero .clear, :root.nt-dark .hero .hint { opacity: 0 !important; visibility: hidden; transition: opacity .4s, visibility 0s .4s !important; }
+:root.nt-on .hero .mark, :root.nt-on .hero .cw, :root.nt-on .hero .top .snd, :root.nt-on .hero .top .clear { transition: color .7s steps(5), background-color .7s steps(5); }
+/* the day hint steps out once night begins; the unified clear button stays under scene.js's control */
+:root.nt-dark .hero .hint { opacity: 0 !important; visibility: hidden; transition: opacity .35s, visibility 0s .35s !important; }
 :root.nt-dark .hint .fl span:nth-child(3n+1) { color: #ffd84d; } :root.nt-dark .hint .fl span:nth-child(3n+2) { color: #f594b8; } :root.nt-dark .hint .fl span:nth-child(3n) { color: #8fd3ff; }
 @media (hover: hover) and (pointer: fine) {
   :root.nt-dark .icons a:hover, :root.nt-dark .snd:hover { background: rgba(246, 239, 210, .08); }
@@ -215,7 +215,7 @@ const CSS = `
 export function createNight(button) {
   const root = document.documentElement;
   const style = document.createElement('style'); style.textContent = CSS; document.head.append(style);
-  const garden = document.getElementById('garden');
+  const garden = document.getElementById('garden'), hero = document.querySelector('.hero');
   const movers = () => [garden, ...document.querySelectorAll('.hero .ui > :not(.top)')];
 
   const N = {
@@ -243,14 +243,20 @@ export function createNight(button) {
   // ---- layers. N.layer(z): a low-res canvas, 1 px = 1 cell. negative z sits behind the hero, 40 in front of the
   // flowers but under the type (the hero's ui rises to 50 at night). the stage (45) takes the pointer at night
   const layers = [], resizers = new Set();
+  const boxSize = () => ({ w: hero?.clientWidth || innerWidth, h: hero?.clientHeight || innerHeight });
   function measure() {
     // a hidden tab can report a zero-size window; keep the last good grid
-    if (!innerWidth || !innerHeight) return;
+    const { w, h } = boxSize();
+    if (!w || !h) return;
+    N.box = { w, h, t: performance.now() };
     N.dpr = Math.min(devicePixelRatio || 1, 2);
-    N.cell = Math.round((innerWidth <= 640 ? 3.4 : 4.5) * N.dpr) / N.dpr;
-    N.cols = Math.ceil(innerWidth / N.cell); N.rows = Math.ceil(innerHeight / N.cell);
-    N.mobile = innerWidth <= 640;
+    N.cell = Math.round((w <= 640 ? 3.4 : 4.5) * N.dpr) / N.dpr;
+    N.cols = Math.ceil(w / N.cell); N.rows = Math.ceil(h / N.cell);
+    N.mobile = w <= 640;
   }
+  // the hero's size if it was measured a moment ago (by begin): reading it again after begin's writes would lay the
+  // page out a second time
+  N.boxNow = () => N.box && performance.now() - N.box.t < 500 ? N.box : null;
   function fit(L) {
     L.canvas.width = N.cols; L.canvas.height = N.rows;
     L.canvas.style.width = N.cols * N.cell + 'px'; L.canvas.style.height = N.rows * N.cell + 'px';
@@ -272,7 +278,18 @@ export function createNight(button) {
   N.stage = Object.assign(document.createElement('div'), { className: 'nt-stage' });
   N.hud = Object.assign(document.createElement('div'), { className: 'nt-hud' });
   document.body.append(N.stage, N.hud);
-  addEventListener('resize', () => { measure(); layers.forEach(fit); resizers.forEach(f => f()); N.setCam(N.cam.y, N.cam.zoom); });
+  const coarse = matchMedia('(pointer: coarse)');
+  let lastW = boxSize().w, lastH = boxSize().h, rzT = 0;
+  addEventListener('resize', () => {
+    const { w, h } = boxSize();
+    // mobile url bar show/hide changes innerHeight without resizing the hero: ignore it so canvases never clear mid-scroll
+    if (w === lastW && (h === lastH || (coarse.matches && Math.abs(h - lastH) < 160))) return;
+    clearTimeout(rzT);
+    rzT = setTimeout(() => {
+      const b = boxSize(); lastW = b.w; lastH = b.h;
+      measure(); layers.forEach(fit); resizers.forEach(f => f()); N.setCam(N.cam.y, N.cam.zoom);
+    }, 150);
+  });
   // client px → cells
   N.toCell = (x, y) => ({ x: x / N.cell, y: y / N.cell });
 
@@ -591,15 +608,21 @@ export function createNight(button) {
   N.clearHud = () => { N.hud.innerHTML = ''; };
 
   // ---- day ↔ night ---------------------------------------------------------------------------------------------
-  N.begin = async () => {
+  // on: the classes the night keeps from here (a caller that scrolls with the page passes its own instead of the
+  // lock), so the page is laid out once, with its final classes, for every read below
+  N.begin = async ({ on = ['nt-lock'] } = {}) => {
     if (scrollY > 2) {
       scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
       for (let i = 0; i < 60 && scrollY > 2; i++) await wait(20);
     }
-    root.classList.add('nt-lock', 'nt-on');
-    measure(); layers.forEach(fit);
+    root.classList.add('nt-on', ...on);
+    // all the reads, then all the writes (a write between reads would lay the page out again for each one).
     // everything that rides the camera scales towards the middle of the screen, not its own middle
-    for (const el of movers()) el.style.transformOrigin = `${innerWidth / 2 - el.offsetLeft}px ${innerHeight / 2 - el.offsetTop}px`;
+    measure();
+    const mv = movers().map(el => [el, el.offsetLeft, el.offsetTop]);
+    N.togRect = N.toggleEl?.getBoundingClientRect();
+    layers.forEach(fit);
+    for (const [el, x, y] of mv) el.style.transformOrigin = `${innerWidth / 2 - x}px ${innerHeight / 2 - y}px`;
     N.setCam(0, 1);
     N.plants = capture();
     N.paintSky(N.sky.ctx, { p: 0 });

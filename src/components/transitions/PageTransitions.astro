@@ -64,9 +64,17 @@ const expect = slug && kinds[slug] === 'window';
     if (!from || !to || from === to) return { kind: 'quiet' };
     if ((s = slugOf(to)) && isList(from) && KINDS[s]) return { kind: KINDS[s], dir: 'open', slug: s };
     if ((s = slugOf(from)) && isList(to) && KINDS[s]) return { kind: KINDS[s], dir: 'close', slug: s };
+    if (isAbout(to) !== isAbout(from)) return { kind: 'me', dir: isAbout(to) ? 'open' : 'close' };
     if (inGarden(from) && inGarden(to)) return { kind: 'seam', dir: depth(to) >= depth(from) ? 'down' : 'up' };
     return { kind: 'quiet' };
   }
+
+  // me: the about page (and its lab takes, /lab/about/<n>/) is the dock's avatar opened up. the avatar flies into the
+  // page's photo, [data-pt-me], and back into the avatar on the way out. no photo on screen: quiet
+  function isAbout(p) { return p === '/about/' || /^\/lab\/about\/\d\/$/.test(p || ''); }
+  function seen(sel) { var el = document.querySelector(sel); return el && shown(el) ? el : null; }
+  function avatar() { return seen('#pt-dock .rd-ic') || seen('#pt-dock .ic'); }
+  function portrait() { return seen('[data-pt-me]'); }
 
   // the element a project opens out of (and closes into), if it's on screen
   function source(slug) {
@@ -166,6 +174,90 @@ const expect = slug && kinds[slug] === 'window';
     if (prev && path(prev.url) === path(a.href) && isList(path(a.href))) { e.preventDefault(); nav.back(); }
   }, true);
 
+  var SNAP_KEY = 'pt.snap';
+  var snapCv = null;
+  function captureSnap(el, main) {
+    try {
+      var m = el.querySelector('video, img');
+      if (!m) return null;
+      var isVid = m.tagName === 'VIDEO';
+      var drawSrc = m, mw = 0, mh = 0;
+      if (isVid) {
+        if (m.readyState >= 2 && m.videoWidth && m.videoHeight) { mw = m.videoWidth; mh = m.videoHeight; }
+        else if (m.poster && m.poster.indexOf('data:') === 0) return { url: m.poster, vt: 0 };
+        else if (m._posterImg && m._posterImg.complete && m._posterImg.naturalWidth) { drawSrc = m._posterImg; mw = drawSrc.naturalWidth; mh = drawSrc.naturalHeight; }
+        else return null;
+      } else {
+        if (!m.complete || !m.naturalWidth) return null;
+        mw = m.naturalWidth; mh = m.naturalHeight;
+      }
+      var tw = main ? 220 : 160, th = Math.round(tw * 848 / 392);
+      if (!snapCv) snapCv = document.createElement('canvas');
+      snapCv.width = tw; snapCv.height = th;
+      var ctx = snapCv.getContext('2d');
+      if (!ctx) return null;
+      if (isVid) {
+        var srcRatio = mw / mh, dstRatio = tw / th;
+        var sx = 0, sy = 0, sw = mw, sh = mh;
+        if (srcRatio > dstRatio) { sw = mh * dstRatio; sx = (mw - sw) / 2; }
+        else { sh = mw / dstRatio; }
+        ctx.drawImage(drawSrc, sx, sy, sw, sh, 0, 0, tw, th);
+      } else {
+        // 5-arg drawImage draws the full underlying bitmap (avoids srcset density-scaled naturalWidth crop)
+        ctx.drawImage(drawSrc, 0, 0, tw, th);
+      }
+      var url = snapCv.toDataURL('image/webp', .82);
+      if (url.indexOf('data:image/webp') !== 0) url = snapCv.toDataURL('image/jpeg', .8);
+      return { url: url, vt: isVid && m.readyState >= 2 ? (m.currentTime || 0) : 0 };
+    } catch (err) { return null; }
+  }
+  function applySnaps(row, snap, vt) {
+    if (!row || !snap) return;
+    for (var i in row.ph) {
+      var url = snap[i];
+      if (!url) continue;
+      var el = row.ph[i].el;
+      var g = el.querySelector('.glass, .wk-glass') || el;
+      g.style.background = 'url("' + url + '") top / cover no-repeat';
+      var img = g.querySelector('img'), vid = g.querySelector('video');
+      if (img && !(img.complete && img.naturalWidth > 0)) {
+        (function (im, gl) {
+          var shownOnce = false;
+          im.style.opacity = '0';
+          var reveal = function () {
+            if (shownOnce) return;
+            shownOnce = true;
+            var active = root.matches && root.matches(':active-view-transition');
+            im.style.transition = active ? 'none' : 'opacity 140ms ease-out';
+            im.style.opacity = '1';
+            setTimeout(function () { gl.style.background = ''; im.style.transition = ''; }, 220);
+          };
+          im.addEventListener('load', reveal, { once: true });
+          if (im.decode) im.decode().then(reveal, function () {});
+          setTimeout(reveal, 3500);
+        })(img, g);
+      }
+      if (vid) {
+        vid.poster = url;
+        vid.style.background = 'url("' + url + '") top / cover no-repeat';
+        var t0 = vt && vt[i];
+        if (t0 > 0 && !reduced.matches) {
+          vid.dataset.ptTime = String(t0);
+          vid.style.opacity = '0';
+          vid.preload = 'auto';
+        }
+      }
+    }
+  }
+  function readSnapStore(slug) {
+    try {
+      var s = JSON.parse(sessionStorage.getItem(SNAP_KEY) || 'null');
+      sessionStorage.removeItem(SNAP_KEY);
+      if (s && s.slug === slug && Date.now() - s.t < 15000) return s;
+    } catch (err) {}
+    return null;
+  }
+
   // ---- the page being left: name what travels, and leave a note for the next page
   addEventListener('pageswap', function (e) {
     var vt = e.viewTransition;
@@ -182,11 +274,21 @@ const expect = slug && kinds[slug] === 'window';
     // a row of screens travels as itself, if the next page has the same row (it decides; see pagereveal)
     var row = t.kind === 'window' && t.dir ? lineup(t.slug) : null;
     if (row) {
-      for (var i in row.ph) name(row.ph[i].el, 'pt-ph-' + i, 'pt-ph');
+      var snap = {}, vts = {}, hasSnap = false;
+      for (var i in row.ph) {
+        name(row.ph[i].el, 'pt-ph-' + i, 'pt-ph');
+        var cap = captureSnap(row.ph[i].el, i === '2');
+        if (cap) { snap[i] = cap.url; if (cap.vt > 0) vts[i] = cap.vt; hasSnap = true; }
+      }
       for (var j in row.nm) name(row.nm[j].el, 'pt-nm-' + j, 'pt-nm');
       note.ph = rects(row.ph); note.nm = rects(row.nm);
+      if (hasSnap) {
+        note.snap = snap; note.vt = vts;
+        try { sessionStorage.setItem(SNAP_KEY, JSON.stringify({ slug: t.slug, snap: snap, vt: vts, t: Date.now() })); } catch (err) {}
+      }
     }
-    if (t.dir === 'open') {
+    if (t.kind === 'me') name(t.dir === 'open' ? avatar() : portrait(), 'pt-me');
+    if (t.dir === 'open' && t.kind !== 'me') {
       var src = source(t.slug);
       if (src) {
         note.rect = src.rect; note.rad = src.rad;
@@ -197,7 +299,8 @@ const expect = slug && kinds[slug] === 'window';
         else if (!row) name(t.kind === 'window' ? src.media : src.el, 'pt-src');
       }
     }
-    try { sessionStorage.setItem(KEY, JSON.stringify(note)); } catch (err) {}
+    try { sessionStorage.setItem(KEY, JSON.stringify(note)); }
+    catch (err) { delete note.snap; try { sessionStorage.setItem(KEY, JSON.stringify(note)); } catch (err2) {} }
     done(vt);
   });
   // back from the bfcache: nothing of the last trip may linger
@@ -207,7 +310,11 @@ const expect = slug && kinds[slug] === 'window';
   addEventListener('pagereveal', function (e) {
     cleanup();
     var vt = e.viewTransition;
-    if (!vt) return settle();
+    if (!vt) {
+      var fallbackSlug = slugOf(path(location.href)) || 'whyclub';
+      window.__ptSnap = readSnapStore(fallbackSlug);
+      return settle();
+    }
     vt.finished.then(settle, settle);
     setTimeout(settle, 2000);
     var here = path(location.href), note = null;
@@ -232,17 +339,26 @@ const expect = slug && kinds[slug] === 'window';
       return;
     }
     if (t.kind === 'quiet') return;
+    if (t.kind === 'me') {
+      var me = t.dir === 'open' ? portrait() : avatar();
+      if (me) name(me, 'pt-me'); else { root.dataset.pt = 'quiet'; delete root.dataset.ptDir; }
+      return;
+    }
 
     // the same row on both pages: pair what's on screen here with what was there, and fly each screen across
     // the opening's own rise would run inside the arriving screens (and hide its names from lineup()); pt-landed tells
     // it they've arrived (Opening.astro). taken back if nothing pairs
+    var snapPack = (note && note.snap) ? { slug: t.slug, snap: note.snap, vt: note.vt || {} } : (t.slug ? readSnapStore(t.slug) : null);
+    window.__ptSnap = snapPack;
     var landing = t.kind === 'window' && t.dir === 'open' && note && note.ph;
     if (landing) root.classList.add('pt-landed');
+    if (landing && window.__ptPrep) window.__ptPrep();
     var row = t.kind === 'window' && note && note.ph ? lineup(t.slug) : null;
     var pairs = [];
     if (row) for (var i in row.ph) if (note.ph[i]) pairs.push({ el: row.ph[i].el, from: note.ph[i], n: 'pt-ph-' + i });
     if (landing && !pairs.length) root.classList.remove('pt-landed');
     if (pairs.length) {
+      if (snapPack) applySnaps(row, snapPack.snap, snapPack.vt);
       root.dataset.pt = 'lineup';
       pairs.forEach(function (p) { name(p.el, p.n, 'pt-ph'); });
       for (var j in row.nm) if (note.nm && note.nm[j]) name(row.nm[j].el, 'pt-nm-' + j, 'pt-nm');
@@ -272,14 +388,49 @@ const expect = slug && kinds[slug] === 'window';
     }
   });
 
-  // each screen's group stays the arriving screen's size; a transform carries it from the old rect to the new one
+  // each screen's group stays at the arriving screen's box size and animates only transform (preventing mid-flight
+  // width/scale bloat). reading the UA group keyframe + computed matrix keeps both endpoints in Snapshot Containing
+  // Block coordinates, eliminating the Android Chrome URL-bar vertical offset snap.
   function fly(pairs) {
+    var anims = document.getAnimations ? document.getAnimations() : [];
     pairs.forEach(function (p) {
-      var w = p.el.offsetWidth, h = p.el.offsetHeight, r = p.el.getBoundingClientRect(), a = p.from;
+      var pseudo = '::view-transition-group(' + p.n + ')';
+      var uaAnim = null;
+      for (var k = 0; k < anims.length; k++) {
+        if (anims[k].effect && anims[k].effect.pseudoElement === pseudo) { uaAnim = anims[k]; break; }
+      }
+      var kf0 = null;
+      if (uaAnim) {
+        try { var kfs = uaAnim.effect.getKeyframes(); if (kfs && kfs.length) kf0 = kfs[0]; } catch (err) {}
+        uaAnim.cancel();
+      }
+      var cs = getComputedStyle(root, pseudo);
+      var w = parseFloat(cs.width) || p.el.offsetWidth, h = parseFloat(cs.height) || p.el.offsetHeight;
       if (!w || !h) return;
-      var m = function (x, y, rw, rh) { return 'matrix(' + rw / w + ', 0, 0, ' + rh / h + ', ' + x + ', ' + y + ')'; };
-      root.animate({ transform: [m(a.x, a.y, a.w, a.h), m(r.left, r.top, r.width, r.height)] },
-        { duration: 640, easing: 'cubic-bezier(.32, .72, 0, 1)', fill: 'both', pseudoElement: '::view-transition-group(' + p.n + ')' });
+      var orig = (cs.transformOrigin || '0px 0px').split(' ');
+      var ox = parseFloat(orig[0]) || 0, oy = parseFloat(orig[1]) || 0;
+      var rawEnd = cs.transform && cs.transform !== 'none' ? cs.transform : '';
+      var endM = new DOMMatrix(rawEnd);
+      var sx, sy, sw, sh;
+      if (kf0 && kf0.transform) {
+        var ow = parseFloat(kf0.width) || w, oh = parseFloat(kf0.height) || h;
+        var oldM = new DOMMatrix(kf0.transform === 'none' ? '' : kf0.transform);
+        sx = oldM.e + (ox / w) * ow * (1 - oldM.a);
+        sy = oldM.f + (oy / h) * oh * (1 - oldM.d);
+        sw = ow * oldM.a; sh = oh * oldM.d;
+      } else {
+        var r = p.el.getBoundingClientRect(), a = p.from;
+        sx = a.x + endM.e + ox * (1 - endM.a) - r.left;
+        sy = a.y + endM.f + oy * (1 - endM.d) - r.top;
+        sw = a.w; sh = a.h;
+      }
+      var sa = sw / w, sd = sh / h;
+      var tx0 = sx - ox * (1 - sa), ty0 = sy - oy * (1 - sd);
+      if (!isFinite(sa) || !isFinite(sd) || !isFinite(tx0) || !isFinite(ty0) || sa <= 0 || sd <= 0) return;
+      var fromM = 'matrix(' + sa + ', 0, 0, ' + sd + ', ' + tx0 + ', ' + ty0 + ')';
+      var toM = rawEnd || 'matrix(1, 0, 0, 1, 0, 0)';
+      root.animate({ transform: [fromM, toM] },
+        { duration: 520, easing: 'cubic-bezier(.19, 1, .22, 1)', fill: 'both', pseudoElement: pseudo });
     });
   }
 

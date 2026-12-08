@@ -21,6 +21,10 @@ const ld = { ...profile, '@graph': [WEBSITE, ...profile['@graph']] };
 const cases = (await published('work')).map((e) => e.id);
 // the top bar's links out: every social but the email, which the contact popover (phones) and the footer carry
 const soc = SOCIALS.filter((s) => !s.href.startsWith('mailto:'));
+// split the garden hint into bobbing letter spans at build time so it paints immediately (LCP) without JS DOM churn
+const hintChars = (text: string) => [...text].map((ch, i) => (ch === ' ' ? ' ' : `<span style="--i:${i}">${ch}</span>`)).join('');
+const HINT_CLICK = hintChars('click anywhere to grow a flower');
+const HINT_TAP = hintChars('tap anywhere to grow a flower');
 ---
 <!doctype html>
 <html lang="en">
@@ -28,7 +32,7 @@ const soc = SOCIALS.filter((s) => !s.href.startsWith('mailto:'));
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Soumik Halder - Design Engineer Portfolio</title>
-<meta name="description" content="I’m Soumik Halder, a Design Engineer working in UX, UI, product and interaction design.">
+<meta name="description" content="Soumik Halder (soumik.design) — Design Engineer in Bengaluru working in UX, UI, product and interaction design. Interfaces designed, then built.">
 <meta name="author" content="Soumik Halder">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://soumik.design/">
@@ -58,7 +62,7 @@ const soc = SOCIALS.filter((s) => !s.href.startsWith('mailto:'));
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16.png">
 <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
 <noscript><style is:inline>.wait, skullet-reveal { display: none; }</style></noscript>
-<Fonts preload={['pixel']} />
+<Fonts preload={['pixel', 'sans']} />
 <style is:inline>
   @font-face { font-family: "Faculty Glyphic"; src: url(/assets/fonts/faculty-glyphic.woff2) format("woff2"); font-display: swap; }
   :root {
@@ -96,7 +100,8 @@ const soc = SOCIALS.filter((s) => !s.href.startsWith('mailto:'));
   .ui { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
   .ui a, .ui button { pointer-events: auto; }
 
-  .top { position: absolute; left: var(--gut); right: calc(var(--gut) - 12px); top: calc(max(var(--gut), env(safe-area-inset-top)) - 3px); display: flex; justify-content: flex-end; align-items: center; }
+  .top { position: absolute; left: var(--gut); right: calc(var(--gut) - 12px); top: calc(max(var(--gut), env(safe-area-inset-top)) - 3px); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .tr-l { position: relative; display: flex; align-items: center; }
   .tr-r { display: flex; align-items: center; }
   @media (pointer: coarse) { .hint { min-height: 44px; } }
   .snd { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 10px; color: var(--ink-2); transition: color .2s, background .2s, transform .16s var(--ease); position: relative; }
@@ -184,7 +189,7 @@ const soc = SOCIALS.filter((s) => !s.href.startsWith('mailto:'));
   html.tuck .nav .me::after { opacity: 1; transition: opacity .2s var(--ease) .22s; }
   .nav .ic { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; }
   .nav .ic picture { display: contents; }
-  .nav .ic img { width: 30px; height: 30px; object-fit: contain; translate: 0 2px; transition: transform .5s var(--spring); }
+  .nav .ic img { width: 30px; height: 30px; object-fit: contain; transition: transform .5s var(--spring); }
   .nav .seg { padding: 0 16px; }
   .nav .more .seg + .seg::before { content: ""; position: absolute; left: -2px; top: 13px; bottom: 13px; width: 1px; background: rgba(31, 29, 27, .12); }
   .nav .arr { display: inline-block; margin-left: 6px; transition: transform .4s var(--spring), opacity .2s; }
@@ -211,10 +216,9 @@ const soc = SOCIALS.filter((s) => !s.href.startsWith('mailto:'));
   }
   @media (max-width: 360px) { .nav { font-size: 12.5px; } .nav .seg { padding: 0 8px; } .nav .me { padding-right: 10px; } }
   .hint { position: absolute; left: 50%; bottom: calc(var(--dock) + 68px); translate: -50% 0; font: 400 12px/1 var(--mono); color: var(--ink-2); white-space: nowrap;
-    padding: 8px 12px; border-radius: 99px; transition: color .2s, transform .16s var(--ease);
-    --tx: -50%; opacity: 0; visibility: hidden; }
-  /* it only shows once the garden is built (main.js adds .ready and sets --d), so it never promises taps that do nothing */
-  html.ready .hint { visibility: visible; animation: in 1.1s var(--ease) var(--d, 0s) forwards; }
+    padding: 8px 12px; border-radius: 99px; transition: color .2s, transform .16s var(--ease); }
+  .hint .fl-t { display: none; }
+  @media (hover: none) { .hint .fl-c { display: none; } .hint .fl-t { display: inline; } }
   .hint:active { transform: scale(.96); }
   /* the whole line bobs letter by letter in the garden's colours, like a breeze running along it */
   .hint .fl span { display: inline-block; animation: bob 2.8s var(--ease) infinite; animation-delay: calc(var(--i) * .05s); }
@@ -229,7 +233,7 @@ const soc = SOCIALS.filter((s) => !s.href.startsWith('mailto:'));
 
   /* the waiting sprout: where the hint will be, shown only if the garden is still not built 1.2s in (a fast load never sees it).
      it stitches up cell by cell, the bud breathes, and when main.js adds .ready it opens and hands over to the hint */
-  .wait { position: absolute; left: 50%; bottom: calc(var(--dock) + 60px); translate: -50% 0; display: flex; align-items: center; gap: 10px; min-height: 44px;
+  .wait { position: absolute; left: 50%; bottom: calc(var(--dock) + 104px); translate: -50% 0; display: flex; align-items: center; gap: 10px; min-height: 44px;
     font: 400 12px/1 var(--mono); color: var(--ink-2); white-space: nowrap; pointer-events: none; opacity: 0; animation: wait-in .5s var(--ease) 1.2s forwards; }
   .wait svg { width: 20px; height: 36px; flex: none; overflow: visible; shape-rendering: crispEdges; }
   .wait .w-b { display: none; }
@@ -249,18 +253,49 @@ const soc = SOCIALS.filter((s) => !s.href.startsWith('mailto:'));
   html.ready .wait .w-a { display: none; } html.ready .wait .w-b { display: inline; }
   /* the bundle never came (offline, blocked): stop pretending */
   html.late:not(.ready) .wait { display: none; }
-  @media (max-width: 640px) { .wait { bottom: calc(var(--dock) + 104px); } }
+  @media (max-width: 640px) { .wait { bottom: calc(var(--dock) + 98px); } }
 
-  /* clear the garden: a quiet pixel button in the corner, shown once there's something to clear */
-  .clear { position: absolute; left: var(--gut); bottom: max(var(--gut), env(safe-area-inset-bottom)); display: inline-flex; align-items: center; gap: 8px;
-    min-height: 44px; padding: 0 14px; margin-left: -14px; font: 500 13px/1 var(--pixel); letter-spacing: .01em; color: var(--ink-2); white-space: nowrap;
-    opacity: 0; translate: 0 8px; visibility: hidden; transition: opacity .4s var(--ease), translate .5s var(--spring), visibility 0s .5s, color .2s, transform .16s var(--ease); }
-  .clear.on { opacity: 1; translate: 0 0; visibility: visible; transition: opacity .4s var(--ease), translate .5s var(--spring), visibility 0s, color .2s, transform .16s var(--ease); }
-  .clear svg { width: 10px; height: 24px; transform-origin: 50% 100%; shape-rendering: crispEdges; overflow: visible; transition: transform .3s var(--spring); }
+  /* night mode loading cue: mirrors the landing sprout while shaders compile on a cold press */
+  .nt-dusk-wash { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0;
+    background: linear-gradient(180deg, rgba(232, 224, 246, .34) 0%, rgba(255, 229, 194, .52) 56%, rgba(214, 206, 174, .46) 100%);
+    transition: opacity .55s var(--ease); }
+  html.nt-loading .nt-dusk-wash { opacity: 1; }
+  /* the wait is told to screen readers; the eye gets the dusk wash and the sun's rays */
+  .nt-wait { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .nt-wait .nw-b, html.nt-loaded .nt-wait .nw-a { display: none; } html.nt-loaded .nt-wait .nw-b { display: inline; }
+  html.nt-loading .hero .hint { opacity: 0 !important; visibility: hidden; pointer-events: none; transition: opacity .2s ease, visibility 0s .2s; }
+  /* a wait you'd notice (nt-rays, after 250 ms): the sun's rays dim and light one by one, clockwise from the top, as
+     the night gets ready; the next one breathes. stepped, like the garden's frames */
+  html.nt-rays .nt-tog .ry { opacity: .2; transition: opacity .3s steps(3, end); }
+  html.nt-rays .nt-tog .ry.lit { opacity: 1; }
+  html.nt-rays .nt-tog .ry.next { animation: nt-ray 1.2s steps(4, end) infinite; }
+  @keyframes nt-ray { 50% { opacity: .62; } }
+
+  /* clear the garden: unified top-left control in both day and night, revealed after planting */
+  .clear { position: relative; display: inline-flex; align-items: center; gap: 8px;
+    min-height: 44px; padding: 0 12px; margin-left: -12px; border-radius: 10px; font: 500 13px/1 var(--pixel); letter-spacing: .01em; color: var(--ink-2); white-space: nowrap;
+    opacity: 0; translate: 0 -4px; visibility: hidden; pointer-events: none;
+    transition: opacity .35s var(--ease), translate .45s var(--spring), visibility 0s .45s, color .2s, background-color .2s, transform .16s var(--ease); }
+  .clear.on { opacity: 1; translate: 0 0; visibility: visible; pointer-events: auto;
+    transition: opacity .35s var(--ease), translate .45s var(--spring), visibility 0s, color .2s, background-color .2s, transform .16s var(--ease); }
+  .clear svg { width: 9px; height: 21px; flex: none; transform-origin: 50% 100%; shape-rendering: crispEdges; overflow: visible; transition: transform .3s var(--spring); }
+  :root.nt-dark .clear svg path:nth-child(1) { fill: #b98a52; }
+  :root.nt-dark .clear svg path:nth-child(2) { fill: #e0b072; }
   .clear:active { transform: scale(.96); }
   .clear.dig svg { animation: dig .5s steps(4) 1; }
   @keyframes dig { 0%, 100% { transform: none; } 25% { transform: translate(2px, 2px) rotate(8deg); } 50% { transform: translate(-1px, -2px) rotate(-10deg); } 75% { transform: translate(1px, 1px); } }
-
+  /* quiet one-time hint under clear when the garden fills up */
+  .clear-tip { position: absolute; left: 0; top: calc(100% + 6px); padding: 7px 11px; border-radius: 9px; white-space: nowrap; max-width: calc(100vw - 2 * var(--gut));
+    font: 400 11.5px/1.25 var(--mono); color: var(--paper); background: var(--ink); pointer-events: none;
+    box-shadow: 0 8px 24px -10px rgba(31, 29, 27, .35);
+    opacity: 0; translate: 0 -4px; scale: .97; transform-origin: 18px 0; visibility: hidden;
+    transition: opacity .24s var(--ease), translate .28s var(--ease), scale .28s var(--ease), visibility 0s .28s; }
+  .clear-tip::before { content: ""; position: absolute; left: 16px; top: -4px; width: 8px; height: 8px; rotate: 45deg; border-radius: 1px; background: inherit; }
+  .clear-tip.on { opacity: 1; translate: 0 0; scale: 1; visibility: visible;
+    transition: opacity .24s var(--ease), translate .28s var(--ease), scale .28s var(--ease), visibility 0s; }
+  :root[data-theme="dark"] .clear-tip { color: #f6efd2; background: rgba(18, 19, 24, .94);
+    box-shadow: 0 0 0 1px rgba(246, 239, 210, .14), 0 14px 32px -14px rgba(0, 0, 0, .85); }
+  :root[data-theme="dark"] .clear-tip::before { box-shadow: -1px -1px 0 0 rgba(246, 239, 210, .14); }
 
   @media (hover: hover) and (pointer: fine) {
     .snd:hover { color: var(--ink); background: rgba(31, 29, 27, .05); }
@@ -269,7 +304,8 @@ const soc = SOCIALS.filter((s) => !s.href.startsWith('mailto:'));
     .nav .seg:hover { background: rgba(128, 128, 128, .14); color: var(--ink); }
     .nav [data-work]:hover .arr { transform: translateY(3px); }
     .hint:hover { color: var(--ink); }
-    .clear:hover { color: var(--ink); }
+    .clear:hover { color: var(--ink); background: rgba(31, 29, 27, .05); }
+    :root.nt-dark .clear:hover { background: rgba(246, 239, 210, .08); }
     .clear:hover svg { transform: rotate(-14deg) translateY(-1px); }
   }
 
@@ -290,7 +326,7 @@ const soc = SOCIALS.filter((s) => !s.href.startsWith('mailto:'));
   .sk-h2 { max-width: 16em; font: 500 clamp(28px, 3.2vw, 40px)/1.1 var(--display); letter-spacing: -.035em; text-wrap: balance; }
   .sk-p + .sk-p { margin-top: clamp(96px, 12vw, 152px); }
   .sk-head { display: grid; justify-items: center; text-align: center; max-width: 560px; margin: 0 auto; }
-  .sk-idx { margin-top: 8px; font: italic 400 16px/1.35 var(--allo); text-wrap: balance; }
+  .sk-idx { margin-top: 8px; font: italic 400 16px/1.35 var(--allo); letter-spacing: 0; text-wrap: balance; }
   .sk-title { font: 500 clamp(30px, 3.4vw, 40px)/1 var(--display); letter-spacing: -.035em; padding-bottom: .04em; }
   .sk-dev { font: 400 .42em/1 "Tiro Devanagari Hindi", "Kohinoor Devanagari", serif; letter-spacing: 0; vertical-align: .9em; margin-left: .1em; }
   .sk-line { margin-top: 12px; max-width: 34em; font: 400 15px/1.5 var(--allo); text-wrap: balance; }
@@ -300,7 +336,7 @@ const soc = SOCIALS.filter((s) => !s.href.startsWith('mailto:'));
   .sk-out { padding: 0 16px 0 14px; font: 400 12px/1 var(--mono); }
   .sk-out i { width: 16px; height: 16px; }
   .sk-visit { gap: 8px; font: 300 14px/1 var(--allo); letter-spacing: .005em; }
-  .sk-h2 em { font-style: normal; white-space: nowrap; }
+  .sk-h2 em { display: inline-block; vertical-align: baseline; line-height: 1; font-style: normal; white-space: nowrap; }
   .sk-seg { width: 196px; height: 44px; margin: clamp(16px, 2vw, 22px) auto 0; border-radius: 999px; }
   .sk-seg + .sk-cap { margin-top: 14px; }
   .sk-fig { margin-top: clamp(32px, 4.5vw, 56px); }
@@ -375,10 +411,8 @@ const soc = SOCIALS.filter((s) => !s.href.startsWith('mailto:'));
     .wm { width: min(84vw, 360px); }
     .cw { font-size: 10.5px; }
     .top { right: calc(var(--gut) - 10px); }
-    .hint { bottom: calc(var(--dock) + 104px); font-size: 11.5px; min-height: 44px; }
-    /* on a phone it sits between the hint and the dock, clear of mochi in the corner */
-    .clear { left: 50%; bottom: calc(var(--dock) + 60px); margin: 0; font-size: 12.5px; translate: -50% 8px; }
-    .clear.on { translate: -50% 0; }
+    .hint { bottom: calc(var(--dock) + 60px); font-size: 11.5px; min-height: 44px; }
+    .clear { font-size: 12.5px; }
   }
   @media (max-height: 640px) and (min-width: 641px) { .mark { top: 20svh; } }
   @media (prefers-reduced-motion: reduce) {
@@ -388,9 +422,10 @@ const soc = SOCIALS.filter((s) => !s.href.startsWith('mailto:'));
     .wait-s rect, .wait-bud, html.ready .wait-bud { animation: none; }
     html.ready .wait-b rect { animation: none; opacity: 1; }
     html.ready.waited .wait { animation: wait-out 0s .6s forwards; }
-    html.ready .hint { --d: 0s !important; animation-duration: 0s; } html.ready.waited .hint { --d: .6s !important; }
+    html.nt-rays .nt-tog .ry { transition: none; } html.nt-rays .nt-tog .ry.next { animation: none; opacity: .45; }
+    .nt-dusk-wash { transition: opacity .2s; }
     .clear, .clear.on { translate: none; transition: opacity .2s, visibility 0s; } .clear.dig svg { animation: none; }
-    @media (max-width: 640px) { .clear, .clear.on { translate: -50% 0; } }
+    .clear-tip, .clear-tip.on { translate: none; scale: 1; transition: opacity .15s, visibility 0s; }
     .load .wm-l path, .load .wm-f rect { animation: none; }
     .nav, .nav :is(.me, .seg, .more, .lb), .nav::before, .nav .me::before, .nav .me::after { transition: opacity .15s !important; }
   }
@@ -435,14 +470,19 @@ if (location.hash === '#projects') { document.documentElement.classList.add('lan
 <body>
 <main>
   <section class="hero" id="top" aria-label="Garden">
+    <div class="nt-dusk-wash" aria-hidden="true"></div>
     <canvas id="garden" aria-hidden="true"></canvas>
     <i class="moved-at" aria-hidden="true"></i>
     <div class="ui">
       <div class="top in" style="--d:.1s">
+        <div class="tr-l">
+          <button class="clear" id="clear" type="button" aria-label="Clear the garden" tabindex="-1"><svg viewBox="0 0 5 12" aria-hidden="true"><path fill="#6e3f12" d="M1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1z"/><path fill="#b8742a" d="M2 2h1v1h-1zM2 3h1v1h-1zM2 4h1v1h-1zM2 5h1v1h-1z"/><path fill="#3d4249" d="M1 6h1v1h-1zM3 6h1v1h-1zM0 7h1v1h-1zM4 7h1v1h-1zM0 8h1v1h-1zM4 8h1v1h-1zM0 9h1v1h-1zM4 9h1v1h-1zM1 10h1v1h-1zM3 10h1v1h-1zM2 11h1v1h-1z"/><path fill="#6b7280" d="M2 6h1v1h-1z"/><path fill="#e3e8ef" d="M1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM1 8h1v1h-1zM1 9h1v1h-1z"/><path fill="#a7b0bd" d="M2 8h1v1h-1zM3 8h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM2 10h1v1h-1z"/></svg><span>clear garden</span></button>
+          <div class="clear-tip" id="clear-tip" role="status" aria-live="polite" aria-hidden="true">garden’s full — clear for fresh soil</div>
+        </div>
         <div class="tr-r">
           {/* where else to find me: four line icons on wide screens, one contact button with a popover on phones */}
           <nav class="soc" aria-label="Find me elsewhere">
-            {soc.map((s) => <a class="snd soc-a" href={s.href} target="_blank" rel="noopener" aria-label={`${s.label} (opens in a new tab)`} data-tip={s.label.toLowerCase()} set:html={icon(s.label)} />)}
+            {soc.map((s) => <a class="snd soc-a" href={s.href} target="_blank" rel="noopener me" aria-label={`${s.label} (opens in a new tab)`} data-tip={s.label.toLowerCase()} set:html={icon(s.label)} />)}
           </nav>
           <button class="snd soc-more" type="button" popovertarget="soc-pop" aria-label="Contact" set:html={icon('Email')} />
           <div class="soc-pop" id="soc-pop" popover>
@@ -454,7 +494,7 @@ if (location.hash === '#projects') { document.documentElement.classList.add('lan
           </div>
           <i class="tr-sep" aria-hidden="true"></i>
           {/* night mode: main.js shows it where webgl2 is there, and fetches the night (js/night/) on idle so a press starts at once */}
-          <button class="snd nt-tog" id="night" type="button" aria-pressed="false" aria-label="Night mode" hidden><svg viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#f5ae1f" d="M4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM3 4h1v1h-1zM7 4h1v1h-1zM3 5h1v1h-1zM7 5h1v1h-1zM3 6h1v1h-1zM7 6h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM5 1h1v1h-1zM5 9h1v1h-1zM1 5h1v1h-1zM9 5h1v1h-1zM2 2h1v1h-1zM8 2h1v1h-1zM2 8h1v1h-1zM8 8h1v1h-1z"/><path fill="#ffc93c" d="M4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM5 0h1v1h-1zM5 10h1v1h-1zM0 5h1v1h-1zM10 5h1v1h-1z"/></svg></button>
+          <button class="snd nt-tog" id="night" type="button" aria-pressed="false" aria-label="Night mode" hidden><svg viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#f5ae1f" d="M4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM3 4h1v1h-1zM7 4h1v1h-1zM3 5h1v1h-1zM7 5h1v1h-1zM3 6h1v1h-1zM7 6h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1z"/><path fill="#ffc93c" d="M4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1z"/><g class="ry"><path fill="#ffc93c" d="M5 0h1v1h-1z"/><path fill="#f5ae1f" d="M5 1h1v1h-1z"/></g><g class="ry"><path fill="#f5ae1f" d="M8 2h1v1h-1z"/></g><g class="ry"><path fill="#f5ae1f" d="M9 5h1v1h-1z"/><path fill="#ffc93c" d="M10 5h1v1h-1z"/></g><g class="ry"><path fill="#f5ae1f" d="M8 8h1v1h-1z"/></g><g class="ry"><path fill="#f5ae1f" d="M5 9h1v1h-1z"/><path fill="#ffc93c" d="M5 10h1v1h-1z"/></g><g class="ry"><path fill="#f5ae1f" d="M2 8h1v1h-1z"/></g><g class="ry"><path fill="#f5ae1f" d="M1 5h1v1h-1z"/><path fill="#ffc93c" d="M0 5h1v1h-1z"/></g><g class="ry"><path fill="#f5ae1f" d="M2 2h1v1h-1z"/></g></svg></button>
           {/* shown before the first paint where it can work, so the icons beside it never slide over when the script lands */}
           <script is:inline>if ('WebGL2RenderingContext' in window) document.getElementById('night').hidden = false;</script>
           <button class="snd" id="snd" type="button" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/><path class="w1" d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path class="w2" d="M18.2 6.8a7.4 7.4 0 0 1 0 10.4"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button></div>
@@ -482,8 +522,8 @@ if (location.hash === '#projects') { document.documentElement.classList.add('lan
         </g></svg>
         <span class="w-a">planting the garden…</span><span class="w-b">there it is.</span>
       </div>
-      <button class="hint" id="hint"><span class="swap"><span class="fl">click anywhere to grow a flower</span></span></button>
-      <button class="clear" id="clear" type="button" aria-label="Clear the garden" tabindex="-1"><svg viewBox="0 0 5 12" aria-hidden="true"><path fill="#6e3f12" d="M1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1z"/><path fill="#b8742a" d="M2 2h1v1h-1zM2 3h1v1h-1zM2 4h1v1h-1zM2 5h1v1h-1z"/><path fill="#3d4249" d="M1 6h1v1h-1zM3 6h1v1h-1zM0 7h1v1h-1zM4 7h1v1h-1zM0 8h1v1h-1zM4 8h1v1h-1zM0 9h1v1h-1zM4 9h1v1h-1zM1 10h1v1h-1zM3 10h1v1h-1zM2 11h1v1h-1z"/><path fill="#6b7280" d="M2 6h1v1h-1z"/><path fill="#e3e8ef" d="M1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM1 8h1v1h-1zM1 9h1v1h-1z"/><path fill="#a7b0bd" d="M2 8h1v1h-1zM3 8h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM2 10h1v1h-1z"/></svg>clear garden</button>
+      <div class="nt-wait" id="nt-wait" role="status" aria-live="polite" aria-hidden="true"><span class="nw-a">gathering the evening…</span><span class="nw-b">dusk is here.</span></div>
+      <button class="hint in" id="hint" style="--d:0s"><span class="swap"><span class="fl fl-c" set:html={HINT_CLICK} /><span class="fl fl-t" set:html={HINT_TAP} /></span></button>
     </div>
   </section>
   <div class="seam" aria-hidden="true"></div>
@@ -491,7 +531,7 @@ if (location.hash === '#projects') { document.documentElement.classList.add('lan
   <section id="projects" aria-label="Projects" data-cases={cases.join(' ') || undefined}>
     {/* the section's shape, with its real copy, for skullet to trace while work.js is on its way (work.js swaps in the real thing) */}
     <skullet-reveal id="projects-sk" loading label="loading projects"><div class="sk-col">
-      <div class="sk-open"><p class="sk-label">projects</p><p class="sk-h2">Things I designed, <em>then built.</em></p></div>
+      <div class="sk-open"><p class="sk-label"><a href="/projects/">projects</a></p><p class="sk-h2">Things I designed, <em>then built.</em></p></div>
       <div class="sk-p">
         <div class="sk-head"><p class="sk-title">WhyClub</p><p class="sk-idx">A live store</p>
           <p class="sk-line">A streetwear label from India that sells oversized graphic tees in small drops. The name came from its founder. Everything else is mine: the design, the graphics, the store and the backend.</p>

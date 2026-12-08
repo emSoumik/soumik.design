@@ -19,17 +19,31 @@ export function ship(section, h2) {
   const tune = () => mq.matches ? TUNE.desk : TUNE.phone;
   let tm = null, timer = 0, dead = false, gen = 0, done = false, scrollWon = false;
 
-  // a second line would push everything under the heading down: then it stays "built"
-  const fits = () => {
+  // cached once off-scroll after fonts settle so mid-scroll morphs never force synchronous layout
+  let fitOk = null, lastW = innerWidth;
+  const measureFits = () => {
+    if (dead || !h2.isConnected) return true;
+    const w = h2.offsetWidth;
+    if (!w) return true;
     const c = h2.cloneNode(true);
     c.removeAttribute('style');
-    c.style.cssText = `position:absolute;left:0;top:0;width:${h2.offsetWidth}px;visibility:hidden;pointer-events:none;opacity:0;animation:none`;
+    c.style.cssText = `position:absolute;left:0;top:0;width:${w}px;visibility:hidden;pointer-events:none;opacity:0;animation:none`;
     c.querySelector('em').textContent = SHIPPED;
     h2.parentElement.append(c);
-    const ok = c.offsetHeight <= h2.offsetHeight + 1;
+    fitOk = c.offsetHeight <= h2.offsetHeight + 1;
     c.remove();
-    return ok;
+    lastW = innerWidth;
+    return fitOk;
   };
+  const fits = () => (fitOk !== null && innerWidth === lastW ? fitOk : measureFits());
+  const warmFits = () => {
+    if (dead || fitOk !== null) return;
+    if ('requestIdleCallback' in window) requestIdleCallback(measureFits, { timeout: 2000 });
+    else setTimeout(measureFits, 200);
+  };
+  document.fonts?.ready.then(warmFits);
+  const onResize = () => { if (innerWidth !== lastW) fitOk = null; };
+  addEventListener('resize', onResize, { passive: true });
   const clear = () => { clearTimeout(timer); timer = 0; };
   let viewIO = null, scrollIO = null;
   const offFallback = () => { viewIO?.disconnect(); scrollIO?.disconnect(); viewIO = scrollIO = null; };
@@ -83,12 +97,12 @@ export function ship(section, h2) {
   section.addEventListener('tide:rest', rest);
 
   // no tide (firefox, safari <26, reduced motion): race dwell once in view vs desktop/mobile scroll line
+  const ownsOpen = () => document.documentElement.classList.contains('tide-own') || document.documentElement.classList.contains('tide-open');
   const armFallback = () => {
     offFallback();
     if (dead || done || !('IntersectionObserver' in window)) return;
-    const own = () => document.documentElement.classList.contains('tide-own');
     viewIO = new IntersectionObserver(es => {
-      if (own()) return;
+      if (ownsOpen()) return;
       if (es[es.length - 1].isIntersecting) landed();
       else if (!scrollWon) clear();
     }, { threshold: 1, rootMargin: '0px 0px -8% 0px' });
@@ -96,7 +110,7 @@ export function ship(section, h2) {
     scrollIO = new IntersectionObserver(es => {
       const initial = init;
       init = false;
-      if (own()) return;
+      if (ownsOpen()) return;
       const e = es[es.length - 1];
       if (e.isIntersecting || (e.rootBounds && e.boundingClientRect.top < e.rootBounds.bottom)) {
         offFallback();
@@ -108,11 +122,12 @@ export function ship(section, h2) {
     scrollIO.observe(h2);
   };
   armFallback();
-  const onMode = () => { if (!document.documentElement.classList.contains('tide-own')) armFallback(); };
+  const onMode = () => { if (!ownsOpen()) armFallback(); };
   mq.addEventListener?.('change', onMode);
 
   return () => {
     dead = true; clear(); offFallback(); tm?.destroy();
+    removeEventListener('resize', onResize);
     mq.removeEventListener?.('change', onMode);
     section.removeEventListener('tide:landed', landed);
     section.removeEventListener('tide:ship', onShip);

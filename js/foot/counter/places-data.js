@@ -4,7 +4,20 @@
 import { getVisits } from '../visits.js';
 
 const FLOOR = 5;
+const STORE = 'sf:places:v1';
+const TTL = 5 * 60 * 1000;
 let memo;
+
+function readCache() {
+  try {
+    const raw = JSON.parse(sessionStorage.getItem(STORE) || 'null');
+    if (raw && Date.now() - raw.t < TTL) return clean({ places: raw.p });
+  } catch {}
+  return null;
+}
+function writeCache(places) {
+  try { sessionStorage.setItem(STORE, JSON.stringify({ t: Date.now(), p: places })); } catch {}
+}
 
 function clean(d) {
   if (!Array.isArray(d?.places)) return null;
@@ -30,11 +43,15 @@ async function load() {
     await new Promise((r) => setTimeout(r, 260)); // a little latency, so the loading state gets seen in dev
     return mock(await getVisits());
   }
+  const hit = readCache();
+  if (hit) return hit;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 6000);
   try {
     const res = await fetch('/api/visits/places', { signal: ctrl.signal });
-    return res.ok ? clean(await res.json()) : null;
+    const out = res.ok ? clean(await res.json()) : null;
+    if (out) writeCache(out);
+    return out;
   } catch {
     return null;
   } finally {

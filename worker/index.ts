@@ -91,11 +91,13 @@ async function countBytes(res: Response): Promise<number> {
 // home page visits from posthog, for the counter at the bottom of the garden: the totals, a day-by-day count for
 // the last four weeks, and the three countries most visitors came from (country only, nothing finer)
 const HOME = "event = '$pageview' AND properties.$pathname = '/'";
+// a visit is a posthog session (it ends after 30 min of nothing), so refreshes don't count but coming back later does
+const VISIT = 'count(DISTINCT properties.$session_id)';
 const VISITS_SQL =
-  "SELECT count() AS views, count(DISTINCT distinct_id) AS visitors, toString(min(timestamp)) AS since, " +
+  "SELECT " + VISIT + " AS views, count(DISTINCT distinct_id) AS visitors, toString(min(timestamp)) AS since, " +
   "count(DISTINCT properties.$geoip_country_code) AS countries FROM events WHERE " + HOME;
 const DAYS_SQL =
-  "SELECT toString(toDate(timestamp)) AS d, count() AS n FROM events WHERE " + HOME +
+  "SELECT toString(toDate(timestamp)) AS d, " + VISIT + " AS n FROM events WHERE " + HOME +
   " AND timestamp >= toStartOfDay(now()) - INTERVAL 27 DAY GROUP BY d ORDER BY d";
 const WINDOW = 28;
 const FRESH = 10 * 60 * 1000;
@@ -167,7 +169,27 @@ async function queryPlaces(env: Env): Promise<string> {
 }
 
 // the cache drops entries once their own max-age runs out, so store for a day and judge the 10 minutes here;
-// the day-old copy is what we fall back on when posthog is down
+// stale entries answer immediately while refreshing in the background (SWR), and /api/visits also warms /places
+const BROWSER_CACHE = 'public, max-age=300, stale-while-revalidate=600';
+
+async function refreshVisitsCache(cache: Cache, key: string, env: Env, places: boolean): Promise<string> {
+  const body = await (places ? queryPlaces(env) : queryVisits(env));
+  const stored = new Response(body, {
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400', 'X-Fetched-At': String(Date.now()) },
+  });
+  await cache.put(key, stored).catch(() => {});
+  return body;
+}
+
+async function warmPlacesCache(cache: Cache, requestUrl: string, env: Env) {
+  const pKey = new URL('/api/visits/__cache-places', requestUrl).toString();
+  let pCached: Response | undefined;
+  try { pCached = await cache.match(pKey); } catch {}
+  const pAt = Number(pCached?.headers.get('X-Fetched-At')) || 0;
+  if (pCached && Date.now() - pAt < FRESH) return;
+  await refreshVisitsCache(cache, pKey, env, true).catch(() => {});
+}
+
 async function visits(request: Request, env: Env, ctx: Ctx, places = false): Promise<Response> {
   const method = request.method;
   if (method !== 'GET' && method !== 'HEAD') {
@@ -180,17 +202,19 @@ async function visits(request: Request, env: Env, ctx: Ctx, places = false): Pro
   let cached: Response | undefined;
   try { cached = await cache.match(key); } catch {}
   const at = Number(cached?.headers.get('X-Fetched-At')) || 0;
-  if (cached && Date.now() - at < FRESH) return json(await cached.text(), 200, 'public, max-age=300', method);
+  const fresh = !!cached && Date.now() - at < FRESH;
+
+  if (!places) ctx.waitUntil(warmPlacesCache(cache, request.url, env));
+
+  if (cached) {
+    if (!fresh) ctx.waitUntil(refreshVisitsCache(cache, key, env, places).catch(() => {}));
+    return json(await cached.text(), 200, BROWSER_CACHE, method);
+  }
 
   try {
-    const body = await (places ? queryPlaces(env) : queryVisits(env));
-    const stored = new Response(body, {
-      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400', 'X-Fetched-At': String(Date.now()) },
-    });
-    ctx.waitUntil(cache.put(key, stored).catch(() => {}));
-    return json(body, 200, 'public, max-age=300', method);
+    const body = await refreshVisitsCache(cache, key, env, places);
+    return json(body, 200, BROWSER_CACHE, method);
   } catch {
-    if (cached) return json(await cached.text(), 200, 'public, max-age=300', method);
     return json('{"error":"unavailable"}', 502, 'no-store', method);
   }
 }

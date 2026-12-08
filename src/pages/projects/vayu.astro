@@ -7,6 +7,7 @@ import Vayu from '../../components/vayu/Vayu.astro';
 
 const { data, card } = await caseStudy('vayu');
 ---
-<Base title={data.title} description={data.summary} type="article" published={data.date} noindex={data.draft} image={card} back={{ href: '/#projects', label: 'projects' }}>
+<Base title={data.title} description={data.summary} type="article" published={data.date} noindex={data.draft} image={card} back={{ href: '/projects/', label: 'projects' }}>
+  <link slot="head" rel="preload" as="image" href="/assets/work/vayu/title.webp" fetchpriority="high" />
   <Vayu />
 </Base>

@@ -29,15 +29,17 @@ const fadeOut = (u, a, b) => 1 - clamp((u - a) / (b - a));
 const IMP = 10, NX = 96, NY = 10, KS = 38, CD = 4.4, KC = 22;
 
 export function createWorld(N, X) {
-  const garden = document.getElementById('garden');
+  const garden = document.getElementById('garden'), hero = document.querySelector('.hero');
+  const boxSize = () => ({ w: hero?.clientWidth || innerWidth, h: hero?.clientHeight || innerHeight });
   const canvas = document.createElement('canvas');
   canvas.className = 'nt-layer nt5-world'; canvas.style.zIndex = -1; canvas.setAttribute('aria-hidden', 'true');
   document.body.append(canvas);
   const G = createGL(canvas, { alpha: true, premultipliedAlpha: true, antialias: true });
   if (!G) throw new Error('[night] needs WebGL2');
   const gl = G.gl;
-  // ways: how each is drawn (settle draws them so once, ahead). the grass with its own blades, one instance of them
-  const SKY = G.program(G.FS_VS, SKY_FS, { ways: [['byte', 0]] }), GARD = G.program(G.FS_VS, GARD_FS, { ways: [['canvas', 'over']] }), STITCH = G.program(G.FS_VS, STITCH_FS, { ways: [['canvas', 0]] });
+  // ways: how each is drawn (settle draws them so once, ahead). STITCH only runs during desktop drift, so compile on demand
+  const SKY = G.program(G.FS_VS, SKY_FS, { ways: [['byte', 0]] }), GARD = G.program(G.FS_VS, GARD_FS, { ways: [['canvas', 'over']] });
+  let STITCH = null;
   const GRASS = G.program(GRASS_VS, GRASS_FS, { ways: [['canvas', 'over']], draw: () => { gl.bindVertexArray(vao); point(0); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (SEG + 1) * 2, 1); gl.bindVertexArray(null); } });
 
   // the blade: a strip from foot (t 0) to tip (t 1), two sides
@@ -59,7 +61,7 @@ export function createWorld(N, X) {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, NX, NY, 0, gl.RED, gl.FLOAT, push);
   for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
 
-  let W = innerWidth, H = innerHeight, dpr = 1, nBlades = 0, split = 0, box = [0, 0, 1, 1], gc = null, gx = null, gtex = null, gDirty = false;
+  let { w: W, h: H } = boxSize(), dpr = 1, nBlades = 0, split = 0, box = [0, 0, 1, 1], gc = null, gx = null, gtex = null, gDirty = false;
   let P = null, lastT = -1, fl = [], fc = null, fimg = null, fbuf = null, lastS = 0, cut = new Map(), mounted = false, last = { x: 0, y: 0 };
   const C = {}, Wd = { plants: [] };
   // the page's paper: the colour the valley develops out of
@@ -70,6 +72,7 @@ export function createWorld(N, X) {
   const tFirst = () => (X.NIGHT || 6.8) + TWAIT;
   let tOff = 0;  // dev: sendTrain() shifts the timetable so one sets off now
   const paper = () => { const m = getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g); return m ? '#' + m.slice(0, 3).map(v => (+v | 0).toString(16).padStart(2, '0')).join('') : '#ffffff'; };
+  let dayPaper = document.documentElement.dataset.theme === 'dark' ? null : hex(paper());
   for (const k in TAB) C[k] = TAB[k].map(hex);
   // every colour channel and number runs along a monotone cubic through its keys (harmonic-mean slopes, so it never
   // overshoots), so the light keeps an even pace through a key; a smoothstep per stretch stopped them all at every key
@@ -97,9 +100,10 @@ export function createWorld(N, X) {
   // dev the sky was last drawn at (the stitch pass must agree with it), devV how fast dev is moving (per second)
   let compT = null, skyDev = 0, devV = 0, devL = 0;
   const SKY_MS = 1000 / 12, SKY_TRAIN_MS = 1000 / 30;
-  const fullDpr = () => Math.min(devicePixelRatio || 1, innerWidth * innerHeight > 1.2e6 ? 1.5 : 2);
-  function size() {
-    W = innerWidth; H = innerHeight;
+  const fullDpr = () => Math.min(devicePixelRatio || 1, W * H > 1.2e6 ? 1.5 : 2);
+  function size(b = boxSize()) {
+    if (!b.w || !b.h) return;
+    W = b.w; H = b.h;
     dpr = Math.min(quality.base.world = fullDpr(), quality.T.world);
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     skyT?.free(); skyT = G.target(canvas.width, canvas.height, { byte: true }); skyDirty = true;
@@ -155,7 +159,7 @@ export function createWorld(N, X) {
   }
   function arrange() {
     // a wave out from the toggle (top right): the nearest let go first
-    const t0 = N.toggleEl?.getBoundingClientRect(), ox = (t0 ? t0.left + t0.width / 2 : W) / N.cell, oy = (t0 ? t0.top : 0) / N.cell;
+    const t0 = (N.boxNow() && N.togRect) || N.toggleEl?.getBoundingClientRect(), ox = (t0 ? t0.left + t0.width / 2 : W) / N.cell, oy = (t0 ? t0.top : 0) / N.cell;
     let maxD = 1;
     for (const p of Wd.plants) maxD = Math.max(maxD, Math.hypot(p.hx - ox, p.hy - oy));
     fl = Wd.plants.map(p => {
@@ -276,9 +280,11 @@ export function createWorld(N, X) {
   // ---- the pointer's field: a resting cursor leans the grass away; a moving one sweeps it, and it ripples back
   function stepPush(dt) {
     const p = X.pointer, live = X.active && X.night > .2 && p.over, bx = box, cw = (bx[2] - bx[0]) / NX, ch = (bx[3] - bx[1]) / NY;
-    const vx = clamp((p.x - last.x) / Math.max(dt, 1) * 1000, -2400, 2400), moved = Math.hypot(p.x - last.x, p.y - last.y);
+    const dx = p.x - last.x, dy = p.y - last.y;
+    const vx = clamp(dx / Math.max(dt, 1) * 1000, -2400, 2400), moved = Math.hypot(dx, dy);
     last.x = p.x; last.y = p.y;
-    if (live && moved > .5) {
+    // never rustle during vertical page scrolls or touch scroll swipes
+    if (live && !X.scrolling && moved > .5 && (p.type === 'mouse' || Math.abs(dx) > Math.abs(dy) * 1.2)) {
       const gy = FT(p.x / W) * H - 30;
       if (p.y > gy) X.sound?.rustle?.(clamp(moved / Math.max(dt, 1), 0, 3), p.x / W);
     }
@@ -346,6 +352,7 @@ export function createWorld(N, X) {
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     drawRest(X, T, t, s, sun, moon, true);
     G.bind(null); gl.disable(gl.BLEND);
+    STITCH ||= G.program(G.FS_VS, STITCH_FS, { optional: true, ways: [['canvas', 0]] });
     STITCH.use().tex('u_src', 0, compT.t).f('u_view', W, H).f('u_size', canvas.width, canvas.height).f('u_cell', N.cell)
       .f('u_dev', skyDev).f('u_fw', clamp(devV * .16, .002, .03)).f('u_paper', ...PAPER);
     G.fullscreen();
@@ -411,12 +418,13 @@ export function createWorld(N, X) {
   gl.bindBuffer(gl.ARRAY_BUFFER, ibo); gl.bufferData(gl.ARRAY_BUFFER, STRIDE, gl.STATIC_DRAW);
   Object.assign(Wd, {
     canvas,
-    settle: () => G.settle(), built: () => G.ready(),
+    settle: () => G.settle(), built: () => G.ready(), progress: () => G.progress(), parallel: G.par,
     mount(X, raw) {
       Wd.plants = prep(raw);
-      PAPER = hex(paper());
+      // the day's paper, read when the night was built: read here it would restyle the page a second time
+      PAPER = dayPaper ||= hex(paper());
       quality.base.world = fullDpr(); quality.reset();
-      size(); build(); lastS = X.s; mounted = true; push.fill(0); pv.fill(0);
+      size(N.boxNow() || boxSize()); build(); lastS = X.s; mounted = true; push.fill(0); pv.fill(0);
       last.x = X.pointer.x; last.y = X.pointer.y;
       garden.style.visibility = '';
     },

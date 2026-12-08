@@ -1,8 +1,6 @@
-// night · the licensed track (sound.js plays it once its credit is filled in, js/content.js MUSIC_CREDIT; until then
-// the live site keeps the synthesized pad, pad.js). Streamed through two <audio> elements that hand over on an
-// equal-power crossfade so the loop never dips or seams (where the browser won't let an element play outside a tap,
-// the track is fetched and decoded whole instead), routed through sound.js's music bus so it shares the night's room
-// and meters.
+// night · the licensed ambient track, routed through sound.js's music bus so it shares the night's room and meters.
+// Decoded into AudioBufferSourceNodes chained on an equal-power crossfade so the loop never seams or drifts on scroll
+// (falls back to dual <audio> streaming only if decode fails).
 import { feel } from '../feel.js';
 
 export const TRACKS = {
@@ -21,11 +19,11 @@ function hold(p, t) {
   if (p.cancelAndHoldAtTime) { p.cancelAndHoldAtTime(t); return; }
   const v = p.value; p.cancelScheduledValues(t); p.setValueAtTime(v, t);
 }
-// smooth S-curve fade-in, so blue hour blooms naturally instead of rising linearly
+// smooth S-curve fade-in (smootherstep), so night music emerges imperceptibly out of the crickets and valley air
 function sFadeIn(p, now, peak, dur) {
   p.setValueAtTime(0, now);
-  for (let i = 1; i <= 8; i++) {
-    const u = i / 8, s = u * u * (3 - 2 * u);
+  for (let i = 1; i <= 16; i++) {
+    const u = i / 16, s = u * u * u * (u * (u * 6 - 15) + 10);
     p.linearRampToValueAtTime(peak * s, now + dur * u);
   }
 }
@@ -51,7 +49,7 @@ export function createMusic() {
     eq = ctx.createBiquadFilter(); eq.type = 'peaking'; eq.frequency.value = 230; eq.Q.value = .9; eq.gain.value = -1.8;
     master = ctx.createGain(); master.gain.value = feel.muted ? 0 : 1;
     trim = ctx.createGain(); trim.gain.value = duckK * lvl;
-    an = ctx.createAnalyser(); an.fftSize = 2048; an.smoothingTimeConstant = .5;
+    an = ctx.createAnalyser(); an.fftSize = 512; an.smoothingTimeConstant = .5;
     hp.connect(eq); eq.connect(master); master.connect(trim); trim.connect(an);
     wire();
     wave = new Float32Array(an.fftSize); spec = new Uint8Array(an.frequencyBinCount);
@@ -176,29 +174,26 @@ export function createMusic() {
     return P;
   }
 
-  // play name from offset seconds; whatever was playing fades under it. resolves false when the track can't be had
-  // (missing, can't decode), so the night can fall back to its pad
+  // play name from offset seconds; whatever was playing fades under it. prefers decoded AudioBufferSourceNode
+  // (runs wholly on the real-time audio render thread — avoids Chromium MediaElementSource scroll screeching/drift)
   M.play = async (name, { offset = 0, fade = 1.2 } = {}) => {
     M.track = name;
     if (!name) { M.stop(900); return true; }
     if (!ensure() || !url(name)) return false;
     if (ctx.state === 'suspended' && !feel.away) ctx.resume();
     let P = null;
-    if (streams) {
+    const buf = await M.load(name);
+    if (buf && M.track === name) {
+      P = start(name, buf, offset, fade);
+    } else if (!buf && streams && M.track === name) {
       try { P = await stream(name, offset, fade); }
       catch (e) {
-        // a tap-gated element: decode it whole from now on. anything else (a 404, a media error): try decoding once
         if (e?.name === 'NotAllowedError') streams = false;
         else console.warn('[night] could not stream', name, e?.message || e);
       }
     }
-    if (!P) {
-      const buf = await M.load(name);
-      if (!buf) return false;
-      if (M.track === name) P = start(name, buf, offset, fade);
-    }
-    if (!P) return true;
-    if (M.track !== name) { P.stop(400); return true; }
+    if (M.track !== name) { P?.stop(400); return true; }
+    if (!P) return false;
     player?.stop(900);
     player = P;
     clearInterval(timer); timer = setInterval(() => player?.tick(), 100);

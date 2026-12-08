@@ -20,7 +20,20 @@ function mockDays(views, since) {
   days[days.length - 1] += views - days.reduce((a, b) => a + b, 0);
   return { days: Array(28 - n).fill(0).concat(days), day: end.toISOString().slice(0, 10) };
 }
+const STORE = 'sf:visits:v1';
+const TTL = 5 * 60 * 1000;
 let memo;
+
+function readCache() {
+  try {
+    const raw = JSON.parse(sessionStorage.getItem(STORE) || 'null');
+    if (raw && Date.now() - raw.t < TTL) return clean(raw.d);
+  } catch {}
+  return null;
+}
+function writeCache(d) {
+  try { sessionStorage.setItem(STORE, JSON.stringify({ t: Date.now(), d })); } catch {}
+}
 
 // numbers only, uniques never above views, and nothing at all rather than a zero
 function clean(d) {
@@ -45,11 +58,15 @@ async function load() {
     const few = views < 40;
     return clean({ ...MOCK, views, visitors: visitors || Math.round(views / 3), countries: few ? Math.min(3, MOCK.countries) : MOCK.countries, ...mockDays(views, MOCK.since) });
   }
+  const hit = readCache();
+  if (hit) return hit;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 4000);
   try {
     const res = await fetch('/api/visits', { signal: ctrl.signal });
-    return res.ok ? clean(await res.json()) : null;
+    const out = res.ok ? clean(await res.json()) : null;
+    if (out) writeCache(out);
+    return out;
   } catch {
     return null;
   } finally {
@@ -57,4 +74,4 @@ async function load() {
   }
 }
 
-export const getVisits = () => (memo ||= load());
+export const getVisits = () => (memo ||= load().then((d) => { if (!d) memo = null; return d; }));

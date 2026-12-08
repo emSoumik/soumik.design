@@ -1,6 +1,6 @@
 // night · a small WebGL2 kit: programs, a fullscreen triangle, half-float targets, textures and a
 // bloom chain. programs compile in the background (settle) so the night can be built ahead without a stall.
-export function createGL(canvas, opts = {}) {
+export function createGL(canvas, { bloom = false, ...opts } = {}) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'high-performance', ...opts });
   if (!gl) return null;
   gl.getExtension('EXT_color_buffer_float');
@@ -48,6 +48,9 @@ export function createGL(canvas, opts = {}) {
   };
   // every program so far compiled and linked? never waits (without the extension it can't tell, and says yes)
   G.ready = () => progs.every(P => P.done());
+  // how far the driver has got, 0 … 1, for the loading cue; null where it can't tell (no extension: done() says yes)
+  G.par = !!par;
+  G.progress = () => par ? progs.filter(P => P.done()).length / Math.max(1, progs.length) : null;
   // resolves once every program is built, checked and drawn once into a 1 x 1 target (a driver may only finish a
   // shader on its first draw, so that happens now, not on the night's first frame). rejects if one is broken
   G.settle = () => G.settling ||= new Promise((res, rej) => {
@@ -138,8 +141,8 @@ export function createGL(canvas, opts = {}) {
   G.update = (t, src) => { gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); };
 
   // ---- bloom: a mip chain down (13-tap, with a soft-knee threshold on the first step), then back up with a tent,
-  // each level added onto the one above. the classic film halation: wide, soft, and it never rings
-  const DOWN = G.program(G.FS_VS, `#version 300 es
+  // each level added onto the one above. compiled only on contexts that use bloom (light.js), never on world.js
+  const DOWN_FS = `#version 300 es
   precision highp float;
   in vec2 v_uv; out vec4 o;
   uniform sampler2D u_src; uniform vec2 u_px; uniform float u_first, u_knee, u_thresh;
@@ -155,8 +158,8 @@ export function createGL(canvas, opts = {}) {
       col *= max(soft, br - u_thresh) / max(br, 1e-4);
     }
     o = vec4(col, 1.);
-  }`, { ways: [['half', 0]] });
-  const UP = G.program(G.FS_VS, `#version 300 es
+  }`;
+  const UP_FS = `#version 300 es
   precision highp float;
   in vec2 v_uv; out vec4 o;
   uniform sampler2D u_src; uniform vec2 u_px; uniform float u_r;
@@ -165,7 +168,9 @@ export function createGL(canvas, opts = {}) {
     vec3 c = s(vec2(0)) * 4. + (s(vec2(-1, 0)) + s(vec2(1, 0)) + s(vec2(0, -1)) + s(vec2(0, 1))) * 2.
            + s(vec2(-1, -1)) + s(vec2(1, -1)) + s(vec2(-1, 1)) + s(vec2(1, 1));
     o = vec4(c / 16., 1.);
-  }`, { ways: [['half', 'add']] });
+  }`;
+  let DOWN = bloom ? G.program(G.FS_VS, DOWN_FS, { ways: [['half', 0]] }) : null;
+  let UP = bloom ? G.program(G.FS_VS, UP_FS, { ways: [['half', 'add']] }) : null;
   let chain = [];
   G.bloomSize = (w, h, levels = 6) => {
     chain.forEach(T => T.free()); chain = [];
@@ -174,6 +179,8 @@ export function createGL(canvas, opts = {}) {
   };
   // returns the top of the chain: the whole halo at half resolution
   G.bloom = (src, { thresh = 1, knee = .5 } = {}) => {
+    DOWN ||= G.program(G.FS_VS, DOWN_FS, { optional: true, ways: [['half', 0]] });
+    UP ||= G.program(G.FS_VS, UP_FS, { optional: true, ways: [['half', 'add']] });
     gl.disable(gl.BLEND);
     let from = src;
     chain.forEach((T, i) => {

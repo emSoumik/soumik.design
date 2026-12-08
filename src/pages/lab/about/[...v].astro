@@ -1,0 +1,37 @@
+---
+// LAB (PROTOTYPE, dev only): three takes on the about page, one document each: /lab/about/1/ … /3/. /lab/about/ opens
+// the last one seen. a production build gets no paths, so nothing here ships. plan: ../_about/PLAN.md
+import Base from '../../../layouts/Base.astro';
+import { TAKES } from '../_about/takes';
+
+// takes load through a glob, so a take still being written can't break the others
+const files = import.meta.glob('../_about/V*.astro');
+
+export function getStaticPaths() {
+  if (!(import.meta.env.DEV || import.meta.env.PUBLIC_PREVIEW)) return [];
+  return [{ params: { v: undefined } }, ...TAKES.map((t) => t.n).map((v) => ({ params: { v } }))];
+}
+const { v } = Astro.params;
+const take = TAKES.find((t) => t.n === v);
+const load = take && files[`../_about/V${take.n}.astro`];
+const Take = load ? ((await load()) as { default: any }).default : null;
+---
+{take ? (
+  <Base title={`About · ${take.name}`} description={`About lab, take ${take.n}: ${take.name}. Dev only.`} noindex>
+    <div class="al" data-take={take.n}>
+      {Take ? <Take /> : <p class="al-wip">take {take.n} is being built.</p>}
+    </div>
+    <script>
+      import { mountSwitch } from '../_about/switch';
+      mountSwitch();
+    </script>
+  </Base>
+) : (
+  <html lang="en"><head><meta charset="utf-8"><title>About lab</title>
+    <script is:inline>try { var v = localStorage.getItem('about-lab-v'); location.replace('/lab/about/' + (/^[1-3]$/.test(v) ? v : '1') + '/'); } catch (e) { location.replace('/lab/about/1/'); }</script>
+  </head><body></body></html>
+)}
+
+<style>
+  .al-wip { padding: 30vh 24px; text-align: center; color: rgba(31, 29, 27, .5); font: 400 15px/1.4 var(--allo); }
+</style>

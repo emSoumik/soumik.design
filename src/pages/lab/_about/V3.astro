@@ -1,0 +1,124 @@
+---
+// PROTOTYPE (about lab), take 3 · letter: the page is a letter, and its bold phrases are the quick read. "quick read"
+// sweeps a highlighter across the skim phrases and dims the rest; off again, the marks erase. the same text, never
+// swapped. the live photo is the cover (right margin on desktop, under the tags on phones); the focus tags mark
+// phrases in the letter. plan: ./PLAN.md
+import '../../../components/about/marks.css';
+import './v3.css';
+import Tags from '../../../components/about/Tags.astro';
+import { FULL, BRIEF, ME, PEEKS, MARKS, skim } from '../../../components/about/copy';
+
+// the rail's short labels; vayu has no title, so it reads as part of "about me"
+const RAIL = [
+  { key: 'start', label: 'About me' },
+  { key: 'whyclub', label: 'Building' },
+  { key: 'fontpreview', label: 'Small problems' },
+  { key: 'interests', label: 'Interests' },
+];
+const spyOf = (id: string) => (id === 'vayu' ? 'start' : id);
+
+// the brief's phrase: a red underline on desktop, a footnote "1" after it when the note folds
+const PHRASE = 'the problem statement itself';
+const mark = (html: string) =>
+  html.includes(PHRASE)
+    ? html.replace(
+        PHRASE,
+        `<span class="ph" data-ph>${PHRASE}</span><button type="button" class="fn" data-fn aria-expanded="false" aria-controls="t3-brief" aria-label="footnote 1, the problem statement">1</button>`,
+      )
+    : html;
+
+// the letter ends on the making, not the reason (this take only; the shared copy is untouched)
+const LAST = ' because I find the process interesting.';
+const tidy = (html: string) => (html.endsWith(LAST) ? html.slice(0, -LAST.length) + '.' : html);
+
+// quiet notes that ride beside their section in the right margin on desktop
+const BUILT = ['convex', 'razorpay', 'shiprocket'].map((k) => ({ k, ...PEEKS[k] }));
+const FP = PEEKS['font-preview'];
+
+const sections = FULL.sections.map((s, i) => ({ ...s, title: s.title ?? (i === 0 ? FULL.title : undefined) }));
+---
+<div class="t3" data-mode="whole" data-brief="fn">
+  <h1 class="t3-sr">{ME.full}</h1>
+
+  <div class="t3-ctl">
+    <button type="button" class="t3-tog" data-quick aria-pressed="false"><span class="t3-sw" aria-hidden="true"><span class="t3-knob"></span></span>Quick read</button>
+  </div>
+
+  <div class="t3-track">
+    <nav class="t3-rail" aria-label="sections">
+      {RAIL.map((r, i) => (
+        <a href={`#t3-${r.key}`} data-spy-link={r.key} aria-current={i === 0 ? 'true' : undefined}>{r.label}</a>
+      ))}
+    </nav>
+  </div>
+
+  <article class="t3-col">
+    <p class="t3-hi">Hi, I’m {ME.name},</p>
+
+    <Tags class="t3-tags" />
+
+    <div class="t3-pin">
+      <figure class="t3-photo" data-pt-me>
+        <picture>
+          <source srcset={`${ME.photo.src}.avif`} type="image/avif" />
+          <img src={`${ME.photo.src}.webp`} width={ME.photo.w} height={ME.photo.h} alt={ME.photo.alt} fetchpriority="high" decoding="async" />
+        </picture>
+      </figure>
+    </div>
+
+    <div class="t3-letter">
+      {sections.map((s) => (
+        <section id={`t3-${s.id}`} data-spy={spyOf(s.id)}>
+          {s.title && <h2>{s.title}</h2>}
+          {s.id === 'whyclub' && (
+            <aside class="t3-side t3-note" aria-label="Built with">
+              <div class="t3-note-in">
+                <p class="t3-note-l">Built with</p>
+                {BUILT.map((b) => (
+                  <p class="t3-note-i"><a href={b.href} target="_blank" rel="noopener">{b.title}</a><span>{b.line}</span></p>
+                ))}
+              </div>
+            </aside>
+          )}
+          {s.id === 'fontpreview' && (
+            <aside class="t3-side t3-note" aria-label={FP.title}>
+              <div class="t3-note-in">
+                <p class="t3-note-i t3-note-fp"><a href={FP.href}><Fragment set:html={MARKS['font-preview']} />{FP.title}</a><span>{FP.line}</span></p>
+                {FP.meta && <p class="t3-note-m">{FP.meta}</p>}
+              </div>
+            </aside>
+          )}
+          {s.blocks.map((b) =>
+            b.t === 'p' ? (
+              <p set:html={mark(skim(tidy(b.html)))} />
+            ) : b.t === 'brief' ? (
+              <aside class="t3-side t3-brief" id="t3-brief" aria-label="footnote 1">
+                <div class="t3-brief-in">
+                  <div class="t3-brief-pad">
+                    <span class="t3-brief-n" aria-hidden="true">1</span>
+                    <p class="t3-brief-l">{BRIEF.label}</p>
+                    <p class="t3-brief-q">“{BRIEF.text}”</p>
+                    <p class="t3-brief-s">{BRIEF.source}</p>
+                  </div>
+                </div>
+              </aside>
+            ) : b.t === 'go' ? (
+              <p class="t3-go"><a href={PEEKS[b.key].href}>{b.text}<span class="t3-arr" aria-hidden="true">→</span></a></p>
+            ) : null,
+          )}
+        </section>
+      ))}
+    </div>
+
+    <footer class="t3-end">
+      <p class="t3-so">,{ME.name}</p>
+      <p class="t3-date">{ME.place}, December 2026</p>
+      <p class="t3-ps"><span class="t3-ps-n">1.</span> {BRIEF.label}: “{BRIEF.text}” <span class="t3-ps-s">{BRIEF.source}</span></p>
+    </footer>
+  </article>
+</div>
+
+<script>
+  import { mountLetter } from './v3';
+  mountLetter();
+</script>
