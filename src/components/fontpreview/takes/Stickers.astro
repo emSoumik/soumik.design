@@ -1,12 +1,222 @@
 ---
 // take 2: sticker desk. decoration for each slot (see Deco.astro). every node is aria-hidden decoration inside .fp-deco[data-take="2"];
-// give a node pointer-events: auto in takes/stickers.css if it is meant to be touched
+// the pieces that can be picked up carry .stk (pointer-events: auto in takes/stickers.css, dragged by takes/stickers.ts).
+// each is a hand-built svg with a white die-cut offset behind it, a css sticky note, or a crop of a supplied MJ Pro image.
 const { at } = Astro.props;
+
+const INK = '#1f1d1b';
+// the white die-cut: the silhouette path drawn again, fat and white, under the art
+const die = (d: string, w: number) => `<path d="${d}" fill="#fff" stroke="#fff" stroke-width="${w}" stroke-linejoin="round"/>`;
+const svg = (vb: string, sil: string, art: string, w = 12) => `<svg viewBox="${vb}" class="stk-svg" focusable="false">${die(sil, w)}${art}</svg>`;
+const star = (cx: number, cy: number, R: number, r: number, n = 5) => {
+  const p: string[] = [];
+  for (let i = 0; i < n * 2; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / n;
+    const q = i % 2 ? r : R;
+    p.push(`${(cx + q * Math.cos(a)).toFixed(1)} ${(cy + q * Math.sin(a)).toFixed(1)}`);
+  }
+  return `M${p.join('L')}Z`;
+};
+const eye = (x: number, y: number, rx: number, ry: number, px: number, py: number, pr: number) =>
+  `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#fff"/><circle cx="${px}" cy="${py}" r="${pr}" fill="${INK}"/><circle cx="${px + pr * .35}" cy="${py - pr * .4}" r="${pr * .28}" fill="#fff"/>`;
+
+// ---- characters and objects (viewBox in the first argument)
+const blobSil = 'M16 60C6 40 20 18 44 14C50 2 70 2 76 14C84 8 100 12 102 26C116 34 118 58 106 70C100 86 80 92 62 90C46 98 24 88 16 60Z';
+const sprite: Record<string, string> = {
+  // cobalt blob, black spots, huge eyes, wide grin
+  blue: svg('0 0 120 100', blobSil,
+    `<path d="${blobSil}" fill="#2a5bd7"/><circle cx="90" cy="38" r="7" fill="${INK}"/><circle cx="100" cy="58" r="5.5" fill="${INK}"/><ellipse cx="76" cy="79" rx="8" ry="5.5" fill="${INK}"/><circle cx="30" cy="76" r="5" fill="${INK}"/><circle cx="52" cy="20" r="4" fill="${INK}"/>
+     ${eye(40, 42, 12, 15, 43, 45, 6)}${eye(67, 38, 11, 14, 69, 41, 5.5)}<path d="M26 62Q54 88 88 60Q58 72 26 62Z" fill="${INK}"/>`),
+  // pink blob with a tongue and mustard freckles
+  pink: svg('0 0 100 100', 'M50 8C74 6 92 24 92 48C92 74 74 92 50 92C26 92 8 74 8 50C8 26 26 10 50 8Z',
+    `<path d="M50 8C74 6 92 24 92 48C92 74 74 92 50 92C26 92 8 74 8 50C8 26 26 10 50 8Z" fill="#f7a8c4"/><circle cx="78" cy="22" r="4.5" fill="#ffd04a"/><circle cx="20" cy="70" r="4" fill="#ffd04a"/><circle cx="84" cy="74" r="3.5" fill="${INK}"/><circle cx="16" cy="34" r="3" fill="${INK}"/>
+     ${eye(35, 42, 13, 15, 32, 45, 6.5)}${eye(65, 42, 13, 15, 68, 44, 6.5)}<path d="M36 66Q50 82 64 66Z" fill="${INK}"/><path d="M44 72Q50 84 56 72Z" fill="#e8412f"/>`),
+  // yellow star with a face
+  starface: svg('0 0 100 100', star(50, 54, 44, 25),
+    `<path d="${star(50, 54, 44, 25)}" fill="#ffd04a" stroke="#ffd04a" stroke-width="10" stroke-linejoin="round"/><circle cx="41" cy="52" r="4.2" fill="${INK}"/><circle cx="59" cy="52" r="4.2" fill="${INK}"/><path d="M42 63Q50 71 58 63" fill="none" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/><circle cx="33" cy="62" r="4.5" fill="#ff9a5c"/><circle cx="67" cy="62" r="4.5" fill="#ff9a5c"/>`, 24),
+  sparkle: svg('0 0 100 100', 'M50 4C54 32 68 46 96 50C68 54 54 68 50 96C46 68 32 54 4 50C32 46 46 32 50 4Z',
+    `<path d="M50 4C54 32 68 46 96 50C68 54 54 68 50 96C46 68 32 54 4 50C32 46 46 32 50 4Z" fill="#ff9a5c"/>`, 14),
+  heart: svg('0 0 100 100', 'M50 88C10 58 6 30 28 18C40 12 50 22 50 30C50 22 60 12 72 18C94 30 90 58 50 88Z',
+    `<path d="M50 88C10 58 6 30 28 18C40 12 50 22 50 30C50 22 60 12 72 18C94 30 90 58 50 88Z" fill="#e8412f"/><path d="M26 34C28 28 34 26 38 28" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`),
+  smiley: svg('0 0 100 100', 'M50 6A44 44 0 1 1 49.9 6Z',
+    `<circle cx="50" cy="50" r="44" fill="#ffd04a"/><circle cx="36" cy="42" r="5" fill="${INK}"/><path d="M58 42Q66 36 74 42" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linecap="round"/><path d="M28 60Q50 84 72 60" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`),
+  // speech bubble that says Hi!
+  hi: svg('0 0 100 90', 'M14 8H86A12 12 0 0 1 98 20V50A12 12 0 0 1 86 62H54L28 84L34 62H14A12 12 0 0 1 2 50V20A12 12 0 0 1 14 8Z',
+    `<path d="M14 8H86A12 12 0 0 1 98 20V50A12 12 0 0 1 86 62H54L28 84L34 62H14A12 12 0 0 1 2 50V20A12 12 0 0 1 14 8Z" fill="#1f8a3a"/><text x="50" y="47" text-anchor="middle" fill="#fff" font-size="33" font-weight="700" style="font-family:var(--allo-head),var(--display);font-variation-settings:'ROND' 100">Hi!</text>`),
+  tri: svg('0 0 100 90', 'M50 8L94 82H6Z',
+    `<path d="M50 8L94 82H6Z" fill="#1f8a3a" stroke="#1f8a3a" stroke-width="8" stroke-linejoin="round"/><path d="M50 36L72 72H28Z" fill="#fff" opacity=".9"/>`, 20),
+  ring: svg('0 0 100 100', star(50, 54, 40, 18),
+    `<path d="${star(50, 54, 40, 18)}" fill="none" stroke="#ff9a5c" stroke-width="8" stroke-linejoin="round"/>`, 24),
+  // tiny pixel cursor: stair-stepped, white outline
+  cursor: (() => {
+    let r = '';
+    for (let y = 0; y < 12; y++) r += `M0 ${y}h${y + 1}v1h-${y + 1}z`;
+    r += 'M3 12h3v1h-3zM3 13h4v1h-4zM4 14h3v2h-3zM5 16h3v2h-3z';
+    return `<svg viewBox="-3 -3 18 25" class="stk-svg" focusable="false" shape-rendering="crispEdges"><path d="${r}" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="miter"/><path d="${r}" fill="${INK}"/><path d="M1 3v6l3-3z" fill="#fff"/></svg>`;
+  })(),
+  check: svg('0 0 100 100', 'M50 6A44 44 0 1 1 49.9 6Z',
+    `<circle cx="50" cy="50" r="44" fill="#2a5bd7"/><path d="M30 52L44 66L72 36" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>`),
+  q: svg('0 0 100 100', 'M50 6A44 44 0 1 1 49.9 6Z',
+    `<circle cx="50" cy="50" r="44" fill="${INK}"/><text x="50" y="68" text-anchor="middle" fill="#fff" font-size="62" font-weight="700" style="font-family:var(--allo-head),var(--display);font-variation-settings:'ROND' 100">?</text>`),
+  // pencil and ruler: the desk's own things
+  pencil: svg('0 0 200 36', 'M6 8H150L194 18L150 28H6Z',
+    `<rect x="4" y="6" width="22" height="24" rx="8" fill="#f7a8c4"/><rect x="24" y="6" width="12" height="24" fill="#2a5bd7"/><path d="M28 6v24M32 6v24" stroke="#fff" stroke-width="1.6" opacity=".7"/><rect x="36" y="6" width="116" height="24" fill="#ffd04a"/><path d="M36 14H152" stroke="#ff9a5c" stroke-width="3"/><path d="M36 22H152" stroke="#ff9a5c" stroke-width="3"/><path d="M152 6L194 18L152 30Z" fill="#f6b97a"/><path d="M180 14L194 18L180 22Z" fill="${INK}"/>`, 12),
+  ruler: (() => {
+    let t = '';
+    for (let i = 0; i <= 20; i++) t += `<path d="M${14 + i * 9.5} 6v${i % 5 === 0 ? 14 : 8}" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`;
+    return svg('0 0 220 44', 'M4 4H216V40H4Z', `<rect x="4" y="4" width="212" height="36" rx="7" fill="#2a5bd7"/>${t}<circle cx="204" cy="28" r="4" fill="#fff"/>`, 12);
+  })(),
+};
+
+// ---- sticky notes (html + a doodle drawn in svg, no fake handwriting)
+const arrowDoodle = `<svg viewBox="0 0 40 28" class="stk-doodle" focusable="false"><path d="M4 6C14 2 26 6 24 14C22 20 12 18 14 12C16 8 28 10 32 22" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 22L32 23L34 17" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const barsDoodle = `<svg viewBox="0 0 44 28" class="stk-doodle" focusable="false"><path d="M4 26H40M4 26V4" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/><path d="M11 24V16M19 24V9M27 24V13M35 24V6" stroke="${INK}" stroke-width="4" stroke-linecap="round"/></svg>`;
+const faceDoodle = `<svg viewBox="0 0 30 18" class="stk-doodle" focusable="false"><circle cx="8" cy="5" r="2.2" fill="${INK}"/><circle cx="22" cy="5" r="2.2" fill="${INK}"/><path d="M6 11Q15 18 24 11" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+const NOTES: Record<string, { c: string; text: string; doodle: string }> = {
+  space: { c: '#ffd04a', text: 'Press Space', doodle: arrowDoodle },
+  regular: { c: '#f7a8c4', text: 'Opens on Regular', doodle: barsDoodle },
+  install: { c: '#ffd04a', text: 'No install needed', doodle: faceDoodle },
+  free: { c: '#f7a8c4', text: 'Free and open source', doodle: faceDoodle },
+};
+
+// ---- crops of the supplied art (MJ Pro by ciguleva): c = [x, y, w, h] as fractions of the picture, size = its pixels
+const ART: Record<string, { f: string; size: [number, number]; c: [number, number, number, number]; rad: string }> = {
+  cat: { f: 'blob-cat', size: [1456, 816], c: [0.12, 0.06, 0.52, 0.7], rad: '46% 54% 50% 50% / 56% 46% 54% 44%' },
+  monster: { f: 'blob-monster', size: [1456, 816], c: [0.26, 0.03, 0.47, 0.84], rad: '52% 48% 46% 54% / 46% 54% 48% 52%' },
+  sun: { f: 'sheet-sun', size: [1600, 896], c: [0.4, 0.35, 0.33, 0.59], rad: '50%' },
+  computer: { f: 'retro-computer', size: [1600, 2003], c: [0.02, 0.22, 0.96, 0.68], rad: '40% 44% 38% 42% / 46% 44% 42% 40%' },
+};
+const crop = (k: string) => {
+  const a = ART[k];
+  const [x, y, w, h] = a.c;
+  const ar = (w * a.size[0]) / (h * a.size[1]);
+  return { a, ar, imgStyle: `width:${(100 / w).toFixed(2)}%;left:${((-x / w) * 100).toFixed(2)}%;top:${((-y / h) * 100).toFixed(2)}%` };
+};
+
+// ---- placement. pos tokens: l/t/r/b then a css length. the m* fields are the phone (and, off the stage, tablet) composition; a piece with
+// no m is left off there. w is a css width (cqw inside the stage and the before/after board, px elsewhere); r is degrees; pin sends it
+// into the nth small-calls board (stickers.ts moves it)
+type P = { k: string; pos: string; w: string; r?: number; m?: string; mw?: string; mr?: number; pin?: number; mo?: boolean };
+// the stage: a CRT in the middle of the board (stickers.css), so stickers live in the side margins and over the bezel. units: cqw of the board
+const stage: P[] = [
+  { k: 'note:space', pos: 'r 1% t 15%', w: '11.5cqw', r: 5 },
+  { k: 'img:cat', pos: 'l 1% t 12%', w: '11.5cqw', r: -6 },
+  { k: 'pink', pos: 'r 1.5% t 50%', w: '10cqw', r: 8 },
+  { k: 'smiley', pos: 'l 2.5% t 68%', w: '6cqw', r: -10 },
+  { k: 'cursor', pos: 'l 11% t 52%', w: '2.4cqw', r: -4 },
+];
+const stageTop: P[] = [
+  { k: 'ruler', pos: 'l 35% t -2.6cqw', w: '22cqw', r: -2 },
+  { k: 'hi', pos: 'l 8% t -1cqw', w: '9.5cqw', r: -9, m: 'l 3% b -40px', mw: '58px', mr: -8 },
+  { k: 'blue', pos: 'l 1% t 40%', w: '12.5cqw', r: -8, m: 'l -3% t -36px', mw: '66px', mr: -6 },
+  { k: 'starface', pos: 'r 7% t 0.5cqw', w: '9cqw', r: 10, m: 'r 3% t -32px', mw: '52px', mr: 10 },
+  { k: 'heart', pos: 'l 14.5% t 55%', w: '5cqw', r: 12 },
+  { k: 'sparkle', pos: 'r 14.5% t 56%', w: '4cqw', r: 8, m: 'r 24% t -22px', mw: '26px', mr: 8 },
+  { k: 'pencil', pos: 'r 3% b -2.6cqw', w: '17cqw', r: -12, m: 'r 5% b -36px', mw: '124px', mr: -9 },
+  { k: 'tri', pos: 'r 0% t -1.4cqw', w: '5.4cqw', r: 18 },
+  { k: 'ring', pos: 'r 1.5% t 34%', w: '6cqw', r: 14 },
+];
+const hero: P[] = [
+  { k: 'sparkle', pos: 'l 1% t -4px', w: '2.6cqw', r: -8, m: 'l 56% t -22px', mw: '28px', mr: -8 },
+  { k: 'starface', pos: 'l 40% t 4px', w: '5cqw', r: 12, m: 'r 5% t -26px', mw: '54px', mr: 10 },
+  { k: 'heart', pos: 'l 26% t 0px', w: '3.2cqw', r: -12, m: 'r 28% t -14px', mw: '34px', mr: -10 },
+  { k: 'cursor', pos: 'l 36% t 3cqw', w: '1.3cqw', r: 0 },
+];
+const cmp: P[] = [
+  { k: 'sparkle', pos: 'l 3% t 3%', w: '4cqw', r: -8, m: 'l 3% t 1%', mw: '26px' },
+  { k: 'starface', pos: 'r 3% t 1.5%', w: '9cqw', r: 12, m: 'r 3% t 1%', mw: '46px', mr: 12 },
+  { k: 'note:install', pos: 'r 2% b 1%', w: '14cqw', r: -5, m: 'r 2% b 1%', mw: '86px', mr: -5 },
+  { k: 'pink', pos: 'l -3% b 12%', w: '12cqw', r: 8 },
+  { k: 'q', pos: 'l 12% t 2%', w: '4.4cqw', r: -10 },
+];
+const fmt: P[] = [
+  { k: 'heart', pos: 'l 62% t -1.4cqw', w: '3.8cqw', r: 10, m: 'r 3% t -38px', mw: '40px', mr: 10 },
+  { k: 'pencil', pos: 'l 8% b -4cqw', w: '15cqw', r: 3, m: 'l 4% b -30px', mw: '130px', mr: 2 },
+  { k: 'img:monster', pos: 'r 0.5% b -9.5cqw', w: '10cqw', r: 6, m: 'r 4% b -50px', mw: '86px', mr: 6 },
+  { k: 'smiley', pos: 'l 47% b -3.4cqw', w: '4.4cqw', r: -8 },
+  { k: 'sparkle', pos: 'r 24% t -1.6cqw', w: '2.6cqw', r: 8 },
+];
+const calls: P[] = [
+  { k: 'note:regular', pos: 'r 1% t -1.2cqw', w: '11cqw', r: 5, m: 'r 3% t -52px', mw: '96px', mr: 6 },
+  { k: 'sparkle', pos: 'l 34% t 1cqw', w: '2.6cqw', r: -8 },
+  // pinned to the corners of the four boards (stickers.ts moves them; sizes follow the whole section)
+  { k: 'starface', pos: 'r 3% t 4%', w: '5.6cqw', r: 12, pin: 0, m: 'r 3% b 4%', mw: '44px', mr: 12 },
+  { k: 'sparkle', pos: 'l 5% b 5%', w: '3cqw', r: -8, pin: 0, m: 'l 4% b 4%', mw: '26px' },
+  { k: 'pink', pos: 'l 4% t 5%', w: '6.4cqw', r: -8, pin: 1, m: 'l 3% t 4%', mw: '50px', mr: -8 },
+  { k: 'heart', pos: 'r 4% b 5%', w: '4cqw', r: 12, pin: 1, m: 'r 3% b 4%', mw: '34px', mr: 12 },
+  { k: 'smiley', pos: 'r 5% t 6%', w: '4.6cqw', r: 8, pin: 2, m: 'r 3% t 4%', mw: '40px', mr: 8 },
+  { k: 'check', pos: 'l 5% b 6%', w: '3.6cqw', r: -10, pin: 2, m: 'l 4% b 4%', mw: '34px', mr: -10 },
+  { k: 'blue', pos: 'l 4% b 4%', w: '8cqw', r: -6, pin: 3, m: 'l 3% b 3%', mw: '58px', mr: -6 },
+  { k: 'tri', pos: 'l 6% t 6%', w: '3.6cqw', r: -12, pin: 3 },
+];
+const install: P[] = [
+  { k: 'img:computer', pos: 'l 1.5% t 3cqw', w: '15cqw', r: -5, m: 'l 4% t -46px', mw: '96px', mr: -6 },
+  { k: 'img:sun', pos: 'r 2% t 3cqw', w: '12cqw', r: 7, m: 'r 4% t -40px', mw: '84px', mr: 7 },
+  { k: 'pink', pos: 'l 4% b 12cqw', w: '8cqw', r: 9 },
+  { k: 'starface', pos: 'r 5% b 13cqw', w: '7cqw', r: -10 },
+  { k: 'note:free', pos: 'l 2% b 2cqw', w: '12cqw', r: -4 },
+  { k: 'hi', pos: 'r 3% b 2cqw', w: '8cqw', r: 6, m: 'r 6% b -30px', mw: '60px', mr: 6 },
+  { k: 'cursor', pos: 'l 62% t 32%', w: '1.8cqw', r: 0 },
+];
+
+const flatten = (p: P, i: number) => {
+  const vars = (s: string | undefined, pre: string) => (s ? s.split(' ').reduce<string[]>((a, v, j, arr) => (j % 2 === 0 ? [...a, `--${pre}${v === 'r' ? 'rt' : v}:${arr[j + 1]}`] : a), []).join(';') : '');
+  const [type, name] = p.k.includes(':') ? p.k.split(':') : [null, p.k];
+  const w = p.w;
+  return {
+    type, name, i, pin: p.pin,
+    hide: p.m === undefined,
+    mo: p.mo,
+    style: [`--w:${w}`, `--r:${p.r ?? 0}deg`, `--i:${i}`, vars(p.pos, ''), vars(p.m, 'm'), p.mw ? `--mw:${p.mw}` : '', `--mr:${p.mr ?? p.r ?? 0}deg`].filter(Boolean).join(';'),
+  };
+};
+const draw = (list: P[]) => list.map(flatten);
+const slot: Record<string, P[]> = { hero, cmp, fmt, calls, install };
 ---
-{at === 'hero' && <div class="fp-deco" data-take="2" data-at="hero" aria-hidden="true"></div>}
-{at === 'stage' && <div class="fp-deco" data-take="2" data-at="stage" aria-hidden="true"></div>}
-{at === 'cmp' && <div class="fp-deco" data-take="2" data-at="cmp" aria-hidden="true"></div>}
-{at === 'fmt' && <div class="fp-deco" data-take="2" data-at="fmt" aria-hidden="true"></div>}
-{at === 'calls' && <div class="fp-deco" data-take="2" data-at="calls" aria-hidden="true"></div>}
-{at === 'install' && <div class="fp-deco" data-take="2" data-at="install" aria-hidden="true"></div>}
-{at === 'end' && <div class="fp-credit" data-take="2"></div>}
+{at === 'hero' && (
+  <div class="fp-deco" data-take="2" data-at="hero" aria-hidden="true">
+    <span class="stk-big">Aa</span>
+    {draw(hero).map((s) => <Fragment><div class="stk" data-hide={s.hide ? '0' : undefined} data-only={s.mo ? 'm' : undefined} style={s.style}><div class="stk-fx"><Fragment set:html={sprite[s.name]} /></div></div></Fragment>)}
+  </div>
+)}
+{at === 'stage' && (
+  <>
+    <div class="fp-deco" data-take="2" data-at="stage" aria-hidden="true">
+      {draw(stage).map((s) => (
+        <div class="stk" data-hide={s.hide ? '0' : undefined} data-only={s.mo ? 'm' : undefined} style={s.style}>
+          <div class="stk-fx">
+            {s.type === 'note' ? (
+              <div class="stk-note" style={`--nc:${NOTES[s.name].c}`}><div class="stk-face"><p>{NOTES[s.name].text}</p><Fragment set:html={NOTES[s.name].doodle} /></div></div>
+            ) : s.type === 'img' ? (
+              <div class="stk-img" style={`--rad:${crop(s.name).a.rad};--ar:${crop(s.name).ar.toFixed(3)}`}>
+                <div class="stk-crop"><picture><source srcset={`/assets/work/font-preview/art/${crop(s.name).a.f}.avif`} type="image/avif" /><img src={`/assets/work/font-preview/art/${crop(s.name).a.f}.webp`} alt="" width={crop(s.name).a.size[0]} height={crop(s.name).a.size[1]} loading="lazy" decoding="async" draggable="false" style={crop(s.name).imgStyle} /></picture></div>
+              </div>
+            ) : <Fragment set:html={sprite[s.name]} />}
+          </div>
+        </div>
+      ))}
+    </div>
+    <div class="fp-deco" data-take="2" data-at="stage-top" aria-hidden="true">
+      {draw(stageTop).map((s) => <div class="stk" data-hide={s.hide ? '0' : undefined} data-only={s.mo ? 'm' : undefined} style={s.style}><div class="stk-fx"><Fragment set:html={sprite[s.name]} /></div></div>)}
+    </div>
+  </>
+)}
+{(at === 'cmp' || at === 'fmt' || at === 'calls' || at === 'install') && (
+  <div class="fp-deco" data-take="2" data-at={at} aria-hidden="true">
+    {at === 'calls' && <span class="stk-big">&amp;</span>}
+    {draw(slot[at]).map((s) => (
+      <div class="stk" data-hide={s.hide ? '0' : undefined} data-only={s.mo ? 'm' : undefined} data-pin={s.pin} style={s.style}>
+        <div class="stk-fx">
+          {s.type === 'note' ? (
+            <div class="stk-note" style={`--nc:${NOTES[s.name].c}`}><div class="stk-face"><p>{NOTES[s.name].text}</p><Fragment set:html={NOTES[s.name].doodle} /></div></div>
+          ) : s.type === 'img' ? (
+            <div class="stk-img" style={`--rad:${crop(s.name).a.rad};--ar:${crop(s.name).ar.toFixed(3)}`}>
+              <div class="stk-crop"><picture><source srcset={`/assets/work/font-preview/art/${crop(s.name).a.f}.avif`} type="image/avif" /><img src={`/assets/work/font-preview/art/${crop(s.name).a.f}.webp`} alt="" width={crop(s.name).a.size[0]} height={crop(s.name).a.size[1]} loading="lazy" decoding="async" draggable="false" style={crop(s.name).imgStyle} /></picture></div>
+            </div>
+          ) : <Fragment set:html={sprite[s.name]} />}
+        </div>
+      </div>
+    ))}
+  </div>
+)}
+{at === 'end' && <div class="fp-credit" data-take="2">Art: <a href="https://mjpro.ai" target="_blank" rel="noopener">MJ Pro by ciguleva</a></div>}

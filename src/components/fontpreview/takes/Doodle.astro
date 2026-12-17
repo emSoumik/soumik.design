@@ -1,12 +1,282 @@
 ---
 // take 4: doodle and print. decoration for each slot (see Deco.astro). every node is aria-hidden decoration inside .fp-deco[data-take="4"];
-// give a node pointer-events: auto in takes/doodle.css if it is meant to be touched
+// the doodles are hand-written paths (small wobbles on purpose), drawn by stroke-dashoffset; the landscape is generated with a seeded
+// wobble so its edges read as rough print, no filters
 const { at } = Astro.props;
+
+const INK = '#1f1d1b', RED = '#ff4b2b', SKY = '#6fa8e6', LIME = '#b8d24a', SUN = '#ffd04a', CREAM = '#fbefdc', SAGE = '#9db36f';
+
+// shapes: d = the line, w/h = its box. every path is a little off on purpose
+const P: Record<string, { d: string; w: number; h: number }> = {
+  cloud: { d: 'M16 56 C5 55 1 42 11 36 C8 22 24 14 36 21 C41 7 64 5 72 19 C86 11 106 19 103 34 C117 36 118 54 102 56 C84 59 40 60 16 56 Z', w: 120, h: 62 },
+  heart: { d: 'M28 50 C10 36 1 26 5 14 C9 3 24 4 28 15 C33 3 50 3 53 16 C55 28 42 40 28 50 Z', w: 56, h: 52 },
+  sparkle: { d: 'M20 1 C21 12 24 17 39 20 C26 22 22 27 20 39 C18 27 14 22 1 20 C15 17 19 12 20 1 Z', w: 40, h: 40 },
+  star: { d: 'M25 2 L31 18 C36 18 44 19 49 20 L36 30 L41 46 L25 37 L9 47 L14 31 L1 20 L19 18 Z', w: 50, h: 48 },
+  squiggle: { d: 'M3 22 C10 4 20 4 26 20 S42 36 50 18 S68 3 76 19 S92 30 98 10', w: 100, h: 34 },
+  spiral: { d: 'M26 27 C27 22 33 22 34 27 C35 34 25 37 20 31 C14 24 20 14 29 13 C42 12 48 24 44 35 C39 47 20 50 10 40 C1 30 5 12 20 5', w: 52, h: 50 },
+  ring: { d: 'M11 2 C17 1 21 7 20 13 C18 19 9 21 4 16 C-1 11 3 3 12 2 L14 3', w: 22, h: 22 },
+  blob: { d: 'M6 24 C1 10 20 1 36 5 C52 8 60 22 50 34 C40 46 10 42 6 24 Z', w: 58, h: 44 },
+  arrow: { d: 'M3 33 C18 12 38 8 58 13 M47 3 C52 7 57 10 60 13 C56 17 52 21 49 26', w: 64, h: 36 },
+  cross: { d: 'M4 4 L16 17 M16 3 L3 16', w: 20, h: 20 },
+  bolt: { d: 'M22 2 L8 24 L19 24 L12 44 L32 18 L21 18 Z', w: 34, h: 46 },
+};
+
+type Opt = { x: number; y: number; s?: number; r?: number; fill?: string; fx?: number; fy?: number; bare?: boolean };
+let n = 0;
+const piece = (k: string, o: Opt) => {
+  const p = P[k], s = o.s ?? 1, i = n++;
+  const tr = `translate(${o.x} ${o.y}) rotate(${o.r ?? 0} ${(p.w * s) / 2} ${(p.h * s) / 2}) scale(${s})`;
+  const fill = o.fill ? `<path class="df" d="${p.d}" fill="${o.fill}" transform="translate(${o.fx ?? 6} ${o.fy ?? 5})"/>` : '';
+  const line = o.bare ? '' : `<path class="dd" d="${p.d}" pathLength="1"/>`;
+  return `<g class="dg" style="--i:${i};--sw:${(3 / s).toFixed(2)}" transform="${tr}"><g class="dw">${fill}${line}</g></g>`;
+};
+const set = (list: [string, Opt][]) => { n = 0; return list.map(([k, o]) => piece(k, o)).join(''); };
+
+// ---- hero: two arcs round the title and the pitch (wide), and a few round the title (phone and tablet)
+const heroLg = set([
+  ['cloud', { x: 24, y: 6, s: 1, fill: SKY, r: -3 }],
+  ['sparkle', { x: 160, y: 14, s: .8, fill: SUN, fx: 4, fy: 4 }],
+  ['cloud', { x: 250, y: 4, s: .74, fill: SKY, r: 3 }],
+  ['heart', { x: 390, y: 22, s: .62, fill: RED, r: 10 }],
+  ['squiggle', { x: 462, y: 24, s: .8, r: 4 }],
+  ['sparkle', { x: 590, y: 12, s: .62 }],
+  ['star', { x: 650, y: 18, s: .78, fill: SUN, r: -8 }],
+  ['spiral', { x: 770, y: 12, s: .66 }],
+  ['blob', { x: 860, y: 6, s: .85, fill: LIME, bare: true, fx: 0, fy: 0 }],
+  ['cloud', { x: 960, y: 8, s: .7, fill: SKY, r: 4 }],
+  ['sparkle', { x: 1100, y: 12, s: .75, fill: SUN }],
+  ['heart', { x: 1170, y: 18, s: .62, fill: RED, r: 8 }],
+  ['star', { x: 1260, y: 10, s: .8, fill: SUN, r: 10 }],
+  ['sparkle', { x: 1340, y: 34, s: .55 }],
+  ['heart', { x: 24, y: 98, s: .62, fill: RED, r: -12 }],
+  ['squiggle', { x: 110, y: 76, s: .7, r: -4 }],
+  ['sparkle', { x: 330, y: 90, s: .6 }],
+  ['ring', { x: 440, y: 100, s: .6 }],
+  ['cross', { x: 560, y: 92, s: .7 }],
+  ['cloud', { x: 735, y: 120, s: .84, fill: SKY, r: -3 }],
+  ['squiggle', { x: 830, y: 76, s: .66, r: 6 }],
+  ['heart', { x: 860, y: 198, s: .66, fill: RED, r: 8 }],
+  ['sparkle', { x: 750, y: 230, s: .6, fill: SUN }],
+  ['ring', { x: 905, y: 150, s: .6 }],
+  ['cross', { x: 830, y: 270, s: .7 }],
+]);
+const heroSm = set([
+  ['cloud', { x: 14, y: 30, s: .72, fill: SKY, r: -4 }],
+  ['heart', { x: 112, y: 22, s: .56, fill: RED, r: 10 }],
+  ['sparkle', { x: 170, y: 46, s: .62, fill: SUN }],
+  ['star', { x: 240, y: 20, s: .64, fill: SUN, r: -8 }],
+  ['squiggle', { x: 300, y: 56, s: .6, r: 6 }],
+  ['cloud', { x: 326, y: 8, s: .52, fill: SKY, r: 4 }],
+  ['ring', { x: 22, y: 100, s: .6 }],
+  ['blob', { x: 96, y: 78, s: .55, fill: LIME, bare: true, fx: 0, fy: 0 }],
+  ['sparkle', { x: 372, y: 98, s: .55 }],
+]);
+
+// ---- stage: doodles on the open right side of the desk, and the ground scene under the keys
+const stageSide = set([
+  ['cloud', { x: 770, y: 28, s: .95, fill: SKY }],
+  ['heart', { x: 960, y: 112, s: .8, fill: RED, r: 10 }],
+  ['sparkle', { x: 760, y: 150, s: .8, fill: SUN }],
+  ['star', { x: 880, y: 214, s: .8, fill: SUN, r: -10 }],
+  ['squiggle', { x: 750, y: 266, s: .8, r: -6 }],
+  ['spiral', { x: 976, y: 262, s: .7 }],
+  ['blob', { x: 872, y: 330, s: .8, fill: LIME, bare: true, fx: 0, fy: 0 }],
+  ['ring', { x: 800, y: 340, s: .8 }],
+  ['sparkle', { x: 1030, y: 20, s: .6 }],
+  ['cross', { x: 1020, y: 190, s: .8 }],
+]);
+
+// ---- a sleeping cat (viewBox 0 0 110 64, ground at y 62) and the person at the laptop (viewBox 0 0 180 140, ground at y 138)
+const cat = `
+<g class="dg dg-cat" style="--sw:3">
+  <g class="dw">
+    <path class="df" d="M12 60 C8 40 28 28 54 29 C82 29 104 42 104 60 Z" fill="${RED}" transform="translate(4 3)"/>
+    <path class="dd" d="M10 61 C6 41 27 27 54 28 C82 28 103 41 104 60" pathLength="1" style="--i:1"/>
+    <path class="dd" d="M104 60 C112 56 110 46 102 48" pathLength="1" style="--i:2"/>
+    <path class="dd" d="M26 61 C14 59 10 49 16 42" pathLength="1" style="--i:3"/>
+    <path class="df" d="M8 47 C9 36 22 31 32 36 C40 41 39 54 32 58 C22 62 10 58 8 47 Z" fill="#fff"/>
+    <path class="dd" d="M8 47 C9 36 22 31 32 36 C40 41 39 54 32 58 C22 62 10 58 8 47 Z" pathLength="1" style="--i:4"/>
+    <g class="cat-ear"><path class="dd" d="M10 40 L9 25 L22 33" pathLength="1" style="--i:5"/></g>
+    <path class="dd" d="M28 34 L38 24 L40 40" pathLength="1" style="--i:5"/>
+    <path class="dd cat-eye" d="M13 48 C15 51 19 51 21 48 M26 48 C28 51 31 51 33 48" pathLength="1" style="--i:6;stroke-width:2.2"/>
+    <path class="dd cat-open" d="M26 47 C27 45 31 45 32 47 C31 50 27 50 26 47 Z" pathLength="1" style="--i:6;stroke-width:2"/>
+    <path class="dd" d="M21 53 C22 54 24 54 25 53" pathLength="1" style="--i:7;stroke-width:2"/>
+  </g>
+  <g class="cat-z"><path d="M62 18 H70 L62 28 H71" /><path d="M78 6 H84 L78 14 H85" /><path d="M92 -4 H97 L92 2 H98" /></g>
+</g>`;
+
+const person = `
+<g class="dg dg-me" style="--sw:3">
+  <g class="dw">
+    <path class="df" d="M92 82 C106 76 128 77 136 84 C146 96 146 114 142 128 L104 128 C98 114 94 96 92 82 Z" fill="${RED}" transform="translate(4 3)"/>
+    <path class="dd" d="M92 84 C96 96 100 114 106 128" pathLength="1" style="--i:1"/>
+    <path class="dd" d="M92 84 C104 76 126 76 136 84 C146 98 148 114 144 128" pathLength="1" style="--i:1"/>
+    <path class="df" d="M66 130 C70 116 92 112 112 116 C130 118 158 116 168 126 C172 132 166 138 158 138 L74 138 C66 138 62 136 66 130 Z" fill="${SKY}" transform="translate(3 2)"/>
+    <path class="dd" d="M66 131 C70 117 92 112 112 116 C130 119 158 116 168 126 C172 132 168 137 160 137 L74 137" pathLength="1" style="--i:2"/>
+    <path class="dd" d="M92 124 C104 122 118 126 124 133" pathLength="1" style="--i:3"/>
+    <path class="df" d="M101 62 C100 50 108 40 120 41 C132 42 138 52 135 63 C132 73 120 78 110 75 C104 73 102 68 101 62 Z" fill="#fff"/>
+    <path class="dd" d="M101 62 C100 50 108 40 120 41 C132 42 138 52 135 63 C132 73 120 78 110 75 C104 73 102 68 101 62 Z" pathLength="1" style="--i:4"/>
+    <path class="df" d="M99 58 C96 40 110 30 126 34 C138 38 140 50 137 58 C130 50 118 47 108 52 C104 54 101 56 99 58 Z" fill="${INK}"/>
+    <circle class="df" cx="137" cy="30" r="8" fill="${INK}"/>
+    <path class="dd" d="M99 58 C96 40 110 30 126 34 C138 38 140 50 137 58" pathLength="1" style="--i:5"/>
+    <path class="dd" d="M103 62 L99 66 L103 68" pathLength="1" style="--i:6;stroke-width:2.2"/>
+    <path class="dd" d="M110 61 L110.5 62.5" pathLength="1" style="--i:6;stroke-width:3.6"/>
+    <path class="dd" d="M108 70 C110 72 113 72 115 70" pathLength="1" style="--i:6;stroke-width:2.2"/>
+    <path class="dd" d="M104 84 C90 92 76 104 60 112 C56 114 55 110 58 108" pathLength="1" style="--i:7"/>
+    <path class="dd" d="M114 86 C100 96 88 106 72 116" pathLength="1" style="--i:7"/>
+  </g>
+  <g class="me-laptop">
+    <path class="df" d="M6 62 C6 58 8 56 12 56 L62 54 C66 54 68 56 68 60 L67 104 C67 108 65 109 61 109 L12 111 C8 111 6 109 6 105 Z" fill="#fff"/>
+    <path class="dd" d="M6 62 C6 58 8 56 12 56 L62 54 C66 54 68 56 68 60 L67 104 C67 108 65 109 61 109 L12 111 C8 111 6 109 6 105 Z" pathLength="1" style="--i:8"/>
+    <path class="dd" d="M0 118 C20 122 50 121 78 115" pathLength="1" style="--i:9"/>
+    <text x="37" y="91" text-anchor="middle" font-family="'Pixelify Sans', monospace" font-weight="600" font-size="27" fill="${INK}" class="me-aa">Aa</text>
+    <rect x="52" y="94" width="5" height="10" fill="${RED}" class="me-cur"/>
+  </g>
+</g>`;
+
+// the ground: one long line, a bit wobbly, stretched to the box
+const ground = `<path class="dd" d="M2 7 C60 3 110 9 190 6 S330 2 420 7 S560 9 650 5 S800 2 880 7 S960 8 998 5" pathLength="1" style="--i:0;stroke-width:3"/>`;
+
+// ---- before and after: a few doodles round the window (the red question marks are the base's own letters)
+const cmpSet = set([
+  ['sparkle', { x: 44, y: 44, s: .6 }],
+  ['squiggle', { x: 160, y: 14, s: .7, r: -4 }],
+  ['heart', { x: 520, y: 26, s: .5, fill: RED, r: 10 }],
+  ['ring', { x: 24, y: 264, s: .6 }],
+  ['star', { x: 548, y: 250, s: .6, fill: SUN, r: -8 }],
+  ['cross', { x: 270, y: 436, s: .7 }],
+]);
+
+// ---- formats and small calls: little notes beside the headings
+const fmtSet = set([
+  ['arrow', { x: 0, y: 0, s: .9, r: 4 }],
+  ['sparkle', { x: 66, y: 44, s: .5, fill: SUN, fx: 3, fy: 3 }],
+]);
+const callsSet = set([
+  ['spiral', { x: 0, y: 6, s: .8 }],
+  ['heart', { x: 62, y: 0, s: .6, fill: RED, r: 8 }],
+  ['sparkle', { x: 112, y: 30, s: .6, fill: SUN }],
+  ['squiggle', { x: 24, y: 62, s: .6, r: -4 }],
+]);
+const callsEdge = set([
+  ['star', { x: 0, y: 0, s: .8, fill: SUN, r: 8 }],
+  ['ring', { x: 30, y: 62, s: .7 }],
+  ['cross', { x: 10, y: 100, s: .8 }],
+]);
+
+// ---- the landscape: a risograph print, built from seeded blobs so every edge is a little rough
+let seed = 11;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const f = (v: number) => v.toFixed(1);
+const smooth = (pts: [number, number][]) => {
+  const m = (a: [number, number], b: [number, number]) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const k = pts.length;
+  let d = `M${f(m(pts[0], pts[1])[0])} ${f(m(pts[0], pts[1])[1])}`;
+  for (let i = 1; i <= k; i++) {
+    const c = pts[i % k], e = m(c, pts[(i + 1) % k]);
+    d += `Q${f(c[0])} ${f(c[1])} ${f(e[0])} ${f(e[1])}`;
+  }
+  return d + 'Z';
+};
+// a lumpy ellipse; flat bottom when asked, so banks and bushes sit on their ridge
+const lump = (cx: number, cy: number, rx: number, ry: number, k = 14, j = .16, flat = false) => {
+  const pts: [number, number][] = [];
+  for (let i = 0; i < k; i++) {
+    const a = (i / k) * Math.PI * 2, w = 1 + (rnd() - .5) * 2 * j;
+    let y = cy + Math.sin(a) * ry * w;
+    if (flat && Math.sin(a) > .35) y = cy + ry * .62;
+    pts.push([cx + Math.cos(a) * rx * w, y]);
+  }
+  return `<path d="${smooth(pts)}"/>`;
+};
+const bank = (list: number[][], fill: string) => `<g fill="${fill}">${list.map(([x, y, rx, ry]) => lump(x, y, rx, ry, 16, .14, true)).join('')}</g>`;
+const bushes = (xs: number[], y: number, s = 1) => `<g fill="${RED}">${xs.map((x) => lump(x, y - 8 * s, 24 * s, 15 * s, 11, .22, true) + lump(x + 20 * s, y - 2 * s, 16 * s, 11 * s, 9, .22, true)).join('')}</g><g fill="#e03a1b">${xs.map((x) => lump(x - 6 * s, y - 10 * s, 9 * s, 6 * s, 8, .25)).join('')}</g>`;
+const tree = (x: number, y: number, s: number) => `<path d="M${x - 3 * s} ${y} C${x - 2 * s} ${y - 40 * s} ${x - 4 * s} ${y - 60 * s} ${x - 1 * s} ${y - 80 * s} L${x + 4 * s} ${y - 80 * s} C${x + 4 * s} ${y - 56 * s} ${x + 5 * s} ${y - 30 * s} ${x + 4 * s} ${y} Z" fill="${INK}"/>`
+  + `<g fill="#2f8f83">${lump(x, y - 104 * s, 44 * s, 50 * s, 15, .13)}${lump(x - 30 * s, y - 84 * s, 26 * s, 24 * s, 11, .18)}${lump(x + 32 * s, y - 88 * s, 27 * s, 26 * s, 11, .18)}</g>`
+  + `<g fill="#58b3a1">${lump(x - 10 * s, y - 116 * s, 18 * s, 15 * s, 9, .22)}${lump(x + 20 * s, y - 100 * s, 10 * s, 9 * s, 8, .25)}</g>`;
+// ploughed fields: sage ground with curved stripes that fan out toward the front
+const fields = (W: number, H: number, top: number, bands: number) => {
+  let s = `<path d="M0 ${top} C${W * .2} ${top - 12} ${W * .4} ${top + 8} ${W * .6} ${top - 4} S${W * .9} ${top - 10} ${W} ${top - 2} V${H} H0Z" fill="${SAGE}"/>`;
+  for (let i = 0; i < bands; i++) {
+    const t = (i + 1) / (bands + 1), y = top + (H - top) * t * t * .95 + 6, a = 3 + t * 9, h = 3 + t * 6;
+    s += `<path d="M-10 ${f(y)} C${W * .2} ${f(y - a)} ${W * .45} ${f(y + a)} ${W * .7} ${f(y - a * .6)} S${W * .95} ${f(y + a * .4)} ${W + 10} ${f(y)}" fill="none" stroke="${i % 2 ? '#86a05a' : '#b3c585'}" stroke-width="${f(h)}" stroke-linecap="round"/>`;
+  }
+  return s;
+};
+const wide = () => {
+  seed = 11;
+  return `<svg class="d4-land" viewBox="0 0 1080 340" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  ${bank([[60, 150, 130, 60], [190, 170, 120, 50], [340, 168, 150, 56], [520, 176, 150, 46], [700, 156, 150, 62], [860, 172, 130, 54], [1010, 150, 110, 62]], CREAM)}
+  <path d="M0 196 C140 176 260 200 420 190 S700 170 860 196 S1020 184 1080 190 V340 H0Z" fill="#6f9a5c"/>
+  ${tree(118, 200, 1)}
+  ${bushes([250, 330, 470, 560, 760, 850, 940, 1020], 196, 1)}
+  ${fields(1080, 340, 206, 7)}
+</svg>`;
+};
+const tall = () => {
+  seed = 5;
+  return `<svg class="d4-land" viewBox="0 0 390 380" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  ${bank([[40, 200, 90, 50], [150, 216, 100, 44], [290, 204, 110, 54], [380, 196, 60, 46]], CREAM)}
+  <path d="M0 232 C80 214 150 238 230 226 S350 214 390 226 V380 H0Z" fill="#6f9a5c"/>
+  ${tree(300, 236, .82)}
+  ${bushes([40, 110, 190], 232, .85)}
+  ${fields(390, 380, 246, 6)}
+</svg>`;
+};
+const skyDrift = () => {
+  seed = 23;
+  return `<svg class="d4-sky" viewBox="0 0 1080 300" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+  <g class="drift a"><g>${bank([[150, 70, 90, 34], [230, 82, 70, 28], [70, 86, 60, 24]], CREAM)}</g></g>
+  <g class="drift b"><g>${bank([[900, 120, 100, 36], [820, 132, 70, 26], [985, 134, 60, 24]], CREAM)}</g></g>
+  <g class="drift c"><g>${bank([[560, 36, 60, 22], [610, 44, 44, 18]], CREAM)}</g></g>
+</svg>`;
+};
+const skySm = () => {
+  seed = 31;
+  return `<svg class="d4-sky sm" viewBox="0 0 390 300" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+  <g class="drift a"><g>${bank([[70, 54, 60, 24], [120, 62, 44, 20]], CREAM)}</g></g>
+  <g class="drift b"><g>${bank([[320, 112, 56, 22], [280, 120, 40, 18]], CREAM)}</g></g>
+</svg>`;
+};
 ---
-{at === 'hero' && <div class="fp-deco" data-take="4" data-at="hero" aria-hidden="true"></div>}
-{at === 'stage' && <div class="fp-deco" data-take="4" data-at="stage" aria-hidden="true"></div>}
-{at === 'cmp' && <div class="fp-deco" data-take="4" data-at="cmp" aria-hidden="true"></div>}
-{at === 'fmt' && <div class="fp-deco" data-take="4" data-at="fmt" aria-hidden="true"></div>}
-{at === 'calls' && <div class="fp-deco" data-take="4" data-at="calls" aria-hidden="true"></div>}
-{at === 'install' && <div class="fp-deco" data-take="4" data-at="install" aria-hidden="true"></div>}
-{at === 'end' && <div class="fp-credit" data-take="4"></div>}
+{at === 'hero' && (
+  <div class="fp-deco" data-take="4" data-at="hero" aria-hidden="true">
+    <svg class="d4-hero lg" viewBox="0 0 1400 300" preserveAspectRatio="xMidYMin meet" set:html={heroLg} />
+    <svg class="d4-hero sm" viewBox="0 0 420 130" preserveAspectRatio="xMidYMin meet" set:html={heroSm} />
+  </div>
+)}
+{at === 'stage' && (
+  <div class="fp-deco" data-take="4" data-at="stage" aria-hidden="true">
+    <svg class="d4-side" viewBox="700 0 380 420" preserveAspectRatio="xMaxYMin meet" set:html={stageSide} />
+    <svg class="d4-ground" viewBox="0 0 1000 12" preserveAspectRatio="none" set:html={ground} />
+    <svg class="d4-cat" viewBox="0 -8 114 72" set:html={cat} />
+    <svg class="d4-me" viewBox="0 0 180 140" set:html={person} />
+  </div>
+)}
+{at === 'cmp' && (
+  <div class="fp-deco" data-take="4" data-at="cmp" aria-hidden="true">
+    <svg class="d4-cmp" viewBox="0 0 600 480" preserveAspectRatio="xMidYMid slice" set:html={cmpSet} />
+  </div>
+)}
+{at === 'fmt' && (
+  <div class="fp-deco" data-take="4" data-at="fmt" aria-hidden="true">
+    <svg class="d4-fmt" viewBox="0 0 90 80" set:html={fmtSet} />
+  </div>
+)}
+{at === 'calls' && (
+  <div class="fp-deco" data-take="4" data-at="calls" aria-hidden="true">
+    <svg class="d4-calls" viewBox="0 0 150 100" set:html={callsSet} />
+    <svg class="d4-edge" viewBox="0 0 60 130" set:html={callsEdge} />
+  </div>
+)}
+{at === 'install' && (
+  <div class="fp-deco" data-take="4" data-at="install" aria-hidden="true">
+    <Fragment set:html={skyDrift()} />
+    <Fragment set:html={skySm()} />
+    <Fragment set:html={wide()} />
+    <Fragment set:html={tall()} />
+  </div>
+)}
+{at === 'end' && (
+  <p class="fp-credit" data-take="4">Art: <a href="https://mjpro.ai" target="_blank" rel="noopener">MJ Pro by ciguleva</a> (the crayon hearts on the small calls). The doodles and the landscape are hand-drawn SVG.</p>
+)}

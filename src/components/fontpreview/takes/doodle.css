@@ -1,1 +1,243 @@
-/* take 4: doodle and print. everything is scoped to .pj.fp[data-take="4"] so it only wins when this take is on */
+/* take 4: doodle and print. everything is scoped to html .pj.fp[data-take="4"] so it only wins when this take is on.
+   a notebook page drawn by hand (one ink, spot colours used like a printer would) that ends in a printed landscape */
+
+html .pj.fp[data-take="4"] :is(.fp-deco, .fp-credit):not([data-take="4"]) { display: none; }
+.pj.fp:not([data-take="4"]) :is(.fp-deco[data-take="4"], .fp-credit[data-take="4"]) { display: none; }
+
+html .pj.fp[data-take="4"] {
+  --ink: #1f1d1b; --red: #ff4b2b; --sky: #6fa8e6; --lime: #b8d24a; --sun: #ffd04a;
+  --wob: 28px 22px 30px 20px / 22px 30px 20px 28px;
+  --wob2: 20px 30px 22px 28px / 30px 20px 28px 22px;
+  overflow-x: clip;
+}
+
+/* ---- the doodles themselves: a line drawn with a round marker, then filled with a slightly slipped colour */
+html .pj.fp[data-take="4"] .fp-deco[data-take="4"] svg { position: absolute; overflow: visible; }
+html .pj.fp[data-take="4"] .dd { fill: none; stroke: var(--ink); stroke-width: var(--sw, 3); stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1.5; pointer-events: all; }
+html .pj.fp[data-take="4"] .df { pointer-events: all; }
+html .pj.fp[data-take="4"] .dw { transform-box: fill-box; transform-origin: center; }
+html .pj.fp[data-take="4"] .dw.is-wig, html .pj.fp[data-take="4"] .dg-cat.is-wig, html .pj.fp[data-take="4"] .dg-me.is-wig { animation: d4-wig .6s cubic-bezier(.3, 1.5, .5, 1); }
+@keyframes d4-wig { 0% { transform: none; } 25% { transform: rotate(-9deg) scale(1.08); } 55% { transform: rotate(6deg) scale(.97); } 80% { transform: rotate(-2deg); } 100% { transform: none; } }
+html .pj.fp[data-take="4"] .dg-cat, html .pj.fp[data-take="4"] .dg-me { transform-box: fill-box; transform-origin: 50% 100%; }
+
+/* the draw-in: every line starts undrawn until its section has been seen; fills fade in behind the pen */
+@media (prefers-reduced-motion: no-preference) {
+  html .pj.fp[data-take="4"] .fp-deco[data-take="4"]:not([data-draw="1"]) .dd { stroke-dashoffset: 1; }
+  html .pj.fp[data-take="4"] .fp-deco[data-take="4"]:not([data-draw="1"]) .df { opacity: 0; }
+  html .pj.fp[data-take="4"] .fp-deco[data-take="4"] .dd { transition: stroke-dashoffset 1.15s cubic-bezier(.55, 0, .25, 1) calc(var(--i, 0) * 55ms); }
+  html .pj.fp[data-take="4"] .fp-deco[data-take="4"] .df { transition: opacity .5s ease calc(var(--i, 0) * 55ms + 450ms); }
+  html .pj.fp[data-take="4"] .fp-deco[data-take="4"]:not([data-draw="1"]) .d4-ground { clip-path: inset(0 100% 0 0); }
+  html .pj.fp[data-take="4"] .d4-ground { clip-path: inset(0); transition: clip-path 1.3s cubic-bezier(.55, 0, .25, 1); }
+}
+
+/* ---- hero ---- */
+html .pj.fp[data-take="4"] .fp-hero { padding-top: clamp(96px, 9vw, 108px); }
+html .pj.fp[data-take="4"] .fp-hero > :not(.fp-deco) { position: relative; z-index: 1; }
+html .pj.fp[data-take="4"] .d4-hero { top: 0; height: auto; }
+html .pj.fp[data-take="4"] .d4-hero.lg { left: 0; width: 100%; }
+html .pj.fp[data-take="4"] .d4-hero.sm { display: none; left: 50%; width: min(100%, 560px); translate: -50% 0; }
+html .pj.fp[data-take="4"] .dg { cursor: default; }
+@media (hover: hover) and (pointer: fine) { html .pj.fp[data-take="4"] .d4-hero .dg, html .pj.fp[data-take="4"] .d4-side .dg { cursor: pointer; } }
+html .pj.fp[data-take="4"] h1 { position: relative; color: var(--ink) !important; font-size: clamp(56px, 9vw, 112px) !important; font-variation-settings: "ROND" 100 !important; }
+/* one wobbly red underline under the second word, drawn left to right */
+html .pj.fp[data-take="4"] h1::after {
+  content: ""; position: absolute; right: -.02em; bottom: -.14em; width: 58%; height: .22em; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 28' preserveAspectRatio='none'%3E%3Cpath d='M4 16 C50 6 112 20 170 10 S262 14 296 7' fill='none' stroke='%23ff4b2b' stroke-width='7' stroke-linecap='round'/%3E%3Cpath d='M30 24 C84 18 150 26 214 19' fill='none' stroke='%23ff4b2b' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html .pj.fp[data-take="4"] h1::after { clip-path: inset(0); transition: clip-path .9s cubic-bezier(.55, 0, .25, 1) .9s; }
+  html .pj.fp[data-take="4"] .fp-hero:has(.fp-deco[data-take="4"]:not([data-draw="1"])) h1::after { clip-path: inset(0 100% 0 0); }
+}
+html .pj.fp[data-take="4"] .fp-lede { color: var(--ink); }
+html .pj.fp[data-take="4"] .fp-dl { background: var(--ink); box-shadow: 3px 4px 0 var(--red); border-radius: 99px 90px 99px 92px / 90px 99px 92px 99px; }
+@media (hover: hover) and (pointer: fine) { html .pj.fp[data-take="4"] .fp-dl:hover { background: var(--ink); transform: translate(-1px, -1px) rotate(-1deg); box-shadow: 4px 5px 0 var(--red); } }
+
+/* ---- stage: a white page with the windows on it, and a ground line under the keys ---- */
+html .pj.fp[data-take="4"] .fp-stage { --scene: clamp(112px, 14vw, 260px); }
+html .pj.fp[data-take="4"] .fp-wall { display: none; }
+html .pj.fp[data-take="4"] .fp-box { overflow: visible; border-radius: 0; background: #fff; padding-bottom: var(--scene); }
+html .pj.fp[data-take="4"] .fp-hint { color: var(--ink); opacity: .78; }
+html .pj.fp[data-take="4"] .fp-hint.out { opacity: 0; }
+html .pj.fp[data-take="4"] .fp-win.fp-finder { box-shadow: 0 0 0 2.5px var(--ink), 7px 8px 0 var(--sky); border-radius: 14px; }
+html .pj.fp[data-take="4"] .fp-win.fp-ql { box-shadow: 0 0 0 2.5px var(--ink), 8px 9px 0 var(--sun); border-radius: 14px; }
+html .pj.fp[data-take="4"] .fp-key { color: var(--ink); border-radius: 13px 11px 14px 10px; box-shadow: inset 0 0 0 2px var(--ink), 0 3px 0 var(--ink); }
+html .pj.fp[data-take="4"] .fp-key:active, html .pj.fp[data-take="4"] .fp-key.down { box-shadow: inset 0 0 0 2px var(--ink), 0 0 0 var(--ink); }
+html .pj.fp[data-take="4"] .fp-key.is-space { background: var(--sun); }
+html .pj.fp[data-take="4"] .fp-key[aria-disabled="true"] { color: var(--pj-3); box-shadow: inset 0 0 0 2px rgba(31, 29, 27, .3), 0 3px 0 rgba(31, 29, 27, .3); }
+html .pj.fp[data-take="4"] .d4-side { right: 0; top: 0; width: 37%; height: calc(100% - var(--scene)); }
+html .pj.fp[data-take="4"] .d4-side .dg { pointer-events: auto; }
+html .pj.fp[data-take="4"] .d4-ground { left: 1%; right: 1%; bottom: 20px; width: 98%; height: 12px; }
+html .pj.fp[data-take="4"] .d4-cat { left: 4%; bottom: 20px; width: clamp(84px, 9vw, 190px); height: auto; pointer-events: none; }
+html .pj.fp[data-take="4"] .d4-me { right: 4%; bottom: 20px; width: clamp(124px, 13vw, 270px); height: auto; pointer-events: none; }
+html .pj.fp[data-take="4"] .dg-cat, html .pj.fp[data-take="4"] .dg-me { pointer-events: auto; cursor: pointer; }
+/* the cat's ear and eye, the z's, and the laptop's cursor */
+html .pj.fp[data-take="4"] .cat-ear { transform-box: fill-box; transform-origin: 100% 100%; }
+html .pj.fp[data-take="4"] .cat-open { opacity: 0; }
+html .pj.fp[data-take="4"] .cat-z { opacity: 0; fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+html .pj.fp[data-take="4"] .dg-cat.is-twitch .cat-ear { animation: d4-ear .5s ease-in-out 2; }
+html .pj.fp[data-take="4"] .dg-cat.is-twitch .cat-eye { opacity: 0; }
+html .pj.fp[data-take="4"] .dg-cat.is-twitch .cat-open { opacity: 1; }
+html .pj.fp[data-take="4"] .dg-cat.is-twitch .cat-z { animation: d4-z 2.4s ease-out forwards; }
+html .pj.fp[data-take="4"] .fp-stage[data-open] .dg-cat .cat-ear { animation: d4-ear .6s ease-in-out 1; }
+@keyframes d4-ear { 0%, 100% { transform: rotate(0); } 35% { transform: rotate(-22deg); } 70% { transform: rotate(6deg); } }
+@keyframes d4-z { 0% { opacity: 0; transform: translateY(8px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
+html .pj.fp[data-take="4"] .me-cur { animation: d4-blink 1.1s steps(1) infinite; }
+@keyframes d4-blink { 50% { opacity: 0; } }
+html .pj.fp[data-take="4"] .dg-me.is-wig .me-laptop { animation: none; }
+
+/* ---- before and after: a sheet of notebook paper ---- */
+html .pj.fp[data-take="4"] .fp-cmp-stage { background: #fff; border: 2.5px solid var(--ink); border-radius: var(--wob); }
+html .pj.fp[data-take="4"] .fp-cmp-stage::after { display: none; }
+html .pj.fp[data-take="4"] .fp-cmp-stage > :not(.fp-conf):not(.fp-deco) { z-index: 2; }
+html .pj.fp[data-take="4"] .d4-cmp { inset: 0; width: 100%; height: 100%; }
+html .pj.fp[data-take="4"] .fp-conf span { font: italic 400 min(calc(var(--s) * .85cqw), 120px) / 1 var(--inst-serif); }
+html .pj.fp[data-take="4"] .fp-conf i { color: var(--red); opacity: 1; }
+html .pj.fp[data-take="4"] .fp-conf b { color: var(--ink); font-weight: 400; }
+html .pj.fp[data-take="4"] .fp-cmp-stage .fp-cmp-win { box-shadow: 0 0 0 2.5px var(--ink), 7px 8px 0 var(--sun); }
+/* the segmented controls, as hand-outlined pills; the chosen one is ink */
+html .pj.fp[data-take="4"] .fp-seg { background: #fff; box-shadow: inset 0 0 0 2.5px var(--ink); border-radius: 30px 24px 28px 22px / 24px 30px 22px 28px; }
+html .pj.fp[data-take="4"] .fp-cmp-stage .fp-seg { background: #fff; }
+html .pj.fp[data-take="4"] .fp-seg .fp-ind { background: var(--ink); color: #fff; border-radius: inherit; }
+html .pj.fp[data-take="4"] .fp-seg:not(:has(.fp-ind)) button:is([aria-pressed="true"], [aria-selected="true"]) { background: var(--ink); color: #fff; }
+html .pj.fp[data-take="4"] .fp-seg button, html .pj.fp[data-take="4"] .fp-cmp-stage .fp-seg button { color: var(--ink); }
+html .pj.fp[data-take="4"] .fp-seg button:is([aria-pressed="true"], [aria-selected="true"]), html .pj.fp[data-take="4"] .fp-cmp-stage .fp-seg button:is([aria-pressed="true"]) { color: #fff; }
+
+/* ---- formats: paper cards with a hand-drawn outline and a spot colour printed a little off behind the extension ---- */
+html .pj.fp[data-take="4"] .fp-fmt > :not(.fp-deco) { position: relative; z-index: 1; }
+html .pj.fp[data-take="4"] .d4-fmt { left: 67%; top: 18px; width: clamp(64px, 8vw, 92px); height: auto; }
+html .pj.fp[data-take="4"] .fp-try { box-shadow: inset 0 0 0 2.5px var(--ink); }
+html .pj.fp[data-take="4"] .fp-fmt-row li { background: #fff; color: var(--ink); border: 2.5px solid var(--ink); border-radius: 28px 22px 30px 20px / 22px 30px 20px 28px; }
+html .pj.fp[data-take="4"] .fp-fmt-row li:nth-child(even) { border-radius: 22px 30px 20px 28px / 30px 20px 28px 22px; }
+html .pj.fp[data-take="4"] .fp-fmt-row li:nth-child(3n) { border-radius: 30px 20px 26px 24px / 20px 28px 24px 30px; }
+html .pj.fp[data-take="4"] .fp-fmt-row li:not(.fp-fmt-note)::after { display: none; }
+html .pj.fp[data-take="4"] .fp-fmt-row li:not(.fp-fmt-note)::before {
+  content: ""; position: absolute; z-index: 0; left: 10%; top: 15%; width: 72%; height: 34%; background: var(--b, var(--sun)); border-radius: 46% 54% 50% 50% / 58% 42% 58% 42%;
+  rotate: -4deg; translate: 7px 6px; transition: rotate .4s cubic-bezier(.3, 1.4, .5, 1);
+}
+html .pj.fp[data-take="4"] .fp-fmt-row li:nth-child(1) { --b: var(--red); }
+html .pj.fp[data-take="4"] .fp-fmt-row li:nth-child(2) { --b: var(--sun); }
+html .pj.fp[data-take="4"] .fp-fmt-row li:nth-child(3) { --b: var(--sky); }
+html .pj.fp[data-take="4"] .fp-fmt-row li:nth-child(4) { --b: var(--lime); }
+html .pj.fp[data-take="4"] .fp-fmt-row li:nth-child(5) { --b: var(--sky); }
+html .pj.fp[data-take="4"] .fp-fmt-row li:nth-child(6) { --b: var(--sun); }
+html .pj.fp[data-take="4"] .fp-fmt-row li:nth-child(7) { --b: var(--red); }
+html .pj.fp[data-take="4"] .fp-fmt-row li:nth-child(even)::before { rotate: 3deg; }
+html .pj.fp[data-take="4"] .fp-fmt-badge { background: var(--ink); color: #fff; }
+html .pj.fp[data-take="4"] .fp-fmt-badge svg rect[fill="#fff"] { fill: var(--ink); }
+html .pj.fp[data-take="4"] .fp-fmt-card:focus-visible { outline-color: var(--ink); }
+html .pj.fp[data-take="4"] .fp-fmt-row .fp-fmt-note { box-shadow: none; }
+@media (hover: hover) and (pointer: fine) { html .pj.fp[data-take="4"] .fp-fmt-row li:not(.fp-fmt-note):hover::before { rotate: -9deg; } }
+
+/* ---- small calls: each toy on its own sheet, with one printed shape behind it and crayon hearts in a corner ---- */
+html .pj.fp[data-take="4"] .fp-calls > :not(.fp-deco) { position: relative; z-index: 1; }
+html .pj.fp[data-take="4"] .d4-calls { left: min(44%, 430px); top: 0; width: 132px; height: auto; }
+html .pj.fp[data-take="4"] .d4-edge { right: -6px; top: 22%; width: 44px; height: auto; }
+html .pj.fp[data-take="4"] .fp-call-stage { background: #fff; color: var(--ink); border: 2.5px solid var(--ink); border-radius: var(--wob); }
+html .pj.fp[data-take="4"] .fp-call:nth-child(even) .fp-call-stage { border-radius: var(--wob2); }
+html .pj.fp[data-take="4"] .fp-call-stage::before {
+  content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: 66%; aspect-ratio: 1.15; max-height: 78%; background: var(--sp, var(--sun));
+  border-radius: 52% 48% 55% 45% / 48% 56% 44% 52%; translate: -46% -48%; rotate: -5deg;
+}
+html .pj.fp[data-take="4"] .fp-call:nth-child(1) { --sp: var(--sun); }
+html .pj.fp[data-take="4"] .fp-call:nth-child(2) { --sp: var(--sky); }
+html .pj.fp[data-take="4"] .fp-call:nth-child(3) { --sp: var(--lime); }
+html .pj.fp[data-take="4"] .fp-call:nth-child(4) { --sp: var(--red); }
+html .pj.fp[data-take="4"] .fp-call:nth-child(even) .fp-call-stage::before { rotate: 6deg; }
+html .pj.fp[data-take="4"] .fp-call-stage::after {
+  inset: auto; right: -14px; top: -14px; width: 190px; height: 190px; opacity: .32; -webkit-mask-image: radial-gradient(closest-side, #000 50%, transparent); mask-image: radial-gradient(closest-side, #000 50%, transparent); mix-blend-mode: multiply; background: url("/assets/work/font-preview/art/doodle-hearts.webp") 78% 18% / 520px auto no-repeat; rotate: -6deg;
+}
+html .pj.fp[data-take="4"] .fp-call:nth-child(even) .fp-call-stage::after { right: auto; top: auto; bottom: -14px; left: -14px; background-position: 30% 22%; rotate: 5deg; }
+html .pj.fp[data-take="4"] .fp-flag { box-shadow: 0 0 0 2px var(--ink); }
+html .pj.fp[data-take="4"] .fp-call-stage :is(.fp-toy-btns button, .fp-s-pill, .fp-t-sw, .fp-g-row button) { box-shadow: 0 0 0 2px var(--ink), 0 4px 0 var(--ink); }
+html .pj.fp[data-take="4"] .fp-call-stage :is(.fp-toy-btns button, .fp-s-pill, .fp-t-sw, .fp-g-row button):active { box-shadow: 0 0 0 2px var(--ink); }
+html .pj.fp[data-take="4"] .fp-toy-btns button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ink); }
+html .pj.fp[data-take="4"] .fp-g-row button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ink); background: var(--sun); }
+html .pj.fp[data-take="4"] .fp-g-row button.is-miss { color: var(--ink); background: #fff; box-shadow: 0 0 0 2px var(--ink), 0 4px 0 var(--ink); }
+html .pj.fp[data-take="4"] .fp-g-row button.is-miss[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ink); background: var(--sun); }
+html .pj.fp[data-take="4"] .fp-g-card { box-shadow: 0 0 0 2.5px var(--ink), 5px 6px 0 var(--ink); border-radius: 20px 24px 20px 26px / 24px 20px 26px 20px; }
+html .pj.fp[data-take="4"] .fp-t-win { box-shadow: 0 0 0 2.5px var(--ink), 6px 7px 0 var(--ink); }
+html .pj.fp[data-take="4"] .fp-t-win[data-look="dark"] { box-shadow: 0 0 0 2.5px var(--ink), 6px 7px 0 var(--ink); }
+html .pj.fp[data-take="4"] .fp-wt input::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--ink); }
+html .pj.fp[data-take="4"] .fp-lock .sh { stroke: var(--ink); }
+html .pj.fp[data-take="4"] .fp-lock .bd { fill: var(--sun); stroke: var(--ink); stroke-width: 4; }
+html .pj.fp[data-take="4"] .fp-s-lock { background: #fff; color: var(--ink); box-shadow: 0 0 0 2px var(--ink); }
+html .pj.fp[data-take="4"] .fp-stamp { color: var(--red); border-color: var(--red); }
+html .pj.fp[data-take="4"] .fp-g-note { color: var(--ink); }
+
+/* ---- install: the printed landscape. a sky of grain, cream cloud banks, a tree, red-orange bushes on a ridge, sage fields ---- */
+html .pj.fp[data-take="4"] .fp-install { background: var(--sky); color: var(--ink); border-radius: 30px; padding-bottom: clamp(24px, 3vw, 32px); }
+html .pj.fp[data-take="4"] .fp-install > :not(.fp-deco) { position: relative; z-index: 1; }
+html .pj.fp[data-take="4"] .fp-install::before { display: none; }
+html .pj.fp[data-take="4"] .fp-install::after { z-index: 0; opacity: .3; mix-blend-mode: multiply; }
+html .pj.fp[data-take="4"] .fp-install h2 { color: var(--ink); }
+html .pj.fp[data-take="4"] .d4-sky { left: 0; top: 0; width: 100%; height: 300px; }
+html .pj.fp[data-take="4"] .d4-sky.sm, html .pj.fp[data-take="4"] .d4-land + .d4-land { display: none; }
+html .pj.fp[data-take="4"] .d4-land { left: 0; bottom: 0; width: 100%; height: 340px; }
+html .pj.fp[data-take="4"] .drift > g { transform-box: fill-box; }
+@media (prefers-reduced-motion: no-preference) {
+  html .pj.fp[data-take="4"] .drift { animation: d4-drift 64s ease-in-out infinite alternate; animation-play-state: paused; }
+  html .pj.fp[data-take="4"] .drift.b { animation-duration: 82s; animation-direction: alternate-reverse; }
+  html .pj.fp[data-take="4"] .drift.c { animation-duration: 58s; }
+  html .pj.fp[data-take="4"] .fp-deco[data-run="1"] .drift { animation-play-state: running; }
+}
+@keyframes d4-drift { from { transform: translateX(-34px); } to { transform: translateX(46px); } }
+html .pj.fp[data-take="4"] .fp-spacekey { rotate: -4deg; }
+html .pj.fp[data-take="4"] .fp-spacekey .kb { fill: var(--ink); }
+html .pj.fp[data-take="4"] .fp-spacekey .kt { fill: #fff; stroke: var(--ink); stroke-width: 3.5; }
+html .pj.fp[data-take="4"] .fp-spacekey path { stroke: var(--ink); }
+html .pj.fp[data-take="4"] .fp-install .fp-seg { background: #fff; }
+html .pj.fp[data-take="4"] .fp-install .fp-seg button { color: var(--ink); }
+html .pj.fp[data-take="4"] .fp-install .fp-seg button:is([aria-selected="true"]) { color: #fff; }
+html .pj.fp[data-take="4"] .fp-install .fp-panels p, html .pj.fp[data-take="4"] .fp-install .fp-end { color: var(--ink); }
+html .pj.fp[data-take="4"] .fp-install .fp-panels p code, html .pj.fp[data-take="4"] .fp-install a { color: var(--ink); text-decoration-color: rgba(31, 29, 27, .5); }
+html .pj.fp[data-take="4"] .fp-code { background: #fff; box-shadow: 0 0 0 2.5px var(--ink), 5px 6px 0 var(--ink); border-radius: 16px 14px 17px 13px; }
+html .pj.fp[data-take="4"] .fp-code code, html .pj.fp[data-take="4"] .fp-prompt pre { color: var(--ink); }
+html .pj.fp[data-take="4"] .fp-copy { background: var(--ink); color: #fff; box-shadow: none; border-radius: 10px 8px 11px 9px; }
+html .pj.fp[data-take="4"] .fp-panels .fp-dl, html .pj.fp[data-take="4"] .fp-install .fp-dl { background: var(--red); color: var(--ink) !important; box-shadow: 0 0 0 2.5px var(--ink), 4px 5px 0 var(--ink); }
+html .pj.fp[data-take="4"] .fp-end { margin-top: clamp(64px, 8vw, 88px) !important; padding-top: 0; border-top: 0; font-weight: 500; }
+html .pj.fp[data-take="4"] .fp-credit { color: var(--pj-2); }
+html .pj.fp[data-take="4"] .fp-credit a { color: inherit; }
+
+/* ---- tablet ---- */
+@media (max-width: 900px) {
+  html .pj.fp[data-take="4"] .d4-hero.lg { display: none; }
+  html .pj.fp[data-take="4"] .d4-hero.sm { display: block; }
+  html .pj.fp[data-take="4"] .fp-hero { padding-top: 112px; }
+  html .pj.fp[data-take="4"] .d4-calls { display: none; }
+  html .pj.fp[data-take="4"] .d4-fmt { left: auto; right: 0; top: 0; }
+}
+
+/* ---- phone: a few doodles over the title, the scene under the keys, a tall printed landscape ---- */
+@media (max-width: 640px) {
+  html .pj.fp[data-take="4"] .fp-hero { padding-top: 96px; }
+  html .pj.fp[data-take="4"] .fp-stage { --scene: 100px; }
+  html .pj.fp[data-take="4"] .d4-side { display: none; }
+  html .pj.fp[data-take="4"] .fp-box { padding-bottom: var(--scene); }
+  html .pj.fp[data-take="4"] .d4-ground { left: 3%; right: 3%; bottom: 18px; width: 94%; }
+  html .pj.fp[data-take="4"] .d4-cat { left: 6%; bottom: 18px; width: 84px; }
+  html .pj.fp[data-take="4"] .d4-me { right: 5%; bottom: 18px; width: 126px; }
+  html .pj.fp[data-take="4"] .fp-win.fp-finder { box-shadow: 0 0 0 2.5px var(--ink), 5px 6px 0 var(--sky); }
+  html .pj.fp[data-take="4"] .fp-win.fp-ql { box-shadow: 0 0 0 2.5px var(--ink), 5px 6px 0 var(--sun); }
+  html .pj.fp[data-take="4"] .fp-cmp-stage { border-radius: 24px 20px 26px 18px / 20px 26px 18px 24px; }
+  html .pj.fp[data-take="4"] .fp-conf span { font-size: calc(var(--s) * 1.5cqw); }
+  html .pj.fp[data-take="4"] .d4-fmt { display: none; }
+  html .pj.fp[data-take="4"] .fp-fmt-row li { min-height: 240px; }
+  html .pj.fp[data-take="4"] .fp-call-stage { border-radius: 24px 20px 26px 18px / 20px 26px 18px 24px; }
+  html .pj.fp[data-take="4"] .d4-edge { display: none; }
+  html .pj.fp[data-take="4"] .fp-install { padding-bottom: 20px; }
+  html .pj.fp[data-take="4"] .d4-sky:not(.sm) { display: none; }
+  html .pj.fp[data-take="4"] .d4-sky.sm { display: block; height: 300px; }
+  html .pj.fp[data-take="4"] .d4-land { display: none; }
+  html .pj.fp[data-take="4"] .d4-land + .d4-land { display: block; height: 380px; }
+  html .pj.fp[data-take="4"] .fp-end { margin-top: 84px !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html .pj.fp[data-take="4"] .me-cur { animation: none; }
+  html .pj.fp[data-take="4"] .dw.is-wig, html .pj.fp[data-take="4"] .dg-cat.is-twitch .cat-ear, html .pj.fp[data-take="4"] .fp-stage[data-open] .dg-cat .cat-ear { animation: none; }
+  html .pj.fp[data-take="4"] .dg-cat.is-twitch .cat-z { animation: none; opacity: 1; }
+}
+
+html .pj.fp[data-take="4"] .fp-install .fp-panels p code { color: var(--ink); background: #fff; padding: 2px 7px; border-radius: 7px; box-shadow: 0 0 0 1.5px var(--ink); }
+html .pj.fp[data-take="4"] .fp-install .fp-panels p code { color: var(--ink) !important; }
+html .pj.fp[data-take="4"] .fp-call-stage .fp-s-pill { display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 18px; border-radius: 99px; background: #fff; color: var(--ink); font: 500 15px/1 var(--display); }

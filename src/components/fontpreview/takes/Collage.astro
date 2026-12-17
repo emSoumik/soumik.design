@@ -1,12 +1,139 @@
 ---
 // take 3: type collage. decoration for each slot (see Deco.astro). every node is aria-hidden decoration inside .fp-deco[data-take="3"];
-// give a node pointer-events: auto in takes/collage.css if it is meant to be touched
+// pixel art is drawn from letter grids below (one rect per run, crisp edges), so it stays themeable and tiny
 const { at } = Astro.props;
+
+const GLYPH: Record<string, string[]> = {
+  A: ['.XXXX.', 'XX..XX', 'XX..XX', 'XXXXXX', 'XX..XX', 'XX..XX', 'XX..XX'],
+  S: ['.XXXX', 'X....', 'X....', '.XXX.', '....X', '....X', 'XXXX.'],
+  a: ['.XXXX.', '....XX', '.XXXXX', 'XX..XX', 'XX..XX', '.XXXXX'],
+  p: ['XXXX.', 'X...X', 'X...X', 'X...X', 'XXXX.', 'X....', 'X....'],
+  c: ['.XXXX', 'X....', 'X....', 'X....', '.XXXX'],
+  e: ['.XXX.', 'X...X', 'XXXXX', 'X....', '.XXXX'],
+};
+// letters sit on one grid: capitals from row 0, lowercase from row 2 (x-height), p hangs two rows lower
+const word = (s: string) => {
+  const rows = Array.from({ length: 9 }, () => '');
+  [...s].forEach((ch, i) => {
+    const g = GLYPH[ch];
+    const top = ch === 'A' || ch === 'S' ? 0 : ch === 'a' ? 1 : 2;
+    rows.forEach((_, r) => { const k = r - top; rows[r] += (g[k] ?? '.'.repeat(g[0].length)) + (i < s.length - 1 ? '.' : ''); });
+  });
+  return rows;
+};
+// one rect per horizontal run of the same character; cls maps a character to a class (or null to skip)
+const pix = (rows: string[], cls: Record<string, string>) =>
+  rows.map((row, y) => {
+    let out = '';
+    for (let x = 0; x < row.length;) {
+      const ch = row[x]; let n = 1;
+      while (row[x + n] === ch) n++;
+      if (cls[ch]) out += `<rect class="${cls[ch]}" x="${x}" y="${y}" width="${n}" height="1"/>`;
+      x += n;
+    }
+    return out;
+  }).join('');
+
+const AA = word('Aa');
+const SPACE = word('Space');
+const BULB = ['..oooooo..', '.oggggggo.', 'oghggggggo', 'oghggggggo', 'oggggggggo', 'oggggggggo', '.oggggggo.', '..oggggo..', '...oggo...', '...oooo...', '...obbo...', '....oo....'];
+const ARROW = ['..XXXXXX....', '.XX....XX...', 'XX......XX..', '........XX..', '........XX..', '........XX..', '........XX..', '......XXXXXX', '.......XXXX.', '........XX..'];
+// the pixel circle with a face
+const FACE = Array.from({ length: 21 }, (_, y) => Array.from({ length: 21 }, (_, x) => ((x - 10) ** 2 + (y - 10) ** 2 <= 10.3 ** 2 ? 'f' : '.')).join(''));
+const stamp = (r: number, cols: number[], ch: string) => { FACE[r] = FACE[r].split('').map((c, i) => (cols.includes(i) ? ch : c)).join(''); };
+[7, 8, 9].forEach((r) => stamp(r, [6, 7, 13, 14], 'k'));
+stamp(12, [5, 15], 'k'); stamp(13, [6, 14], 'k'); stamp(14, [7, 8, 9, 10, 11, 12, 13], 'k');
+// three small icons: sparkles, a mug, a rain cloud
+const SPARK = ['...X...', '...X...', '.XXXXX.', 'XXXXXXX', '.XXXXX.', '...X...', '...X...'];
+const MUGP = ['.X.X.X.', '.......', 'XXXXXX.', 'XXXXXXX', 'XXXXXXX', 'XXXXX.X', '.XXXX..'];
+const CLOUD = ['..XXX....', '.XXXXXX..', 'XXXXXXXXX', 'XXXXXXXXX', '.........', '.X..X..X.', '..X..X..X'];
+const K = { X: 'ink' };
 ---
-{at === 'hero' && <div class="fp-deco" data-take="3" data-at="hero" aria-hidden="true"></div>}
-{at === 'stage' && <div class="fp-deco" data-take="3" data-at="stage" aria-hidden="true"></div>}
-{at === 'cmp' && <div class="fp-deco" data-take="3" data-at="cmp" aria-hidden="true"></div>}
-{at === 'fmt' && <div class="fp-deco" data-take="3" data-at="fmt" aria-hidden="true"></div>}
-{at === 'calls' && <div class="fp-deco" data-take="3" data-at="calls" aria-hidden="true"></div>}
-{at === 'install' && <div class="fp-deco" data-take="3" data-at="install" aria-hidden="true"></div>}
-{at === 'end' && <div class="fp-credit" data-take="3"></div>}
+{at === 'hero' && (
+  <div class="fp-deco" data-take="3" data-at="hero" aria-hidden="true">
+    <svg class="c-aa" viewBox="0 0 13 7" shape-rendering="crispEdges"><Fragment set:html={pix(AA.slice(0, 7), { X: 'aa' })} /></svg>
+    <span class="c-live" data-c-live>G</span>
+    <span class="c-year">(2026)</span>
+    <span class="c-note"><em>Press space</em></span>
+    <svg class="c-arrow" viewBox="0 0 12 10" shape-rendering="crispEdges"><Fragment set:html={pix(ARROW, { X: 'ink' })} /></svg>
+    <div class="c-bulb" data-c-bulb>
+      <svg viewBox="-3 -3 16 18" shape-rendering="crispEdges" overflow="visible">
+        <circle class="halo h2" cx="5" cy="5" r="9.5" /><circle class="halo h1" cx="5" cy="5" r="7" />
+        <Fragment set:html={pix(BULB, { o: 'ink', g: 'glass', h: 'hi', b: 'base' })} />
+      </svg>
+    </div>
+  </div>
+)}
+{at === 'stage' && (
+  <div class="fp-deco" data-take="3" data-at="stage" aria-hidden="true">
+    <div class="c-block"></div>
+    <div class="c-photo">
+      <picture>
+        <source srcset="/assets/work/font-preview/art/vase.avif" type="image/avif" />
+        <img src="/assets/work/font-preview/art/vase.webp" alt="" width="1000" height="1336" loading="lazy" decoding="async" />
+      </picture>
+      <div class="c-icons">
+        <svg viewBox="0 0 7 7" shape-rendering="crispEdges"><Fragment set:html={pix(SPARK, K)} /></svg>
+        <svg viewBox="0 0 7 7" shape-rendering="crispEdges"><Fragment set:html={pix(MUGP, K)} /></svg>
+        <svg viewBox="0 0 9 7" shape-rendering="crispEdges"><Fragment set:html={pix(CLOUD, K)} /></svg>
+      </div>
+    </div>
+    <span class="c-big"><em>Select, then press space.</em></span>
+    <svg class="c-mug" viewBox="0 0 44 40">
+      <path class="steam" d="M13 10c-3-3 3-5 0-9M22 10c-3-3 3-5 0-9" fill="none" stroke="#1f1d1b" stroke-width="2" stroke-linecap="round"/>
+      <path d="M31 17h4a6 6 0 0 1 0 14h-5" fill="none" stroke="#1f1d1b" stroke-width="3"/>
+      <path d="M6 14h28v14a9 9 0 0 1-9 9h-10a9 9 0 0 1-9-9z" fill="#fff" stroke="#1f1d1b" stroke-width="2.5" stroke-linejoin="round"/>
+    </svg>
+    <svg class="c-plant" viewBox="0 0 110 120" overflow="visible">
+      <g fill="#2f7d4b"><path d="M54 62C40 44 44 22 54 12c12 14 12 34 0 50z"/><path d="M52 64C32 62 14 50 12 32c20-2 38 8 40 32z"/><path d="M56 64c18-6 34-20 34-40-20 2-36 18-34 40z"/></g>
+      <g fill="#58a86a"><path d="M50 60C38 40 32 24 36 10c14 8 20 30 14 50z"/><path d="M60 62C70 46 80 36 94 36c-2 18-14 30-34 26z"/></g>
+      <path d="M25 90C12 100 10 112 6 128c12-6 14-16 20-30z" fill="#2f7d4b" transform="translate(0 0)"/>
+      <path d="M86 92c12 10 14 22 20 34-12-4-16-14-22-26z" fill="#58a86a"/>
+      <path d="M22 64h66l-8 50a6 6 0 0 1-6 6H36a6 6 0 0 1-6-6z" fill="#fff" stroke="#1f1d1b" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M22 64h66" stroke="#1f1d1b" stroke-width="5" stroke-linecap="round"/>
+    </svg>
+    <button class="c-lamp" type="button" tabindex="-1" data-c-lamp>
+      <svg viewBox="-30 0 130 180" overflow="visible">
+        <polygon class="beam" points="4,52 66,52 112,172 -42,172" />
+        <rect x="33" y="50" width="4" height="122" fill="#1f1d1b"/>
+        <rect x="15" y="168" width="40" height="8" rx="3" fill="#1f1d1b"/>
+        <polygon points="14,6 56,6 70,52 0,52" fill="#ff8a3d"/>
+        <ellipse class="bulb" cx="35" cy="54" rx="9" ry="4" />
+      </svg>
+    </button>
+  </div>
+)}
+{at === 'cmp' && (
+  <div class="fp-deco" data-take="3" data-at="cmp" aria-hidden="true">
+    <span class="c-note c-note-cmp"><em>Tap the blank icon</em></span>
+    <svg class="c-arrow c-arrow-cmp" viewBox="0 0 12 10" shape-rendering="crispEdges"><Fragment set:html={pix(ARROW, { X: 'ink' })} /></svg>
+  </div>
+)}
+{at === 'fmt' && (
+  <div class="fp-deco" data-take="3" data-at="fmt" aria-hidden="true">
+    <span class="c-note c-note-fmt"><em>Try your own word</em></span>
+    <svg class="c-arrow c-arrow-fmt" viewBox="0 0 12 10" shape-rendering="crispEdges"><Fragment set:html={pix(ARROW, { X: 'ink' })} /></svg>
+  </div>
+)}
+{at === 'calls' && (
+  <div class="fp-deco" data-take="3" data-at="calls" aria-hidden="true">
+    <span class="c-note c-note-calls"><em>Four small decisions</em></span>
+    <picture class="c-photo-calls">
+      <source srcset="/assets/work/font-preview/art/desk-photo.avif" type="image/avif" />
+      <img src="/assets/work/font-preview/art/desk-photo.webp" alt="" width="1000" height="1216" loading="lazy" decoding="async" />
+    </picture>
+  </div>
+)}
+{at === 'install' && (
+  <div class="fp-deco" data-take="3" data-at="install" aria-hidden="true">
+    <svg class="c-space" viewBox={`0 0 ${SPACE[0].length} 9`} shape-rendering="crispEdges"><Fragment set:html={pix(SPACE, { X: 'sp' })} /></svg>
+    <svg class="c-smile" viewBox="0 0 21 21" shape-rendering="crispEdges"><Fragment set:html={pix(FACE, { f: 'face', k: 'ink' })} /></svg>
+  </div>
+)}
+{at === 'end' && (
+  <div class="fp-credit" data-take="3">
+    Art: <a href="https://mjpro.ai" target="_blank" rel="noopener">MJ Pro by ciguleva</a>
+    (<a href="https://mjpro.ai/image/collections/v81/Ceramic_vase_with_single_dried_stem_--chaos_30_--ar_34_--exp_98cb7be4-4320-47dc-a05b-70e5c26cac8e_0" target="_blank" rel="noopener">vase</a>,
+    <a href="https://mjpro.ai/image/collections/v82/photo_creative_office_--chaos_20_--ar_12581523_--exp_10_--sre_54d8d4b2-671e-480f-a575-fb0c73f61d17_3" target="_blank" rel="noopener">desk photo</a>)
+  </div>
+)}
