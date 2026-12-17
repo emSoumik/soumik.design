@@ -1,134 +1,437 @@
 ---
-// the font preview page: the problem in a few lines, then the thing itself, running in the page. a finder window,
-// a fonts folder, space, and quick look with the real fonts set in themselves. demo.ts drives it
+// the font preview page, built as the product's own landing page. the idea: the page is the product, so the first
+// screen is a finder window with a row of keys under it, and pressing space (on screen or for real) does the thing.
+// then the problem as one window that flips from what macOS shows to what this shows, the formats set in real
+// fonts, the small calls, and three ways to install. demo.ts drives the hero; specimen.ts draws quick look
 import '../project/project.css';
+import { FONTS } from './fonts';
 
 const REPO = 'https://github.com/emSoumik/font-preview';
 const DMG = 'https://github.com/emSoumik/font-preview/releases/latest';
+const GUIDE = 'https://github.com/emSoumik/font-preview/blob/main/docs/install.md';
 const INSTALL = 'curl -fsSL https://raw.githubusercontent.com/emSoumik/font-preview/main/scripts/install.sh | bash';
+// the readme's prompt, word for word, so an agent installs it the way the repo says to
+const AGENT = `Install the Font Preview Quick Look extension on this Mac from
+https://github.com/emSoumik/font-preview.
 
-const steps = [
-  { name: 'Open Fonts', cap: 'A folder of fonts in Finder: a variable WOFF2, TrueType, a Devanagari face. None of them installed.' },
-  { name: 'Pick one', cap: 'Select a file. Nothing to open, nothing to install.' },
-  { name: 'Press Space', cap: 'Quick Look shows the whole font: its name set in itself, every size, the character set and every glyph.' },
-  { name: 'Day or night', cap: 'A switch in the corner checks the font on a dark background, without changing the rest of your Mac.' },
-  { name: 'Next font', cap: 'Press ↓ and the preview follows the selection, so a whole folder takes seconds.' },
+1. Run: ${INSTALL}
+   It downloads the latest DMG from GitHub Releases, copies FontPreview.app to
+   /Applications, clears the quarantine flag on that app only, opens it once to
+   register the extension, and turns the extension on.
+2. Verify: \`pluginkit -m -i com.soumik.FontPreview.Extension\` must print a line
+   that starts with "+". If it starts with "-" or prints nothing, run
+   \`pluginkit -e use -i com.soumik.FontPreview.Extension && qlmanage -r\`, then check again.
+3. If it still isn't on, tell me to open System Settings > General >
+   Login Items & Extensions > Quick Look and switch on Font Preview.
+4. Tell me that macOS may show "Background Items Added" for Font Preview.
+   That's the once-a-day update check, and it's safe to leave on.
+
+Rules: don't use sudo, and don't turn off Gatekeeper system-wide
+(no \`spctl --master-disable\`). Don't run \`qlmanage -p\`; it opens a window and waits.
+When you're done, tell me the installed version:
+\`defaults read /Applications/FontPreview.app/Contents/Info CFBundleShortVersionString\``;
+
+// each extension set in one of the demo's fonts, so the row reads as a shelf of real type
+const formats = [
+  { ext: 'ttf', name: 'TrueType', f: 'Geist', w: 500, badge: 'bezier' },
+  { ext: 'otf', name: 'OpenType', f: 'Instrument Serif', w: 400, badge: 'nib' },
+  { ext: 'ttc', name: 'TrueType collection', f: 'Fraunces', w: 600, badge: 'stack' },
+  { ext: 'otc', name: 'OpenType collection', f: 'JetBrains Mono', w: 400, badge: 'stack' },
+  { ext: 'dfont', name: 'Mac suitcase', f: 'Instrument Serif', w: 400, i: true, badge: 'case' },
+  { ext: 'woff', name: 'Web font', f: 'Geist', w: 300, badge: 'globe' },
+  { ext: 'woff2', name: 'Web font, compressed', f: 'Fraunces', w: 300, badge: 'bolt' },
 ];
+
+const BADGES: Record<string, string> = {
+  bezier: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M3 15C5 5 15 5 17 15"/><line x1="6" y1="6" x2="14" y2="6"/><circle cx="6" cy="6" r="1.5" fill="currentColor"/><circle cx="14" cy="6" r="1.5" fill="currentColor"/><rect x="8.5" y="4.5" width="3" height="3" fill="#fff"/></svg>',
+  nib: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3l5 7-3 7H8l-3-7 5-7z"/><circle cx="10" cy="11" r="1.3" fill="currentColor"/><path d="M10 3v6.5"/></svg>',
+  stack: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="11" height="10" rx="2"/><path d="M6 17h9a2 2 0 0 0 2-2V7"/></svg>',
+  case: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="14" height="10" rx="2"/><path d="M7.5 6V4.5A1.5 1.5 0 0 1 9 3h2a1.5 1.5 0 0 1 1.5 1.5V6"/><path d="M3 10.5h14"/></svg>',
+  globe: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="10" cy="10" r="7"/><ellipse cx="10" cy="10" rx="3.2" ry="7"/><path d="M3.5 10h13"/></svg>',
+  bolt: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2.5 4.5 11h5l-1 6.5L15.5 9h-5l.5-6.5z"/></svg>',
+};
 
 const calls = [
   { t: 'Open on Regular, not Thin.', why: 'Variable fonts and collections list their faces in file order, which often starts with the thinnest. The preview opens on Regular, the face you’re most likely judging, and a menu in the corner switches between the rest.' },
-  { t: 'Show what the font has, nothing it doesn’t.', why: 'The character set only lists characters the font contains, so a gap tells you something real about the font.' },
-  { t: 'Light and dark, inside the window.', why: 'A face can look right on white and fall apart on black. One switch checks both, without touching the system appearance.' },
-  { t: 'Ask for nothing.', why: 'No Full Disk Access, no Accessibility, no screen recording. The preview runs in Apple’s sandbox, reads only the file you pressed Space on, and has no network access. The app checks GitHub for updates once a day and refuses any update whose signature doesn’t match.' },
+  { t: 'Show what the font has, nothing it doesn’t.', why: 'The character set lists only characters the font contains, so a gap tells you something real about the font.' },
+  { t: 'Light and dark, inside the window.', why: 'A face can look right on white and fall apart on black. One switch checks both, without touching the rest of your Mac.' },
+  { t: 'Ask for nothing.', why: 'No Full Disk Access, no Accessibility, no Screen Recording. The preview runs in Apple’s sandbox, reads only the file you pressed Space on, and has no network access. The app checks GitHub for updates once a day and refuses any update whose signature doesn’t match.' },
 ];
+
+const geist = FONTS[0];
 ---
 <article class="pj fp">
-  <h1>Font Preview</h1>
-  <p class="pj-meta">Quick Look for fonts on macOS. Open source, October 2026.</p>
-  <p class="pj-lede">Press Space on a font file in Finder and macOS shows one line of sample text, or, for a WOFF2, a blank icon. To actually see a font you had to install it. Font Preview is a Quick Look extension that shows the whole font straight from the file: the family set in itself, every size, the character set and every glyph.</p>
-  <p class="pj-links"><a href={REPO} target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a><a href={DMG} target="_blank" rel="noopener">Download <span aria-hidden="true">↗</span></a></p>
+  <!-- the first screen: who it is, one sentence, one way to get it, and the thing itself to press -->
+  <header class="fp-hero">
+    <div class="fp-id">
+      <button type="button" class="fp-icon-btn" data-icon-play aria-label="Font Preview icon: press to preview a font">
+        <picture>
+          <source srcset="/assets/work/font-preview/icon-light.avif" type="image/avif" />
+          <img src="/assets/work/font-preview/icon-light.webp" alt="" width="76" height="76" />
+        </picture>
+      </button>
+      <h1>Font Preview</h1>
+    </div>
+    <div class="fp-pitch">
+      <p class="fp-lede">Quick Look for fonts. Select a font file in Finder, press Space, and see the whole font without installing it.</p>
+      <div class="fp-act">
+        <a class="fp-dl" href={DMG} target="_blank" rel="noopener" data-dl>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7.5 8 11l3.5-3.5M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Download for Mac
+        </a>
+        <a class="fp-gh" href={REPO} target="_blank" rel="noopener">View on GitHub <span aria-hidden="true">↗</span></a>
+      </div>
+      <!-- the line under the button turns into the one thing macOS will ask, once you've clicked it -->
+      <p class="fp-req" aria-live="polite">
+        <span class="on" data-req="0">Free and open source. macOS 14 or later.</span>
+        <span data-req="1" hidden>First open: Privacy &amp; Security, then Open Anyway. <a href="#install">Or use Terminal</a></span>
+      </p>
+    </div>
+  </header>
 
-  <section class="pj-stage" data-fp aria-label="Try it: a Finder window with a folder of fonts">
-    <div class="pj-box fp-desk" data-desk tabindex="0" aria-label="Finder demo. Use the arrow keys to choose a file, Return to open a folder, Space to preview, Escape to close.">
-      <div class="fp-win fp-finder">
-        <div class="fp-bar">
-          <span class="fp-lights" aria-hidden="true"><i></i><i></i><i></i></span>
-          <button type="button" class="fp-nav" data-back aria-label="Back to Downloads"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg></button>
-          <span class="fp-nav is-off" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5L10.5 8 6 12.5"/></svg></span>
-          <span class="fp-title" data-dir>Downloads</span>
-        </div>
-        <div class="fp-main">
-          <nav class="fp-side" aria-label="Favourites">
-            <p>Favourites</p>
-            <span class="fp-fav" aria-hidden="true">Recents</span>
-            <span class="fp-fav" aria-hidden="true">Applications</span>
-            <span class="fp-fav" aria-hidden="true">Desktop</span>
-            <button type="button" class="fp-fav" data-side="Downloads">Downloads</button>
-            <button type="button" class="fp-fav" data-side="Fonts">Fonts</button>
-          </nav>
-          <div class="fp-files">
-            <p class="fp-head" aria-hidden="true"><span>Name</span><span>Kind</span></p>
-            <ul class="fp-list" role="listbox" aria-label="Files" data-list></ul>
+  <section class="fp-stage" data-fp aria-label="Try it: a Finder window with a folder of fonts">
+    <div class="fp-box">
+      <div class="fp-desk" data-desk tabindex="0" role="group" aria-label="Finder demo. Arrow keys choose a file, Space previews it, Escape closes the preview, Return opens a folder.">
+        <div class="fp-win fp-finder">
+          <div class="fp-bar">
+            <span class="fp-lights" aria-hidden="true"><i></i><i></i><i></i></span>
+            <button type="button" class="fp-nav" data-back aria-label="Back to Downloads"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5L5.5 8l4.5 4.5"/></svg></button>
+            <span class="fp-nav is-off" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5L10.5 8 6 12.5"/></svg></span>
+            <span class="fp-title" data-dir>Fonts</span>
+          </div>
+          <div class="fp-main">
+            <nav class="fp-side" aria-label="Favourites">
+              <p>Favourites</p>
+              <span class="fp-fav" aria-hidden="true">Recents</span>
+              <span class="fp-fav" aria-hidden="true">Applications</span>
+              <span class="fp-fav" aria-hidden="true">Desktop</span>
+              <button type="button" class="fp-fav" data-side="Downloads">Downloads</button>
+              <button type="button" class="fp-fav" data-side="Fonts">Fonts</button>
+            </nav>
+            <div class="fp-files">
+              <p class="fp-head" aria-hidden="true"><span>Name</span><span>Kind</span></p>
+              <ul class="fp-list" role="listbox" aria-label="Files" data-list></ul>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div class="fp-win fp-ql" data-ql aria-hidden="true" data-theme="light">
-        <div class="fp-bar fp-qlbar">
-          <button type="button" class="fp-close" data-ql-close aria-label="Close the preview"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
-          <span class="fp-title" data-ql-name></span>
-          <span class="fp-openwith" aria-hidden="true">Open with Font Book</span>
+        <div class="fp-win fp-ql" data-ql aria-hidden="true" inert data-look="light">
+          <div class="fp-bar fp-qlbar">
+            <button type="button" class="fp-close" data-ql-close aria-label="Close the preview"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+            <span class="fp-title" data-ql-name></span>
+            <span class="fp-openwith" aria-hidden="true">Open with Font Book</span>
+          </div>
+          <div class="fq" data-ql-body></div>
         </div>
-        <div class="fq" data-ql-body></div>
       </div>
 
-      <svg class="fp-cursor" data-cursor viewBox="0 0 20 24" aria-hidden="true"><path d="M2 1.5v18.2l4.6-4.4 3 6.8 3.2-1.4-3-6.6h6.4z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
-    </div>
-
-    <div class="fp-keys">
-      <button type="button" class="fp-key is-space" data-key="space" aria-label="Space: preview the selected file">space</button>
-      <button type="button" class="fp-key" data-key="up" aria-label="Up: previous file">↑</button>
-      <button type="button" class="fp-key" data-key="down" aria-label="Down: next file">↓</button>
-      <p class="fp-hint" data-hint aria-live="polite">Playing on its own. Click inside the window to take over.</p>
-      <button type="button" class="fp-replay" data-replay hidden>Replay</button>
-    </div>
-    <div class="pj-steps" data-steps>
-      <div class="pj-steps-row" role="group" aria-label="Steps">
-        {steps.map((st, i) => <button type="button" data-step={i} aria-current={i === 0 ? 'step' : undefined}><i>{i + 1}</i>{st.name}</button>)}
+      <!-- the keys: the remote for the window above. the real ones press these too -->
+      <div class="fp-deck">
+        <p class="fp-hint" data-hint aria-live="off">Press <kbd>space</kbd> to see the whole font</p>
+        <div class="fp-keys" role="group" aria-label="Keys">
+          <button type="button" class="fp-key is-esc" data-key="esc" aria-label="Escape: close the preview">esc</button>
+          <button type="button" class="fp-key" data-key="up" aria-label="Up: previous file"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2.5 2.5 8h7z" fill="currentColor"/></svg></button>
+          <button type="button" class="fp-key is-space" data-key="space" aria-label="Space: preview the selected file">space</button>
+          <button type="button" class="fp-key" data-key="down" aria-label="Down: next file"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 9.5 2.5 4h7z" fill="currentColor"/></svg></button>
+        </div>
       </div>
+      <span class="sr" aria-live="polite" data-say></span>
     </div>
-    <div class="pj-cap" aria-live="polite">{steps.map((st, i) => <span data-cap class={i === 0 ? 'on' : undefined}>{st.cap}</span>)}</div>
   </section>
 
-  <h2>Why I built it</h2>
-  <p>I kept running into the same thing myself: a folder of downloaded fonts, and no quick way to see what any of them looked like. Font Book wants to install them first, and a web font previews as a blank icon.</p>
-  <p>Quick Look was already the right place: select, Space, look, move on. It just needed to understand fonts.</p>
+  <!-- the problem, as the same window before and after -->
+  <section class="fp-sec fp-cmp" aria-labelledby="fp-h-cmp">
+    <div class="fp-why">
+      <h2 id="fp-h-cmp">Space on a WOFF2 shows a blank icon.</h2>
+      <p>Out of the box, Quick Look shows one line of sample text for a TrueType font and nothing at all for a WOFF2. To see a font, you had to install it first.</p>
+      <p>I kept hitting this with folders of downloaded fonts. Quick Look was already the right place: select, Space, look, move on. It just needed to understand fonts.</p>
+      <p>Now Space shows the family set in itself with its format, glyph count, version and designer, sample text from 72 points down to 12, the character set, every glyph, a menu of faces and a switch to check it on dark.</p>
+    </div>
+    <div class="fp-cmp-stage" data-cmp>
+      <div class="fp-seg" role="group" aria-label="What Quick Look shows">
+                <button type="button" data-cmp-to="before" aria-pressed="true">macOS</button>
+        <button type="button" data-cmp-to="after" aria-pressed="false">With Font Preview</button>
+      </div>
+      <div class="fp-win fp-cmp-win" data-state="before">
+        <div class="fp-bar fp-qlbar">
+          <span class="fp-close is-still" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></span>
+          <span class="fp-title">{geist.file}</span>
+        </div>
+        <div class="fp-cmp-body">
+          <div class="fp-cmp-before">
+            <button type="button" class="fp-blank-btn" data-cmp-blank aria-label="Blank WOFF2 icon. Press to see what Font Preview shows instead.">
+              <svg class="fp-doc" viewBox="0 0 72 86" aria-hidden="true">
+                <path d="M8 5h38l18 18v58H8z" fill="#fff" stroke="#cfcfd4" stroke-width="1.5" stroke-linejoin="round"/>
+                <path d="M46 5v18h18" fill="#f0f0f2" stroke="#cfcfd4" stroke-width="1.5" stroke-linejoin="round"/>
+                <circle cx="29" cy="48" r="2" fill="#9a9aa2"/>
+                <circle cx="43" cy="48" r="2" fill="#9a9aa2"/>
+                <path d="M31 58q5-3 10 0" fill="none" stroke="#9a9aa2" stroke-width="1.6" stroke-linecap="round"/>
+                <circle cx="57" cy="14" r="10" fill="#1f1d1b"/>
+                <text x="57" y="18" text-anchor="middle" fill="#fff" font-size="12" font-weight="700" font-family="system-ui, sans-serif">?</text>
+              </svg>
+              <span class="fp-blank-tip">Tap to wake Quick Look</span>
+            </button>
+            <p>{geist.file}</p>
+            <small>Web font (WOFF2)</small>
+          </div>
+          <div class="fq fp-cmp-after" data-cmp-after aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
+  </section>
 
-  <h2>What it shows</h2>
-  <ol class="pj-list">
-    <li>The family name set in the font itself, with its format, glyph count, version, designer and file size.</li>
-    <li>Sample text from 72 points down to 12.</li>
-    <li>The character set, and every glyph in a grid.</li>
-    <li>A menu of faces for collections and variable fonts.</li>
-    <li>A light and dark switch.</li>
-  </ol>
-  <p class="pj-note">It previews TrueType, OpenType, collections (.ttc, .otc), Mac suitcases (.dfont), and WOFF and WOFF2 web fonts. It needs macOS 14 or later, and uses about 20 MB of memory and no CPU while a preview sits open.</p>
+  <!-- every format it reads, set in real fonts + interactive live type playground -->
+  <section class="fp-sec fp-fmt" aria-labelledby="fp-h-fmt">
+    <div class="fp-fmt-top">
+      <h2 id="fp-h-fmt">From TrueType to WOFF2.</h2>
+      <div class="fp-try">
+        <label class="sr" for="fp-try-in">Type a word to preview across all seven formats</label>
+        <input id="fp-try-in" type="text" maxlength="20" placeholder="Type a word to test all 7…" autocomplete="off" spellcheck="false" data-fmt-input />
+        <button type="button" class="fp-try-x" data-fmt-reset hidden aria-label="Reset format labels">Reset</button>
+      </div>
+    </div>
+    <ul class="fp-fmt-row">
+      {formats.map((x) => (
+        <li>
+          <button type="button" class="fp-fmt-card" data-fmt-card aria-label={`${x.name} (.${x.ext}) in ${x.f}. Press to test a sample word.`}>
+            <span class="fp-fmt-badge" aria-hidden="true"><Fragment set:html={BADGES[x.badge]} /></span>
+            <span class="fp-ext" data-fmt-ext={`.${x.ext}`} style={`font-family: "${x.f}", ui-serif, Georgia, serif; font-weight: ${x.w}; font-style: ${x.i ? 'italic' : 'normal'}`}>.{x.ext}</span>
+            <small>{x.name}</small>
+          </button>
+        </li>
+      ))}
+      <li class="fp-fmt-note">
+        <div class="fp-nap" aria-hidden="true">
+          <svg viewBox="0 0 36 32" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="10" width="20" height="16" rx="4"/>
+            <path d="M11 10V7M16 10V7M21 10V7M11 29v-3M16 29v-3M21 29v-3M6 15H3M6 21H3M29 15h-3M29 21h-3"/>
+            <path d="M12.5 18.5q1.5 1.5 3 0M17.5 18.5q1.5 1.5 3 0"/>
+          </svg>
+          <span class="fp-zzz"><i>z</i><i>z</i><i>z</i></span>
+        </div>
+        <p>Any of them opens in about 20 MB of memory, and uses no CPU while the preview sits open.</p>
+      </li>
+    </ul>
+  </section>
 
-  <h2>Decisions</h2>
-  <dl class="pj-calls fp-calls">
-    {calls.map((c) => <div><dt>{c.t}</dt><dd>{c.why}</dd></div>)}
-  </dl>
+  <section class="fp-sec fp-calls" aria-labelledby="fp-h-calls">
+    <h2 id="fp-h-calls">Small calls</h2>
+    <dl>
+      <div>
+        <dt>{calls[0].t}</dt>
+        <dd>
+          <p>{calls[0].why}</p>
+          <div class="fp-toy fp-toy-w">
+            <span class="fp-toy-aa" data-call-w-out data-w="400" style="font-family: 'Fraunces', Georgia, serif; font-weight: 400;">Aa</span>
+            <div class="fp-toy-btns" role="group" aria-label="Try opening weight">
+              <button type="button" data-call-w="100" aria-pressed="false">Thin 100</button>
+              <button type="button" data-call-w="400" aria-pressed="true">Regular 400</button>
+              <button type="button" data-call-w="700" aria-pressed="false">Bold 700</button>
+            </div>
+          </div>
+        </dd>
+      </div>
+      <div>
+        <dt>{calls[1].t}</dt>
+        <dd>
+          <p>{calls[1].why}</p>
+          <div class="fp-toy fp-toy-g">
+            <div class="fp-g-row" role="group" aria-label="Inspect glyphs">
+              <button type="button" data-call-g="U+0041 · Latin Capital A · Included" aria-pressed="true">A</button>
+              <button type="button" data-call-g="U+0067 · Double-story g · Included" aria-pressed="false">g</button>
+              <button type="button" data-call-g="U+00F1 · Latin Small n with tilde · Included" aria-pressed="false">ñ</button>
+              <button type="button" data-call-g="U+20B9 · Indian Rupee Sign · Included" aria-pressed="false">₹</button>
+              <button type="button" class="is-miss" data-call-g="U+2318 · Not in this font — shown honestly as a gap" aria-pressed="false" aria-label="Missing glyph">▯</button>
+            </div>
+            <span class="fp-g-note" data-call-g-note aria-live="polite">U+0041 · Latin Capital A · Included</span>
+          </div>
+        </dd>
+      </div>
+      <div>
+        <dt>{calls[2].t}</dt>
+        <dd>
+          <p>{calls[2].why}</p>
+          <div class="fp-toy fp-toy-t" data-call-theme-win data-look="light">
+            <span class="fp-t-sample" style="font-family: 'Instrument Serif', Georgia, serif;">Quick Look</span>
+            <button type="button" class="fp-t-sw" data-call-theme aria-pressed="false" aria-label="Toggle mini preview between light and dark">
+              <svg class="t-moon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 10.2A5.5 5.5 0 0 1 5.8 3a5.5 5.5 0 1 0 7.2 7.2z"/></svg>
+              <svg class="t-sun" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="2.8"/><path d="M8 2v1.5M8 12.5V14M2 8h1.5M12.5 8H14M3.8 3.8l1 1M11.2 11.2l1 1M12.2 3.8l-1 1M4.8 11.2l-1 1"/></svg>
+              <span class="t-lbl">Flip</span>
+            </button>
+          </div>
+        </dd>
+      </div>
+      <div>
+        <dt>{calls[3].t}</dt>
+        <dd>
+          <p>{calls[3].why}</p>
+          <div class="fp-toy fp-toy-s">
+            <span class="fp-s-lock" aria-hidden="true">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="6.5" rx="1.8"/><path d="M5.5 7V5.2a2.5 2.5 0 0 1 5 0V7"/></svg>
+              Sandbox only
+            </span>
+            <button type="button" class="fp-s-pill" data-call-nope>Full Disk</button>
+            <button type="button" class="fp-s-pill" data-call-nope>Accessibility</button>
+            <button type="button" class="fp-s-pill" data-call-nope>Network</button>
+          </div>
+        </dd>
+      </div>
+    </dl>
+  </section>
 
-  <h2>Install</h2>
-  <p>Run this in Terminal. It downloads the latest release, copies Font Preview to Applications and turns the Quick Look extension on.</p>
-  <div class="fp-code">
-    <code>{INSTALL}</code>
-    <button type="button" data-copy={INSTALL}><span class="cp-a">Copy</span><span class="cp-b" aria-hidden="true"><svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6.4 4.9 8.8 9.5 3.6"/></svg>Copied</span></button>
-    <span class="sr" aria-live="polite" data-copy-say></span>
-  </div>
-  <p>Or <a href={DMG} target="_blank" rel="noopener">download the DMG</a> and drag it into Applications. The <a href={REPO} target="_blank" rel="noopener">README</a> explains every permission macOS asks for, and has a prompt to let a coding agent install it for you.</p>
-
-  <p class="pj-end">Font Preview is free and open source under the MIT license, written in Swift. Source, issues and releases are on <a href={REPO} target="_blank" rel="noopener">GitHub</a>.</p>
+  <!-- the end: three ways in, one panel at a time -->
+  <section class="fp-sec fp-install" id="install" aria-labelledby="fp-h-ins">
+    <h2 id="fp-h-ins">Put it on your Mac.</h2>
+    <div class="fp-tabs" data-tabs>
+      <div class="fp-seg" role="tablist" aria-label="How to install">
+                <button type="button" role="tab" id="fp-t0" aria-controls="fp-p0" aria-selected="true">Terminal</button>
+        <button type="button" role="tab" id="fp-t1" aria-controls="fp-p1" aria-selected="false" tabindex="-1">Coding agent</button>
+        <button type="button" role="tab" id="fp-t2" aria-controls="fp-p2" aria-selected="false" tabindex="-1">Download</button>
+      </div>
+      <div class="fp-panels">
+        <div role="tabpanel" id="fp-p0" aria-labelledby="fp-t0" class="on">
+          <p>Paste this into Terminal. It downloads the latest release, copies Font Preview to Applications and turns the Quick Look extension on. When it prints <code>ready</code>, press Space on any font.</p>
+          <div class="fp-code">
+            <code>{INSTALL}</code>
+            <button type="button" class="fp-copy" data-copy={INSTALL} data-said="Install command copied"><span class="cp-a">Copy</span><span class="cp-b" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.4 4.9 8.8 9.5 3.6"/></svg>Copied</span></button>
+          </div>
+        </div>
+        <div role="tabpanel" id="fp-p1" aria-labelledby="fp-t1" hidden>
+          <p>Paste this into Claude Code, Codex or any agent that can run Terminal commands. It installs, checks the extension is on, and tells you the version.</p>
+          <div class="fp-code fp-prompt">
+            <pre tabindex="0">{AGENT}</pre>
+            <button type="button" class="fp-copy" data-copy={AGENT} data-said="Prompt copied"><span class="cp-a">Copy</span><span class="cp-b" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.4 4.9 8.8 9.5 3.6"/></svg>Copied</span></button>
+          </div>
+        </div>
+        <div role="tabpanel" id="fp-p2" aria-labelledby="fp-t2" hidden>
+          <p>Download the DMG and drag Font Preview into Applications. Releases aren’t notarized by Apple yet, so the first time you open it macOS stops it: open System Settings, then Privacy &amp; Security, and click Open Anyway. The <a href={GUIDE} target="_blank" rel="noopener">install guide</a> shows each screen.</p>
+          <a class="fp-dl" href={DMG} target="_blank" rel="noopener">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7.5 8 11l3.5-3.5M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Download the DMG
+          </a>
+        </div>
+      </div>
+      <span class="sr" aria-live="polite" data-copy-say></span>
+    </div>
+    <p class="fp-end">Free under the MIT license, written in Swift. Source, issues and releases are on <a href={REPO} target="_blank" rel="noopener">GitHub</a>.</p>
+  </section>
 </article>
 
 <script>
   import { demo } from './demo';
+  import { mountPlay } from './play';
+  import { FONTS, FONTS_CSS } from './fonts';
+  import { specimen, face, regular } from './specimen';
+  import { indicator } from '../project/indicator';
+
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // the demo's fonts come from google fonts. the hero needs them first thing, so they load once the page is idle
+  // fontsIn() resolves once the stylesheet is in (or failed), so waits on a face never race an unparsed @font-face
+  let fonts: Promise<void> | undefined;
+  const loadFonts = () => (fonts ??= new Promise<void>((done) => {
+    for (const [href, cors] of [['https://fonts.googleapis.com', false], ['https://fonts.gstatic.com', true]] as const) {
+      const pc = document.createElement('link');
+      pc.rel = 'preconnect'; pc.href = href; if (cors) pc.crossOrigin = '';
+      document.head.append(pc);
+    }
+    const l = document.createElement('link');
+    l.rel = 'stylesheet'; l.href = FONTS_CSS;
+    l.onload = l.onerror = () => done();
+    document.head.append(l);
+  }));
+  const fontsIn = () => Promise.race([loadFonts(), new Promise<void>((r) => setTimeout(r, 2500))]);
+  (window as any).__fpFonts = { load: loadFonts };
+  ('requestIdleCallback' in window ? requestIdleCallback : setTimeout)(loadFonts as () => void);
+
   document.querySelectorAll<HTMLElement>('[data-fp]').forEach(demo);
-  // copy swaps the label for a check in place (the button never changes width). if the clipboard says no, the
-  // command gets selected instead, and either way a screen reader hears what happened
+  document.querySelectorAll<HTMLElement>('.fp').forEach(mountPlay);
+
+  // a segmented control's pill: the project pages' indicator, a white copy of the row clipped to the chosen option,
+  // so it slides with clip-path and the label turns ink exactly under it
+  const pill = (seg: HTMLElement, btns: HTMLElement[]) => {
+    const move = indicator(seg, btns, 'fp-ind');
+    move(Math.max(0, btns.findIndex((b) => b.matches('[aria-pressed="true"], [aria-selected="true"]'))));
+    return move;
+  };
+
+  // the download button: once you've clicked it, the line under it says the one thing macOS will ask
+  document.querySelectorAll<HTMLAnchorElement>('[data-dl]').forEach((a) => a.addEventListener('click', () => {
+    const [was, now] = document.querySelectorAll<HTMLElement>('[data-req]');
+    if (!now.hidden) return;
+    was.classList.remove('on');
+    now.hidden = false;
+    void now.offsetWidth;
+    now.classList.add('on');
+    setTimeout(() => (was.hidden = true), 220);
+  }));
+
+  // before and after: one window, two answers. it flips itself once when you reach it; then it's yours
+  document.querySelectorAll<HTMLElement>('[data-cmp]').forEach((root) => {
+    const win = root.querySelector<HTMLElement>('.fp-cmp-win')!;
+    const after = root.querySelector<HTMLElement>('[data-cmp-after]')!;
+    const btns = [...root.querySelectorAll<HTMLButtonElement>('[data-cmp-to]')];
+    const move = pill(root.querySelector<HTMLElement>('.fp-seg')!, btns);
+    const f = FONTS[0];
+    after.innerHTML = specimen(f, false);
+    face(after, f, regular(f));
+    let touched = false;
+    const go = (to: string) => {
+      win.dataset.state = to;
+      btns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cmpTo === to)));
+      move(btns.findIndex((b) => b.dataset.cmpTo === to));
+      root.querySelector('.fp-cmp-before')!.setAttribute('aria-hidden', String(to !== 'before'));
+      after.setAttribute('aria-hidden', String(to !== 'after'));
+    };
+    btns.forEach((b) => b.addEventListener('click', () => { touched = true; go(b.dataset.cmpTo!); }));
+    if (reduced) return;
+    new IntersectionObserver(([e], io) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      loadFonts();
+      fontsIn().then(() => setTimeout(() => { if (!touched) go('after'); }, 2400));
+    }, { threshold: .6 }).observe(win);
+  });
+
+  // install tabs: arrows move between them and the pill follows. a hidden panel takes no room: the section is the
+  // page's last, so only the footer line moves, which beats a hole under the short terminal panel
+  document.querySelectorAll<HTMLElement>('[data-tabs]').forEach((root) => {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const move = pill(root.querySelector<HTMLElement>('.fp-seg')!, tabs);
+    const panels = tabs.map((t) => document.getElementById(t.getAttribute('aria-controls')!)!);
+    const pick = (i: number, focus = false) => {
+      tabs.forEach((t, j) => { t.setAttribute('aria-selected', String(i === j)); t.tabIndex = i === j ? 0 : -1; });
+      panels.forEach((p, j) => { p.hidden = i !== j; p.classList.toggle('on', i === j); });
+      move(i);
+      if (focus) tabs[i].focus();
+    };
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => pick(i));
+      t.addEventListener('keydown', (e) => {
+        const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+        if (e.key === 'Home') { e.preventDefault(); pick(0, true); }
+        else if (e.key === 'End') { e.preventDefault(); pick(tabs.length - 1, true); }
+        else if (d) { e.preventDefault(); pick((i + d + tabs.length) % tabs.length, true); }
+      });
+    });
+  });
+
+  // copy swaps the label for a check in place (the button never changes width). if the clipboard says no, the text
+  // gets selected instead, and either way a screen reader hears what happened
+  const say = document.querySelector<HTMLElement>('[data-copy-say]');
   document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((b) => {
-    const box = b.closest('.fp-code')!, code = box.querySelector('code')!, say = box.querySelector<HTMLElement>('[data-copy-say]')!;
+    const text = b.parentElement!.querySelector('code, pre')!;
     let t = 0;
     b.addEventListener('click', async () => {
       clearTimeout(t);
-      say.textContent = '';
+      if (say) say.textContent = '';
       try {
         await navigator.clipboard.writeText(b.dataset.copy!);
         b.dataset.done = '';
-        say.textContent = 'install command copied';
+        if (say) say.textContent = b.dataset.said ?? 'Copied';
       } catch {
-        getSelection()?.selectAllChildren(code);
-        say.textContent = 'selected, press ⌘C';
+        getSelection()?.selectAllChildren(text);
+        if (say) say.textContent = 'Selected, press Command C';
       }
       t = window.setTimeout(() => delete b.dataset.done, 1600);
     });
@@ -138,23 +441,78 @@ const calls = [
 <style>
   :global(.sr) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-  /* the desk: a soft wallpaper instead of the grid, with the two windows on it */
-  .fp-desk { height: clamp(480px, 62vw, 580px); background: linear-gradient(160deg, #dfe6ef 0%, #ece8e4 55%, #f1e6dc 100%); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; color: #1d1d1f; outline-offset: 4px; }
-  .fp-win { position: absolute; display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; background: #fff;
-    box-shadow: 0 0 0 .5px rgba(0, 0, 0, .18), 0 1px 2px rgba(0, 0, 0, .06), 0 18px 48px -10px rgba(30, 30, 50, .3); }
+  /* the page runs wider than the other project pages: a 1080 frame, text inside it keeps its own measure */
+  .fp { --wide: 1080px; --mac: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; --blue: #0a63d8; }
+  .pj.fp > * { width: min(100%, var(--wide)); }
+  .fp h1 { margin: 0; }
+  .fp h2 { margin-top: 0; text-wrap: balance; }
+  .fp h2::after { display: none; }
+
+  /* ---- the hero head: the icon and name on the left, the pitch and the button on the right */
+  .fp-hero { margin-top: clamp(-56px, -4vw, 0px) !important; display: grid; grid-template-columns: 1fr minmax(0, 440px); gap: 24px 64px; align-items: end; }
+  .fp-id { display: flex; align-items: flex-end; gap: 20px; }
+  .fp-icon-btn {
+    all: unset; flex: none; display: block; cursor: pointer; border-radius: 18px; touch-action: manipulation;
+    transition: transform .22s cubic-bezier(.3, 1.4, .5, 1);
+  }
+  .fp-icon-btn:focus-visible { outline: 2px solid var(--pj-ink); outline-offset: 4px; }
+  .fp-icon-btn:active { transform: scale(.94) rotate(-3deg); }
+  .fp-icon-btn.is-pop { animation: fp-pop .44s cubic-bezier(.3, 1.4, .5, 1); }
+  @keyframes fp-pop { 0% { transform: scale(.92) rotate(-4deg); } 55% { transform: scale(1.06) rotate(3deg); } 100% { transform: none; } }
+  @media (hover: hover) and (pointer: fine) { .fp-icon-btn:hover { transform: translateY(-2px) rotate(-3deg) scale(1.03); } }
+  .fp-id picture { flex: none; }
+  .fp-id img { display: block; width: 76px; height: 76px; filter: drop-shadow(0 1px 2px rgba(31, 29, 27, .14)); }
+  .fp-lede { margin: 0; font-size: 19px; line-height: 1.5; color: var(--pj-ink); text-wrap: pretty; }
+  .fp-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: 20px; }
+
+  /* the one solid button on the page; it comes back at the very end */
+  .fp-dl { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px 0 15px; border-radius: 99px; text-decoration: none !important;
+    font: 500 15px/1 var(--display); color: #fff !important; background: var(--pj-ink);
+    transition: transform .16s var(--pj-ease), background-color .2s; touch-action: manipulation; }
+  .fp-dl svg { width: 16px; height: 16px; transition: translate .2s var(--pj-ease); }
+  .fp-dl:active { transform: scale(.96); }
+  .fp-gh { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; font: 500 15px/1 var(--display); text-decoration: none !important; color: var(--pj-2) !important; transition: color .2s, scale .16s var(--pj-ease); }
+  .fp-gh span { display: inline-block; transition: transform .2s var(--pj-ease); }
+  @media (hover: hover) and (pointer: fine) {
+    .fp-dl:hover { background: color-mix(in srgb, var(--pj-ink) 88%, #fff); }
+    .fp-dl:hover svg { translate: 0 1.5px; }
+    .fp-gh:hover { color: var(--pj-ink) !important; }
+    .fp-gh:hover span { transform: translate(2px, -2px); }
+  }
+
+  /* two lines in one cell, so the swap never moves anything */
+  .fp-req { display: grid; margin-top: 10px; font-size: 14px; line-height: 1.45; color: var(--pj-2); }
+  .fp-req > span { grid-area: 1 / 1; opacity: 0; translate: 0 3px; transition: opacity .2s var(--pj-ease), translate .2s var(--pj-ease); }
+  .fp-req > span.on { opacity: 1; translate: 0 0; }
+  .fp-req a { color: var(--pj-2); }
+
+  /* ---- the stage: a quiet grey desk with the windows on it, and the keys on its floor */
+  .fp-stage { margin-top: clamp(32px, 4vw, 48px); }
+  .fp-box { position: relative; overflow: hidden; border-radius: 22px; background-color: var(--pj-stage);
+    background-image: linear-gradient(rgba(31, 29, 27, .035) 1px, transparent 1px), linear-gradient(90deg, rgba(31, 29, 27, .035) 1px, transparent 1px);
+    background-size: 24px 24px; background-position: -1px -1px; box-shadow: inset 0 0 0 1px rgba(31, 29, 27, .04); }
+  .fp-desk { position: relative; height: clamp(380px, 30vw, 420px); font-family: var(--mac); color: #1d1d1f; outline: none; }
+  .fp-desk:focus-visible { box-shadow: inset 0 0 0 2px var(--pj-ink); border-radius: 22px 22px 0 0; }
+
+  .fp-win { display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; background: #fff; font-family: var(--mac); color: #1d1d1f;
+    box-shadow: 0 0 0 .5px rgba(0, 0, 0, .18), 0 1px 2px rgba(0, 0, 0, .06), 0 18px 48px -12px rgba(30, 30, 40, .28); }
+  .fp-desk .fp-win { position: absolute; }
   .fp-bar { position: relative; display: flex; align-items: center; gap: 6px; flex: none; height: 46px; padding: 0 12px; border-bottom: .5px solid rgba(0, 0, 0, .1); background: #f6f6f6; }
+  /* the bar turns with the body, so dark never lands in two halves */
+  .fp-ql .fp-qlbar { transition: background-color .3s, border-color .3s, color .3s; }
+  .fp-ql .fp-openwith, .fp-ql .fp-close { transition: background-color .3s, color .3s, box-shadow .3s; }
   .fp-lights { display: flex; gap: 8px; margin-right: 10px; }
   .fp-lights i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .12); }
   .fp-lights i:nth-child(2) { background: #febc2e; } .fp-lights i:nth-child(3) { background: #28c840; }
-  .fp-nav::before, .fp-code button::before, .fq :global(.fq-theme)::before, .fp-close::before { content: ""; position: absolute; inset: -8px; }
-  .fp-code button::before { inset: -4px 0; }
   .fp-nav { all: unset; position: relative; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; color: #5d5d61; cursor: pointer; }
+  .fp-nav::before, .fp-close::before { content: ""; position: absolute; inset: -8px; }
   .fp-nav svg { width: 15px; }
   .fp-nav[disabled], .fp-nav.is-off { color: #c2c2c6; cursor: default; }
+  .fp-nav:focus-visible, .fp-close:focus-visible, .fp-fav:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
   @media (hover: hover) and (pointer: fine) { .fp-nav:not([disabled]):not(.is-off):hover { background: rgba(0, 0, 0, .06); } }
   .fp-title { margin-left: 6px; font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  .fp-finder { left: 5%; top: 7%; width: 64%; height: 78%; }
+  .fp-finder { left: 4%; top: 7%; width: 60%; height: 86%; }
   .fp-main { display: grid; grid-template-columns: 148px 1fr; flex: 1; min-height: 0; }
   .fp-side { display: flex; flex-direction: column; gap: 1px; padding: 10px 8px; background: #f2f1f3; border-right: .5px solid rgba(0, 0, 0, .08); font-size: 13px; }
   .fp-side p { margin: 0 0 4px 8px; font-size: 11px; font-weight: 600; color: #8e8e93; }
@@ -166,115 +524,334 @@ const calls = [
   .fp-list { margin: 4px 8px; padding: 0; list-style: none; }
   .fp-list :global(li) { display: grid; grid-template-columns: 20px 1fr 34%; gap: 8px; align-items: center; height: 30px; padding: 0 8px; border-radius: 6px; cursor: default; user-select: none; -webkit-user-select: none; }
   .fp-list :global(li:nth-child(even)) { background: #f7f7f8; }
-  .fp-list :global(li[aria-selected="true"]) { background: #0a63d8; color: #fff; }
+  .fp-list :global(li[aria-selected="true"]) { background: var(--blue); color: #fff; }
   .fp-list :global(li[aria-selected="true"] .fp-kd) { color: rgba(255, 255, 255, .8); }
-  .fp-desk :global(.fp-ic) { display: grid; place-items: center; width: 18px; height: 18px; }
-  .fp-desk :global(.fp-ic svg) { width: 100%; height: 100%; }
-  .fp-list :global(.fp-nm) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .fp-list :global(.fp-kd) { color: #8e8e93; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fp :global(.fp-ic) { display: grid; place-items: center; width: 18px; height: 18px; }
+  .fp :global(.fp-ic svg) { width: 100%; height: 100%; }
+  .fp-list :global(.fp-nm), .fp-list :global(.fp-kd) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fp-list :global(.fp-kd) { color: #8e8e93; }
 
-  /* quick look: grows out of the file, in front of finder */
-  .fp-ql { right: 4%; top: 9%; width: 64%; height: 84%; z-index: 2; opacity: 0; scale: .9; pointer-events: none; visibility: hidden;
-    transition: opacity .22s var(--pj-ease), scale .32s var(--pj-ease), visibility 0s .32s; }
-  .fp-ql.open { opacity: 1; scale: 1; pointer-events: auto; visibility: visible; transition: opacity .2s var(--pj-ease), scale .38s var(--pj-ease); }
-  .fp-qlbar { justify-content: center; background: #f6f6f6; }
-  .fp-qlbar .fp-title { margin: 0; max-width: 50%; }
+  /* quick look grows out of the file, in front of finder */
+  .fp-ql { right: 4%; top: 4%; width: 60%; height: 92%; z-index: 2; opacity: 0; scale: .9; visibility: hidden;
+    transition: opacity .2s var(--pj-ease), scale .3s var(--pj-ease), visibility 0s .3s; }
+  .fp-ql.open { opacity: 1; scale: 1; visibility: visible; transition: opacity .18s var(--pj-ease), scale .36s var(--pj-ease); }
+  .fp-qlbar { justify-content: center; }
+  .fp-qlbar .fp-title { margin: 0; max-width: 56%; }
   .fp-close { all: unset; position: absolute; left: 10px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; color: #5d5d61; cursor: pointer; }
+  .fp-close.is-still { cursor: default; }
   .fp-close svg { width: 13px; }
-  /* a finger-sized target around the small mac button; nothing else sits within 10px of it */
-  .fp-close::before { content: ""; position: absolute; inset: -10px; }
-  @media (hover: hover) and (pointer: fine) { .fp-close:hover { background: rgba(0, 0, 0, .06); } }
+  @media (hover: hover) and (pointer: fine) { button.fp-close:hover { background: rgba(0, 0, 0, .06); } }
   .fp-openwith { position: absolute; right: 10px; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: #3a3a3c; background: #fff; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .15), 0 1px 1px rgba(0, 0, 0, .05); }
+  .fp-ql[data-look="dark"] .fp-qlbar { background: #2b2b2b; border-color: rgba(255, 255, 255, .08); color: #f2f2f2; }
+  .fp-ql[data-look="dark"] .fp-close { color: #bdbdc2; }
+  .fp-ql[data-look="dark"] .fp-openwith { background: #3a3a3c; color: #f2f2f2; box-shadow: none; }
+  .fp-ql[data-look="dark"] .fq { background: #1e1e1e; color: #f2f2f2; }
+  .fp-ql[data-look="dark"] .fq :global(select) { background-color: rgba(255, 255, 255, .1); }
+  .fp-ql[data-look="dark"] .fq :global(.fq-theme .sun) { display: block; }
+  .fp-ql[data-look="dark"] .fq :global(.fq-theme .moon) { display: none; }
 
-  /* the preview itself, set in the font. sizes scale with the window, so 72 still overflows the way it would */
-  .fq { container-type: inline-size; flex: 1; min-height: 0; overflow: auto; padding: 22px 26px 30px; background: #fbfbfb; color: #1d1d1f; overscroll-behavior: contain; scrollbar-width: thin; transition: background-color .3s, color .3s; }
-  [data-theme="dark"] .fq { background: #1e1e1e; color: #f2f2f2; }
-  [data-theme="dark"] .fp-qlbar { background: #2b2b2b; border-color: rgba(255, 255, 255, .08); color: #f2f2f2; }
-  [data-theme="dark"] .fp-qlbar .fp-close { color: #bdbdc2; }
-  [data-theme="dark"] .fp-openwith { background: #3a3a3c; color: #f2f2f2; box-shadow: none; }
+  /* the specimen, set in the font. sizes scale with the window, so 72 still runs off the edge the way it would */
+  .fq { container-type: inline-size; flex: 1; min-height: 0; overflow: auto; padding: 22px 26px 30px; background: #fff; color: #1d1d1f; overscroll-behavior: contain; scrollbar-width: thin; transition: background-color .3s, color .3s; }
   .fq :global(p) { margin: 0; }
   .fq :global(.fq-head) { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
   .fq :global(.fq-fam) { font-size: clamp(30px, 8cqw, 52px); line-height: 1.1; }
-  .fq :global(.fq-face) { margin-top: 10px !important; font: 600 13px/1.3 -apple-system, system-ui, sans-serif; font-style: normal; }
-  .fq :global(.fq-meta) { margin-top: 3px !important; font: 400 11px/1.45 -apple-system, system-ui, sans-serif; font-style: normal; color: #8e8e93; }
-  .fq :global(.fq-tools) { display: flex; align-items: center; gap: 8px; flex: none; margin-top: 8px; font: 400 12px/1 -apple-system, system-ui, sans-serif; font-style: normal; }
-  .fq :global(select) { appearance: none; height: 26px; padding: 0 24px 0 10px; border: 0; border-radius: 6px; font: 500 12px/1 -apple-system, system-ui, sans-serif; color: inherit; cursor: pointer;
+  .fq :global(.fq-face) { margin-top: 10px !important; font: 600 13px/1.3 var(--mac); font-style: normal; }
+  .fq :global(.fq-meta) { margin-top: 3px !important; font: 400 11px/1.45 var(--mac); font-style: normal; color: #8e8e93; }
+  .fq :global(.fq-tools) { display: flex; align-items: center; gap: 8px; flex: none; margin-top: 8px; font: 400 12px/1 var(--mac); font-style: normal; }
+  .fq :global(select) { appearance: none; height: 26px; padding: 0 24px 0 10px; border: 0; border-radius: 6px; font: 500 12px/1 var(--mac); color: inherit; cursor: pointer;
     background: rgba(0, 0, 0, .06) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 14' fill='none' stroke='%238e8e93' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 5L5 2.5 7.5 5M2.5 9L5 11.5 7.5 9'/%3E%3C/svg%3E") right 8px center / 8px no-repeat; }
-  [data-theme="dark"] .fq :global(select) { background-color: rgba(255, 255, 255, .1); }
   .fq :global(.fq-theme) { all: unset; position: relative; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; color: #8e8e93; cursor: pointer; }
+  .fq :global(.fq-theme::before) { content: ""; position: absolute; inset: -8px; }
   .fq :global(.fq-theme svg) { width: 15px; height: 15px; }
-  .fq :global(.fq-theme .sun), [data-theme="dark"] .fq :global(.fq-theme .moon) { display: none; }
-  [data-theme="dark"] .fq :global(.fq-theme .sun) { display: block; }
-  .fq :global(.fq-theme:focus-visible), .fq :global(select:focus-visible) { outline: 2px solid #0a63d8; outline-offset: 1px; }
-  .fq :global(.fq-k) { margin: 26px 0 10px !important; font: 600 10px/1 -apple-system, system-ui, sans-serif; font-style: normal; letter-spacing: .08em; text-transform: uppercase; color: #8e8e93; }
+  .fq :global(.fq-theme) { transition: background-color .15s, scale .16s var(--pj-ease); }
+  .fq :global(.fq-theme:active) { scale: .96; }
+  @media (hover: hover) and (pointer: fine) {
+    .fq :global(.fq-theme:hover), .fq :global(select:hover) { background-color: rgba(128, 128, 128, .16); }
+    button.fp-fav:not([data-on]):hover { background: rgba(0, 0, 0, .05); }
+  }
+  /* a finger-sized face menu, and 16px so ios doesn't zoom the page on focus */
+  @media (pointer: coarse) { .fq :global(select) { height: 44px; padding-right: 28px; font-size: 16px; background-position: right 10px center; } }
+  .fq :global(.fq-theme .sun) { display: none; }
+  .fq :global(.fq-theme:focus-visible), .fq :global(select:focus-visible) { outline: 2px solid var(--blue); outline-offset: 1px; }
+  .fq :global(.fq-k) { margin: 26px 0 10px !important; font: 600 11px/1 var(--mac); font-style: normal; color: #8e8e93; }
   .fq :global(.fq-size) { display: flex; align-items: baseline; gap: 12px; white-space: nowrap; }
-  .fq :global(.fq-size small) { flex: none; width: 18px; text-align: right; font: 400 10px/1 -apple-system, system-ui, sans-serif; font-style: normal; color: #b0b0b5; }
-  .fq :global(.fq-size span) { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: calc(var(--s) * .15cqw); line-height: 1.25; }
+  .fq :global(.fq-size small) { flex: none; width: 18px; text-align: right; font: 400 10px/1 var(--mac); font-style: normal; color: #b0b0b5; font-variant-numeric: tabular-nums; }
+  .fq :global(.fq-size span) { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: calc(var(--s) * .15cqw); line-height: 1.4; }
   .fq :global(.fq-set) { font-size: clamp(16px, 4cqw, 26px); line-height: 1.5; overflow-wrap: anywhere; }
   .fq :global(.fq-grid) { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); border-top: .5px solid rgba(128, 128, 128, .25); border-left: .5px solid rgba(128, 128, 128, .25); }
   .fq :global(.fq-grid span) { display: grid; place-items: center; aspect-ratio: 1; font-size: 22px; border-right: .5px solid rgba(128, 128, 128, .25); border-bottom: .5px solid rgba(128, 128, 128, .25); }
-  .fq :global(.fq-plain) { display: grid; justify-items: center; align-content: center; gap: 8px; height: 100%; font-family: -apple-system, system-ui, sans-serif; }
+  .fq :global(.fq-plain) { display: grid; justify-items: center; align-content: center; gap: 8px; height: 100%; font-family: var(--mac); }
   .fq :global(.fq-plain .fp-ic) { width: 96px; height: 96px; }
   .fq :global(.fq-plain p) { font-size: 15px; font-weight: 600; }
   .fq :global(.fq-plain small) { font-size: 12px; color: #8e8e93; }
 
-  /* the cursor the demo drives; it leaves when you take over */
-  .fp-cursor { position: absolute; left: 0; top: 0; z-index: 5; width: 18px; margin: -2px 0 0 -3px; translate: 50% 85%; opacity: 0; pointer-events: none; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .25));
-    transition: translate .7s cubic-bezier(.65, 0, .35, 1), opacity .3s, scale .1s; }
-  .fp-cursor.on { opacity: 1; }
-  .fp-cursor.down { scale: .85; }
+  /* ---- the deck: the hint on the left, the keys on the right, both on the desk's floor */
+  .fp-deck { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 4px 24px 22px; }
+  .fp-hint { margin: 0; font-size: 15px; line-height: 1.4; color: var(--pj-2); transition: opacity .16s var(--pj-ease), translate .16s var(--pj-ease); }
+  .fp-hint.out { opacity: 0; translate: 0 2px; transition-duration: .1s; }
+  .fp :global(kbd) { display: inline-block; min-width: 1.6em; padding: 2px 6px; border-radius: 6px; text-align: center; font: 500 13px/1.3 var(--display); color: var(--pj-ink); background: #fff;
+    box-shadow: inset 0 0 0 1px rgba(31, 29, 27, .12), 0 1px 0 rgba(31, 29, 27, .12); }
+  .fp-keys { display: flex; gap: 6px; }
+  .fp-key { all: unset; box-sizing: border-box; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 11px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    font: 500 13px/1 var(--display); color: var(--pj-2); background: #fff;
+    box-shadow: inset 0 0 0 1px rgba(31, 29, 27, .1), 0 2px 0 rgba(31, 29, 27, .13), 0 4px 10px -4px rgba(31, 29, 27, .14);
+    transition: translate .1s var(--pj-ease), color .2s; }
+  .fp-key svg { width: 11px; height: 11px; }
+  .fp-key.is-space { position: relative; width: 232px; overflow: visible; }
+  .fp-key :global(.fp-spark) {
+    position: absolute; left: 50%; top: 4px; pointer-events: none;
+    font: 600 13px/1 var(--display); color: var(--pj-ink);
+    animation: fp-spark .65s cubic-bezier(.23, 1, .32, 1) forwards;
+  }
+  @keyframes fp-spark {
+    0% { opacity: 0; transform: translate(-50%, 0) scale(.6) rotate(0deg); }
+    20% { opacity: .85; transform: translate(calc(-50% + var(--dx) * .4), -18px) scale(1) rotate(var(--rot)); }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), -48px) scale(.85) rotate(var(--rot)); }
+  }
+  .fp-key.is-esc { margin-right: 10px; justify-items: start; align-items: end; padding: 0 0 9px 10px; font-size: 12px; }
+  .fp-key:active, .fp-key.down { translate: 0 2px; box-shadow: inset 0 0 0 1px rgba(31, 29, 27, .12), 0 0 0 rgba(31, 29, 27, .13), 0 1px 3px -1px rgba(31, 29, 27, .12); color: var(--pj-ink); }
+  .fp-key:focus-visible { outline: 2px solid var(--pj-ink); outline-offset: 3px; }
+  @media (hover: hover) and (pointer: fine) { .fp-key:hover { color: var(--pj-ink); } }
+  /* esc only matters once something is open */
+  .fp-key[aria-disabled="true"] { color: var(--pj-3); cursor: default; }
+  /* the keys come up once, on load */
+  @media (prefers-reduced-motion: no-preference) {
+    .fp-key { animation: fp-up .5s var(--pj-ease) backwards; }
+    .fp-key:nth-child(2) { animation-delay: .04s; } .fp-key:nth-child(3) { animation-delay: .08s; } .fp-key:nth-child(4) { animation-delay: .12s; }
+    @keyframes fp-up { from { opacity: 0; translate: 0 8px; } }
+  }
 
-  /* the keys: the real ones work while the window has focus; these are for a phone, or a mouse */
-  .fp-keys { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-  .fp-key { all: unset; box-sizing: border-box; display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0 12px; border-radius: 10px; cursor: pointer;
-    font: 500 14px/1 var(--display); color: var(--pj-ink); background: #fff; box-shadow: inset 0 0 0 1px var(--pj-line), 0 2px 0 rgba(31, 29, 27, .12); transition: transform .08s, box-shadow .08s, background-color .15s; }
-  .fp-key.is-space { min-width: 150px; color: var(--pj-2); }
-  .fp-key:active, .fp-key.down { transform: translateY(2px); box-shadow: inset 0 0 0 1px var(--pj-line), 0 0 0 rgba(31, 29, 27, .12); background: var(--pj-stage); }
-  .fp-key:focus-visible { outline-offset: 2px; }
-  /* the hint and replay hand over in one beat when you take the wheel, and back when you replay */
-  .fp-hint { flex: 1; min-width: 200px; margin: 0 0 0 8px; font-size: 14px; line-height: 1.4; color: var(--pj-3); transition: opacity .2s var(--pj-ease), translate .2s var(--pj-ease); }
-  .fp-hint.out { opacity: 0; translate: 0 2px; transition-duration: .12s; }
-  .fp-replay { all: unset; min-height: 44px; padding: 0 14px; border-radius: 99px; cursor: pointer; font: 500 14px/44px var(--display); box-shadow: inset 0 0 0 1px var(--pj-line);
-    transition: opacity .18s var(--pj-ease), scale .18s var(--pj-ease), transform .16s var(--pj-ease), background-color .2s, display .18s allow-discrete; }
-  @starting-style { .fp-replay { opacity: 0; scale: .96; } }
-  .fp-replay[hidden] { display: none; opacity: 0; scale: .96; pointer-events: none; }
-  .fp-replay:active { transform: scale(.96); }
-  @media (hover: hover) and (pointer: fine) { .fp-replay:hover { background: var(--pj-stage); } }
+  /* ---- sections below: each one idea, one screen */
+  .fp-sec { margin-top: clamp(112px, 14vw, 176px); }
+  .fp-sec p { margin: 0; }
+  .fp-sec p + p { margin-top: 16px; }
 
-  .fp-calls dd { color: inherit; }
-  .fp-code { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 6px 6px 6px 16px; border-radius: 12px; background: var(--pj-stage); box-shadow: inset 0 0 0 1px rgba(31, 29, 27, .05); }
-  .fp-code code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 400 13px/40px var(--mono); color: var(--pj-ink); scrollbar-width: none; }
-  /* copy: a fixed width, and the two labels stacked in one cell, so "copied" swaps in place and nothing shoves the code */
-  .fp-code button { all: unset; position: relative; box-sizing: border-box; display: grid; place-items: center; flex: none; width: 88px; height: 36px; padding: 0 12px; border-radius: 8px; cursor: pointer; font: 500 13px/36px var(--display); background: #fff;
-    box-shadow: 0 0 0 .5px rgba(0, 0, 0, .1), 0 1px 2px rgba(0, 0, 0, .06); transition: transform .16s var(--pj-ease), box-shadow .2s; touch-action: manipulation; }
-  .fp-code button:active { transform: scale(.96); }
-  .fp-code button > span { grid-area: 1 / 1; transition: opacity .12s, scale .12s; }
-  .fp-code .cp-b { display: inline-flex; align-items: center; gap: 4px; opacity: 0; scale: .9; }
-  .fp-code [data-done] .cp-a { opacity: 0; scale: .9; }
-  .fp-code [data-done] .cp-b { opacity: 1; scale: 1; transition: opacity .16s cubic-bezier(.2, 0, 0, 1), scale .16s cubic-bezier(.2, 0, 0, 1); }
-  @media (hover: hover) and (pointer: fine) { .fp-code button:hover { box-shadow: 0 0 0 .5px rgba(0, 0, 0, .18), 0 1px 2px rgba(0, 0, 0, .06); } }
-  .fp-code button:focus-visible { outline: 2px solid var(--pj-ink); outline-offset: 2px; }
-  .fp-code + p { margin-top: 16px; }
+  /* before and after: words on the left, the window on the right */
+  .fp-cmp { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 40px 72px; align-items: center; }
+  .fp-why h2 { margin-bottom: 20px; }
+  .fp-cmp-stage { display: grid; justify-items: center; gap: 20px; padding: 24px 28px 32px; border-radius: 22px; background-color: var(--pj-stage);
+    background-image: linear-gradient(rgba(31, 29, 27, .035) 1px, transparent 1px), linear-gradient(90deg, rgba(31, 29, 27, .035) 1px, transparent 1px); background-size: 24px 24px; background-position: -1px -1px; }
+  .fp-cmp-win { width: 100%; height: 400px; }
+  .fp-cmp-body { position: relative; flex: 1; min-height: 0; }
+  .fp-cmp-body > * { position: absolute; inset: 0; transition: opacity .3s var(--pj-ease); }
+  .fp-cmp-before { display: grid; justify-items: center; align-content: center; gap: 6px; background: #fff; font-family: var(--mac); }
+  .fp-blank-btn {
+    all: unset; display: grid; justify-items: center; gap: 6px; cursor: pointer; padding: 8px 14px; border-radius: 14px;
+    transition: transform .2s cubic-bezier(.3, 1.4, .5, 1), background-color .18s;
+  }
+  .fp-blank-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .fp-blank-btn:active { transform: scale(.96); }
+  .fp-blank-tip { font: 500 11.5px/1 var(--mac); color: var(--blue); opacity: .88; }
+  @media (hover: hover) and (pointer: fine) {
+    .fp-blank-btn:hover { background: rgba(10, 99, 216, .06); transform: translateY(-2px); }
+    .fp-blank-btn:hover .fp-doc { transform: rotate(-2.5deg); }
+  }
+  .fp-cmp-before svg { width: 84px; height: 100px; transition: transform .24s cubic-bezier(.3, 1.4, .5, 1); }
+  .fp-cmp-before p { font-size: 15px; font-weight: 600; }
+  .fp-cmp-before small { font-size: 12px; color: #8e8e93; }
+  .fp-cmp-after { overflow: hidden; }
+  [data-state="before"] .fp-cmp-after, [data-state="after"] .fp-cmp-before { opacity: 0; }
 
+  /* the segmented control, shared by the window above and the install tabs */
+  .fp-seg { position: relative; display: inline-flex; padding: 3px; border-radius: 99px; background: rgba(31, 29, 27, .06); }
+  /* the pill: a white copy of the row in ink, clipped to the chosen option (indicator.ts). before the script, the
+     chosen button carries its own white so nothing flashes */
+  .fp-seg :global(.fp-ind) { position: absolute; inset: 0; display: inline-flex; padding: 3px; border-radius: 99px; pointer-events: none; background: #fff; color: var(--pj-ink); }
+  .fp-seg :global(.fp-ind > span) { box-sizing: border-box; min-height: 38px; padding: 0 16px; font: 500 14px/38px var(--display); white-space: nowrap; }
+  .fp-seg :global(.fp-ind.go) { transition: clip-path .32s var(--pj-ease); }
+  .fp-seg:not(:has(.fp-ind)) button:is([aria-pressed="true"], [aria-selected="true"]) { background: #fff; }
+  .fp-seg button { all: unset; position: relative; box-sizing: border-box; min-height: 38px; padding: 0 16px; border-radius: 99px; cursor: pointer; font: 500 14px/38px var(--display); white-space: nowrap; color: var(--pj-2); transition: color .2s, scale .16s var(--pj-ease); touch-action: manipulation; }
+  .fp-seg button:is([aria-pressed="true"], [aria-selected="true"]) { color: var(--pj-ink); }
+  .fp-seg button:focus-visible { z-index: 1; outline: 2px solid var(--pj-ink); outline-offset: 1px; }
+  @media (hover: hover) and (pointer: fine) { .fp-seg button:hover { color: var(--pj-ink); } }
+  /* a finger-sized target around the 38px pill */
+  .fp-seg button::before { content: ""; position: absolute; inset: -3px 0; }
+  .fp-seg button:active, .fp-gh:active { scale: .96; }
+
+  /* formats: a shelf of real type + live type playground */
+  .fp-fmt-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 24px; margin-bottom: 28px; }
+  .fp-fmt h2 { margin-bottom: 0; }
+  .fp-try { display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 14px; border-radius: 99px; background: var(--pj-stage); box-shadow: inset 0 0 0 1px var(--pj-line); }
+  .fp-try input {
+    border: 0; background: none; width: min(220px, 56vw); height: 34px; font: 400 14px/1 var(--display); color: var(--pj-ink); outline: none;
+  }
+  .fp-try input::placeholder { color: var(--pj-3); }
+  .fp-try:focus-within { box-shadow: inset 0 0 0 1.5px var(--pj-ink); background: #fff; }
+  .fp-try-x {
+    all: unset; height: 28px; padding: 0 10px; border-radius: 99px; background: #fff; color: var(--pj-2);
+    font: 500 12px/28px var(--display); cursor: pointer; box-shadow: inset 0 0 0 1px var(--pj-line);
+  }
+  .fp-try-x[hidden] { display: none; }
+  .fp-try-x:focus-visible { outline: 2px solid var(--pj-ink); outline-offset: 2px; }
+  .fp-fmt-row { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--pj-line); }
+  .fp-fmt-row li { display: grid; min-height: 176px; border-bottom: 1px solid var(--pj-line); }
+  .fp-fmt-row li:not(:nth-child(4n + 1)) { border-left: 1px solid var(--pj-line); }
+  .fp-fmt-card {
+    all: unset; box-sizing: border-box; position: relative; display: grid; align-content: space-between; gap: 16px; width: 100%; height: 100%;
+    padding: 20px 20px 18px; cursor: pointer; text-align: left; touch-action: manipulation;
+    transition: background-color .18s var(--pj-ease);
+  }
+  .fp-fmt-row li:nth-child(4n + 1) .fp-fmt-card { padding-left: 4px; }
+  .fp-fmt-card:focus-visible { outline: 2px solid var(--pj-ink); outline-offset: -2px; border-radius: 6px; }
+  .fp-fmt-card.is-hop .fp-ext { animation: fp-hop .34s cubic-bezier(.3, 1.4, .5, 1); }
+  @keyframes fp-hop { 0% { transform: scale(.94); } 50% { transform: translateY(-4px) scale(1.04); } 100% { transform: none; } }
+  @media (hover: hover) and (pointer: fine) {
+    .fp-fmt-card:hover { background: rgba(31, 29, 27, .025); }
+    .fp-fmt-card:hover .fp-fmt-badge { color: var(--pj-ink); transform: rotate(-6deg) scale(1.08); }
+  }
+  .fp-fmt-badge {
+    position: absolute; right: 16px; top: 16px; width: 20px; height: 20px; color: var(--pj-3);
+    transition: color .18s, transform .24s cubic-bezier(.3, 1.4, .5, 1);
+  }
+  .fp-fmt-badge :global(svg) { width: 100%; height: 100%; display: block; }
+  .fp-ext { font-size: clamp(36px, 4.6vw, 56px); line-height: 1.05; color: var(--pj-ink); letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 26px; }
+  .fp-ext.is-custom { font-size: clamp(26px, 3vw, 38px); }
+  .fp-fmt-row small { font-size: 14px; color: var(--pj-2); }
+  .fp-fmt-row .fp-fmt-note { align-content: space-between; padding: 20px 20px 18px; }
+  .fp-nap { display: inline-flex; align-items: flex-start; gap: 4px; color: var(--pj-2); }
+  .fp-nap svg { width: 32px; height: 28px; }
+  .fp-zzz { display: inline-flex; gap: 2px; font: 600 11px/1 var(--display); color: var(--pj-3); }
+  .fp-zzz i { font-style: italic; animation: fp-z 2.6s ease-in-out infinite; }
+  .fp-zzz i:nth-child(2) { animation-delay: .4s; font-size: 13px; }
+  .fp-zzz i:nth-child(3) { animation-delay: .8s; font-size: 15px; }
+  @keyframes fp-z { 0%, 100% { opacity: .25; transform: translateY(0); } 50% { opacity: .9; transform: translateY(-4px); } }
+  .fp-fmt-note p { font-size: 15px; line-height: 1.5; color: var(--pj-2); text-wrap: pretty; }
+
+  /* small calls: what we chose on the left, why + interactive mini-toy on the right */
+  .fp-calls h2 { margin-bottom: 28px; }
+  .fp-calls dl { margin: 0; border-top: 1px solid var(--pj-line); }
+  .fp-calls dl > div { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 8px 72px; padding: 26px 0; border-bottom: 1px solid var(--pj-line); }
+  .fp-calls dt { font-weight: 600; color: var(--pj-ink); }
+  .fp-calls dd { margin: 0; max-width: 38em; }
+  .fp-toy { margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 14px; border-radius: 14px; background: var(--pj-stage); box-shadow: inset 0 0 0 1px rgba(31, 29, 27, .06); }
+  .fp-toy-aa { font-size: 38px; line-height: 1; color: var(--pj-ink); min-width: 56px; transition: font-weight .2s; }
+  .fp-toy-btns { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+  .fp-toy-btns button, .fp-g-row button, .fp-s-pill, .fp-t-sw {
+    all: unset; position: relative; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 32px; padding: 0 12px; border-radius: 99px; background: #fff; color: var(--pj-2);
+    font: 500 13px/1 var(--display); cursor: pointer; touch-action: manipulation;
+    box-shadow: 0 0 0 1px rgba(31, 29, 27, .1), 0 1px 2px rgba(31, 29, 27, .04);
+    transition: background-color .16s, color .16s, transform .14s var(--pj-ease), box-shadow .16s;
+  }
+  .fp-toy-btns button::after, .fp-g-row button::after, .fp-s-pill::after, .fp-t-sw::after { content: ""; position: absolute; inset: -6px -2px; }
+  .fp-toy-btns button:active, .fp-g-row button:active, .fp-t-sw:active { transform: scale(.96); }
+  .fp-toy-btns button:focus-visible, .fp-g-row button:focus-visible, .fp-s-pill:focus-visible, .fp-t-sw:focus-visible { outline: 2px solid var(--pj-ink); outline-offset: 2px; }
+  .fp-toy-btns button[aria-pressed="true"], .fp-g-row button[aria-pressed="true"] { background: var(--pj-ink); color: #fff; box-shadow: none; }
+  .fp-g-row { display: inline-flex; gap: 6px; }
+  .fp-g-row button { width: 36px; height: 36px; padding: 0; border-radius: 10px; font-size: 17px; color: var(--pj-ink); }
+  .fp-g-row button.is-miss { border: 1px dashed rgba(31, 29, 27, .28); box-shadow: none; background: transparent; color: var(--pj-3); }
+  .fp-g-row button.is-miss[aria-pressed="true"] { background: var(--pj-ink); color: #fff; border-color: transparent; }
+  .fp-g-note { font: 400 12.5px/1.3 var(--code, ui-monospace, monospace); color: var(--pj-2); }
+  .fp-toy-t { justify-content: space-between; background: #fff; color: var(--pj-ink); transition: background-color .28s var(--pj-ease), color .28s var(--pj-ease); }
+  .fp-toy-t[data-look="dark"] { background: #1e1e1e; color: #f4f4f2; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
+  .fp-t-sample { font-size: 28px; line-height: 1.1; }
+  .fp-t-sw svg { width: 14px; height: 14px; }
+  .fp-t-sw .t-sun { display: none; }
+  .fp-toy-t[data-look="dark"] .fp-t-sw { background: #333; color: #f4f4f2; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); }
+  .fp-toy-t[data-look="dark"] .fp-t-sw .t-moon { display: none; }
+  .fp-toy-t[data-look="dark"] .fp-t-sw .t-sun { display: block; }
+  .fp-s-lock { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 99px; background: rgba(31, 138, 58, .12); color: #166534; font: 600 12.5px/1 var(--display); }
+  .fp-s-lock svg { width: 14px; height: 14px; }
+  .fp-s-pill { text-decoration: line-through; color: var(--pj-3); }
+  .fp-s-pill.is-nope { animation: fp-nope .32s ease-out; color: #e8412f; }
+  @keyframes fp-nope { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 55% { transform: translateX(4px); } 80% { transform: translateX(-2px); } }
+
+  /* install: the ending */
+  .fp-install { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
+  .fp-install h2 { margin-bottom: 28px; }
+  .fp-tabs { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; width: min(100%, 720px); }
+  .fp-panels { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; margin-top: 24px; text-align: left; }
+  .fp-panels > [role="tabpanel"] { grid-area: 1 / 1; }
+  .fp-panels > .on { animation: fp-in .24s var(--pj-ease); }
+  @keyframes fp-in { from { opacity: 0; translate: 0 4px; } }
+  .fp-panels p { font-size: 16px; color: var(--pj-2); }
+  .fp-panels p code { font: 400 14px/1 var(--code, ui-monospace, monospace); color: var(--pj-ink); }
+  .fp-panels .fp-dl { margin-top: 20px; }
+  .fp-code { position: relative; display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 6px 6px 6px 16px; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 1px var(--pj-line); }
+  /* the whole command shows, wrapped: you see what you pipe into bash */
+  .fp-code code { flex: 1; min-width: 0; padding: 9px 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 400 13px/1.6 var(--code, ui-monospace, monospace); color: var(--pj-ink); }
+  .fp-prompt { align-items: flex-start; padding: 0; }
+  .fp-prompt pre { flex: 1; min-width: 0; height: 210px; margin: 0; padding: 14px 0 48px 16px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 400 12.5px/1.55 var(--code, ui-monospace, monospace); color: var(--pj-ink); scrollbar-width: thin;
+    mask-image: linear-gradient(#000 80%, transparent); }
+  .fp-prompt pre:focus-visible { outline: 2px solid var(--pj-ink); outline-offset: -2px; border-radius: 14px; }
+  .fp-prompt .fp-copy { margin: 6px 6px 0 0; }
+  /* copy: a fixed width, both labels in one cell, so "copied" swaps in place */
+  .fp-copy { all: unset; position: relative; box-sizing: border-box; display: grid; place-items: center; flex: none; width: 88px; height: 40px; border-radius: 8px; cursor: pointer; font: 500 13px/40px var(--display); color: var(--pj-ink); background: #fff;
+    box-shadow: inset 0 0 0 1px var(--pj-line); transition: transform .16s var(--pj-ease), box-shadow .2s; touch-action: manipulation; }
+  .fp-copy::before { content: ""; position: absolute; inset: -2px 0; }
+  .fp-copy:active { transform: scale(.96); }
+  .fp-copy > span { grid-area: 1 / 1; transition: opacity .12s, scale .12s; }
+  .fp-copy svg { width: 12px; height: 12px; }
+  .fp-copy .cp-b { display: inline-flex; align-items: center; gap: 4px; opacity: 0; scale: .9; }
+  .fp-copy[data-done] .cp-a { opacity: 0; scale: .9; }
+  .fp-copy[data-done] .cp-b { opacity: 1; scale: 1; transition: opacity .16s cubic-bezier(.2, 0, 0, 1), scale .16s cubic-bezier(.2, 0, 0, 1); }
+  .fp-copy:focus-visible { outline: 2px solid var(--pj-ink); outline-offset: 2px; }
+  @media (hover: hover) and (pointer: fine) { .fp-copy:hover { box-shadow: inset 0 0 0 1px rgba(31, 29, 27, .3); } }
+  .fp-end { width: min(100%, 720px); margin-top: clamp(72px, 9vw, 112px) !important; padding-top: 20px; border-top: 1px solid var(--pj-line); font-size: 15px; color: var(--pj-2); }
+
+  /* ---- tablet: the head stacks, the two-column sections stack */
+  @media (max-width: 900px) {
+    .fp-hero { grid-template-columns: 1fr; gap: 24px; }
+    .fp-cmp { grid-template-columns: 1fr; }
+    .fp-why { max-width: 560px; }
+    .fp-calls dl > div { grid-template-columns: 1fr; }
+    .fp-finder { width: 66%; }
+    .fp-ql { width: 66%; }
+    .fp-openwith { display: none; }
+  }
+
+  /* ---- phone: finder full width, quick look a sheet over it, the keys a full row */
   @media (max-width: 640px) {
-    .fp-desk { height: 540px; }
-    .fp-finder { left: 10px; right: 10px; top: 12px; width: auto; height: 300px; }
+    .fp-id img { width: 60px; height: 60px; }
+    .fp-lede { font-size: 18px; }
+    .fp-act { flex-wrap: nowrap; gap: 16px; }
+    .fp-dl { flex: 1; justify-content: center; }
+    .fp-req { margin-top: 8px; }
+    .pj.fp > .fp-stage { margin-inline: calc(var(--gut, 16px) * -1 + 8px); width: auto; }
+    /* the hint moves above the window so the first screen says what to do; the keys stay under it */
+    .fp-box { display: flex; flex-direction: column; border-radius: 18px; }
+    .fp-deck { display: contents; }
+    .fp-hint { order: -1; padding: 14px 12px 0; }
+    .fp-keys { padding: 0 12px 14px; }
+    .fp-desk { height: 400px; }
+    .fp-desk:focus-visible { border-radius: 18px 18px 0 0; }
+    .fp-finder { left: 10px; right: 10px; top: 12px; width: auto; height: 290px; }
     .fp-main { grid-template-columns: 1fr; }
     .fp-side { display: none; }
     .fp-head { grid-template-columns: 1fr; }
     .fp-head span + span, .fp-list :global(.fp-kd) { display: none; }
-    .fp-list :global(li) { grid-template-columns: 20px 1fr; height: 36px; }
-    .fp-ql { left: 8px; right: 8px; top: 60px; bottom: 8px; width: auto; height: auto; }
+    .fp-list :global(li) { grid-template-columns: 20px 1fr; height: 40px; }
+    .fp-ql { left: 8px; right: 8px; top: 48px; bottom: 8px; width: auto; height: auto; }
     .fp-openwith { display: none; }
     .fq { padding: 18px 16px 24px; }
     .fq :global(.fq-head) { flex-direction: column-reverse; gap: 4px; }
     .fq :global(.fq-tools) { margin-top: 0; align-self: flex-end; }
-    .fp-key.is-space { flex: 1; }
-    .fp-hint { flex-basis: 100%; margin: 4px 0 0; }
+    .fp-hint { text-align: center; font-size: 14px; }
+    .fp-key.is-esc { display: none; }
+    .fp-key.is-space { flex: 1; width: auto; }
+    .fp-key { width: 56px; height: 52px; }
+    .fp-cmp-stage { padding: 16px 12px 20px; }
+    .fp-cmp-win { height: 380px; }
+    .fp-try { width: 100%; }
+    .fp-try input { width: 100%; font-size: 16px; height: 38px; }
+    .fp-fmt-row { grid-template-columns: repeat(2, 1fr); }
+    .fp-fmt-row li { min-height: 136px; }
+    .fp-fmt-row li:not(:nth-child(4n + 1)) { border-left: 0; }
+    .fp-fmt-row li:nth-child(even) { border-left: 1px solid var(--pj-line); }
+    .fp-fmt-row li:nth-child(odd) .fp-fmt-card { padding-left: 4px; }
+    .fp-fmt-row li:nth-child(even) .fp-fmt-card, .fp-fmt-row li:nth-child(even).fp-fmt-note { padding-left: 16px; }
+    .fp-tabs .fp-seg { width: 100%; }
+    .fp-tabs .fp-seg button, .fp-tabs .fp-seg :global(.fp-ind > span) { flex: 1; padding: 0 8px; text-align: center; }
+    .fp-tabs .fp-seg :global(.fp-ind) { display: flex; }
   }
+
   @media (prefers-reduced-motion: reduce) {
-    .fp-ql, .fp-ql.open, .fp-cursor, .fp-hint, .fp-replay { transition: none; }
-    .fp-replay:active, .fp-code button:active { transform: none; }
-    .fp-code :is(.cp-a, .cp-b), .fp-code [data-done] :is(.cp-a, .cp-b) { scale: none; transition: opacity .12s; }
+    .fp-ql, .fp-ql.open, .fp-hint, .fp-req > span, .fp-seg :global(.fp-ind.go), .fp-cmp-body > *, .fp-key, .fp-qlbar, .fp-openwith, .fp-close,
+    .fp-icon-btn, .fp-blank-btn, .fp-cmp-before svg, .fp-fmt-badge, .fp-toy-t, .fp-toy-btns button, .fp-g-row button, .fp-s-pill, .fp-t-sw { transition: none; }
+    .fp-dl:active, .fp-copy:active, .fp-icon-btn:active, .fp-blank-btn:active, .fp-toy-btns button:active, .fp-g-row button:active, .fp-t-sw:active { transform: none; }
+    .fp-seg button:active, .fp-gh:active, .fq :global(.fq-theme:active) { scale: none; }
+    .fp-panels > .on, .fp-icon-btn.is-pop, .fp-fmt-card.is-hop .fp-ext, .fp-zzz i, .fp-s-pill.is-nope { animation: none; }
+    .fp-copy .cp-b, .fp-copy[data-done] .cp-a, .fp-copy[data-done] .cp-b { scale: none; transition: opacity .12s; }
+    @media (hover: hover) and (pointer: fine) { .fp-dl:hover svg, .fp-gh:hover span, .fp-icon-btn:hover, .fp-blank-btn:hover, .fp-blank-btn:hover .fp-doc, .fp-fmt-card:hover .fp-fmt-badge { transform: none; translate: none; } }
   }
 </style>
