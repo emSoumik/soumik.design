@@ -85,27 +85,38 @@ export function mountPlay(root: HTMLElement) {
   });
 
   // 5. Small calls interactive mini-demos
-  // 5a. Weight toggle (Thin 100 -> Regular 400 -> Bold 700)
+  // 5a. weight: the slider and the three presets drive one value, and the big Aa follows live
   const wBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-call-w]')];
   const wPreview = root.querySelector<HTMLElement>('[data-call-w-out]');
-  wBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const w = btn.dataset.callW!;
-      wBtns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-      if (wPreview) {
-        wPreview.style.fontWeight = w;
-        wPreview.dataset.w = w;
-      }
-    });
-  });
+  const wRange = root.querySelector<HTMLInputElement>('[data-call-w-range]');
+  const wNum = root.querySelector<HTMLElement>('[data-call-w-num]');
+  const setW = (w: number) => {
+    if (wPreview) { wPreview.style.fontWeight = String(w); wPreview.dataset.w = String(w); }
+    if (wRange) { wRange.value = String(w); wRange.style.setProperty('--p', String((w - 100) / 8)); }
+    if (wNum) wNum.textContent = String(w);
+    wBtns.forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.callW) === w)));
+  };
+  wBtns.forEach((btn) => btn.addEventListener('click', () => setW(Number(btn.dataset.callW))));
+  wRange?.addEventListener('input', () => setW(Number(wRange.value)));
+  setW(400);
 
-  // 5b. Mini glyph inspector (click any cell to inspect present vs missing)
+  // 5b. glyph inspector: the picked character is set big on the card; the missing one shows as a gap
   const gCells = [...root.querySelectorAll<HTMLButtonElement>('[data-call-g]')];
   const gNote = root.querySelector<HTMLElement>('[data-call-g-note]');
+  const gBig = root.querySelector<HTMLElement>('[data-call-g-big]');
+  const gCard = root.querySelector<HTMLElement>('[data-g-card]');
   gCells.forEach((cell) => {
     cell.addEventListener('click', () => {
       gCells.forEach((c) => c.setAttribute('aria-pressed', String(c === cell)));
       if (gNote) gNote.textContent = cell.dataset.callG!;
+      const ch = cell.dataset.ch ?? '';
+      if (gBig) gBig.textContent = ch;
+      if (gCard) {
+        gCard.dataset.have = ch ? '1' : '0';
+        gCard.classList.remove('is-swap');
+        void gCard.offsetWidth;
+        gCard.classList.add('is-swap');
+      }
     });
   });
 
@@ -118,12 +129,43 @@ export function mountPlay(root: HTMLElement) {
     themeBtn.setAttribute('aria-pressed', String(dark));
   });
 
-  // 5d. Sandbox permission pills: playful "nope" shake on click
+  // 5d. sandbox: every permission you ask for gets a stamp
+  const stamp = root.querySelector<HTMLElement>('[data-stamp]');
+  const words = ['No', 'Denied', 'Nope'];
+  let n = 0;
   root.querySelectorAll<HTMLButtonElement>('[data-call-nope]').forEach((btn) => {
     btn.addEventListener('click', () => {
       btn.classList.remove('is-nope');
       void btn.offsetWidth;
       btn.classList.add('is-nope');
+      if (!stamp) return;
+      stamp.textContent = words[n++ % words.length];
+      stamp.classList.remove('is-hit');
+      void stamp.offsetWidth;
+      stamp.classList.add('is-hit');
     });
   });
+
+  // 6. the wallpaper: letters drift a little with the pointer (each at its own depth) and squish when you press one.
+  // the pointer is read once per frame, and touch and reduced motion skip the drift
+  const box = root.querySelector<HTMLElement>('.fp-box');
+  const wall = root.querySelector<HTMLElement>('.fp-wall');
+  if (box && wall) {
+    wall.querySelectorAll<HTMLElement>('[data-gl]').forEach((g) => g.addEventListener('pointerdown', () => {
+      g.classList.remove('is-squish');
+      void g.offsetWidth;
+      g.classList.add('is-squish');
+    }));
+    if (!reduced && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      let raf = 0, nx = 0, ny = 0;
+      const apply = () => { raf = 0; wall.style.setProperty('--px', nx.toFixed(3)); wall.style.setProperty('--py', ny.toFixed(3)); };
+      box.addEventListener('pointermove', (e) => {
+        const r = box.getBoundingClientRect();
+        nx = (e.clientX - r.left) / r.width * 2 - 1;
+        ny = (e.clientY - r.top) / r.height * 2 - 1;
+        raf ||= requestAnimationFrame(apply);
+      });
+      box.addEventListener('pointerleave', () => { nx = ny = 0; raf ||= requestAnimationFrame(apply); });
+    }
+  }
 }

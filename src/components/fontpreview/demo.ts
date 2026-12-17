@@ -131,6 +131,9 @@ export function demo(root: HTMLElement) {
     ql.toggleAttribute('inert', !s.ql);
     ql.dataset.look = s.dark ? 'dark' : 'light';
     root.toggleAttribute('data-open', s.ql);
+    // the wallpaper behind the windows wears the selected font's colour and face (css keys off data-font)
+    const picked = rows()[s.sel]?.font;
+    if (picked) root.dataset.font = String(FONTS.indexOf(picked));
     keys.esc?.setAttribute('aria-disabled', String(!s.ql));
     sayHint();
   };

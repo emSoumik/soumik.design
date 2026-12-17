@@ -5,6 +5,11 @@
 // fonts, the small calls, and three ways to install. demo.ts drives the hero; specimen.ts draws quick look
 import '../project/project.css';
 import { FONTS } from './fonts';
+import { TAKE } from './takes/take';
+import Deco from './takes/Deco.astro';
+import './takes/stickers.css';
+import './takes/collage.css';
+import './takes/doodle.css';
 
 const REPO = 'https://github.com/emSoumik/font-preview';
 const DMG = 'https://github.com/emSoumik/font-preview/releases/latest';
@@ -33,13 +38,13 @@ When you're done, tell me the installed version:
 
 // each extension set in one of the demo's fonts, so the row reads as a shelf of real type
 const formats = [
-  { ext: 'ttf', name: 'TrueType', f: 'Geist', w: 500, badge: 'bezier' },
-  { ext: 'otf', name: 'OpenType', f: 'Instrument Serif', w: 400, badge: 'nib' },
-  { ext: 'ttc', name: 'TrueType collection', f: 'Fraunces', w: 600, badge: 'stack' },
-  { ext: 'otc', name: 'OpenType collection', f: 'JetBrains Mono', w: 400, badge: 'stack' },
-  { ext: 'dfont', name: 'Mac suitcase', f: 'Instrument Serif', w: 400, i: true, badge: 'case' },
-  { ext: 'woff', name: 'Web font', f: 'Geist', w: 300, badge: 'globe' },
-  { ext: 'woff2', name: 'Web font, compressed', f: 'Fraunces', w: 300, badge: 'bolt' },
+  { ext: 'ttf', name: 'TrueType', f: 'Geist', w: 600, badge: 'bezier', c: '#e8412f', t: '#fff' },
+  { ext: 'otf', name: 'OpenType', f: 'Instrument Serif', w: 400, badge: 'nib', c: '#ffd04a', t: '#1f1d1b' },
+  { ext: 'ttc', name: 'TrueType collection', f: 'Fraunces', w: 700, badge: 'stack', c: '#2a5bd7', t: '#fff' },
+  { ext: 'otc', name: 'OpenType collection', f: 'JetBrains Mono', w: 500, badge: 'stack', c: '#f7a8c4', t: '#1f1d1b' },
+  { ext: 'dfont', name: 'Mac suitcase', f: 'Instrument Serif', w: 400, i: true, badge: 'case', c: '#1f8a3a', t: '#fff' },
+  { ext: 'woff', name: 'Web font', f: 'Geist', w: 300, badge: 'globe', c: '#ff9a5c', t: '#1f1d1b' },
+  { ext: 'woff2', name: 'Web font, compressed', f: 'Fraunces', w: 400, badge: 'bolt', c: '#1f1d1b', t: '#ffd04a' },
 ];
 
 const BADGES: Record<string, string> = {
@@ -60,9 +65,10 @@ const calls = [
 
 const geist = FONTS[0];
 ---
-<article class="pj fp">
+<article class="pj fp" data-take={TAKE}>
   <!-- the first screen: who it is, one sentence, one way to get it, and the thing itself to press -->
   <header class="fp-hero">
+    <Deco at="hero" />
     <div class="fp-id">
       <button type="button" class="fp-icon-btn" data-icon-play aria-label="Font Preview icon: press to preview a font">
         <picture>
@@ -91,6 +97,22 @@ const geist = FONTS[0];
 
   <section class="fp-stage" data-fp aria-label="Try it: a Finder window with a folder of fonts">
     <div class="fp-box">
+      <div class="fp-wall" aria-hidden="true">
+        <svg class="fp-shapes" viewBox="0 0 1000 420" preserveAspectRatio="xMidYMid slice">
+          <path class="s2" d="M-20 440 C 20 330 130 300 210 350 C 280 392 340 360 380 440 Z" />
+          <path class="s1" d="M640 440 C 660 340 760 292 850 322 C 930 348 1000 330 1040 440 Z" />
+          <circle class="s3" cx="900" cy="86" r="64" />
+          <path class="s2" d="M590 40 C 600 8 650 -4 676 24 C 706 -8 756 8 744 56 C 736 96 660 110 626 92 C 596 80 586 62 590 40 Z" />
+          <g class="dots"><circle cx="560" cy="330" r="5"/><circle cx="590" cy="330" r="5"/><circle cx="620" cy="330" r="5"/><circle cx="575" cy="356" r="5"/><circle cx="605" cy="356" r="5"/><circle cx="560" cy="382" r="5"/><circle cx="590" cy="382" r="5"/></g>
+        </svg>
+        <span class="fp-gl" style="--x: 64%; --y: -8%; --s: 27; --r: -8deg; --d: 1; --gc: var(--c1); --mx: 6%; --my: 66%; --ms: 30" data-gl>Aa</span>
+        <span class="fp-gl" style="--x: 82%; --y: 26%; --s: 32; --r: 7deg; --d: 1.7; --gc: var(--c2); --mx: 70%; --my: 60%; --ms: 36" data-gl>g</span>
+        <span class="fp-gl" style="--x: 60%; --y: 52%; --s: 19; --r: 12deg; --d: .8; --gc: var(--c3); --mx: 44%; --my: 74%; --ms: 22" data-gl>&amp;</span>
+        <span class="fp-gl" style="--x: 74%; --y: 64%; --s: 15; --r: -6deg; --d: 1.3; --gc: var(--c1); --mx: 86%; --my: 0%; --ms: 24" data-gl>7</span>
+        <span class="fp-gl" style="--x: -3%; --y: 66%; --s: 18; --r: -14deg; --d: 1.2; --gc: var(--c2); --mx: 58%; --my: -4%; --ms: 20" data-gl>@</span>
+        <span class="fp-gl" style="--x: 91%; --y: -6%; --s: 14; --r: 10deg; --d: .6; --gc: var(--c3); --mx: -2%; --my: -2%; --ms: 22" data-gl>Q</span>
+      </div>
+      <Deco at="stage" />
       <div class="fp-desk" data-desk tabindex="0" role="group" aria-label="Finder demo. Arrow keys choose a file, Space previews it, Escape closes the preview, Return opens a folder.">
         <div class="fp-win fp-finder">
           <div class="fp-bar">
@@ -148,6 +170,14 @@ const geist = FONTS[0];
       <p>Now Space shows the family set in itself with its format, glyph count, version and designer, sample text from 72 points down to 12, the character set, every glyph, a menu of faces and a switch to check it on dark.</p>
     </div>
     <div class="fp-cmp-stage" data-cmp>
+      <Deco at="cmp" />
+      <div class="fp-conf" aria-hidden="true">
+        <span style="--x: 6%; --y: 8%; --s: 22; --r: -10deg"><i>?</i><b>Aa</b></span>
+        <span style="--x: 80%; --y: 4%; --s: 16; --r: 12deg"><i>?</i><b>Gg</b></span>
+        <span style="--x: 88%; --y: 62%; --s: 24; --r: -6deg"><i>?</i><b>&amp;</b></span>
+        <span style="--x: 2%; --y: 70%; --s: 17; --r: 9deg"><i>?</i><b>Rr</b></span>
+        <span style="--x: 44%; --y: 90%; --s: 12; --r: -4deg"><i>?</i><b>fi</b></span>
+      </div>
       <div class="fp-seg" role="group" aria-label="What Quick Look shows">
                 <button type="button" data-cmp-to="before" aria-pressed="true">macOS</button>
         <button type="button" data-cmp-to="after" aria-pressed="false">With Font Preview</button>
@@ -182,6 +212,7 @@ const geist = FONTS[0];
 
   <!-- every format it reads, set in real fonts + interactive live type playground -->
   <section class="fp-sec fp-fmt" aria-labelledby="fp-h-fmt">
+    <Deco at="fmt" />
     <div class="fp-fmt-top">
       <h2 id="fp-h-fmt">From TrueType to WOFF2.</h2>
       <div class="fp-try">
@@ -192,7 +223,7 @@ const geist = FONTS[0];
     </div>
     <ul class="fp-fmt-row">
       {formats.map((x) => (
-        <li>
+        <li style={`--c: ${x.c}; --t: ${x.t}`}>
           <button type="button" class="fp-fmt-card" data-fmt-card aria-label={`${x.name} (.${x.ext}) in ${x.f}. Press to test a sample word.`}>
             <span class="fp-fmt-badge" aria-hidden="true"><Fragment set:html={BADGES[x.badge]} /></span>
             <span class="fp-ext" data-fmt-ext={`.${x.ext}`} style={`font-family: "${x.f}", ui-serif, Georgia, serif; font-weight: ${x.w}; font-style: ${x.i ? 'italic' : 'normal'}`}>.{x.ext}</span>
@@ -215,72 +246,97 @@ const geist = FONTS[0];
   </section>
 
   <section class="fp-sec fp-calls" aria-labelledby="fp-h-calls">
+    <Deco at="calls" />
     <h2 id="fp-h-calls">Small calls</h2>
-    <dl>
-      <div>
-        <dt>{calls[0].t}</dt>
-        <dd>
+    <ol class="fp-call-list">
+      <li class="fp-call" style="--c: #ffd04a; --t: #1f1d1b">
+        <div class="fp-call-copy">
+          <h3>{calls[0].t}</h3>
           <p>{calls[0].why}</p>
-          <div class="fp-toy fp-toy-w">
-            <span class="fp-toy-aa" data-call-w-out data-w="400" style="font-family: 'Fraunces', Georgia, serif; font-weight: 400;">Aa</span>
-            <div class="fp-toy-btns" role="group" aria-label="Try opening weight">
-              <button type="button" data-call-w="100" aria-pressed="false">Thin 100</button>
-              <button type="button" data-call-w="400" aria-pressed="true">Regular 400</button>
-              <button type="button" data-call-w="700" aria-pressed="false">Bold 700</button>
-            </div>
+        </div>
+        <div class="fp-call-stage fp-toy-w">
+          <span class="fp-flag" aria-hidden="true">Opens on 400</span>
+          <span class="fp-toy-aa" data-call-w-out data-w="400" style="font-family: 'Fraunces', Georgia, serif; font-weight: 400;">Aa</span>
+          <div class="fp-wt">
+            <label class="sr" for="fp-wt">Weight</label>
+            <input id="fp-wt" type="range" min="100" max="900" step="10" value="400" data-call-w-range />
+            <output data-call-w-num>400</output>
           </div>
-        </dd>
-      </div>
-      <div>
-        <dt>{calls[1].t}</dt>
-        <dd>
+          <div class="fp-toy-btns" role="group" aria-label="Try opening weight">
+            <button type="button" data-call-w="100" aria-pressed="false">Thin</button>
+            <button type="button" data-call-w="400" aria-pressed="true">Regular</button>
+            <button type="button" data-call-w="700" aria-pressed="false">Bold</button>
+          </div>
+        </div>
+      </li>
+      <li class="fp-call" style="--c: #2a5bd7; --t: #fff">
+        <div class="fp-call-copy">
+          <h3>{calls[1].t}</h3>
           <p>{calls[1].why}</p>
-          <div class="fp-toy fp-toy-g">
-            <div class="fp-g-row" role="group" aria-label="Inspect glyphs">
-              <button type="button" data-call-g="U+0041 · Latin Capital A · Included" aria-pressed="true">A</button>
-              <button type="button" data-call-g="U+0067 · Double-story g · Included" aria-pressed="false">g</button>
-              <button type="button" data-call-g="U+00F1 · Latin Small n with tilde · Included" aria-pressed="false">ñ</button>
-              <button type="button" data-call-g="U+20B9 · Indian Rupee Sign · Included" aria-pressed="false">₹</button>
-              <button type="button" class="is-miss" data-call-g="U+2318 · Not in this font — shown honestly as a gap" aria-pressed="false" aria-label="Missing glyph">▯</button>
-            </div>
-            <span class="fp-g-note" data-call-g-note aria-live="polite">U+0041 · Latin Capital A · Included</span>
+        </div>
+        <div class="fp-call-stage fp-toy-g">
+          <div class="fp-g-card" data-g-card data-have="1">
+            <i class="gl gl-asc"></i><i class="gl gl-x"></i><i class="gl gl-base"></i>
+            <span class="fp-g-big" data-call-g-big style="font-family: 'Fraunces', Georgia, serif;">A</span>
           </div>
-        </dd>
-      </div>
-      <div>
-        <dt>{calls[2].t}</dt>
-        <dd>
+          <div class="fp-g-row" role="group" aria-label="Inspect glyphs">
+            <button type="button" data-ch="A" data-call-g="U+0041 · Latin Capital A · Included" aria-pressed="true">A</button>
+            <button type="button" data-ch="g" data-call-g="U+0067 · Double-story g · Included" aria-pressed="false">g</button>
+            <button type="button" data-ch="ñ" data-call-g="U+00F1 · Latin Small n with tilde · Included" aria-pressed="false">ñ</button>
+            <button type="button" data-ch="₹" data-call-g="U+20B9 · Indian Rupee Sign · Included" aria-pressed="false">₹</button>
+            <button type="button" class="is-miss" data-ch="" data-call-g="U+2318 · Not in this font, shown honestly as a gap" aria-pressed="false" aria-label="Missing glyph">▯</button>
+          </div>
+          <span class="fp-g-note" data-call-g-note aria-live="polite">U+0041 · Latin Capital A · Included</span>
+        </div>
+      </li>
+      <li class="fp-call" style="--c: #f7a8c4; --t: #1f1d1b">
+        <div class="fp-call-copy">
+          <h3>{calls[2].t}</h3>
           <p>{calls[2].why}</p>
-          <div class="fp-toy fp-toy-t" data-call-theme-win data-look="light">
-            <span class="fp-t-sample" style="font-family: 'Instrument Serif', Georgia, serif;">Quick Look</span>
-            <button type="button" class="fp-t-sw" data-call-theme aria-pressed="false" aria-label="Toggle mini preview between light and dark">
-              <svg class="t-moon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 10.2A5.5 5.5 0 0 1 5.8 3a5.5 5.5 0 1 0 7.2 7.2z"/></svg>
-              <svg class="t-sun" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="2.8"/><path d="M8 2v1.5M8 12.5V14M2 8h1.5M12.5 8H14M3.8 3.8l1 1M11.2 11.2l1 1M12.2 3.8l-1 1M4.8 11.2l-1 1"/></svg>
-              <span class="t-lbl">Flip</span>
-            </button>
+        </div>
+        <div class="fp-call-stage fp-toy-t">
+          <div class="fp-t-win" data-call-theme-win data-look="light">
+            <div class="fp-t-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="fp-t-body">
+              <span class="fp-t-sample" style="font-family: 'Instrument Serif', Georgia, serif;">Quick Look</span>
+              <span class="fp-t-line" aria-hidden="true"></span>
+              <span class="fp-t-line s" aria-hidden="true"></span>
+            </div>
           </div>
-        </dd>
-      </div>
-      <div>
-        <dt>{calls[3].t}</dt>
-        <dd>
+          <button type="button" class="fp-t-sw" data-call-theme aria-pressed="false" aria-label="Toggle mini preview between light and dark">
+            <svg class="t-moon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 10.2A5.5 5.5 0 0 1 5.8 3a5.5 5.5 0 1 0 7.2 7.2z"/></svg>
+            <svg class="t-sun" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="2.8"/><path d="M8 2v1.5M8 12.5V14M2 8h1.5M12.5 8H14M3.8 3.8l1 1M11.2 11.2l1 1M12.2 3.8l-1 1M4.8 11.2l-1 1"/></svg>
+            <span class="t-lbl">Flip</span>
+          </button>
+        </div>
+      </li>
+      <li class="fp-call" style="--c: #1f8a3a; --t: #fff">
+        <div class="fp-call-copy">
+          <h3>{calls[3].t}</h3>
           <p>{calls[3].why}</p>
-          <div class="fp-toy fp-toy-s">
-            <span class="fp-s-lock" aria-hidden="true">
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="6.5" rx="1.8"/><path d="M5.5 7V5.2a2.5 2.5 0 0 1 5 0V7"/></svg>
-              Sandbox only
-            </span>
+        </div>
+        <div class="fp-call-stage fp-toy-s">
+          <svg class="fp-lock" viewBox="0 0 120 130" aria-hidden="true">
+            <path class="sh" d="M32 60V42a28 28 0 0 1 56 0v18" fill="none" stroke-width="10" stroke-linecap="round"/>
+            <rect class="bd" x="14" y="56" width="92" height="64" rx="16"/>
+            <circle class="kh" cx="60" cy="84" r="7"/><path class="kh" d="M55 88h10l-2 16h-6z"/>
+          </svg>
+          <span class="fp-stamp" aria-hidden="true" data-stamp>No</span>
+          <span class="fp-s-lock" aria-hidden="true">Sandbox only</span>
+          <div class="fp-s-row">
             <button type="button" class="fp-s-pill" data-call-nope>Full Disk</button>
             <button type="button" class="fp-s-pill" data-call-nope>Accessibility</button>
             <button type="button" class="fp-s-pill" data-call-nope>Network</button>
           </div>
-        </dd>
-      </div>
-    </dl>
+        </div>
+      </li>
+    </ol>
   </section>
 
   <!-- the end: three ways in, one panel at a time -->
   <section class="fp-sec fp-install" id="install" aria-labelledby="fp-h-ins">
+    <Deco at="install" />
+    <svg class="fp-spacekey" viewBox="0 0 220 96" aria-hidden="true"><rect x="6" y="14" width="208" height="76" rx="18" class="kb"/><rect x="6" y="6" width="208" height="76" rx="18" class="kt"/><path d="M62 52v10h96V52" fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <h2 id="fp-h-ins">Put it on your Mac.</h2>
     <div class="fp-tabs" data-tabs>
       <div class="fp-seg" role="tablist" aria-label="How to install">
@@ -315,6 +371,7 @@ const geist = FONTS[0];
     </div>
     <p class="fp-end">Free under the MIT license, written in Swift. Source, issues and releases are on <a href={REPO} target="_blank" rel="noopener">GitHub</a>.</p>
   </section>
+  <Deco at="end" />
 </article>
 
 <script>
@@ -323,6 +380,10 @@ const geist = FONTS[0];
   import { FONTS, FONTS_CSS } from './fonts';
   import { specimen, face, regular } from './specimen';
   import { indicator } from '../project/indicator';
+  import { TAKES } from './takes/take';
+  import { mount as mountStickers } from './takes/stickers';
+  import { mount as mountCollage } from './takes/collage';
+  import { mount as mountDoodle } from './takes/doodle';
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -436,6 +497,34 @@ const geist = FONTS[0];
       t = window.setTimeout(() => delete b.dataset.done, 1600);
     });
   });
+
+  // the takes: each look mounts its own bits (they stay idle unless their take is on). in dev a bar at the bottom left switches
+  // looks live (and ?take=2 works on load); production ships the TAKE set in takes/take.ts
+  const art = document.querySelector<HTMLElement>('.pj.fp')!;
+  [mountStickers, mountCollage, mountDoodle].forEach((m) => m(art));
+  if (import.meta.env.DEV) {
+    const set = (n: string) => {
+      art.dataset.take = n;
+      try { localStorage.setItem('fp-take', n); } catch {}
+      art.dispatchEvent(new CustomEvent('fp:take'));
+      bar.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.n === n)));
+    };
+    const bar = document.createElement('div');
+    bar.style.cssText = 'display:flex;gap:4px;padding:4px;border-radius:10px;background:rgba(12,12,16,.88);pointer-events:auto';
+    TAKES.forEach((t) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.dataset.n = String(t.n); b.textContent = `${t.n} ${t.name}`;
+      b.style.cssText = 'height:24px;padding:0 8px;border:0;border-radius:6px;background:transparent;color:#bbb;font:11px/1 ui-monospace,monospace;cursor:pointer';
+      b.addEventListener('click', () => set(String(t.n)));
+      bar.append(b);
+    });
+    bar.addEventListener('click', () => bar.querySelectorAll<HTMLElement>('button').forEach((b) => { b.style.background = b.getAttribute('aria-pressed') === 'true' ? '#fff' : 'transparent'; b.style.color = b.getAttribute('aria-pressed') === 'true' ? '#111' : '#bbb'; }));
+    import('../../../js/devdock.js').then(({ devDock }) => devDock(bar, 'fp-take'));
+    let saved: string | null = null;
+    try { saved = localStorage.getItem('fp-take'); } catch {}
+    set(new URLSearchParams(location.search).get('take') ?? saved ?? art.dataset.take ?? '1');
+    bar.click();
+  }
 </script>
 
 <style>
@@ -668,93 +757,125 @@ const geist = FONTS[0];
   .fp-seg button::before { content: ""; position: absolute; inset: -3px 0; }
   .fp-seg button:active, .fp-gh:active { scale: .96; }
 
-  /* formats: a shelf of real type + live type playground */
+  /* formats: seven flat colour tiles, one per extension, set in a real font. type a word and every tile sets it */
+  .fp-fmt { position: relative; }
   .fp-fmt-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 24px; margin-bottom: 28px; }
   .fp-fmt h2 { margin-bottom: 0; }
-  .fp-try { display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 14px; border-radius: 99px; background: var(--pj-stage); box-shadow: inset 0 0 0 1px var(--pj-line); }
-  .fp-try input {
-    border: 0; background: none; width: min(220px, 56vw); height: 34px; font: 400 14px/1 var(--display); color: var(--pj-ink); outline: none;
-  }
-  .fp-try input::placeholder { color: var(--pj-3); }
-  .fp-try:focus-within { box-shadow: inset 0 0 0 1.5px var(--pj-ink); background: #fff; }
-  .fp-try-x {
-    all: unset; height: 28px; padding: 0 10px; border-radius: 99px; background: #fff; color: var(--pj-2);
-    font: 500 12px/28px var(--display); cursor: pointer; box-shadow: inset 0 0 0 1px var(--pj-line);
-  }
+  .fp-try { display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 18px; border-radius: 99px; background: #fff; box-shadow: inset 0 0 0 1.5px var(--pj-ink); }
+  .fp-try input { border: 0; background: none; width: min(240px, 56vw); height: 40px; font: 400 15px/1 var(--display); color: var(--pj-ink); outline: none; }
+  .fp-try input::placeholder { color: var(--pj-2); }
+  .fp-try:focus-within { box-shadow: inset 0 0 0 2.5px var(--pj-ink); }
+  .fp-try-x { all: unset; height: 32px; padding: 0 12px; border-radius: 99px; background: var(--pj-ink); color: #fff; font: 500 13px/32px var(--display); cursor: pointer; }
   .fp-try-x[hidden] { display: none; }
   .fp-try-x:focus-visible { outline: 2px solid var(--pj-ink); outline-offset: 2px; }
-  .fp-fmt-row { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--pj-line); }
-  .fp-fmt-row li { display: grid; min-height: 176px; border-bottom: 1px solid var(--pj-line); }
-  .fp-fmt-row li:not(:nth-child(4n + 1)) { border-left: 1px solid var(--pj-line); }
-  .fp-fmt-card {
-    all: unset; box-sizing: border-box; position: relative; display: grid; align-content: space-between; gap: 16px; width: 100%; height: 100%;
-    padding: 20px 20px 18px; cursor: pointer; text-align: left; touch-action: manipulation;
-    transition: background-color .18s var(--pj-ease);
-  }
-  .fp-fmt-row li:nth-child(4n + 1) .fp-fmt-card { padding-left: 4px; }
-  .fp-fmt-card:focus-visible { outline: 2px solid var(--pj-ink); outline-offset: -2px; border-radius: 6px; }
+  .fp-fmt-row { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 0; padding: 0; list-style: none; }
+  .fp-fmt-row li { position: relative; display: grid; min-height: 200px; border-radius: 24px; overflow: hidden; background: var(--c, #fff); color: var(--t, var(--pj-ink));
+    transition: transform .34s cubic-bezier(.3, 1.4, .5, 1); }
+  .fp-fmt-row li:not(.fp-fmt-note)::after { content: ""; position: absolute; inset: 0; background: var(--grain); opacity: .3; pointer-events: none; }
+  .fp-fmt-card { all: unset; box-sizing: border-box; position: relative; z-index: 1; display: grid; align-content: space-between; gap: 16px; width: 100%; height: 100%;
+    padding: 20px 20px 18px; cursor: pointer; text-align: left; touch-action: manipulation; }
+  .fp-fmt-card:focus-visible { outline: 3px solid var(--pj-ink); outline-offset: -6px; border-radius: 24px; }
   .fp-fmt-card.is-hop .fp-ext { animation: fp-hop .34s cubic-bezier(.3, 1.4, .5, 1); }
   @keyframes fp-hop { 0% { transform: scale(.94); } 50% { transform: translateY(-4px) scale(1.04); } 100% { transform: none; } }
   @media (hover: hover) and (pointer: fine) {
-    .fp-fmt-card:hover { background: rgba(31, 29, 27, .025); }
-    .fp-fmt-card:hover .fp-fmt-badge { color: var(--pj-ink); transform: rotate(-6deg) scale(1.08); }
+    .fp-fmt-row li:not(.fp-fmt-note):hover { transform: translateY(-5px) rotate(-1.2deg); }
+    .fp-fmt-row li:nth-child(even):not(.fp-fmt-note):hover { transform: translateY(-5px) rotate(1.2deg); }
+    .fp-fmt-card:hover .fp-fmt-badge { transform: rotate(-8deg) scale(1.1); }
   }
-  .fp-fmt-badge {
-    position: absolute; right: 16px; top: 16px; width: 20px; height: 20px; color: var(--pj-3);
-    transition: color .18s, transform .24s cubic-bezier(.3, 1.4, .5, 1);
-  }
-  .fp-fmt-badge :global(svg) { width: 100%; height: 100%; display: block; }
-  .fp-ext { font-size: clamp(36px, 4.6vw, 56px); line-height: 1.05; color: var(--pj-ink); letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 26px; }
-  .fp-ext.is-custom { font-size: clamp(26px, 3vw, 38px); }
-  .fp-fmt-row small { font-size: 14px; color: var(--pj-2); }
-  .fp-fmt-row .fp-fmt-note { align-content: space-between; padding: 20px 20px 18px; }
-  .fp-nap { display: inline-flex; align-items: flex-start; gap: 4px; color: var(--pj-2); }
-  .fp-nap svg { width: 32px; height: 28px; }
-  .fp-zzz { display: inline-flex; gap: 2px; font: 600 11px/1 var(--display); color: var(--pj-3); }
+  .fp-fmt-row li:active:not(.fp-fmt-note) { transform: scale(.97); }
+  .fp-fmt-badge { position: absolute; right: 16px; top: 16px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--t); color: var(--c); transition: transform .3s cubic-bezier(.3, 1.4, .5, 1); }
+  .fp-fmt-badge :global(svg) { width: 18px; height: 18px; display: block; }
+  .fp-fmt-badge :global(rect[fill="#fff"]) { fill: var(--t); }
+  .fp-ext { font-size: clamp(40px, 5vw, 64px); line-height: 1.05; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 40px; }
+  .fp-ext.is-custom { font-size: clamp(28px, 3.2vw, 40px); }
+  .fp-fmt-row small { font-size: 14px; font-weight: 500; opacity: .85; }
+  .fp-fmt-row .fp-fmt-note { align-content: space-between; padding: 20px; background: #fff; box-shadow: inset 0 0 0 1.5px rgba(31, 29, 27, .22); }
+  .fp-nap { display: inline-flex; align-items: flex-start; gap: 4px; color: var(--pj-ink); }
+  .fp-nap svg { width: 40px; height: 36px; }
+  .fp-zzz { display: inline-flex; gap: 2px; font: 600 12px/1 var(--display); color: var(--pj-2); }
   .fp-zzz i { font-style: italic; animation: fp-z 2.6s ease-in-out infinite; }
-  .fp-zzz i:nth-child(2) { animation-delay: .4s; font-size: 13px; }
-  .fp-zzz i:nth-child(3) { animation-delay: .8s; font-size: 15px; }
+  .fp-zzz i:nth-child(2) { animation-delay: .4s; font-size: 14px; }
+  .fp-zzz i:nth-child(3) { animation-delay: .8s; font-size: 16px; }
   @keyframes fp-z { 0%, 100% { opacity: .25; transform: translateY(0); } 50% { opacity: .9; transform: translateY(-4px); } }
   .fp-fmt-note p { font-size: 15px; line-height: 1.5; color: var(--pj-2); text-wrap: pretty; }
 
-  /* small calls: what we chose on the left, why + interactive mini-toy on the right */
-  .fp-calls h2 { margin-bottom: 28px; }
-  .fp-calls dl { margin: 0; border-top: 1px solid var(--pj-line); }
-  .fp-calls dl > div { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 8px 72px; padding: 26px 0; border-bottom: 1px solid var(--pj-line); }
-  .fp-calls dt { font-weight: 600; color: var(--pj-ink); }
-  .fp-calls dd { margin: 0; max-width: 38em; }
-  .fp-toy { margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 14px; border-radius: 14px; background: var(--pj-stage); box-shadow: inset 0 0 0 1px rgba(31, 29, 27, .06); }
-  .fp-toy-aa { font-size: 38px; line-height: 1; color: var(--pj-ink); min-width: 56px; transition: font-weight .2s; }
-  .fp-toy-btns { display: inline-flex; flex-wrap: wrap; gap: 6px; }
-  .fp-toy-btns button, .fp-g-row button, .fp-s-pill, .fp-t-sw {
-    all: unset; position: relative; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    height: 32px; padding: 0 12px; border-radius: 99px; background: #fff; color: var(--pj-2);
-    font: 500 13px/1 var(--display); cursor: pointer; touch-action: manipulation;
-    box-shadow: 0 0 0 1px rgba(31, 29, 27, .1), 0 1px 2px rgba(31, 29, 27, .04);
-    transition: background-color .16s, color .16s, transform .14s var(--pj-ease), box-shadow .16s;
-  }
-  .fp-toy-btns button::after, .fp-g-row button::after, .fp-s-pill::after, .fp-t-sw::after { content: ""; position: absolute; inset: -6px -2px; }
-  .fp-toy-btns button:active, .fp-g-row button:active, .fp-t-sw:active { transform: scale(.96); }
-  .fp-toy-btns button:focus-visible, .fp-g-row button:focus-visible, .fp-s-pill:focus-visible, .fp-t-sw:focus-visible { outline: 2px solid var(--pj-ink); outline-offset: 2px; }
-  .fp-toy-btns button[aria-pressed="true"], .fp-g-row button[aria-pressed="true"] { background: var(--pj-ink); color: #fff; box-shadow: none; }
-  .fp-g-row { display: inline-flex; gap: 6px; }
-  .fp-g-row button { width: 36px; height: 36px; padding: 0; border-radius: 10px; font-size: 17px; color: var(--pj-ink); }
-  .fp-g-row button.is-miss { border: 1px dashed rgba(31, 29, 27, .28); box-shadow: none; background: transparent; color: var(--pj-3); }
-  .fp-g-row button.is-miss[aria-pressed="true"] { background: var(--pj-ink); color: #fff; border-color: transparent; }
-  .fp-g-note { font: 400 12.5px/1.3 var(--code, ui-monospace, monospace); color: var(--pj-2); }
-  .fp-toy-t { justify-content: space-between; background: #fff; color: var(--pj-ink); transition: background-color .28s var(--pj-ease), color .28s var(--pj-ease); }
-  .fp-toy-t[data-look="dark"] { background: #1e1e1e; color: #f4f4f2; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
-  .fp-t-sample { font-size: 28px; line-height: 1.1; }
-  .fp-t-sw svg { width: 14px; height: 14px; }
+  /* small calls: the words on one side, a big colour stage with the toy on the other; rows swap sides */
+  .fp-calls { position: relative; }
+  .fp-calls h2 { margin-bottom: 36px; }
+  .fp-call-list { position: relative; margin: 0; padding: 0; list-style: none; display: grid; gap: 28px; }
+  .fp-call { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 24px 64px; align-items: center; }
+  .fp-call:nth-child(even) .fp-call-copy { order: 2; }
+  .fp-call-copy h3 { margin: 0 0 14px; text-wrap: balance; }
+  .fp-call-copy p { font-size: 16.5px; line-height: 1.6; color: var(--pj-2); max-width: 34em; }
+  .fp-call-stage { position: relative; isolation: isolate; display: grid; justify-items: center; align-content: center; gap: 18px; min-height: 360px; padding: 32px 24px; border-radius: 28px; overflow: hidden;
+    background: var(--c, #f5f5f3); color: var(--t, var(--pj-ink)); }
+  .fp-call-stage::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--grain); opacity: .3; pointer-events: none; }
+  .fp-call-stage button { all: unset; position: relative; box-sizing: border-box; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .fp-call-stage button:focus-visible { outline: 3px solid var(--t); outline-offset: 3px; }
+  .fp-call-stage button::after { content: ""; position: absolute; inset: -6px -3px; }
+  .fp-pill, .fp-toy-btns button, .fp-s-pill, .fp-t-sw { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 99px; background: #fff; color: var(--pj-ink);
+    font: 500 15px/1 var(--display); box-shadow: 0 2px 0 rgba(31, 29, 27, .22); transition: transform .14s var(--pj-ease), background-color .16s, color .16s, box-shadow .16s; }
+  .fp-toy-btns button:active, .fp-s-pill:active, .fp-t-sw:active, .fp-g-row button:active { transform: translateY(2px) scale(.97); box-shadow: none; }
+  .fp-toy-btns { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .fp-toy-btns button[aria-pressed="true"] { background: var(--pj-ink); color: #fff; box-shadow: none; }
+
+  /* weight: one giant Aa that follows a real slider. the flag says where the preview opens */
+  .fp-toy-aa { font-size: clamp(120px, 17vw, 196px); line-height: .95; transition: font-weight .12s; user-select: none; }
+  .fp-flag { position: absolute; left: 20px; top: 20px; padding: 7px 14px; border-radius: 99px; background: #fff; color: var(--pj-ink); font: 600 13.5px/1 var(--display); rotate: -5deg; box-shadow: 0 2px 0 rgba(31, 29, 27, .22); }
+  .fp-wt { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 3ch; align-items: center; gap: 16px; width: min(100%, 440px); }
+  .fp-wt output { font: 600 20px/1 var(--display); font-variant-numeric: tabular-nums; text-align: right; }
+  .fp-wt input { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: none; cursor: grab; touch-action: pan-y; --p: 37.5; }
+  .fp-wt input:active { cursor: grabbing; }
+  .fp-wt input::-webkit-slider-runnable-track { height: 12px; border-radius: 99px; background: linear-gradient(90deg, var(--pj-ink) calc(var(--p) * 1%), rgba(31, 29, 27, .2) calc(var(--p) * 1%)); }
+  .fp-wt input::-moz-range-track { height: 12px; border-radius: 99px; background: rgba(31, 29, 27, .2); }
+  .fp-wt input::-moz-range-progress { height: 12px; border-radius: 99px; background: var(--pj-ink); }
+  .fp-wt input::-webkit-slider-thumb { -webkit-appearance: none; width: 34px; height: 34px; margin-top: -11px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 0 0 3px var(--pj-ink), 0 4px 10px rgba(31, 29, 27, .25); }
+  .fp-wt input::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 0 0 3px var(--pj-ink), 0 4px 10px rgba(31, 29, 27, .25); }
+  .fp-wt input:focus-visible { outline: none; }
+  .fp-wt input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--pj-ink), 0 0 0 7px #fff; }
+
+  /* glyphs: the picked character sits big on a card with its guides (ascender, x-height, baseline); a missing one is a dashed gap */
+  .fp-g-card { position: relative; width: min(100%, 240px); aspect-ratio: 1; overflow: hidden; border-radius: 22px; background: #fff; color: var(--pj-ink); box-shadow: 0 3px 0 rgba(0, 0, 0, .25); }
+  .fp-g-card .gl { position: absolute; left: 0; right: 0; height: 2px; background: #e8412f; opacity: .85; }
+  .fp-g-card .gl-asc { top: 20%; background: #2a5bd7; } .fp-g-card .gl-x { top: 44%; } .fp-g-card .gl-base { top: 72%; background: #1f1d1b; opacity: .5; }
+  .fp-g-big { position: absolute; left: 0; right: 0; top: 7%; text-align: center; font-size: clamp(130px, 12vw, 158px); line-height: 1; }
+  .fp-g-card[data-have="0"]::before { content: ""; position: absolute; inset: 24% 28% 24% 28%; border: 3px dashed rgba(31, 29, 27, .45); border-radius: 10px; }
+  .fp-g-card.is-swap .fp-g-big { animation: fp-swap .3s cubic-bezier(.3, 1.4, .5, 1); }
+  @keyframes fp-swap { 0% { transform: translateY(10px) scale(.92); opacity: 0; } 100% { transform: none; opacity: 1; } }
+  .fp-g-row { display: inline-flex; gap: 8px; }
+  .fp-g-row button { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; background: #fff; color: var(--pj-ink); font: 500 22px/1 var(--display); box-shadow: 0 2px 0 rgba(31, 29, 27, .22);
+    transition: transform .14s var(--pj-ease), background-color .16s; }
+  .fp-g-row button[aria-pressed="true"] { background: #ffd04a; box-shadow: none; transform: translateY(2px); }
+  .fp-g-row button.is-miss { background: transparent; color: #fff; box-shadow: inset 0 0 0 2px #fff; border-style: dashed; }
+  .fp-g-row button.is-miss[aria-pressed="true"] { background: #ffd04a; color: var(--pj-ink); box-shadow: none; }
+  .fp-g-note { font: 500 14px/1.3 var(--display); font-variant-numeric: tabular-nums; text-align: center; opacity: .92; }
+
+  /* light and dark: a small Quick Look that really flips */
+  .fp-t-win { width: min(100%, 340px); overflow: hidden; border-radius: 16px; background: #fff; color: var(--pj-ink); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .2), 0 22px 44px -16px rgba(20, 20, 30, .4);
+    transition: background-color .3s var(--pj-ease), color .3s var(--pj-ease); }
+  .fp-t-win[data-look="dark"] { background: #1e1e1e; color: #f4f4f2; }
+  .fp-t-bar { display: flex; gap: 7px; padding: 12px 14px; }
+  .fp-t-bar i { width: 11px; height: 11px; border-radius: 50%; background: #ff5f57; } .fp-t-bar i:nth-child(2) { background: #febc2e; } .fp-t-bar i:nth-child(3) { background: #28c840; }
+  .fp-t-body { display: grid; gap: 10px; padding: 8px 22px 28px; }
+  .fp-t-sample { font-size: 54px; line-height: 1.05; }
+  .fp-t-line { display: block; width: 82%; height: 9px; border-radius: 5px; background: currentColor; opacity: .14; }
+  .fp-t-line.s { width: 54%; }
+  .fp-t-sw svg { width: 17px; height: 17px; }
   .fp-t-sw .t-sun { display: none; }
-  .fp-toy-t[data-look="dark"] .fp-t-sw { background: #333; color: #f4f4f2; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); }
-  .fp-toy-t[data-look="dark"] .fp-t-sw .t-moon { display: none; }
-  .fp-toy-t[data-look="dark"] .fp-t-sw .t-sun { display: block; }
-  .fp-s-lock { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 99px; background: rgba(31, 138, 58, .12); color: #166534; font: 600 12.5px/1 var(--display); }
-  .fp-s-lock svg { width: 14px; height: 14px; }
-  .fp-s-pill { text-decoration: line-through; color: var(--pj-3); }
-  .fp-s-pill.is-nope { animation: fp-nope .32s ease-out; color: #e8412f; }
-  @keyframes fp-nope { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 55% { transform: translateX(4px); } 80% { transform: translateX(-2px); } }
+  .fp-t-sw[aria-pressed="true"] { background: var(--pj-ink); color: #fff; box-shadow: none; }
+  .fp-t-sw[aria-pressed="true"] .t-moon { display: none; } .fp-t-sw[aria-pressed="true"] .t-sun { display: block; }
+
+  /* sandbox: a lock, three permissions you can ask for, and a stamp that lands every time */
+  .fp-lock { width: 124px; height: 134px; margin-bottom: -4px; }
+  .fp-lock .sh { stroke: #fff; } .fp-lock .bd { fill: #ffd04a; } .fp-lock .kh { fill: #1f1d1b; }
+  .fp-s-lock { padding: 8px 14px; border-radius: 99px; background: rgba(255, 255, 255, .2); color: #fff; font: 600 14px/1 var(--display); }
+  .fp-s-row { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .fp-s-pill { text-decoration: line-through; text-decoration-thickness: 2px; }
+  .fp-s-pill.is-nope { animation: fp-nope .32s ease-out; }
+  @keyframes fp-nope { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 55% { transform: translateX(5px); } 80% { transform: translateX(-2px); } }
+  .fp-stamp { position: absolute; right: 9%; top: 15%; z-index: 2; padding: 6px 18px 8px; border: 5px solid #e8412f; border-radius: 12px; background: #fff; color: #e8412f; font: 700 38px/1 var(--allo-head, var(--display)); rotate: -12deg; opacity: 0; pointer-events: none; }
+  .fp-stamp.is-hit { animation: fp-stamp .5s cubic-bezier(.2, 1.4, .4, 1) forwards; }
+  @keyframes fp-stamp { 0% { opacity: 0; transform: scale(2.3); } 45% { opacity: 1; transform: scale(.9); } 100% { opacity: 1; transform: scale(1); } }
 
   /* install: the ending */
   .fp-install { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
@@ -789,33 +910,112 @@ const geist = FONTS[0];
   @media (hover: hover) and (pointer: fine) { .fp-copy:hover { box-shadow: inset 0 0 0 1px rgba(31, 29, 27, .3); } }
   .fp-end { width: min(100%, 720px); margin-top: clamp(72px, 9vw, 112px) !important; padding-top: 20px; border-top: 1px solid var(--pj-line); font-size: 15px; color: var(--pj-2); }
 
-  /* ---- tablet: the head stacks, the two-column sections stack */
+  /* ---- the look (take 1, cut paper): flat colour fields from the garden's accents, one speckle of grain, type doing the drawing */
+  .fp { --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .12 0 0 0 0 .1 0 0 0 0 .09 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    --red: #e8412f; --sun: #ffd04a; --green: #1f8a3a; --blue: #2a5bd7; --pink: #f7a8c4; --orange: #ff9a5c; }
+  .fp :global(.fp-deco) { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+  :global(html .pj.fp h1) { font-size: clamp(54px, 8.6vw, 108px) !important; line-height: .94 !important; letter-spacing: -.035em !important; font-variation-settings: "ROND" 100 !important; }
+  :global(html .pj.fp h2) { font-size: clamp(34px, 5vw, 60px) !important; line-height: 1.02 !important; letter-spacing: -.025em !important; font-variation-settings: "ROND" 80 !important; }
+  :global(html .pj.fp h3) { font-size: clamp(26px, 3vw, 38px) !important; line-height: 1.08 !important; letter-spacing: -.02em !important; font-variation-settings: "ROND" 60 !important; }
+  .fp-hero { position: relative; margin-top: 0 !important; }
+
+  /* the hero's desk: a colour field that takes the selected font's colour and face, with its letters */
+  .fp-stage { --bg: #2a5bd7; --c1: #ffd04a; --c2: #f7a8c4; --c3: #fff; --hint: #fff; --wp-font: "Geist", var(--display); }
+  .fp-stage[data-font="1"] { --bg: #f7a8c4; --c1: #e8412f; --c2: #ffd04a; --c3: #fff; --hint: #1f1d1b; --wp-font: "Instrument Serif", Georgia, serif; }
+  .fp-stage[data-font="2"] { --bg: #ffd04a; --c1: #e8412f; --c2: #1f8a3a; --c3: #fff; --hint: #1f1d1b; --wp-font: "Fraunces", Georgia, serif; }
+  .fp-stage[data-font="3"] { --bg: #1f8a3a; --c1: #ffd04a; --c2: #f7a8c4; --c3: #fff; --hint: #fff; --wp-font: "JetBrains Mono", ui-monospace, monospace; }
+  .fp-stage[data-font="4"] { --bg: #e8412f; --c1: #ffd04a; --c2: #fff; --c3: #1f1d1b; --hint: #fff; --wp-font: "Tiro Devanagari Hindi", Georgia, serif; }
+  .fp-box { container-type: inline-size; border-radius: 28px; background: var(--bg); background-image: none; box-shadow: none; transition: background-color .5s var(--pj-ease); }
+  .fp-wall { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+  .fp-wall::after { content: ""; position: absolute; inset: 0; background: var(--grain); opacity: .32; }
+  .fp-shapes { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .fp-shapes .s1 { fill: var(--c1); } .fp-shapes .s2 { fill: var(--c2); } .fp-shapes .s3 { fill: var(--c3); } .fp-shapes .dots circle { fill: var(--c3); }
+  .fp-shapes path, .fp-shapes circle { transition: fill .5s var(--pj-ease); }
+  .fp-gl { position: absolute; left: var(--x); top: var(--y); font: 600 calc(var(--s) * 1cqw) / 1 var(--wp-font); color: var(--gc); rotate: var(--r); user-select: none; pointer-events: auto; cursor: pointer; white-space: nowrap;
+    translate: calc(var(--px, 0) * var(--d) * -16px) calc(var(--py, 0) * var(--d) * -11px); transition: translate .45s var(--pj-ease), color .5s var(--pj-ease); }
+  .fp-gl.is-squish { animation: fp-squish .5s cubic-bezier(.3, 1.4, .5, 1); }
+  @keyframes fp-squish { 0% { transform: scale(1); } 25% { transform: scale(1.16, .84); } 60% { transform: scale(.94, 1.08); } 100% { transform: none; } }
+  .fp-desk { z-index: 1; pointer-events: none; }
+  .fp-desk .fp-win { pointer-events: auto; }
+  .fp-deck { position: relative; z-index: 1; }
+  .fp-hint { color: var(--hint); font-weight: 500; transition: color .5s var(--pj-ease), opacity .16s var(--pj-ease), translate .16s var(--pj-ease); }
+
+  /* before and after: the red stage, question marks that turn into letters */
+  .fp-cmp-stage { position: relative; isolation: isolate; overflow: hidden; container-type: inline-size; border-radius: 28px; background: #e8412f; background-image: none; box-shadow: none; }
+  .fp-cmp-stage::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--grain); opacity: .32; pointer-events: none; }
+  .fp-cmp-stage > :not(.fp-conf):not(.fp-deco) { position: relative; z-index: 1; }
+  .fp-conf { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+  .fp-conf span { position: absolute; left: var(--x); top: var(--y); display: grid; line-height: 1; rotate: var(--r); font: 700 calc(var(--s) * 1.5cqw) / 1 "Fraunces", Georgia, serif; }
+  .fp-conf span > * { grid-area: 1 / 1; font-style: normal; transition: opacity .4s var(--pj-ease), transform .5s cubic-bezier(.3, 1.4, .5, 1); }
+  .fp-conf i { color: #fff; opacity: .9; }
+  .fp-conf b { color: #ffd04a; font-weight: 700; opacity: 0; transform: translateY(14px) scale(.8); }
+  .fp-cmp-stage:has([data-state="after"]) .fp-conf i { opacity: 0; transform: translateY(-14px) scale(.8); }
+  .fp-cmp-stage:has([data-state="after"]) .fp-conf b { opacity: 1; transform: none; }
+  .fp-cmp-stage .fp-seg { background: rgba(255, 255, 255, .24); }
+  .fp-cmp-stage .fp-seg button { color: #fff; }
+  .fp-cmp-stage .fp-seg button:is([aria-pressed="true"]) { color: var(--pj-ink); }
+  .fp-cmp-stage .fp-cmp-win { box-shadow: 0 0 0 .5px rgba(0, 0, 0, .2), 0 28px 50px -18px rgba(60, 10, 0, .55); }
+
+  /* install: an ink sheet; yellow does the asking */
+  .fp-install { position: relative; isolation: isolate; overflow: hidden; border-radius: 32px; background: #1f1d1b; color: #fff; padding: clamp(48px, 8vw, 96px) clamp(18px, 5vw, 64px) clamp(24px, 4vw, 40px); }
+  .fp-install::before { content: ""; position: absolute; z-index: -1; right: -110px; top: -150px; width: 340px; height: 340px; border-radius: 50%; background: #e8412f; }
+  .fp-install::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--grain); opacity: .28; pointer-events: none; }
+  .fp-install h2 { color: #fff; }
+  .fp-spacekey { width: 128px; height: auto; margin-bottom: 18px; rotate: -6deg; }
+  .fp-spacekey .kb { fill: #b8891a; } .fp-spacekey .kt { fill: #ffd04a; } .fp-spacekey path { stroke: #1f1d1b; }
+  .fp-install .fp-seg { background: rgba(255, 255, 255, .14); }
+  .fp-install .fp-seg button { color: rgba(255, 255, 255, .78); }
+  .fp-install .fp-panels p, .fp-install .fp-end { color: rgba(255, 255, 255, .76); }
+  .fp-install .fp-panels p code, .fp-install a { color: #fff; }
+  .fp-install a { text-decoration-color: rgba(255, 255, 255, .4); }
+  .fp-code { background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); }
+  .fp-code code, .fp-prompt pre { color: #fff; }
+  .fp-copy { background: #ffd04a; color: var(--pj-ink); box-shadow: 0 2px 0 rgba(0, 0, 0, .35); }
+  .fp-panels .fp-dl, .fp-install .fp-dl { background: #ffd04a; color: var(--pj-ink) !important; }
+  .fp-end { border-top-color: rgba(255, 255, 255, .16); }
+  .fp-credit { width: min(100%, var(--wide)); margin-top: 24px; font-size: 13px; color: var(--pj-3); }
+
+  /* ---- tablet: the head stacks; every two-column section becomes one column with the heading, then the picture, then the words */
   @media (max-width: 900px) {
     .fp-hero { grid-template-columns: 1fr; gap: 24px; }
-    .fp-cmp { grid-template-columns: 1fr; }
-    .fp-why { max-width: 560px; }
-    .fp-calls dl > div { grid-template-columns: 1fr; }
+    .fp-cmp { display: flex; flex-direction: column; align-items: stretch; gap: 24px; }
+    .fp-why { display: contents; }
+    .fp-why h2 { order: 1; margin: 0; }
+    .fp-cmp-stage { order: 2; }
+    .fp-why p { order: 3; }
+    .fp-why p + p { margin-top: 0; }
+    .fp-call { display: flex; flex-direction: column; align-items: stretch; gap: 18px; }
+    .fp-call-copy { display: contents; }
+    .fp-call-copy h3 { order: 1; margin: 0; }
+    .fp-call-stage { order: 2; min-height: 320px; }
+    .fp-call-copy p { order: 3; }
+    .fp-fmt-row { grid-template-columns: repeat(2, 1fr); }
     .fp-finder { width: 66%; }
     .fp-ql { width: 66%; }
     .fp-openwith { display: none; }
   }
 
-  /* ---- phone: finder full width, quick look a sheet over it, the keys a full row */
+  /* ---- phone, its own layout: the finder full width with the keys under it, and a thumb-sized row of keys; formats are a swipe row, each
+     call shows its toy first, the install sheet runs edge to edge */
   @media (max-width: 640px) {
     .fp-id img { width: 60px; height: 60px; }
-    .fp-lede { font-size: 18px; }
-    .fp-act { flex-wrap: nowrap; gap: 16px; }
-    .fp-dl { flex: 1; justify-content: center; }
+    :global(html .pj.fp h1) { font-size: clamp(42px, 12.6vw, 54px) !important; }
+    .fp-id { align-items: center; gap: 14px; }
+    .fp-hero { gap: 18px; }
+    :global(html .pj.fp h2) { font-size: clamp(32px, 9.4vw, 40px) !important; }
+    :global(html .pj.fp h3) { font-size: clamp(26px, 7.4vw, 32px) !important; }
+    .fp-lede { font-size: 17px; line-height: 1.45; }
+    .fp-act { flex-wrap: nowrap; gap: 16px; margin-top: 16px; }
+    .fp-dl { flex: 1; justify-content: center; min-height: 52px; }
     .fp-req { margin-top: 8px; }
     .pj.fp > .fp-stage { margin-inline: calc(var(--gut, 16px) * -1 + 8px); width: auto; }
-    /* the hint moves above the window so the first screen says what to do; the keys stay under it */
-    .fp-box { display: flex; flex-direction: column; border-radius: 18px; }
+    .fp-box { display: flex; flex-direction: column; border-radius: 22px; }
     .fp-deck { display: contents; }
-    .fp-hint { order: -1; padding: 14px 12px 0; }
-    .fp-keys { padding: 0 12px 14px; }
-    .fp-desk { height: 400px; }
-    .fp-desk:focus-visible { border-radius: 18px 18px 0 0; }
-    .fp-finder { left: 10px; right: 10px; top: 12px; width: auto; height: 290px; }
+    .fp-hint { position: relative; z-index: 1; order: -1; padding: 14px 12px 0; text-align: center; font-size: 15px; }
+    .fp-keys { position: relative; z-index: 1; padding: 0 12px 14px; }
+    .fp-desk { height: 336px; }
+    .fp-desk:focus-visible { border-radius: 22px 22px 0 0; }
+    .fp-finder { left: 10px; right: 10px; top: 10px; width: auto; height: 276px; }
     .fp-main { grid-template-columns: 1fr; }
     .fp-side { display: none; }
     .fp-head { grid-template-columns: 1fr; }
@@ -826,20 +1026,22 @@ const geist = FONTS[0];
     .fq { padding: 18px 16px 24px; }
     .fq :global(.fq-head) { flex-direction: column-reverse; gap: 4px; }
     .fq :global(.fq-tools) { margin-top: 0; align-self: flex-end; }
-    .fp-hint { text-align: center; font-size: 14px; }
     .fp-key.is-esc { display: none; }
     .fp-key.is-space { flex: 1; width: auto; }
-    .fp-key { width: 56px; height: 52px; }
-    .fp-cmp-stage { padding: 16px 12px 20px; }
+    .fp-key { width: 60px; height: 56px; }
+    .fp-gl { left: var(--mx, var(--x)); top: var(--my, var(--y)); font-size: calc(var(--ms, var(--s)) * 1cqw); }
+    .fp-cmp-stage { padding: 16px 12px 20px; border-radius: 22px; }
     .fp-cmp-win { height: 380px; }
     .fp-try { width: 100%; }
-    .fp-try input { width: 100%; font-size: 16px; height: 38px; }
-    .fp-fmt-row { grid-template-columns: repeat(2, 1fr); }
-    .fp-fmt-row li { min-height: 136px; }
-    .fp-fmt-row li:not(:nth-child(4n + 1)) { border-left: 0; }
-    .fp-fmt-row li:nth-child(even) { border-left: 1px solid var(--pj-line); }
-    .fp-fmt-row li:nth-child(odd) .fp-fmt-card { padding-left: 4px; }
-    .fp-fmt-row li:nth-child(even) .fp-fmt-card, .fp-fmt-row li:nth-child(even).fp-fmt-note { padding-left: 16px; }
+    .fp-try input { width: 100%; font-size: 16px; }
+    .fp-fmt-row { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: calc(var(--gut, 16px) * -1); padding: 6px var(--gut, 16px) 14px; scroll-padding-inline: var(--gut, 16px); scrollbar-width: none; overscroll-behavior-x: contain; }
+    .fp-fmt-row::-webkit-scrollbar { display: none; }
+    .fp-fmt-row li { flex: 0 0 min(74vw, 288px); min-height: 250px; scroll-snap-align: start; }
+    .fp-ext { font-size: 64px; }
+    .fp-call-stage { min-height: 300px; padding: 28px 16px; border-radius: 22px; }
+    .fp-g-card { width: 200px; }
+    .fp-install { margin-inline: calc(var(--gut, 16px) * -1 + 6px); border-radius: 26px; padding-inline: 16px; }
+    .fp-install::before { width: 240px; height: 240px; right: -90px; top: -110px; }
     .fp-tabs .fp-seg { width: 100%; }
     .fp-tabs .fp-seg button, .fp-tabs .fp-seg :global(.fp-ind > span) { flex: 1; padding: 0 8px; text-align: center; }
     .fp-tabs .fp-seg :global(.fp-ind) { display: flex; }

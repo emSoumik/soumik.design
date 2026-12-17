@@ -1,0 +1,12 @@
+---
+// take 3: type collage. decoration for each slot (see Deco.astro). every node is aria-hidden decoration inside .fp-deco[data-take="3"];
+// give a node pointer-events: auto in takes/collage.css if it is meant to be touched
+const { at } = Astro.props;
+---
+{at === 'hero' && <div class="fp-deco" data-take="3" data-at="hero" aria-hidden="true"></div>}
+{at === 'stage' && <div class="fp-deco" data-take="3" data-at="stage" aria-hidden="true"></div>}
+{at === 'cmp' && <div class="fp-deco" data-take="3" data-at="cmp" aria-hidden="true"></div>}
+{at === 'fmt' && <div class="fp-deco" data-take="3" data-at="fmt" aria-hidden="true"></div>}
+{at === 'calls' && <div class="fp-deco" data-take="3" data-at="calls" aria-hidden="true"></div>}
+{at === 'install' && <div class="fp-deco" data-take="3" data-at="install" aria-hidden="true"></div>}
+{at === 'end' && <div class="fp-credit" data-take="3"></div>}

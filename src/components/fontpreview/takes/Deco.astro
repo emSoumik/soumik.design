@@ -1,0 +1,13 @@
+---
+// one slot per place a take may draw into. each take's component receives `at` and renders only what it has for that slot.
+// slots: hero (the title row) · stage (over the hero wallpaper, under the windows) · cmp (the before/after stage) ·
+// fmt (the formats section) · calls (the small-calls section) · install (the dark sheet) · end (the last line, for credits)
+import { SHOW } from './take';
+import Stickers from './Stickers.astro';
+import Collage from './Collage.astro';
+import Doodle from './Doodle.astro';
+const { at } = Astro.props;
+---
+{SHOW(2) && <Stickers at={at} />}
+{SHOW(3) && <Collage at={at} />}
+{SHOW(4) && <Doodle at={at} />}
