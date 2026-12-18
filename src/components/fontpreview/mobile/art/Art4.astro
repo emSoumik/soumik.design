@@ -1,7 +1,7 @@
 ---
 // take 4's art for the phone page. renders only what it has for the slot `at`; every selector lives in ../take-4.css under .fpm[data-take="4"].
-// slots: hero (children of .fpm-hero) · hero-icon (inside the wrapper around the app icon) · stage (first child of .fpm-stage, behind the demo)
-// fact-cmd / fact-size / fact-update / fact-private (inside .fpm-fact-art, first in each fact li) · flip · formats · details · install (top of each section) · end (before the footer line)
+// slots: hero (children of .fpm-hero) · hero-icon (inside the wrapper around the app icon)
+// fact-cmd / fact-size / fact-update / fact-private (inside .fpm-fact-art, first in each fact li) · flip · install (top of each section) · end (before the footer line)
 // the doodles are the desktop take's hand-written paths (small wobbles on purpose), drawn by stroke-dashoffset in CSS (no script)
 const { at } = Astro.props;
 
@@ -46,51 +46,12 @@ const heroB = set([
 const ground = `<path class="dm" d="M2 7 C60 3 110 9 190 6 S330 2 420 7 S560 9 650 5 S800 2 880 7 S960 8 998 5" pathLength="1" style="--i:0;stroke-width:3"/>`;
 const iconBits = set([['sparkle', { x: 4, y: 4, s: .75, fill: RED, fx: 3, fy: 3 }]]);
 
-// ---- stage: an arrow from the heading to the files, the cat on the card's top edge, a few notes round the corners
-const arrowA = set([['arrow', { x: 2, y: 2, s: .95, r: 0 }]]);
-const BODY = 'M26 101 C14 96 14 70 28 54 C40 42 62 42 72 56 C84 72 84 94 74 101 Z';
-const HEAD = 'M14 38 C12 24 22 16 35 17 C48 18 55 27 53 38 C51 50 39 55 28 52 C19 50 14 45 14 38 Z';
-const cat = `<g style="--sw:3">
-  <path class="mf" d="${BODY}" fill="${RED}" transform="translate(5 4)" style="--i:0"/>
-  <path class="mf" d="${BODY}" fill="#fff" style="--i:0"/>
-  <path class="dm" d="${BODY}" pathLength="1" style="--i:1"/>
-  <path class="dm" d="M74 100 C92 101 100 88 94 76 C91 70 95 64 99 63" pathLength="1" style="--i:2"/>
-  <path class="dm" d="M46 100 C44 92 44 84 46 76" pathLength="1" style="--i:3;stroke-width:2.4"/>
-  <path class="mf" d="${HEAD}" fill="#fff" style="--i:3"/>
-  <path class="dm" d="${HEAD}" pathLength="1" style="--i:4"/>
-  <path class="dm" d="M16 29 L13 9 L29 19" pathLength="1" style="--i:5"/>
-  <path class="dm" d="M42 18 L54 8 L54 27" pathLength="1" style="--i:5"/>
-  <path class="dm" d="M22 36 C22 30 29 30 29 36 C29 42 22 42 22 36 Z M38 36 C38 30 45 30 45 36 C45 42 38 42 38 36 Z" pathLength="1" style="--i:6;stroke-width:2"/>
-  <circle class="mf" cx="24.5" cy="34" r="2.3" fill="${INK}" style="--i:6"/><circle class="mf" cx="40.5" cy="34" r="2.3" fill="${INK}" style="--i:6"/>
-  <path class="dm" d="M31 44 L35 44 L33 47 Z" pathLength="1" style="--i:7;stroke-width:2"/>
-  <path class="dm" d="M33 47 C31 50 28 50 27 48 M33 47 C35 50 38 50 39 48" pathLength="1" style="--i:7;stroke-width:2"/>
-  <path class="dm" d="M12 44 L3 42 M12 48 L3 51" pathLength="1" style="--i:7;stroke-width:2"/>
-</g>`;
-const gapNotes = set([
-  ['sparkle', { x: 4, y: 12, s: .7, fill: SUN, fx: 3, fy: 3 }],
-  ['squiggle', { x: 38, y: 30, s: .55, r: -8 }],
-]);
-const stageEnd = set([
-  ['star', { x: 6, y: 6, s: .62, fill: SUN, r: -8, fx: 4, fy: 3 }],
-  ['cross', { x: 52, y: 30, s: .7 }],
-]);
-
-// ---- flip, formats, small details: little notes beside the headings
+// ---- flip: little notes beside the heading
 const flipSet = set([
   ['spiral', { x: 0, y: 6, s: .7 }],
   ['sparkle', { x: 44, y: 0, s: .6, fill: SUN, fx: 3, fy: 3 }],
 ]);
 const flipStar = set([['star', { x: 4, y: 4, s: .72, fill: SUN, r: 8, fx: 4, fy: 3 }]]);
-const fmtSet = set([
-  ['heart', { x: 4, y: 12, s: .62, fill: RED, r: 10, fx: 3, fy: 3 }],
-  ['sparkle', { x: 44, y: 0, s: .6, fill: SUN, fx: 3, fy: 3 }],
-  ['squiggle', { x: 4, y: 52, s: .55, r: -4 }],
-]);
-const detSet = set([
-  ['spiral', { x: 0, y: 6, s: .7 }],
-  ['heart', { x: 40, y: 16, s: .55, fill: RED, r: 8, fx: 3, fy: 3 }],
-  ['sparkle', { x: 70, y: 0, s: .6, fill: SUN, fx: 3, fy: 3 }],
-]);
 
 // ---- the four facts: each a small drawing that means it (viewBox 0 0 220 130). a colour slipped under a white shape reads as an off-register print
 const art = (body: string) => body;
@@ -192,12 +153,6 @@ const edge = `<path class="mf" d="M0 20 V13 C30 5 70 15 120 9 S230 3 290 11 S370
   <svg class="m4s m4-ground" viewBox="0 0 1000 12" preserveAspectRatio="none" set:html={ground} />
 </>)}
 {at === 'hero-icon' && (<svg class="m4s m4-iconbits" viewBox="0 0 40 40" set:html={iconBits} />)}
-{at === 'stage' && (<>
-  <svg class="m4s m4-arrow" viewBox="0 0 64 58" set:html={arrowA} />
-  <svg class="m4s m4-cat" viewBox="0 0 104 104" set:html={cat} />
-  <svg class="m4s m4-gap" viewBox="0 0 90 60" set:html={gapNotes} />
-  <svg class="m4s m4-stend" viewBox="0 0 80 50" set:html={stageEnd} />
-</>)}
 {at === 'fact-cmd' && (<svg class="m4s m4-fact" viewBox="0 0 220 130" set:html={factCmd} />)}
 {at === 'fact-size' && (<svg class="m4s m4-fact" viewBox="0 0 220 130" set:html={factSize} />)}
 {at === 'fact-update' && (<svg class="m4s m4-fact" viewBox="0 0 220 130" set:html={factUpdate} />)}
@@ -206,8 +161,6 @@ const edge = `<path class="mf" d="M0 20 V13 C30 5 70 15 120 9 S230 3 290 11 S370
   <svg class="m4s m4-flipa" viewBox="0 0 80 50" set:html={flipSet} />
   <svg class="m4s m4-flipstar" viewBox="0 0 44 44" set:html={flipStar} />
 </>)}
-{at === 'formats' && (<svg class="m4s m4-fmt" viewBox="0 0 80 70" set:html={fmtSet} />)}
-{at === 'details' && (<svg class="m4s m4-det" viewBox="0 0 110 40" set:html={detSet} />)}
 {at === 'install' && (<>
   <svg class="m4s m4-edge" viewBox="0 0 390 20" preserveAspectRatio="none" set:html={edge} />
   <Fragment set:html={skyDrift()} />

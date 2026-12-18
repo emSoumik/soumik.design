@@ -1,7 +1,7 @@
 ---
 // take 1's art for the phone page: cut paper. renders only what it has for the slot `at`; every selector lives in ../take-1.css under .fpm[data-take="1"].
-// slots: hero (children of .fpm-hero) · hero-icon (inside the wrapper around the app icon) · stage (first child of .fpm-stage, behind the demo)
-// fact-cmd / fact-size / fact-update / fact-private (inside .fpm-fact-art, first in each fact li) · flip · formats · details · install (top of each section) · end (before the footer line)
+// slots: hero (children of .fpm-hero) · hero-icon (inside the wrapper around the app icon)
+// fact-cmd / fact-size / fact-update / fact-private (inside .fpm-fact-art, first in each fact li) · flip · install (top of each section) · end (before the footer line)
 // the paper art is adapted from ../../takes/Paper.astro (same pieces, ink offsets and palette); classes are pm-*
 const { at } = Astro.props;
 
@@ -17,20 +17,6 @@ const hero = `<svg viewBox="0 0 240 196" focusable="false" class="pm-svg">
   ${piece('pm-y', 'M14 40L88 22L104 98L30 112Z', '#ffd04a')}<text x="59" y="92" text-anchor="middle" font-size="68" fill="${INK}" style="${FACE}" transform="rotate(-10 59 72)">A</text></g>
   ${piece('pm-r', 'M78 96A46 46 0 1 1 77.9 96Z', '#e8412f')}</g>
 </svg>`;
-
-// the floating glyph wall behind the demo: colours and face follow the selected file (css)
-const glyphs = [
-  ['Aa', 'c1', '56%', '-.5%', 104, 8, 0],
-  ['Q', 'c3', '38%', '1.5%', 44, 10, 1.8],
-  ['g', 'c2', '70%', '42%', 120, -7, 1.4],
-  ['&amp;', 'c3', '-7%', '37%', 84, 12, .7],
-  ['7', 'c1', '74%', '89%', 92, -6, 1.1],
-  ['@', 'c2', '-4%', '85%', 80, -14, .4],
-].map(([t, c, x, y, s, r, d]) => `<span class="pm-gl" style="--x:${x};--y:${y};--s:${s}px;--r:${r}deg;--d:${d}s;--gc:var(--${c})">${t}</span>`).join('');
-const wall = `<div class="pm-wall"><svg class="pm-shapes" viewBox="0 0 390 760" preserveAspectRatio="xMidYMid slice" focusable="false">
-  <path class="s2" d="M-20 770C10 690 90 668 150 706C200 738 240 716 262 770Z"/>
-  <path class="s1" d="M270 770C290 704 350 676 410 698L410 770Z"/>
-</svg>${glyphs}</div>`;
 
 // 1. a terminal block: the curl line and a blinking block cursor
 const cmd = `<div class="pm-term"><div class="pm-bar"><i style="background:#e8412f"></i><i style="background:#ffd04a"></i><i style="background:#1f8a3a"></i></div><p><b>$</b> curl -fsSL<br>https://…<span class="pm-cur"></span></p></div>`;
@@ -69,7 +55,6 @@ const cluster = (a: string, b: string, c: string) => `<svg viewBox="0 0 132 84" 
   ${piece('pm-bit2', 'M104 42A24 24 0 1 1 103.9 42Z', b, 4, 4)}</g>
   ${piece('pm-bit3', 'M72 78L98 28L124 78Z', c, 4, 4)}</g>
 </svg>`;
-const bitsFormats = cluster('#2a5bd7', '#f7a8c4', '#ffd04a');
 const bitsInstall = cluster('#ffd04a', '#1f8a3a', '#e8412f');
 
 // the sign-off: a row of cut paper, each with its ink offset
@@ -82,9 +67,9 @@ const end = `<svg viewBox="0 0 358 104" focusable="false" class="pm-svg pm-end">
 </svg>`;
 
 const art: Record<string, string> = {
-  hero, stage: wall,
+  hero,
   'fact-cmd': cmd, 'fact-size': size, 'fact-update': update, 'fact-private': priv,
-  flip: sheet('y'), formats: bitsFormats, install: bitsInstall, end,
+  flip: sheet('y'), install: bitsInstall, end,
 };
 ---
 {art[at] && <Fragment set:html={art[at]} />}

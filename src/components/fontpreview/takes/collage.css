@@ -185,7 +185,7 @@ html .pj.fp.fp[data-take="3"] .fp-why h2 { font-size: clamp(46px, 5.6vw, 72px) !
 }
 
 /* ---- phone: its own poster. the name stacks, the pixel Aa tucks beside "Font", the block runs under the whole demo */
-@media (max-width: 640px) {
+@media (max-width: 700px) {
   html .pj.fp.fp[data-take="3"] h1 { font-size: min(23.4cqw, 120px) !important; white-space: normal; line-height: .82 !important; }
   html .pj.fp.fp[data-take="3"] h2 { font-size: clamp(44px, 13.6vw, 64px) !important; }
   html .pj.fp.fp[data-take="3"] h2::after { font-size: .36em; }
@@ -209,13 +209,11 @@ html .pj.fp.fp[data-take="3"] .fp-why h2 { font-size: clamp(46px, 5.6vw, 72px) !
   .pj.fp.fp[data-take="3"] .c-lamp { right: 6px; width: 78px; }
   .pj.fp.fp[data-take="3"] .fp-hint { padding-top: 18px; }
   .pj.fp.fp[data-take="3"] .fp-fmt-row { background: none; border: 0; gap: 0; }
-  .pj.fp.fp[data-take="3"] .fp-fmt-row li { border: 1px solid rgba(31, 29, 27, .16); margin-right: -1px; flex-basis: min(66vw, 252px); }
-  .pj.fp.fp[data-take="3"] .fp-ext { font-size: 60px; }
-  .pj.fp.fp[data-take="3"] .fp-fmt-card::before { height: 74px; }
-  .pj.fp.fp[data-take="3"] .fp-calls h2 { margin-bottom: 40px; }
-  .pj.fp.fp[data-take="3"] .fp-call-list { gap: 56px; }
+  .pj.fp.fp[data-take="3"] .fp-fmt-row li { border: 1px solid rgba(31, 29, 27, .16); margin: 0 -1px -1px 0; }
+  .pj.fp.fp[data-take="3"] .fp-fmt-card::before { bottom: 42px; height: 40px; }
+  .pj.fp.fp[data-take="3"] .fp-fmt-badge { left: auto; right: 10px; top: 10px; width: 24px; height: 24px; }
   .pj.fp.fp[data-take="3"] .c-note-calls { display: none; }
-  .pj.fp.fp[data-take="3"] .c-photo-calls { width: 96px; height: 76px; top: 6px; }
+  .pj.fp.fp[data-take="3"] .c-photo-calls { width: 72px; height: 56px; top: -8px; }
   .pj.fp.fp[data-take="3"] .fp-call-stage::before, .pj.fp.fp[data-take="3"] .fp-call:nth-child(even) .fp-call-stage::before { inset: 10% 6%; }
   .pj.fp.fp[data-take="3"] .fp-install { padding-bottom: calc(100vw * .31 + 24px); }
   .pj.fp.fp[data-take="3"] .c-smile { right: -50px; top: -50px; width: 150px; }
@@ -278,7 +276,7 @@ html .pj.fp.fp[data-take="3"] .fp-why h2 { font-size: clamp(46px, 5.6vw, 72px) !
 .pj.fp.fp[data-take="3"] .fp-s-pill, .pj.fp.fp[data-take="3"] .fp-t-sw { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 99px; background: #fff; color: var(--ck); font: 500 15px/1 var(--display); }
 .pj.fp.fp[data-take="3"] .fp-t-sw[aria-pressed="true"] { background: var(--ck); color: #fff; }
 .pj.fp.fp[data-take="3"] .fp-credit { align-self: center; width: min(100%, var(--wide)); text-align: left; }
-@media (max-width: 640px) { .pj.fp.fp[data-take="3"] .fp-fmt-top { flex-wrap: wrap; } }
+@media (max-width: 700px) { .pj.fp.fp[data-take="3"] .fp-fmt-top { flex-wrap: wrap; } }
 
 .pj.fp.fp[data-take="3"] .c-big { position: absolute; right: 5%; bottom: 24%; font: italic 400 clamp(30px, 3.6cqw, 72px)/1 var(--inst-serif); color: var(--ck); white-space: nowrap; }
 .pj.fp.fp[data-take="3"] .c-big em { font-style: italic; }

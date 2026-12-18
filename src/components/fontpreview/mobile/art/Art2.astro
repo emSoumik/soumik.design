@@ -1,7 +1,7 @@
 ---
 // take 2's art for the phone page. renders only what it has for the slot `at`; every selector lives in ../take-2.css under .fpm[data-take="2"].
-// slots: hero (children of .fpm-hero) · hero-icon (inside the wrapper around the app icon) · stage (first child of .fpm-stage, behind the demo)
-// fact-cmd / fact-size / fact-update / fact-private (inside .fpm-fact-art, first in each fact li) · flip · formats · details · install (top of each section) · end (before the footer line)
+// slots: hero (children of .fpm-hero) · hero-icon (inside the wrapper around the app icon)
+// fact-cmd / fact-size / fact-update / fact-private (inside .fpm-fact-art, first in each fact li) · flip · install (top of each section) · end (before the footer line)
 // the sprites are the desktop take's own die-cut stickers (takes/Stickers.astro), trimmed to the few the phone page uses
 const { at } = Astro.props;
 
@@ -54,12 +54,6 @@ const heroStickers = [
 ---
 {at === 'hero' && <Fragment set:html={`<span class="a2-layer">${heroStickers.join('')}</span>`} />}
 {at === 'hero-icon' && <Fragment set:html={S('sparkle', 'right:-14px;top:-16px;width:28px', 10, 4)} />}
-{at === 'stage' && (
-  <>
-    <Fragment set:html={S('blue', 'right:10px;top:-30px;width:66px', 7, 0) + S('starface', 'left:12px;top:-18px;width:50px', -10, 1)} />
-    <span class="a2-chin"><span class="a2-drive"><b></b></span><span class="a2-vents"><b></b><b></b><b></b><b></b></span><span class="a2-led"></span></span>
-  </>
-)}
 {at === 'fact-cmd' && (
   <span class="a2-term"><span class="a2-dots"><i></i><i></i><i></i></span><span class="a2-cmdl"><b>$</b> curl -fsSL …<i class="a2-cur"></i></span></span>
 )}
@@ -84,8 +78,6 @@ const heroStickers = [
   </svg>
 )}
 {at === 'flip' && <Fragment set:html={S('smiley', 'right:14px;top:-22px;width:52px', 10, 0)} />}
-{at === 'formats' && <Fragment set:html={S('pencil', 'right:10px;bottom:-16px;width:132px', -5, 0) + S('heart', 'right:14px;top:-20px;width:44px', 12, 1)} />}
-{at === 'details' && <Fragment set:html={S('heart', 'right:6px;top:-30px;width:44px', 10, 0)} />}
 {at === 'install' && <Fragment set:html={S('pink', 'right:12px;top:-30px;width:60px', 8, 0) + S('sparkle', 'left:14px;top:-18px;width:32px', -12, 1)} />}
 {at === 'end' && (
   <span class="a2-key" aria-hidden="true"><i><svg viewBox="0 0 24 12" focusable="false"><path d="M3 2v6h18V2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i></span>

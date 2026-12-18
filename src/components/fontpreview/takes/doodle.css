@@ -222,7 +222,7 @@ html .pj.fp[data-take="4"] .fp-credit a { color: inherit; }
 }
 
 /* ---- phone: a few doodles over the title, the scene under the keys, a tall printed landscape ---- */
-@media (max-width: 640px) {
+@media (max-width: 700px) {
   html .pj.fp[data-take="4"] .fp-hero { padding-top: 0; gap: 20px; margin-top: 0 !important; }
   html .pj.fp[data-take="4"] h1 { font-size: clamp(44px, 13.4vw, 60px) !important; }
   html .pj.fp[data-take="4"] .fp-icon-btn::before { inset: 4px -5px -5px 5px; }
@@ -284,7 +284,7 @@ html .pj.fp[data-take="4"] .d4-fact .dw.is-wig { animation-name: d4-wig2; }
 @media (max-width: 1099px) {
   html .pj.fp[data-take="4"] .fp-facts dl { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 22px; }
 }
-@media (max-width: 640px) {
+@media (max-width: 700px) {
   html .pj.fp[data-take="4"] .fp-facts dl { grid-template-columns: 1fr; gap: 14px; }
   html .pj.fp[data-take="4"] .fp-facts.fp-facts dl > div { display: grid; grid-template-columns: 132px minmax(0, 1fr); column-gap: 14px; align-content: center; align-items: start; padding: 14px 16px 14px 12px; }
   html .pj.fp[data-take="4"] .fp-facts .fp-deco[data-take="4"] { grid-row: 1 / span 2; width: 132px; margin: 0; align-self: center; }

@@ -110,7 +110,7 @@ html .pj.fp[data-take="1"] .fp-deco[data-take="1"][data-at^="fact-"] .pp-svg { w
 }
 
 /* ---- phone: its own composition ---- */
-@media (max-width: 640px) {
+@media (max-width: 700px) {
   .pj.fp[data-take="1"] .fp-hero { gap: 14px; }
   .pj.fp[data-take="1"] .fp-id { flex-direction: column; align-items: flex-start; gap: 22px; }
   .pj.fp[data-take="1"] .fp-id img { width: 56px; height: 56px; border-radius: 15px; }

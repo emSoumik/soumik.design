@@ -10,7 +10,7 @@ import { specimen, face as setFace, regular, esc } from './specimen';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const IDLE = 8000;
-const narrow = matchMedia('(max-width: 640px)');
+const narrow = matchMedia('(max-width: 700px)');
 
 const ICON = {
   folder: '<svg viewBox="0 0 20 16"><path d="M1 3.2C1 2 2 1 3.2 1h4.3c.6 0 1.1.3 1.5.7L10 3h6.8C18 3 19 4 19 5.2v8.6c0 1.2-1 2.2-2.2 2.2H3.2C2 16 1 15 1 13.8z" fill="#5ab0f7"/><path d="M1 5.6C1 4.7 1.7 4 2.6 4h14.8c.9 0 1.6.7 1.6 1.6v8.2c0 1.2-1 2.2-2.2 2.2H3.2C2 16 1 15 1 13.8z" fill="#84c6fb"/></svg>',
@@ -30,10 +30,10 @@ const HINT = {
   pick: `Pick a font, then press ${K('space')}`,
   space: `Press ${K('space')} to see the whole font`,
   open: `${K('↑')} ${K('↓')} next font, ${K('esc')} to close`,
-  // phones have no esc key on screen; space closes it there
-  openTouch: `${K('↑')} ${K('↓')} next font, ${K('space')} to close`,
-  // on a phone the hint sits above the window and a tap does it
-  tap: `Tap a font to see all of it`,
+  // phones: a swipe down on the preview's bar closes it too
+  openTouch: `${K('↑')} ${K('↓')} next font, swipe down to close`,
+  // on a phone the hint sits under the keys: a tap selects, the space key (or a second tap) opens
+  tap: `Tap a file, then press ${K('space')}`,
   folder: `Open the Fonts folder`,
   file: `Press ${K('space')} to look inside`,
 };
@@ -61,6 +61,8 @@ export function demo(root: HTMLElement) {
   let inView = false;
   let hovering = false;
   let idle = 0;
+  // what last touched the list: a finger selects on the first tap and opens on the second
+  let lastPt = 'mouse';
 
   const rows = (): Row[] => (s.dir === 'Downloads' ? DOWNLOADS : FONTS.map((f) => ({ name: f.file, kind: f.kind, font: f })));
   const rowEl = (i: number) => list.children[i] as HTMLElement | undefined;
@@ -147,7 +149,7 @@ export function demo(root: HTMLElement) {
   const press = (k: Key, mine = false) => {
     const b = keys[k];
     if (b) { b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 180); }
-    if (mine) tick?.();
+    if (mine) { tick?.(); if (k === 'space' || k === 'esc') { try { navigator.vibrate?.(8); } catch {} } }
   };
   const space = (mine = false) => {
     press('space', mine);
@@ -197,15 +199,52 @@ export function demo(root: HTMLElement) {
     takeOver();
     if (!(e.target as HTMLElement).closest('select, button')) keep();
   });
+  list.addEventListener('pointerdown', (e) => { lastPt = e.pointerType; });
   list.addEventListener('click', (e) => {
     const li = (e.target as HTMLElement).closest<HTMLElement>('li');
     if (!li) return set({ sel: -1, ql: false });
     const i = Number(li.dataset.i);
-    // a mouse selects, the way finder does. a finger opens: a folder at once, a font straight into quick look
-    const pt = (e as PointerEvent).pointerType;
-    if (pt && pt !== 'mouse') { if (rows()[i].folder) open(i); else { set({ sel: i, ql: true }); tell(); } return; }
+    // a mouse selects, the way finder does. a finger selects on the first tap and opens on the second (a folder opens at once)
+    if (lastPt !== 'mouse') { if (rows()[i].folder) open(i); else if (i === s.sel) { set({ ql: true }); tell(); } else { set({ sel: i }); tell(); } return; }
     set({ sel: i });
   });
+
+  // phones: a swipe down on the preview's bar pulls it away. it follows the finger, and past 80px (or a flick) it closes;
+  // otherwise it settles back. nothing is captured until the finger has moved, so the × still taps. reduced motion: no drag, the swipe just closes
+  const qlBar = $('.fp-qlbar');
+  let sy = 0, dy = 0, t0 = 0, pid = -1, dragging = false;
+  const settle = () => { ql.style.removeProperty('translate'); ql.style.removeProperty('transition'); };
+  qlBar.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' || !s.ql || !narrow.matches) return;
+    sy = e.clientY; dy = 0; t0 = performance.now(); pid = e.pointerId; dragging = false;
+  });
+  qlBar.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== pid) return;
+    const d = e.clientY - sy;
+    if (!dragging) {
+      if (d < 6) return;
+      dragging = true; takeOver();
+      try { qlBar.setPointerCapture(pid); } catch {}
+      if (!reduced) ql.style.transition = 'none';
+    }
+    dy = Math.max(0, d);
+    if (!reduced) ql.style.translate = `0 ${dy}px`;
+  });
+  const release = (e: PointerEvent) => {
+    if (e.pointerId !== pid) return;
+    pid = -1;
+    if (!dragging) return;
+    dragging = false;
+    const fast = dy / Math.max(1, performance.now() - t0) > .6;
+    if (e.type !== 'pointercancel' && (dy > 80 || fast)) {
+      if (!reduced) { ql.style.transition = 'translate .18s cubic-bezier(.23, 1, .32, 1), opacity .18s cubic-bezier(.23, 1, .32, 1), scale .3s cubic-bezier(.23, 1, .32, 1), visibility 0s .3s'; ql.style.translate = `0 ${Math.max(dy, 0) + 60}px`; }
+      set({ ql: false }); keep();
+      setTimeout(settle, 340);
+    } else if (reduced) settle();
+    else { ql.style.transition = 'translate .22s cubic-bezier(.23, 1, .32, 1)'; ql.style.translate = '0 0'; setTimeout(settle, 240); }
+  };
+  qlBar.addEventListener('pointerup', release);
+  qlBar.addEventListener('pointercancel', release);
   list.addEventListener('dblclick', (e) => { const li = (e.target as HTMLElement).closest<HTMLElement>('li'); if (li) open(Number(li.dataset.i)); });
   $('[data-back]').addEventListener('click', () => { back(); keep(); });
   root.querySelectorAll<HTMLElement>('[data-side]').forEach((el) => el.addEventListener('click', () => {

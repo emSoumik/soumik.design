@@ -68,7 +68,7 @@ export function mount(root: HTMLElement) {
     fit.prepend(mb, hd);
     desk.prepend(glass, screen);
     // --k = glass width / logical width, kept by one observer
-    const phone = matchMedia('(max-width: 640px)');
+    const phone = matchMedia('(max-width: 700px)');
     const rescale = () => fit.style.setProperty('--k', String(desk.clientWidth / (phone.matches ? 400 : 800)));
     rescale();
     new ResizeObserver(rescale).observe(desk);

@@ -71,7 +71,7 @@ const geist = FONTS[0];
 ---
 <article class="pj fp" data-take={TAKE}>
   <!-- phones (<= 700px) get their own block; everything below this line is hidden there -->
-  <Mobile repo={REPO} dmg={DMG} guide={GUIDE} install={INSTALL} agent={AGENT} formats={formats} />
+  <Mobile repo={REPO} dmg={DMG} guide={GUIDE} install={INSTALL} agent={AGENT} />
   <!-- the first screen: who it is, one sentence, one way to get it, and the thing itself to press -->
   <header class="fp-hero">
     <Deco at="hero" />
@@ -870,7 +870,7 @@ const geist = FONTS[0];
   .fp-call-stage :where(button) { all: unset; position: relative; box-sizing: border-box; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   .fp-call-stage button:focus-visible { outline: 3px solid var(--t); outline-offset: 3px; }
   .fp-call-stage button::after { content: ""; position: absolute; inset: -6px -3px; }
-  .fp-pill, .fp-toy-btns button, .fp-s-pill, .fp-t-sw { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 99px; background: #fff; color: var(--pj-ink);
+  .fp-call-stage :is(.fp-pill, .fp-toy-btns button, .fp-s-pill, .fp-t-sw) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 99px; background: #fff; color: var(--pj-ink);
     font: 500 15px/1 var(--display); box-shadow: 0 2px 0 rgba(31, 29, 27, .22); transition: transform .14s var(--pj-ease), background-color .16s, color .16s, box-shadow .16s; }
   .fp-toy-btns button:active, .fp-s-pill:active, .fp-t-sw:active, .fp-g-row button:active { transform: translateY(2px) scale(.97); box-shadow: none; }
   .fp-toy-btns { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
@@ -1053,56 +1053,79 @@ const geist = FONTS[0];
     .fp-openwith { display: none; }
   }
 
-  /* ---- phone, its own layout: the finder full width with the keys under it, and a thumb-sized row of keys; formats are a swipe row, each
-     call shows its toy first, the install sheet runs edge to edge */
-  @media (max-width: 640px) {
-    .fp-id img { width: 60px; height: 60px; }
-    :global(html .pj.fp h1) { font-size: clamp(42px, 12.6vw, 54px) !important; }
-    .fp-id { align-items: center; gap: 14px; }
-    .fp-hero { gap: 18px; }
-    :global(html .pj.fp h2) { font-size: clamp(32px, 9.4vw, 40px) !important; }
-    :global(html .pj.fp h3) { font-size: clamp(26px, 7.4vw, 32px) !important; }
-    .fp-lede { font-size: 17px; line-height: 1.45; }
-    .fp-act { flex-wrap: nowrap; gap: 16px; margin-top: 16px; }
-    .fp-dl { flex: 1; justify-content: center; min-height: 52px; }
-    .fp-req { margin-top: 8px; }
-    .pj.fp > .fp-stage { margin-inline: calc(var(--gut, 16px) * -1 + 8px); width: auto; }
+  /* ---- phone (<= 700px): the live pieces, reflowed for a thumb. the hero, facts, flip and install are Mobile.astro's own; the
+     finder fills the width with 44px rows and the keys sit right under it, formats are a two-column grid, the small calls a
+     swipe row of toys (the long words are dropped) */
+  @media (max-width: 700px) {
+    .pj.fp > .fp-stage { margin-inline: -8px; width: calc(100% + 16px); max-width: none; }
+    /* the takes size these for their own poster; on a phone they share one scale, so the two sections stay compact */
+    :global(html .pj.fp.fp.fp.fp .fp-sec h2) { font-size: 24px !important; line-height: 1.2 !important; font-weight: 600 !important; letter-spacing: -.015em !important; }
+    :global(html .pj.fp.fp.fp.fp .fp-sec h3) { font-size: 20px !important; line-height: 1.2 !important; letter-spacing: -.01em !important; }
+    :global(html .pj.fp.fp.fp.fp .fp-fmt-row li:not(.fp-fmt-note)) { min-height: 104px !important; }
+    :global(html .pj.fp.fp.fp.fp .fp-fmt-row .fp-fmt-note) { min-height: 0 !important; }
+    :global(html .pj.fp.fp.fp.fp .fp-ext) { font-size: 38px !important; }
+    :global(html .pj.fp.fp.fp.fp .fp-ext.is-custom) { font-size: 26px !important; }
+    :global(html .pj.fp.fp.fp.fp .fp-call-list) { gap: 12px !important; }
+    :global(html .pj.fp.fp.fp.fp .fp-calls h2) { margin-bottom: 20px !important; }
     .fp-box { display: flex; flex-direction: column; border-radius: 22px; }
     .fp-deck { display: contents; }
-    .fp-hint { position: relative; z-index: 1; order: -1; padding: 14px 12px 0; text-align: center; font-size: 15px; }
-    .fp-keys { position: relative; z-index: 1; padding: 0 12px 14px; }
-    .fp-desk { height: 336px; }
+    .fp-keys { position: relative; z-index: 1; order: 1; gap: 8px; padding: 0 12px; }
+    .fp-hint { position: relative; z-index: 1; order: 2; padding: 14px 12px 18px; text-align: center; font-size: 15px; }
+    .fp-desk { height: 360px; }
     .fp-desk:focus-visible { border-radius: 22px 22px 0 0; }
-    .fp-finder { left: 10px; right: 10px; top: 10px; width: auto; height: 276px; }
+    .fp-finder { left: 10px; right: 10px; top: 10px; width: auto; height: 316px; }
     .fp-main { grid-template-columns: 1fr; }
     .fp-side { display: none; }
     .fp-head { grid-template-columns: 1fr; }
     .fp-head span + span, .fp-list :global(.fp-kd) { display: none; }
-    .fp-list :global(li) { grid-template-columns: 20px 1fr; height: 40px; }
+    .fp-list :global(li) { grid-template-columns: 20px 1fr; height: 44px; font-size: 14px; }
+    .fp-list :global(.fp-ic) { width: 20px; height: 20px; }
     .fp-ql { left: 8px; right: 8px; top: 48px; bottom: 8px; width: auto; height: auto; }
+    .fp-qlbar { touch-action: none; }
+    .fp-close { width: 36px; height: 36px; left: 6px; }
+    .fp-close::before { inset: -4px; }
     .fp-openwith { display: none; }
-    .fq { padding: 18px 16px 24px; }
+    .fq { padding: 18px 16px 24px; overscroll-behavior: contain; }
     .fq :global(.fq-head) { flex-direction: column-reverse; gap: 4px; }
     .fq :global(.fq-tools) { margin-top: 0; align-self: flex-end; }
-    .fp-key.is-esc { display: none; }
+    /* the keys: esc, the arrows and a wide space, 56px high, a hard press */
+    .fp-key { width: 56px; height: 56px; font-size: 14px; }
+    .fp-key.is-esc { display: grid; margin: 0; padding: 0; justify-items: center; align-items: center; font-size: 14px; }
     .fp-key.is-space { flex: 1; width: auto; }
-    .fp-key { width: 60px; height: 56px; }
+    .fp-key:active, .fp-key.down { background: #ececef; }
     .fp-gl { left: var(--mx, var(--x)); top: var(--my, var(--y)); font-size: calc(var(--ms, var(--s)) * 1cqw); }
-    .fp-cmp-stage { padding: 16px 12px 20px; border-radius: 22px; }
-    .fp-cmp-win { height: 380px; }
-    .fp-try { width: 100%; }
-    .fp-try input { width: 100%; font-size: 16px; }
-    .fp-fmt-row { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: calc(var(--gut, 16px) * -1); padding: 6px var(--gut, 16px) 14px; scroll-padding-inline: var(--gut, 16px); scrollbar-width: none; overscroll-behavior-x: contain; }
-    .fp-fmt-row::-webkit-scrollbar { display: none; }
-    .fp-fmt-row li { flex: 0 0 min(74vw, 288px); min-height: 250px; scroll-snap-align: start; }
-    .fp-ext { font-size: 64px; }
-    .fp-call-stage { min-height: 300px; padding: 28px 16px; border-radius: 22px; }
-    .fp-g-card { width: 200px; }
-    .fp-install { margin-inline: calc(var(--gut, 16px) * -1 + 6px); border-radius: 26px; padding-inline: 16px; }
-    .fp-install::before { width: 240px; height: 240px; right: -90px; top: -110px; }
-    .fp-tabs .fp-seg { width: 100%; }
-    .fp-tabs .fp-seg button, .fp-tabs .fp-seg :global(.fp-ind > span) { flex: 1; padding: 0 8px; text-align: center; }
-    .fp-tabs .fp-seg :global(.fp-ind) { display: flex; }
+    .fp-try { width: 100%; padding: 0 6px 0 18px; }
+    .fp-try input { width: 100%; height: 48px; font-size: 16px; }
+    .fp-fmt-top { gap: 16px; margin-bottom: 20px; }
+    /* formats: seven tiles and the memory note, two by two. each still hops when you tap it */
+    .fp-fmt-row { gap: 10px; }
+    .fp-fmt-row li { border-radius: 18px; }
+    .fp-fmt-card { padding: 14px 14px 12px; gap: 8px; }
+    .fp-fmt-badge { width: 26px; height: 26px; right: 10px; top: 10px; }
+    .fp-fmt-badge :global(svg) { width: 14px; height: 14px; }
+    .fp-ext { padding-right: 0; }
+    .fp-fmt-row small { font-size: 14px; }
+    .fp-fmt-row li:nth-last-child(2) { grid-column: 1 / -1; }
+    .fp-fmt-row .fp-fmt-note { grid-column: 1 / -1; min-height: 0; padding: 16px; }
+    .fp-nap { display: none; }
+    .fp-fmt-note p { font-size: 14px; }
+    /* the small calls: a row you swipe, each card a toy and its title. the next card peeks in */
+    .fp-calls h2 { margin-bottom: 20px; }
+    .fp-call-list { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: -16px; padding: 0 16px 6px; scroll-padding-inline: 16px; scrollbar-width: none; overscroll-behavior-x: contain; }
+    .fp-call-list::-webkit-scrollbar { display: none; }
+    .fp-call { flex: 0 0 86%; scroll-snap-align: start; gap: 14px; touch-action: manipulation; }
+    .fp-call-copy p { display: none; }
+    .fp-call-copy h3 { order: 2; }
+    .fp-call-stage { order: 1; height: 344px; min-height: 0; padding: 24px 14px; gap: 14px; border-radius: 22px; }
+    .fp-toy-aa { font-size: 132px; }
+    .fp-flag { left: 14px; top: 14px; }
+    .fp-lock { width: 84px; height: 91px; margin-bottom: 0; }
+    .fp-t-sample { font-size: 44px; }
+    .fp-wt input { touch-action: pan-y; }
+    .fp-g-card { width: 180px; }
+    .fp-g-row button { width: 48px; height: 48px; }
+    .fp-g-row { gap: 6px; }
+    .fp-credit { margin-top: 20px; font-size: 14px; }
   }
 
   @media (prefers-reduced-motion: reduce) {

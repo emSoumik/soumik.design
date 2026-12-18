@@ -126,7 +126,7 @@ html .pj.fp[data-take="2"] h3 { letter-spacing: -.025em !important; }
 /* Finder looks idle while Quick Look is in front */
 .pj.fp[data-take="2"] .fp-stage[data-open] .fp-finder .fp-lights i { background: #d3d3d6; }
 /* phones: a square glass, 400x400, one column: the list at full width, Quick Look nearly full */
-@media (max-width: 640px) {
+@media (max-width: 700px) {
   .pj.fp[data-take="2"] { overflow-x: visible; }
   .pj.fp[data-take="2"] .crt-fit { height: 400px; width: 400px; }
   .pj.fp[data-take="2"] .crt-fit .fp-bar { height: 38px; }
@@ -187,7 +187,7 @@ html .pj.fp[data-take="2"] h3 { letter-spacing: -.025em !important; }
 .pj.fp[data-take="2"] .mk-cv { position: absolute; inset: 0; z-index: 5; display: block; width: 100%; height: 100%; pointer-events: none; touch-action: auto; }
 .pj.fp[data-take="2"] .fp-cmp-win[data-mk="on"] .mk-cv { pointer-events: auto; touch-action: none; cursor: crosshair; }
 @container (max-width: 760px) { .pj.fp[data-take="2"] .fp-cmp-win[data-mk="on"] .fp-title { visibility: hidden; } }
-@media (max-width: 640px) { .pj.fp[data-take="2"] .mk-bar { right: 0; } .pj.fp[data-take="2"] .mk-bar .mk-dot { width: 38px; } }
+@media (max-width: 700px) { .pj.fp[data-take="2"] .mk-bar { right: 0; } .pj.fp[data-take="2"] .mk-bar .mk-dot { width: 38px; } }
 
 /* ---- formats: seven stickers on a white edge, slightly off true,  */
 .pj.fp[data-take="2"] .fp-fmt-row { gap: 22px 18px; padding: 22px 8px 8px; }
@@ -236,7 +236,7 @@ html .pj.fp[data-take="2"] h3 { letter-spacing: -.025em !important; }
   .pj.fp[data-take="2"] :is(.fp-deco:not([data-at^="stage"]), .fp-call-stage) .stk[data-only="m"] { display: block; }
   .pj.fp[data-take="2"] .fp-call-stage { box-shadow: inset 0 0 0 1.5px rgba(31, 29, 27, .16), 6px 6px 0 var(--c); }
 }
-@media (max-width: 640px) {
+@media (max-width: 700px) {
   .pj.fp[data-take="2"] .fp-deco[data-at^="stage"] .stk { left: var(--ml, auto); top: var(--mt, auto); right: var(--mrt, auto); bottom: var(--mb, auto); width: var(--mw, var(--w)); rotate: calc(var(--mr, 0deg) + var(--tilt, 0deg)); }
   .pj.fp[data-take="2"] .fp-deco[data-at^="stage"] .stk[data-hide="0"] { display: none; }
   .pj.fp[data-take="2"] .fp-deco[data-at^="stage"] .stk[data-only="m"] { display: block; }
@@ -260,7 +260,7 @@ html .pj.fp[data-take="2"] h3 { letter-spacing: -.025em !important; }
   .pj.fp[data-take="2"] .stk-face::after { width: 16px; height: 16px; }
 }
 /* narrower than 1100: only the note stays beside the Mac */
-@media (min-width: 641px) and (max-width: 1100px) {
+@media (min-width: 701px) and (max-width: 1100px) {
   .pj.fp[data-take="2"] .fp-deco[data-at="stage"] .stk:not([data-n="note"]) { display: none; }
   .pj.fp[data-take="2"] .fp-deco[data-at="stage"] .stk[data-n="note"] { --w: 11cqw; }
 }
@@ -315,7 +315,7 @@ html .pj.fp[data-take="2"] .fp-hero[data-room="wide"] .stk[data-h="b"] { display
 }
 /* phone: its own composition. the name stacks over two lines as big as the width allows, the app icon sits top right like a stuck-on sticker,
    and one small face sticks beside the second line */
-@media (max-width: 640px) {
+@media (max-width: 700px) {
   html .pj.fp[data-take="2"] h1 { font-size: clamp(60px, 20.5vw, 96px) !important; line-height: .92 !important; width: min-content; letter-spacing: -.045em !important; }
   .pj.fp[data-take="2"] .fp-id { position: relative; display: block; }
   .pj.fp[data-take="2"] .fp-icon-btn { position: absolute; right: 6px; top: 2px; z-index: 2; rotate: 8deg; }
@@ -410,7 +410,7 @@ html .pj.fp[data-take="2"] .fp-facts dl > div:active { rotate: calc(var(--fr) * 
   html .pj.fp[data-take="2"] .fp-facts dl > div:nth-child(odd) { padding-left: clamp(20px, 1.9vw, 30px); }
 }
 /* phone: its own stack, one sticker per row at the full width, art on top, small turns that alternate */
-@media (max-width: 640px) {
+@media (max-width: 700px) {
   html .pj.fp[data-take="2"] .fp-facts { padding: 26px 16px 34px; border-radius: 22px; background-position: 2px 2px; }
   html .pj.fp[data-take="2"] .fp-facts dl { grid-template-columns: minmax(0, 1fr); gap: 30px; }
   html .pj.fp[data-take="2"] .fp-facts dl > div { --edge: 7px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; align-items: start; min-height: 0; padding: 20px 20px 24px; }
