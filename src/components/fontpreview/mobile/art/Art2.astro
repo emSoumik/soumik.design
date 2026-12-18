@@ -1,0 +1,92 @@
+---
+// take 2's art for the phone page. renders only what it has for the slot `at`; every selector lives in ../take-2.css under .fpm[data-take="2"].
+// slots: hero (children of .fpm-hero) · hero-icon (inside the wrapper around the app icon) · stage (first child of .fpm-stage, behind the demo)
+// fact-cmd / fact-size / fact-update / fact-private (inside .fpm-fact-art, first in each fact li) · flip · formats · details · install (top of each section) · end (before the footer line)
+// the sprites are the desktop take's own die-cut stickers (takes/Stickers.astro), trimmed to the few the phone page uses
+const { at } = Astro.props;
+
+const INK = '#1f1d1b';
+const die = (d: string, w: number) => `<path d="${d}" fill="#fff" stroke="#fff" stroke-width="${w}" stroke-linejoin="round"/>`;
+const svg = (vb: string, sil: string, art: string, w = 12) => `<svg viewBox="${vb}" class="a2-svg" focusable="false">${die(sil, w)}${art}</svg>`;
+const star = (cx: number, cy: number, R: number, r: number, n = 5) => {
+  const p: string[] = [];
+  for (let i = 0; i < n * 2; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / n;
+    const q = i % 2 ? r : R;
+    p.push(`${(cx + q * Math.cos(a)).toFixed(1)} ${(cy + q * Math.sin(a)).toFixed(1)}`);
+  }
+  return `M${p.join('L')}Z`;
+};
+const eye = (x: number, y: number, rx: number, ry: number, px: number, py: number, pr: number) =>
+  `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#fff"/><circle cx="${px}" cy="${py}" r="${pr}" fill="${INK}"/><circle cx="${px + pr * .35}" cy="${py - pr * .4}" r="${pr * .28}" fill="#fff"/>`;
+const blobSil = 'M16 60C6 40 20 18 44 14C50 2 70 2 76 14C84 8 100 12 102 26C116 34 118 58 106 70C100 86 80 92 62 90C46 98 24 88 16 60Z';
+const pinkSil = 'M50 8C74 6 92 24 92 48C92 74 74 92 50 92C26 92 8 74 8 50C8 26 26 10 50 8Z';
+const sparkSil = 'M50 4C54 32 68 46 96 50C68 54 54 68 50 96C46 68 32 54 4 50C32 46 46 32 50 4Z';
+const heartSil = 'M50 88C10 58 6 30 28 18C40 12 50 22 50 30C50 22 60 12 72 18C94 30 90 58 50 88Z';
+const sprite: Record<string, string> = {
+  blue: svg('0 0 120 100', blobSil,
+    `<path d="${blobSil}" fill="#2a5bd7"/><circle cx="90" cy="38" r="7" fill="${INK}"/><circle cx="100" cy="58" r="5.5" fill="${INK}"/><ellipse cx="76" cy="79" rx="8" ry="5.5" fill="${INK}"/><circle cx="30" cy="76" r="5" fill="${INK}"/><circle cx="52" cy="20" r="4" fill="${INK}"/>
+     ${eye(40, 42, 12, 15, 43, 45, 6)}${eye(67, 38, 11, 14, 69, 41, 5.5)}<path d="M26 62Q54 88 88 60Q58 72 26 62Z" fill="${INK}"/>`),
+  pink: svg('0 0 100 100', pinkSil,
+    `<path d="${pinkSil}" fill="#f7a8c4"/><circle cx="78" cy="22" r="4.5" fill="#ffd04a"/><circle cx="20" cy="70" r="4" fill="#ffd04a"/><circle cx="84" cy="74" r="3.5" fill="${INK}"/><circle cx="16" cy="34" r="3" fill="${INK}"/>
+     ${eye(35, 42, 13, 15, 32, 45, 6.5)}${eye(65, 42, 13, 15, 68, 44, 6.5)}<path d="M36 66Q50 82 64 66Z" fill="${INK}"/><path d="M44 72Q50 84 56 72Z" fill="#e8412f"/>`),
+  starface: svg('0 0 100 100', star(50, 54, 44, 25),
+    `<path d="${star(50, 54, 44, 25)}" fill="#ffd04a" stroke="#ffd04a" stroke-width="10" stroke-linejoin="round"/><circle cx="41" cy="52" r="4.2" fill="${INK}"/><circle cx="59" cy="52" r="4.2" fill="${INK}"/><path d="M42 63Q50 71 58 63" fill="none" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/><circle cx="33" cy="62" r="4.5" fill="#ff9a5c"/><circle cx="67" cy="62" r="4.5" fill="#ff9a5c"/>`, 24),
+  sparkle: svg('0 0 100 100', sparkSil, `<path d="${sparkSil}" fill="#ff9a5c"/>`, 14),
+  heart: svg('0 0 100 100', heartSil,
+    `<path d="${heartSil}" fill="#e8412f"/><path d="M26 34C28 28 34 26 38 28" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`),
+  smiley: svg('0 0 100 100', 'M50 6A44 44 0 1 1 49.9 6Z',
+    `<circle cx="50" cy="50" r="44" fill="#ffd04a"/><circle cx="36" cy="42" r="5" fill="${INK}"/><path d="M58 42Q66 36 74 42" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linecap="round"/><path d="M28 60Q50 84 72 60" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`),
+  aa: svg('0 0 100 100', 'M50 6A44 44 0 1 1 49.9 6Z',
+    `<circle cx="50" cy="50" r="44" fill="#2a5bd7"/><text x="46" y="68" text-anchor="middle" fill="#fff" font-size="54" font-weight="700" style="font-family:var(--allo-head),var(--display);font-variation-settings:'ROND' 100;letter-spacing:-.04em">Aa</text>`),
+  pencil: svg('0 0 200 36', 'M6 8H150L194 18L150 28H6Z',
+    `<rect x="4" y="6" width="22" height="24" rx="8" fill="#f7a8c4"/><rect x="24" y="6" width="12" height="24" fill="#2a5bd7"/><path d="M28 6v24M32 6v24" stroke="#fff" stroke-width="1.6" opacity=".7"/><rect x="36" y="6" width="116" height="24" fill="#ffd04a"/><path d="M36 14H152" stroke="#ff9a5c" stroke-width="3"/><path d="M36 22H152" stroke="#ff9a5c" stroke-width="3"/><path d="M152 6L194 18L152 30Z" fill="#f6b97a"/><path d="M180 14L194 18L180 22Z" fill="${INK}"/>`, 12),
+};
+// one sticker: its sprite, an absolute spot (css), a turn, and a slap-on delay
+const S = (k: string, style: string, r: number, i = 0) => `<span class="a2-s" style="${style};--r:${r}deg;--i:${i}"><span class="a2-fx">${sprite[k]}</span></span>`;
+
+const heroStickers = [
+  S('aa', 'right:124px;top:64px;width:50px', -8, 0),
+  S('pink', 'right:-6px;top:112px;width:64px', 10, 1),
+  S('starface', 'right:-10px;bottom:-26px;width:50px', 12, 2),
+  S('sparkle', 'left:30px;bottom:-16px;width:32px', 14, 3),
+];
+---
+{at === 'hero' && <Fragment set:html={`<span class="a2-layer">${heroStickers.join('')}</span>`} />}
+{at === 'hero-icon' && <Fragment set:html={S('sparkle', 'right:-14px;top:-16px;width:28px', 10, 4)} />}
+{at === 'stage' && (
+  <>
+    <Fragment set:html={S('blue', 'right:10px;top:-30px;width:66px', 7, 0) + S('starface', 'left:12px;top:-18px;width:50px', -10, 1)} />
+    <span class="a2-chin"><span class="a2-drive"><b></b></span><span class="a2-vents"><b></b><b></b><b></b><b></b></span><span class="a2-led"></span></span>
+  </>
+)}
+{at === 'fact-cmd' && (
+  <span class="a2-term"><span class="a2-dots"><i></i><i></i><i></i></span><span class="a2-cmdl"><b>$</b> curl -fsSL …<i class="a2-cur"></i></span></span>
+)}
+{at === 'fact-size' && (
+  <svg viewBox="0 0 96 96" class="a2-disk" focusable="false">
+    <path d="M10 4H72L92 24V86A6 6 0 0 1 86 92H10A6 6 0 0 1 4 86V10A6 6 0 0 1 10 4Z" fill="#1f1d1b" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+    <rect x="26" y="4" width="42" height="28" rx="2" fill="#c9ced6" stroke="#fff" stroke-width="3"/><rect x="54" y="10" width="8" height="16" rx="1.5" fill="#1f1d1b"/>
+    <rect x="16" y="46" width="64" height="40" rx="3" fill="#fff"/><path d="M24 58H72M24 68H72M24 78H52" stroke="#2a5bd7" stroke-width="3" stroke-linecap="round"/>
+  </svg>
+)}
+{at === 'fact-update' && (
+  <span class="a2-calw"><span class="a2-cal"><b>Once a day</b><span class="a2-days"><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i></span></span><span class="a2-ask">Install?</span></span>
+)}
+{at === 'fact-private' && (
+  <svg viewBox="0 0 120 96" class="a2-lock" focusable="false">
+    <path d="M34 44V30A20 20 0 0 1 74 30V44" fill="none" stroke="#1f1d1b" stroke-width="9" stroke-linecap="round"/>
+    <rect x="22" y="42" width="64" height="48" rx="10" fill="#2a5bd7" stroke="#1f1d1b" stroke-width="4"/>
+    <circle cx="54" cy="62" r="6" fill="#fff"/><path d="M54 66V77" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="92" cy="68" r="22" fill="#fff" stroke="#1f1d1b" stroke-width="4"/>
+    <path d="M81 64Q92 55 103 64M85 70Q92 64 99 70" fill="none" stroke="#1f1d1b" stroke-width="3.6" stroke-linecap="round"/><circle cx="92" cy="77" r="2.6" fill="#1f1d1b"/>
+    <path d="M79 82L105 54" stroke="#e8412f" stroke-width="5" stroke-linecap="round"/>
+  </svg>
+)}
+{at === 'flip' && <Fragment set:html={S('smiley', 'right:14px;top:-22px;width:52px', 10, 0)} />}
+{at === 'formats' && <Fragment set:html={S('pencil', 'right:10px;bottom:-16px;width:132px', -5, 0) + S('heart', 'right:14px;top:-20px;width:44px', 12, 1)} />}
+{at === 'details' && <Fragment set:html={S('heart', 'right:6px;top:-30px;width:44px', 10, 0)} />}
+{at === 'install' && <Fragment set:html={S('pink', 'right:12px;top:-30px;width:60px', 8, 0) + S('sparkle', 'left:14px;top:-18px;width:32px', -12, 1)} />}
+{at === 'end' && (
+  <span class="a2-key" aria-hidden="true"><i><svg viewBox="0 0 24 12" focusable="false"><path d="M3 2v6h18V2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i></span>
+)}

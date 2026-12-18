@@ -1,0 +1,215 @@
+---
+// take 4's art for the phone page. renders only what it has for the slot `at`; every selector lives in ../take-4.css under .fpm[data-take="4"].
+// slots: hero (children of .fpm-hero) · hero-icon (inside the wrapper around the app icon) · stage (first child of .fpm-stage, behind the demo)
+// fact-cmd / fact-size / fact-update / fact-private (inside .fpm-fact-art, first in each fact li) · flip · formats · details · install (top of each section) · end (before the footer line)
+// the doodles are the desktop take's hand-written paths (small wobbles on purpose), drawn by stroke-dashoffset in CSS (no script)
+const { at } = Astro.props;
+
+const INK = '#1f1d1b', RED = '#ff4b2b', SKY = '#6fa8e6', LIME = '#b8d24a', SUN = '#ffd04a', CREAM = '#fbefdc', SAGE = '#9db36f';
+
+const P: Record<string, { d: string; w: number; h: number }> = {
+  cloud: { d: 'M16 56 C5 55 1 42 11 36 C8 22 24 14 36 21 C41 7 64 5 72 19 C86 11 106 19 103 34 C117 36 118 54 102 56 C84 59 40 60 16 56 Z', w: 120, h: 62 },
+  heart: { d: 'M28 50 C10 36 1 26 5 14 C9 3 24 4 28 15 C33 3 50 3 53 16 C55 28 42 40 28 50 Z', w: 56, h: 52 },
+  sparkle: { d: 'M20 1 C21 12 24 17 39 20 C26 22 22 27 20 39 C18 27 14 22 1 20 C15 17 19 12 20 1 Z', w: 40, h: 40 },
+  star: { d: 'M25 2 L31 18 C36 18 44 19 49 20 L36 30 L41 46 L25 37 L9 47 L14 31 L1 20 L19 18 Z', w: 50, h: 48 },
+  squiggle: { d: 'M3 22 C10 4 20 4 26 20 S42 36 50 18 S68 3 76 19 S92 30 98 10', w: 100, h: 34 },
+  spiral: { d: 'M26 27 C27 22 33 22 34 27 C35 34 25 37 20 31 C14 24 20 14 29 13 C42 12 48 24 44 35 C39 47 20 50 10 40 C1 30 5 12 20 5', w: 52, h: 50 },
+  ring: { d: 'M11 2 C17 1 21 7 20 13 C18 19 9 21 4 16 C-1 11 3 3 12 2 L14 3', w: 22, h: 22 },
+  cross: { d: 'M4 4 L16 17 M16 3 L3 16', w: 20, h: 20 },
+  arrow: { d: 'M56 3 C60 26 42 42 14 47 M25 37 L12 48 L30 54', w: 64, h: 58 },
+};
+
+type Opt = { x: number; y: number; s?: number; r?: number; fill?: string; fx?: number; fy?: number; bare?: boolean };
+let n = 0;
+const piece = (k: string, o: Opt) => {
+  const p = P[k], s = o.s ?? 1, i = n++;
+  const tr = `translate(${o.x} ${o.y}) rotate(${o.r ?? 0} ${(p.w * s) / 2} ${(p.h * s) / 2}) scale(${s})`;
+  const fill = o.fill ? `<path class="mf" d="${p.d}" fill="${o.fill}" transform="translate(${o.fx ?? 6} ${o.fy ?? 5})" style="--i:${i}"/>` : '';
+  const line = o.bare ? '' : `<path class="dm" d="${p.d}" pathLength="1" style="--i:${i}"/>`;
+  return `<g style="--sw:${(3 / s).toFixed(2)}" transform="${tr}">${fill}${line}</g>`;
+};
+const set = (list: [string, Opt][]) => { n = 0; return list.map(([k, o]) => piece(k, o)).join(''); };
+const svg = (cls: string, vb: string, body: string, extra = '') => `<svg class="m4s ${cls}" viewBox="${vb}" ${extra}>${body}</svg>`;
+
+// ---- hero: a cloud and sparkles up top, a heart / spiral beside the first line of the title, one wobbly ground line under the hero
+const heroA = set([
+  ['cloud', { x: 6, y: 4, s: .85, fill: SKY, r: -3 }],
+  ['star', { x: 106, y: 44, s: .5, fill: SUN, r: 10, fx: 3, fy: 3 }],
+  ['cross', { x: 0, y: 40, s: .6 }],
+]);
+const heroB = set([
+  ['heart', { x: 6, y: 14, s: .95, fill: RED, r: -8 }],
+  ['spiral', { x: 82, y: 4, s: .95 }],
+  ['squiggle', { x: 44, y: 66, s: .7, r: -6 }],
+  ['ring', { x: 124, y: 58, s: .8 }],
+]);
+const ground = `<path class="dm" d="M2 7 C60 3 110 9 190 6 S330 2 420 7 S560 9 650 5 S800 2 880 7 S960 8 998 5" pathLength="1" style="--i:0;stroke-width:3"/>`;
+const iconBits = set([['sparkle', { x: 4, y: 4, s: .75, fill: RED, fx: 3, fy: 3 }]]);
+
+// ---- stage: an arrow from the heading to the files, the cat on the card's top edge, a few notes round the corners
+const arrowA = set([['arrow', { x: 2, y: 2, s: .95, r: 0 }]]);
+const BODY = 'M26 101 C14 96 14 70 28 54 C40 42 62 42 72 56 C84 72 84 94 74 101 Z';
+const HEAD = 'M14 38 C12 24 22 16 35 17 C48 18 55 27 53 38 C51 50 39 55 28 52 C19 50 14 45 14 38 Z';
+const cat = `<g style="--sw:3">
+  <path class="mf" d="${BODY}" fill="${RED}" transform="translate(5 4)" style="--i:0"/>
+  <path class="mf" d="${BODY}" fill="#fff" style="--i:0"/>
+  <path class="dm" d="${BODY}" pathLength="1" style="--i:1"/>
+  <path class="dm" d="M74 100 C92 101 100 88 94 76 C91 70 95 64 99 63" pathLength="1" style="--i:2"/>
+  <path class="dm" d="M46 100 C44 92 44 84 46 76" pathLength="1" style="--i:3;stroke-width:2.4"/>
+  <path class="mf" d="${HEAD}" fill="#fff" style="--i:3"/>
+  <path class="dm" d="${HEAD}" pathLength="1" style="--i:4"/>
+  <path class="dm" d="M16 29 L13 9 L29 19" pathLength="1" style="--i:5"/>
+  <path class="dm" d="M42 18 L54 8 L54 27" pathLength="1" style="--i:5"/>
+  <path class="dm" d="M22 36 C22 30 29 30 29 36 C29 42 22 42 22 36 Z M38 36 C38 30 45 30 45 36 C45 42 38 42 38 36 Z" pathLength="1" style="--i:6;stroke-width:2"/>
+  <circle class="mf" cx="24.5" cy="34" r="2.3" fill="${INK}" style="--i:6"/><circle class="mf" cx="40.5" cy="34" r="2.3" fill="${INK}" style="--i:6"/>
+  <path class="dm" d="M31 44 L35 44 L33 47 Z" pathLength="1" style="--i:7;stroke-width:2"/>
+  <path class="dm" d="M33 47 C31 50 28 50 27 48 M33 47 C35 50 38 50 39 48" pathLength="1" style="--i:7;stroke-width:2"/>
+  <path class="dm" d="M12 44 L3 42 M12 48 L3 51" pathLength="1" style="--i:7;stroke-width:2"/>
+</g>`;
+const gapNotes = set([
+  ['sparkle', { x: 4, y: 12, s: .7, fill: SUN, fx: 3, fy: 3 }],
+  ['squiggle', { x: 38, y: 30, s: .55, r: -8 }],
+]);
+const stageEnd = set([
+  ['star', { x: 6, y: 6, s: .62, fill: SUN, r: -8, fx: 4, fy: 3 }],
+  ['cross', { x: 52, y: 30, s: .7 }],
+]);
+
+// ---- flip, formats, small details: little notes beside the headings
+const flipSet = set([
+  ['spiral', { x: 0, y: 6, s: .7 }],
+  ['sparkle', { x: 44, y: 0, s: .6, fill: SUN, fx: 3, fy: 3 }],
+]);
+const flipStar = set([['star', { x: 4, y: 4, s: .72, fill: SUN, r: 8, fx: 4, fy: 3 }]]);
+const fmtSet = set([
+  ['heart', { x: 4, y: 12, s: .62, fill: RED, r: 10, fx: 3, fy: 3 }],
+  ['sparkle', { x: 44, y: 0, s: .6, fill: SUN, fx: 3, fy: 3 }],
+  ['squiggle', { x: 4, y: 52, s: .55, r: -4 }],
+]);
+const detSet = set([
+  ['spiral', { x: 0, y: 6, s: .7 }],
+  ['heart', { x: 40, y: 16, s: .55, fill: RED, r: 8, fx: 3, fy: 3 }],
+  ['sparkle', { x: 70, y: 0, s: .6, fill: SUN, fx: 3, fy: 3 }],
+]);
+
+// ---- the four facts: each a small drawing that means it (viewBox 0 0 220 130). a colour slipped under a white shape reads as an off-register print
+const art = (body: string) => body;
+const shape = (d: string, spot: string, i: number, w = 3) =>
+  `<path class="mf" d="${d}" fill="${spot}" transform="translate(7 6)" style="--i:${i}"/><path class="mf" d="${d}" fill="#fff" style="--i:${i}"/><path class="dm" d="${d}" pathLength="1" style="--i:${i};stroke-width:${w}"/>`;
+const ln = (d: string, i: number, extra = '') => `<path class="dm ${extra}" d="${d}" pathLength="1" style="--i:${i}"/>`;
+const dot = (x: number, y: number, w: number, i: number) => `<path class="dm" d="M${x} ${y} L${x + .4} ${y + .2}" pathLength="1" style="--i:${i};stroke-width:${w}"/>`;
+
+const WIN = 'M10 12 C70 8 150 10 210 12 C213 45 212 85 210 118 C150 122 70 120 10 118 C8 85 9 45 10 12 Z';
+const factCmd = art(shape(WIN, LIME, 0)
+  + ln('M10 36 C70 34 150 37 210 35', 1)
+  + dot(24, 24, 6, 1) + dot(38, 24, 6, 1) + dot(52, 24, 6, 1)
+  + ln('M24 58 L34 66 L24 74', 2)
+  + `<text class="mx" x="44" y="74" style="--i:3">curl -fsSL …</text>`
+  + `<rect class="mcur" x="190" y="56" width="12" height="22" rx="2"/>`
+  + ln('M26 102 L33 109 L46 93', 4) + ln('M58 102 C66 94 72 110 80 102 S94 94 102 102', 5));
+
+const FILE = 'M52 10 L142 10 C146 10 149 12 152 15 L176 41 C178 43 179 46 179 49 L179 114 C179 118 176 121 172 121 L58 121 C54 121 51 118 51 114 L51 17 C51 13 52 10 52 10 Z';
+const factSize = art(shape(FILE, SUN, 0)
+  + ln('M142 10 L142 38 C142 42 144 44 148 44 L179 44', 1)
+  + ln('M68 40 C80 38 100 41 118 39', 2) + ln('M68 54 C78 53 90 55 102 54', 2)
+  + `<text class="mx mx-lg" x="115" y="96" text-anchor="middle" style="--i:3">DMG</text>`);
+
+const CLOCK = 'M56 22 C79 21 97 39 96 62 C95 85 77 102 54 101 C31 100 15 82 16 60 C17 38 34 23 56 22 Z';
+const BUB = 'M114 10 C145 7 192 8 208 12 C215 16 216 46 209 54 C198 60 162 59 140 57 L112 74 L118 54 C108 52 104 44 104 34 C104 22 106 14 114 10 Z';
+const factUpdate = art(shape(CLOCK, SKY, 0)
+  + ln('M56 27 L56 32', 1) + ln('M91 61 L86 61', 1) + ln('M56 96 L56 91', 1) + ln('M21 61 L26 61', 1)
+  + ln('M56 61 L56 40', 2) + ln('M56 61 L71 69', 2) + dot(56, 61, 7, 2)
+  + shape(BUB, SUN, 3)
+  + `<text class="mx" x="159" y="40" text-anchor="middle" style="--i:4">Install?</text>`);
+
+const LOCK = 'M24 62 C50 60 80 61 100 62 C102 80 102 100 100 118 C78 120 48 119 24 118 C22 100 22 80 24 62 Z';
+const factPrivate = art(ln('M38 62 C34 22 88 20 86 62', 0)
+  + shape(LOCK, RED, 1)
+  + dot(62, 86, 10, 2) + ln('M62 90 L62 101', 2)
+  + dot(160, 100, 8, 3) + ln('M148 88 C155 80 165 80 172 88', 3) + ln('M138 77 C150 62 170 62 182 77', 3) + ln('M128 66 C146 44 176 44 192 66', 3)
+  + ln('M130 40 L196 116', 4, 'r') + ln('M196 42 L128 114', 4, 'r'));
+
+// ---- install: a sky with cream banks, a hand-inked rough top edge, and (in `end`) the printed landscape: ridge, tree, red-orange bushes, sage fields
+let seed = 5;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const f = (v: number) => v.toFixed(1);
+const smooth = (pts: [number, number][]) => {
+  const m = (a: [number, number], b: [number, number]) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const k = pts.length;
+  let d = `M${f(m(pts[0], pts[1])[0])} ${f(m(pts[0], pts[1])[1])}`;
+  for (let i = 1; i <= k; i++) {
+    const c = pts[i % k], e = m(c, pts[(i + 1) % k]);
+    d += `Q${f(c[0])} ${f(c[1])} ${f(e[0])} ${f(e[1])}`;
+  }
+  return d + 'Z';
+};
+const lump = (cx: number, cy: number, rx: number, ry: number, k = 14, j = .16, flat = false) => {
+  const pts: [number, number][] = [];
+  for (let i = 0; i < k; i++) {
+    const a = (i / k) * Math.PI * 2, w = 1 + (rnd() - .5) * 2 * j;
+    let y = cy + Math.sin(a) * ry * w;
+    if (flat && Math.sin(a) > .35) y = cy + ry * .62;
+    pts.push([cx + Math.cos(a) * rx * w, y]);
+  }
+  return `<path d="${smooth(pts)}"/>`;
+};
+const bank = (list: number[][], fill: string) => `<g fill="${fill}">${list.map(([x, y, rx, ry]) => lump(x, y, rx, ry, 16, .14, true)).join('')}</g>`;
+const bushes = (xs: number[], y: number, s = 1) => `<g fill="${RED}">${xs.map((x) => lump(x, y - 8 * s, 24 * s, 15 * s, 11, .22, true) + lump(x + 20 * s, y - 2 * s, 16 * s, 11 * s, 9, .22, true)).join('')}</g><g fill="#e03a1b">${xs.map((x) => lump(x - 6 * s, y - 10 * s, 9 * s, 6 * s, 8, .25)).join('')}</g>`;
+const tree = (x: number, y: number, s: number) => `<path d="M${x - 3 * s} ${y} C${x - 2 * s} ${y - 40 * s} ${x - 4 * s} ${y - 60 * s} ${x - 1 * s} ${y - 80 * s} L${x + 4 * s} ${y - 80 * s} C${x + 4 * s} ${y - 56 * s} ${x + 5 * s} ${y - 30 * s} ${x + 4 * s} ${y} Z" fill="${INK}"/>`
+  + `<g fill="#2f8f83">${lump(x, y - 104 * s, 44 * s, 50 * s, 15, .13)}${lump(x - 30 * s, y - 84 * s, 26 * s, 24 * s, 11, .18)}${lump(x + 32 * s, y - 88 * s, 27 * s, 26 * s, 11, .18)}</g>`
+  + `<g fill="#58b3a1">${lump(x - 10 * s, y - 116 * s, 18 * s, 15 * s, 9, .22)}${lump(x + 20 * s, y - 100 * s, 10 * s, 9 * s, 8, .25)}</g>`;
+const fields = (W: number, H: number, top: number, bands: number) => {
+  let s = `<path d="M0 ${top} C${W * .2} ${top - 8} ${W * .4} ${top + 6} ${W * .6} ${top - 3} S${W * .9} ${top - 7} ${W} ${top - 2} V${H} H0Z" fill="${SAGE}"/>`;
+  for (let i = 0; i < bands; i++) {
+    const t = (i + 1) / (bands + 1), y = top + (H - top) * t * t * .95 + 4, a = 2 + t * 6, h = 2.5 + t * 4;
+    s += `<path d="M-10 ${f(y)} C${W * .2} ${f(y - a)} ${W * .45} ${f(y + a)} ${W * .7} ${f(y - a * .6)} S${W * .95} ${f(y + a * .4)} ${W + 10} ${f(y)}" fill="none" stroke="${i % 2 ? '#86a05a' : '#b3c585'}" stroke-width="${f(h)}" stroke-linecap="round"/>`;
+  }
+  return s;
+};
+const land = () => {
+  seed = 5;
+  return `<svg class="m4-land" viewBox="0 0 390 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  ${bank([[40, 96, 80, 40], [150, 108, 90, 36], [290, 98, 100, 42], [380, 92, 56, 38]], CREAM)}
+  <path d="M0 122 C80 108 150 128 230 118 S350 108 390 118 V200 H0Z" fill="#6f9a5c"/>
+  ${tree(300, 124, .62)}
+  ${bushes([36, 100, 176], 122, .62)}
+  ${fields(390, 200, 136, 5)}
+  <rect x="0" y="194" width="390" height="6" fill="${SAGE}"/>
+</svg>`;
+};
+const skyDrift = () => {
+  seed = 23;
+  return `<svg class="m4-sky" viewBox="0 0 390 140" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+  <g class="drift a"><g>${bank([[300, 40, 50, 20], [338, 50, 38, 16], [262, 52, 32, 14]], CREAM)}</g></g>
+  <g class="drift b"><g>${bank([[60, 110, 44, 18], [96, 118, 32, 14]], CREAM)}</g></g>
+</svg>`;
+};
+const edge = `<path class="mf" d="M0 20 V13 C30 5 70 15 120 9 S230 3 290 11 S370 5 390 9 V20 Z" fill="${SKY}" style="--i:0"/><path class="dm" d="M0 13 C30 5 70 15 120 9 S230 3 290 11 S370 5 390 9" pathLength="1" style="--i:0;stroke-width:3"/>`;
+---
+{at === 'hero' && (<>
+  <svg class="m4s m4-heroa" viewBox="0 0 150 64" set:html={heroA} />
+  <svg class="m4s m4-herob" viewBox="0 0 160 90" set:html={heroB} />
+  <svg class="m4s m4-ground" viewBox="0 0 1000 12" preserveAspectRatio="none" set:html={ground} />
+</>)}
+{at === 'hero-icon' && (<svg class="m4s m4-iconbits" viewBox="0 0 40 40" set:html={iconBits} />)}
+{at === 'stage' && (<>
+  <svg class="m4s m4-arrow" viewBox="0 0 64 58" set:html={arrowA} />
+  <svg class="m4s m4-cat" viewBox="0 0 104 104" set:html={cat} />
+  <svg class="m4s m4-gap" viewBox="0 0 90 60" set:html={gapNotes} />
+  <svg class="m4s m4-stend" viewBox="0 0 80 50" set:html={stageEnd} />
+</>)}
+{at === 'fact-cmd' && (<svg class="m4s m4-fact" viewBox="0 0 220 130" set:html={factCmd} />)}
+{at === 'fact-size' && (<svg class="m4s m4-fact" viewBox="0 0 220 130" set:html={factSize} />)}
+{at === 'fact-update' && (<svg class="m4s m4-fact" viewBox="0 0 220 130" set:html={factUpdate} />)}
+{at === 'fact-private' && (<svg class="m4s m4-fact" viewBox="0 0 220 130" set:html={factPrivate} />)}
+{at === 'flip' && (<>
+  <svg class="m4s m4-flipa" viewBox="0 0 80 50" set:html={flipSet} />
+  <svg class="m4s m4-flipstar" viewBox="0 0 44 44" set:html={flipStar} />
+</>)}
+{at === 'formats' && (<svg class="m4s m4-fmt" viewBox="0 0 80 70" set:html={fmtSet} />)}
+{at === 'details' && (<svg class="m4s m4-det" viewBox="0 0 110 40" set:html={detSet} />)}
+{at === 'install' && (<>
+  <svg class="m4s m4-edge" viewBox="0 0 390 20" preserveAspectRatio="none" set:html={edge} />
+  <Fragment set:html={skyDrift()} />
+</>)}
+{at === 'end' && (<Fragment set:html={land()} />)}

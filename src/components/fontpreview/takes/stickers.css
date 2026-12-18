@@ -6,7 +6,7 @@
 
 .pj.fp[data-take="2"] {
   --dots: radial-gradient(circle at 1px 1px, rgba(31, 29, 27, .2) 1.2px, transparent 1.7px);
-  --spring: cubic-bezier(.3, 1.6, .5, 1);
+  --spring: cubic-bezier(.23, 1, .32, 1);
   overflow-x: clip; overflow-clip-margin: 10px;
 }
 

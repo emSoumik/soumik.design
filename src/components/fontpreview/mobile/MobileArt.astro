@@ -1,0 +1,15 @@
+---
+// one slot per place a take may draw into on the phone page, same idea as ../takes/Deco.astro. each take's component gets `at`
+// and renders only what it has for that slot. the wrapper is display: contents (see Mobile.astro) and is hidden for the other takes in dev.
+// slots: hero · hero-icon · stage · fact-cmd / fact-size / fact-update / fact-private · flip · formats · details · install · end
+import { SHOW } from '../takes/take';
+import Art1 from './art/Art1.astro';
+import Art2 from './art/Art2.astro';
+import Art3 from './art/Art3.astro';
+import Art4 from './art/Art4.astro';
+const { at } = Astro.props;
+---
+{SHOW(1) && <span class="fpm-art" data-art="1" aria-hidden="true"><Art1 at={at} /></span>}
+{SHOW(2) && <span class="fpm-art" data-art="2" aria-hidden="true"><Art2 at={at} /></span>}
+{SHOW(3) && <span class="fpm-art" data-art="3" aria-hidden="true"><Art3 at={at} /></span>}
+{SHOW(4) && <span class="fpm-art" data-art="4" aria-hidden="true"><Art4 at={at} /></span>}

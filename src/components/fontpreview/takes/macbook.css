@@ -49,7 +49,7 @@
 .pj.fp[data-mbp] .mbp-dock { display: flex; align-items: center; gap: 8px; position: absolute; z-index: 3; left: 50%; bottom: 8px; translate: -50% 0; height: 56px; padding: 0 8px; border-radius: 18px;
   background: #fff; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .16), 0 6px 20px -6px rgba(20, 22, 32, .22); pointer-events: auto; }
 .pj.fp[data-mbp] .mbp-ic { position: relative; display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 10px; transform-origin: 50% 100%;
-  transform: scale(var(--s, 1)); transition: transform .14s cubic-bezier(.3, 1.3, .5, 1); }
+  transform: scale(var(--s, 1)); transition: transform .14s cubic-bezier(.23, 1, .32, 1); }
 .pj.fp[data-mbp] .mbp-ic svg, .pj.fp[data-mbp] .mbp-ic img { display: block; width: 100%; height: 100%; }
 .pj.fp[data-mbp] .mbp-ic.is-gear { background: #8e8e93; color: #fff; }
 .pj.fp[data-mbp] .mbp-ic.is-gear svg { width: 26px; height: 26px; }

@@ -3,6 +3,12 @@
 // shows instead: hero, a tap-a-file demo, four facts, one before/after flip, formats, small details, install.
 // the copy is short on purpose; mobile.ts drives the demo, the flip and the copy/share buttons
 import { FONTS } from '../fonts';
+import { TAKE } from '../takes/take';
+import MobileArt from './MobileArt.astro';
+import './take-1.css';
+import './take-2.css';
+import './take-3.css';
+import './take-4.css';
 
 interface Props { repo: string; dmg: string; guide: string; install: string; agent: string; formats: { ext: string; f: string; w: number; i?: boolean; c: string; t: string }[] }
 const { repo, dmg, guide, install, agent, formats } = Astro.props;
@@ -16,10 +22,10 @@ const geist = FONTS[0];
 const I = (d: string, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
 const SHARE = I('<path d="M12 15V4M8 8l4-4 4 4M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>');
 const facts = [
-  { c: 'blue', t: 'One command', s: 'Paste it in Terminal.', i: I('<path d="M5 7l5 5-5 5M12 18h7"/>') },
-  { c: 'yellow', t: '2.5 MB', s: 'The whole download.', i: I('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/>'), num: true },
-  { c: 'pink', t: 'Updates itself', s: 'Checks daily. Asks first.', i: I('<path d="M20 11a8 8 0 0 0-14.5-3M4 5v3.5h3.5M4 13a8 8 0 0 0 14.5 3M20 19v-3.5h-3.5"/>') },
-  { c: 'green', t: 'Stays private', s: 'Sandboxed. No network.', i: I('<rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>') },
+  { c: 'blue', at: 'fact-cmd', t: 'One command', s: 'Paste it in Terminal.', i: I('<path d="M5 7l5 5-5 5M12 18h7"/>') },
+  { c: 'yellow', at: 'fact-size', t: '2.5 MB', s: 'The whole download.', i: I('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/>'), num: true },
+  { c: 'pink', at: 'fact-update', t: 'Updates itself', s: 'Checks daily. Asks first.', i: I('<path d="M20 11a8 8 0 0 0-14.5-3M4 5v3.5h3.5M4 13a8 8 0 0 0 14.5 3M20 19v-3.5h-3.5"/>') },
+  { c: 'green', at: 'fact-private', t: 'Stays private', s: 'Sandboxed. No network.', i: I('<rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>') },
 ];
 const details = [
   { t: 'Opens on Regular, not Thin.', s: 'Other faces are a tap away.', i: I('<path d="M3 8V5h12v3M9 5v14M7 19h4M14 13v-1.5h7V13M17.5 11.5V19M16 19h3"/>') },
@@ -30,26 +36,32 @@ const MOON = I('<path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/>'
 const SUN = I('<circle cx="12" cy="12" r="3.5"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>');
 const CHECK = I('<path d="M5 12.5 10 17.5 19 7.5"/>');
 ---
-<div class="fpm" data-fpm data-install={install} data-agent={agent}>
+<div class="fpm" data-fpm data-take={TAKE} data-install={install} data-agent={agent}>
   <header class="fpm-hero">
+    <MobileArt at="hero" />
     <div class="fpm-top">
-      <picture>
-        <source srcset="/assets/work/font-preview/icon-light.avif" type="image/avif" />
-        <img class="fpm-icon" src="/assets/work/font-preview/icon-light.webp" alt="" width="80" height="80" />
-      </picture>
+      <div class="fpm-id">
+        <span class="fpm-icon-wrap"><picture>
+          <source srcset="/assets/work/font-preview/icon-light.avif" type="image/avif" />
+          <img class="fpm-icon" src="/assets/work/font-preview/icon-light.webp" alt="" width="80" height="80" />
+        </picture><MobileArt at="hero-icon" /></span>
+        <p class="fpm-oss"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 0 1 3.618 17.243l-2.193-5.602a3 3 0 1 0-2.849 0l-2.193 5.603A9 9 0 0 1 12 3z"/></svg>Free and open source</p>
+      </div>
       <h1>Font Preview</h1>
       <p class="fpm-lede">Quick Look for fonts. Select a font, press Space, see the whole thing. No install.</p>
     </div>
     <div class="fpm-go">
-      <p class="fpm-meta">Free · Open source · macOS 14 or later</p>
+      <p class="fpm-meta">For Macs with macOS 14 or later</p>
       <button type="button" class="fpm-btn" data-share><Fragment set:html={SHARE} /><span data-lab>Send link to my Mac</span></button>
-      <a class="fpm-link" href={repo} target="_blank" rel="noopener">View on GitHub <span aria-hidden="true">↗</span></a>
+      <a class="fpm-link fpm-gh" href={repo} target="_blank" rel="noopener"><svg class="fpm-ghmark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>View on GitHub<svg class="fpm-out" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11l6-6M6 5h5v5"/></svg></a>
     </div>
   </header>
 
   <section class="fpm-sec fpm-demo" data-demo aria-labelledby="fpm-h-try">
     <h2 id="fpm-h-try">Tap a file.</h2>
     <p class="fpm-sub">On a Mac you’d press Space.</p>
+    <div class="fpm-stage">
+    <MobileArt at="stage" />
     <div class="fpm-strip" role="group" aria-label="Fonts" data-strip>
       {FONTS.map((f, i) => (
         <button type="button" class="fpm-tile" data-tile={i} aria-pressed="false" style={`--tint: ${TINT[i]}`}>
@@ -69,13 +81,14 @@ const CHECK = I('<path d="M5 12.5 10 17.5 19 7.5"/>');
       </div>
       <div class="fpm-body" data-body></div>
     </div>
+    </div>
   </section>
 
-  <section class="fpm-sec fpm-facts" aria-label="The short version">
-    <ul class="fpm-list">
+  <section class="fpm-sec fpm-factsec" aria-label="The short version">
+    <ul class="fpm-list fpm-facts">
       {facts.map((x) => (
         <li class="fpm-row">
-          <span class={`fpm-tilei is-${x.c}`}><Fragment set:html={x.i} /></span>
+          <span class="fpm-fact-art" aria-hidden="true"><MobileArt at={x.at} /></span><span class={`fpm-tilei is-${x.c}`}><Fragment set:html={x.i} /></span>
           <span class="fpm-txt"><b class:list={{ num: x.num }}>{x.t}</b><span>{x.s}</span></span>
         </li>
       ))}
@@ -83,6 +96,7 @@ const CHECK = I('<path d="M5 12.5 10 17.5 19 7.5"/>');
   </section>
 
   <section class="fpm-sec fpm-flip" data-flip aria-labelledby="fpm-h-flip">
+    <MobileArt at="flip" />
     <h2 id="fpm-h-flip">Space on a WOFF2 shows a blank icon.</h2>
     <p class="fpm-body-t">Now it shows the whole font.</p>
     <div class="fpm-seg" role="tablist" aria-label="What Quick Look shows">
@@ -114,6 +128,7 @@ const CHECK = I('<path d="M5 12.5 10 17.5 19 7.5"/>');
   </section>
 
   <section class="fpm-sec fpm-formats" aria-labelledby="fpm-h-fmt">
+    <MobileArt at="formats" />
     <h2 id="fpm-h-fmt">Reads seven formats.</h2>
     <ul class="fpm-chips">
       {formats.map((x) => (
@@ -124,6 +139,7 @@ const CHECK = I('<path d="M5 12.5 10 17.5 19 7.5"/>');
   </section>
 
   <section class="fpm-sec fpm-details" aria-label="Small details">
+    <MobileArt at="details" />
     <ul class="fpm-list">
       {details.map((x) => (
         <li class="fpm-row is-plain">
@@ -135,6 +151,7 @@ const CHECK = I('<path d="M5 12.5 10 17.5 19 7.5"/>');
   </section>
 
   <section class="fpm-sec fpm-ins" aria-labelledby="fpm-h-ins">
+    <MobileArt at="install" />
     <h2 id="fpm-h-ins">Put it on your Mac.</h2>
     <div class="fpm-surface fpm-insc">
       <div class="fpm-well"><code>{install}</code></div>
@@ -146,10 +163,18 @@ const CHECK = I('<path d="M5 12.5 10 17.5 19 7.5"/>');
     </div>
     <p class="fpm-note">First open on a Mac: Privacy &amp; Security, then Open Anyway. <a href={guide} target="_blank" rel="noopener">Install guide</a></p>
     <button type="button" class="fpm-btn fpm-last" data-share><Fragment set:html={SHARE} /><span data-lab>Send link to my Mac</span></button>
+    <MobileArt at="end" />
     <p class="fpm-foot">Free under the MIT license. Written in Swift. <a href={repo} target="_blank" rel="noopener">GitHub</a></p>
   </section>
   <span class="sr" aria-live="polite" data-say></span>
 </div>
+
+<script>
+  // the dev picker switches the take live on .pj.fp: keep the phone block's own data-take in step
+  const fpm = document.querySelector<HTMLElement>('[data-fpm]');
+  const pj = document.querySelector<HTMLElement>('.pj.fp');
+  if (fpm && pj) pj.addEventListener('fp:take', () => { fpm.dataset.take = pj.dataset.take ?? fpm.dataset.take; });
+</script>
 
 <script>
   import { mountMobile } from './mobile';
@@ -177,7 +202,14 @@ const CHECK = I('<path d="M5 12.5 10 17.5 19 7.5"/>');
     html .pj .fpm a:is(.fpm-link, .fpm-act) { text-decoration: none; }
     .fpm .num { font-variant-numeric: tabular-nums; }
     .fpm-sec { margin-top: 64px; }
-    .fpm-facts { margin-top: 48px; }
+    .fpm-factsec { margin-top: 48px; }
+    /* hooks for the takes: neutral until a take styles them */
+    .fpm-art { display: contents; }
+    .fpm .fpm-art[data-art] { display: none; }
+    .fpm[data-take="1"] .fpm-art[data-art="1"], .fpm[data-take="2"] .fpm-art[data-art="2"], .fpm[data-take="3"] .fpm-art[data-art="3"], .fpm[data-take="4"] .fpm-art[data-art="4"] { display: contents; }
+    .fpm-icon-wrap { position: relative; display: block; width: 80px; height: 80px; }
+    .fpm-stage { position: relative; }
+    .fpm-fact-art { display: none; }
 
     /* surfaces */
     .fpm-card, .fpm-list, .fpm-surface, .fpm-flipcard, .fpm-tile { background: #fff; box-shadow: 0 0 0 1px rgba(31, 29, 27, .08), 0 1px 2px rgba(31, 29, 27, .04), 0 8px 24px rgba(31, 29, 27, .04); }
@@ -193,8 +225,13 @@ const CHECK = I('<path d="M5 12.5 10 17.5 19 7.5"/>');
     .fpm-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 56px; margin-top: 24px; border-radius: 16px; background: #1f1d1b; color: #fff; font-size: 17px; font-weight: 600; transition: scale .16s var(--pj-ease), opacity .16s var(--pj-ease); }
     .fpm-btn svg { width: 18px; height: 18px; }
     .fpm-btn:active { scale: .96; }
-    .fpm-link { display: flex; align-items: center; min-height: 44px; margin-top: 8px; color: rgba(31, 29, 27, .62); text-decoration: none; }
-    .fpm-link span { margin-left: 4px; }
+    .fpm-id { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .fpm-oss { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; margin-top: 4px; padding: 0 14px 0 10px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px rgba(31, 29, 27, .1), 0 1px 2px rgba(31, 29, 27, .04); color: #1f1d1b; font-size: 14px; line-height: 1; font-weight: 600; white-space: nowrap; pointer-events: none; user-select: none; }
+    .fpm-oss svg { width: 18px; height: 18px; flex: none; color: #1f8a3a; }
+    .fpm-link { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 52px; margin-top: 12px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px rgba(31, 29, 27, .12), 0 1px 2px rgba(31, 29, 27, .04); color: #1f1d1b; font-size: 17px; font-weight: 600; text-decoration: none; transition: scale .16s var(--pj-ease), background-color .16s var(--pj-ease); }
+    .fpm-link:active { scale: .96; background: rgba(31, 29, 27, .04); }
+    .fpm-ghmark { width: 20px; height: 20px; flex: none; }
+    .fpm-out { width: 14px; height: 14px; flex: none; color: rgba(31, 29, 27, .5); }
 
     /* demo */
     .fpm-sub { margin-top: 4px; }
@@ -269,7 +306,7 @@ const CHECK = I('<path d="M5 12.5 10 17.5 19 7.5"/>');
     .fpm-pane.on { opacity: 1; pointer-events: auto; }
     .fpm-pane:last-child { align-items: flex-start; justify-content: flex-start; text-align: left; padding-top: 32px; }
     .fpm-blank { width: 72px; height: 86px; }
-    .fpm-pf { margin-top: 16px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-wrap: nowrap; font-weight: 600; }
+    .fpm-pf { margin-top: 16px; color: #1f1d1b; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-wrap: nowrap; font-weight: 600; }
     .fpm-ps { margin-top: 4px; font-size: 14px; color: rgba(31, 29, 27, .62); }
     .fpm-gname { font-size: 40px; line-height: 1.05; letter-spacing: -.01em; }
     .fpm-l24 { width: 100%; white-space: nowrap; text-wrap: nowrap; overflow: hidden; text-overflow: ellipsis; }

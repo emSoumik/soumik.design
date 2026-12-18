@@ -53,7 +53,7 @@ html .pj.fp[data-take="4"] .fp-id img { filter: none; border-radius: 18px; box-s
 html .pj.fp[data-take="4"] .fp-lede { color: var(--ink); }
 html .pj.fp[data-take="4"] .fp-hero .fp-dl {
   min-height: 56px; padding: 0 26px 0 22px; gap: 10px; font-size: 18px; background: var(--ink); border: 2.5px solid var(--ink); box-shadow: 4px 5px 0 var(--red);
-  border-radius: 99px 90px 99px 92px / 90px 99px 92px 99px; transition: transform .16s cubic-bezier(.3, 1.4, .5, 1), box-shadow .16s;
+  border-radius: 99px 90px 99px 92px / 90px 99px 92px 99px; transition: transform .16s cubic-bezier(.23, 1, .32, 1), box-shadow .16s;
 }
 html .pj.fp[data-take="4"] .fp-hero .fp-dl svg { width: 19px; height: 19px; }
 html .pj.fp[data-take="4"] .fp-hero .fp-dl:active { transform: translate(3px, 4px); box-shadow: 1px 1px 0 var(--red); }
@@ -128,7 +128,7 @@ html .pj.fp[data-take="4"] .fp-fmt-row li:nth-child(3n) { border-radius: 30px 20
 html .pj.fp[data-take="4"] .fp-fmt-row li:not(.fp-fmt-note)::after { display: none; }
 html .pj.fp[data-take="4"] .fp-fmt-row li:not(.fp-fmt-note)::before {
   content: ""; position: absolute; z-index: 0; left: 10%; top: 15%; width: 72%; height: 34%; background: var(--b, var(--sun)); border-radius: 46% 54% 50% 50% / 58% 42% 58% 42%;
-  rotate: -4deg; translate: 7px 6px; transition: rotate .4s cubic-bezier(.3, 1.4, .5, 1);
+  rotate: -4deg; translate: 7px 6px; transition: rotate .4s cubic-bezier(.23, 1, .32, 1);
 }
 html .pj.fp[data-take="4"] .fp-fmt-row li:nth-child(1) { --b: var(--red); }
 html .pj.fp[data-take="4"] .fp-fmt-row li:nth-child(2) { --b: var(--sun); }
