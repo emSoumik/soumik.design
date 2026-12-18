@@ -203,10 +203,6 @@ const K = { X: 'ink' };
   <div class="fp-deco" data-take="3" data-at="stage" aria-hidden="true">
     <div class="c-block"></div>
     <div class="c-photo">
-      <picture>
-        <source srcset="/assets/work/font-preview/art/vase.avif" type="image/avif" />
-        <img src="/assets/work/font-preview/art/vase.webp" alt="" width="1000" height="1336" loading="lazy" decoding="async" />
-      </picture>
       <div class="c-icons">
         <svg viewBox="0 0 7 7" shape-rendering="crispEdges"><Fragment set:html={pix(SPARK, K)} /></svg>
         <svg viewBox="0 0 7 7" shape-rendering="crispEdges"><Fragment set:html={pix(MUGP, K)} /></svg>
@@ -253,22 +249,11 @@ const K = { X: 'ink' };
 {at === 'calls' && (
   <div class="fp-deco" data-take="3" data-at="calls" aria-hidden="true">
     <span class="c-note c-note-calls"><em>Four small decisions</em></span>
-    <picture class="c-photo-calls">
-      <source srcset="/assets/work/font-preview/art/desk-photo.avif" type="image/avif" />
-      <img src="/assets/work/font-preview/art/desk-photo.webp" alt="" width="1000" height="1216" loading="lazy" decoding="async" />
-    </picture>
   </div>
 )}
 {at === 'install' && (
   <div class="fp-deco" data-take="3" data-at="install" aria-hidden="true">
     <svg class="c-space" viewBox={`0 0 ${SPACE[0].length} 9`} shape-rendering="crispEdges"><Fragment set:html={pix(SPACE, { X: 'sp' })} /></svg>
     <svg class="c-smile" viewBox="0 0 21 21" shape-rendering="crispEdges"><Fragment set:html={pix(FACE, { f: 'face', k: 'ink' })} /></svg>
-  </div>
-)}
-{at === 'end' && (
-  <div class="fp-credit" data-take="3">
-    Art: <a href="https://mjpro.ai" target="_blank" rel="noopener">MJ Pro by ciguleva</a>
-    (<a href="https://mjpro.ai/image/collections/v81/Ceramic_vase_with_single_dried_stem_--chaos_30_--ar_34_--exp_98cb7be4-4320-47dc-a05b-70e5c26cac8e_0" target="_blank" rel="noopener">vase</a>,
-    <a href="https://mjpro.ai/image/collections/v82/photo_creative_office_--chaos_20_--ar_12581523_--exp_10_--sre_54d8d4b2-671e-480f-a575-fb0c73f61d17_3" target="_blank" rel="noopener">desk photo</a>)
   </div>
 )}

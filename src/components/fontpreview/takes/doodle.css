@@ -159,10 +159,6 @@ html .pj.fp[data-take="4"] .fp-call:nth-child(2) { --sp: var(--sky); }
 html .pj.fp[data-take="4"] .fp-call:nth-child(3) { --sp: var(--lime); }
 html .pj.fp[data-take="4"] .fp-call:nth-child(4) { --sp: var(--red); }
 html .pj.fp[data-take="4"] .fp-call:nth-child(even) .fp-call-stage::before { rotate: 6deg; }
-html .pj.fp[data-take="4"] .fp-call-stage::after {
-  inset: auto; right: -14px; top: -14px; width: 190px; height: 190px; opacity: .32; -webkit-mask-image: radial-gradient(closest-side, #000 50%, transparent); mask-image: radial-gradient(closest-side, #000 50%, transparent); mix-blend-mode: multiply; background: url("/assets/work/font-preview/art/doodle-hearts.webp") 78% 18% / 520px auto no-repeat; rotate: -6deg;
-}
-html .pj.fp[data-take="4"] .fp-call:nth-child(even) .fp-call-stage::after { right: auto; top: auto; bottom: -14px; left: -14px; background-position: 30% 22%; rotate: 5deg; }
 html .pj.fp[data-take="4"] .fp-flag { box-shadow: 0 0 0 2px var(--ink); }
 html .pj.fp[data-take="4"] .fp-call-stage :is(.fp-toy-btns button, .fp-s-pill, .fp-t-sw, .fp-g-row button) { box-shadow: 0 0 0 2px var(--ink), 0 4px 0 var(--ink); }
 html .pj.fp[data-take="4"] .fp-call-stage :is(.fp-toy-btns button, .fp-s-pill, .fp-t-sw, .fp-g-row button):active { box-shadow: 0 0 0 2px var(--ink); }
