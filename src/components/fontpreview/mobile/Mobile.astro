@@ -1,0 +1,313 @@
+---
+// the phone page (<= 700px): one purpose-built block for every take. the desktop article is hidden there and this
+// shows instead: hero, a tap-a-file demo, four facts, one before/after flip, formats, small details, install.
+// the copy is short on purpose; mobile.ts drives the demo, the flip and the copy/share buttons
+import { FONTS } from '../fonts';
+
+interface Props { repo: string; dmg: string; guide: string; install: string; agent: string; formats: { ext: string; f: string; w: number; i?: boolean; c: string; t: string }[] }
+const { repo, dmg, guide, install, agent, formats } = Astro.props;
+
+// accent per family: tints the selected file's icon
+const TINT = ['#2a5bd7', '#ffd04a', '#f7a8c4', '#1f8a3a', '#ff9a5c'];
+const fmt = (f: (typeof FONTS)[number]) => f.file.split('.').pop()!.toUpperCase();
+const stack = (f: string) => `"${f}", ui-serif, Georgia, serif`;
+const geist = FONTS[0];
+
+const I = (d: string, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
+const SHARE = I('<path d="M12 15V4M8 8l4-4 4 4M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>');
+const facts = [
+  { c: 'blue', t: 'One command', s: 'Paste it in Terminal.', i: I('<path d="M5 7l5 5-5 5M12 18h7"/>') },
+  { c: 'yellow', t: '2.5 MB', s: 'The whole download.', i: I('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/>'), num: true },
+  { c: 'pink', t: 'Updates itself', s: 'Checks daily. Asks first.', i: I('<path d="M20 11a8 8 0 0 0-14.5-3M4 5v3.5h3.5M4 13a8 8 0 0 0 14.5 3M20 19v-3.5h-3.5"/>') },
+  { c: 'green', t: 'Stays private', s: 'Sandboxed. No network.', i: I('<rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>') },
+];
+const details = [
+  { t: 'Opens on Regular, not Thin.', s: 'Other faces are a tap away.', i: I('<path d="M3 8V5h12v3M9 5v14M7 19h4M14 13v-1.5h7V13M17.5 11.5V19M16 19h3"/>') },
+  { t: 'Shows only what the font has.', s: 'A gap is a real gap.', i: I('<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><path d="M13 13h7v7h-7z" stroke-dasharray="2 3"/>') },
+  { t: 'Light and dark, in the window.', s: 'One switch. Nothing else changes.', i: I('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>') },
+];
+const MOON = I('<path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/>');
+const SUN = I('<circle cx="12" cy="12" r="3.5"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>');
+const CHECK = I('<path d="M5 12.5 10 17.5 19 7.5"/>');
+---
+<div class="fpm" data-fpm data-install={install} data-agent={agent}>
+  <header class="fpm-hero">
+    <div class="fpm-top">
+      <picture>
+        <source srcset="/assets/work/font-preview/icon-light.avif" type="image/avif" />
+        <img class="fpm-icon" src="/assets/work/font-preview/icon-light.webp" alt="" width="80" height="80" />
+      </picture>
+      <h1>Font Preview</h1>
+      <p class="fpm-lede">Quick Look for fonts. Select a font, press Space, see the whole thing. No install.</p>
+    </div>
+    <div class="fpm-go">
+      <p class="fpm-meta">Free · Open source · macOS 14 or later</p>
+      <button type="button" class="fpm-btn" data-share><Fragment set:html={SHARE} /><span data-lab>Send link to my Mac</span></button>
+      <a class="fpm-link" href={repo} target="_blank" rel="noopener">View on GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <section class="fpm-sec fpm-demo" data-demo aria-labelledby="fpm-h-try">
+    <h2 id="fpm-h-try">Tap a file.</h2>
+    <p class="fpm-sub">On a Mac you’d press Space.</p>
+    <div class="fpm-strip" role="group" aria-label="Fonts" data-strip>
+      {FONTS.map((f, i) => (
+        <button type="button" class="fpm-tile" data-tile={i} aria-pressed="false" style={`--tint: ${TINT[i]}`}>
+          <span class="fpm-doc">
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path class="pg" d="M11 5h18l9 9v29H11z"/><path d="M29 5v9h9"/></svg>
+            <b style={`font-family: ${stack(f.family)}`}>Aa</b>
+          </span>
+          <span class="fpm-fam">{f.family}</span>
+          <span class="fpm-fmt">{fmt(f)}</span>
+        </button>
+      ))}
+    </div>
+    <div class="fpm-card" data-card data-dark="false">
+      <div class="fpm-bar">
+        <span class="fpm-file" data-file>{geist.file}</span>
+        <button type="button" class="fpm-theme" data-dark aria-pressed="false" aria-label="Dark background"><Fragment set:html={MOON} /><Fragment set:html={SUN} /></button>
+      </div>
+      <div class="fpm-body" data-body></div>
+    </div>
+  </section>
+
+  <section class="fpm-sec fpm-facts" aria-label="The short version">
+    <ul class="fpm-list">
+      {facts.map((x) => (
+        <li class="fpm-row">
+          <span class={`fpm-tilei is-${x.c}`}><Fragment set:html={x.i} /></span>
+          <span class="fpm-txt"><b class:list={{ num: x.num }}>{x.t}</b><span>{x.s}</span></span>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="fpm-sec fpm-flip" data-flip aria-labelledby="fpm-h-flip">
+    <h2 id="fpm-h-flip">Space on a WOFF2 shows a blank icon.</h2>
+    <p class="fpm-body-t">Now it shows the whole font.</p>
+    <div class="fpm-seg" role="tablist" aria-label="What Quick Look shows">
+      <i class="fpm-thumb" aria-hidden="true"></i>
+      <button type="button" role="tab" id="fpm-t0" aria-controls="fpm-p0" aria-selected="true" data-to="0">macOS</button>
+      <button type="button" role="tab" id="fpm-t1" aria-controls="fpm-p1" aria-selected="false" tabindex="-1" data-to="1">With Font Preview</button>
+    </div>
+    <div class="fpm-flipcard" data-flipcard>
+      <div class="fpm-pane on" role="tabpanel" id="fpm-p0" aria-labelledby="fpm-t0">
+        <svg class="fpm-blank" viewBox="0 0 72 86" aria-hidden="true">
+          <path d="M8 5h38l18 18v58H8z" fill="#fff" stroke="#cfcfd4" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M46 5v18h18" fill="#f0f0f2" stroke="#cfcfd4" stroke-width="1.5" stroke-linejoin="round"/>
+          <circle cx="29" cy="48" r="2" fill="#9a9aa2"/>
+          <circle cx="43" cy="48" r="2" fill="#9a9aa2"/>
+          <path d="M31 58q5-3 10 0" fill="none" stroke="#9a9aa2" stroke-width="1.6" stroke-linecap="round"/>
+          <circle cx="57" cy="14" r="10" fill="#1f1d1b"/>
+          <text x="57" y="18" text-anchor="middle" fill="#fff" font-size="12" font-weight="700" font-family="system-ui, sans-serif">?</text>
+        </svg>
+        <p class="fpm-pf">{geist.file}</p>
+        <p class="fpm-ps">Web font (WOFF2)</p>
+      </div>
+      <div class="fpm-pane" role="tabpanel" id="fpm-p1" aria-labelledby="fpm-t1" aria-hidden="true" inert style={`font-family: ${stack('Geist')}`}>
+        <p class="fpm-gname">Geist</p>
+        <p class="fpm-ps">{geist.format} · {geist.faces.length} faces</p>
+        <p class="fpm-l24">The quick brown fox</p>
+        <p class="fpm-l17">The quick brown fox jumps over the lazy dog</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="fpm-sec fpm-formats" aria-labelledby="fpm-h-fmt">
+    <h2 id="fpm-h-fmt">Reads seven formats.</h2>
+    <ul class="fpm-chips">
+      {formats.map((x) => (
+        <li style={`background: ${x.c}; color: ${x.t}; font-family: ${stack(x.f)}; font-weight: ${x.w}; font-style: ${x.i ? 'italic' : 'normal'}`}>.{x.ext}</li>
+      ))}
+    </ul>
+    <p class="fpm-note">Any of them opens in about 20 MB of memory and uses no CPU while it’s open.</p>
+  </section>
+
+  <section class="fpm-sec fpm-details" aria-label="Small details">
+    <ul class="fpm-list">
+      {details.map((x) => (
+        <li class="fpm-row is-plain">
+          <span class="fpm-ico"><Fragment set:html={x.i} /></span>
+          <span class="fpm-txt"><b>{x.t}</b><span>{x.s}</span></span>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="fpm-sec fpm-ins" aria-labelledby="fpm-h-ins">
+    <h2 id="fpm-h-ins">Put it on your Mac.</h2>
+    <div class="fpm-surface fpm-insc">
+      <div class="fpm-well"><code>{install}</code></div>
+      <button type="button" class="fpm-btn2" data-copy="install" data-said="Install command copied" data-label="Copy command"><Fragment set:html={CHECK} /><span data-lab>Copy command</span></button>
+      <ul class="fpm-rows">
+        <li><button type="button" class="fpm-act" data-copy="agent" data-said="Prompt copied" data-label="Copy prompt for a coding agent"><span data-lab>Copy prompt for a coding agent</span><Fragment set:html={CHECK} /></button></li>
+        <li><a class="fpm-act" href={dmg} target="_blank" rel="noopener"><span>Download the DMG</span><Fragment set:html={I('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/>')} /></a></li>
+      </ul>
+    </div>
+    <p class="fpm-note">First open on a Mac: Privacy &amp; Security, then Open Anyway. <a href={guide} target="_blank" rel="noopener">Install guide</a></p>
+    <button type="button" class="fpm-btn fpm-last" data-share><Fragment set:html={SHARE} /><span data-lab>Send link to my Mac</span></button>
+    <p class="fpm-foot">Free under the MIT license. Written in Swift. <a href={repo} target="_blank" rel="noopener">GitHub</a></p>
+  </section>
+  <span class="sr" aria-live="polite" data-say></span>
+</div>
+
+<script>
+  import { mountMobile } from './mobile';
+  mountMobile();
+</script>
+
+<style is:global>
+  .fpm { display: none; }
+  @media (max-width: 700px) {
+    .pj.fp > :not(.fpm) { display: none !important; }
+    .pj.fp > .fpm { display: block; width: 100vw; max-width: 100vw; margin-inline: calc(50% - 50vw); padding: 0 16px calc(48px + env(safe-area-inset-bottom)); box-sizing: border-box; overflow-x: clip;
+      font: 400 17px/1.4 var(--allo, var(--display)); color: #1f1d1b; background: #fff; -webkit-font-smoothing: antialiased; text-size-adjust: 100%; }
+    .fpm * { box-sizing: border-box; }
+    .fpm :where(p, ul, li) { margin: 0; padding: 0; list-style: none; }
+    .fpm :where(button) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    .fpm svg { flex: none; }
+
+    /* type: 40 / 24 / 17 / 14, weights 400 and 600 */
+    html .pj.fp.fp.fp[data-take] .fpm :is(h1, h2) { font-family: var(--allo-head, var(--display)) !important; font-variation-settings: "ROND" 70 !important; color: #1f1d1b !important; display: block; position: static !important; white-space: normal !important; margin: 0 !important; max-width: none !important; text-transform: none !important; width: auto !important; inline-size: auto !important; transform: none !important; rotate: none !important; translate: none !important; }
+    html .pj.fp.fp.fp[data-take] .fpm :is(h1, h2)::before, html .pj.fp.fp.fp[data-take] .fpm :is(h1, h2)::after { display: none !important; }
+    html .pj.fp.fp.fp[data-take] .fpm h1 { font-size: 40px !important; line-height: 1.02 !important; font-weight: 600 !important; letter-spacing: -.025em !important; text-wrap: balance; }
+    html .pj.fp.fp.fp[data-take] .fpm h2 { font-size: 24px !important; line-height: 1.2 !important; font-weight: 600 !important; letter-spacing: -.015em !important; text-wrap: balance; }
+    .fpm .fpm-sub, .fpm .fpm-meta, .fpm .fpm-note, .fpm .fpm-foot { font-size: 14px; line-height: 1.45; color: rgba(31, 29, 27, .62); }
+    .fpm a { color: inherit; text-decoration-color: rgba(31, 29, 27, .25); }
+    html .pj .fpm a:is(.fpm-link, .fpm-act) { text-decoration: none; }
+    .fpm .num { font-variant-numeric: tabular-nums; }
+    .fpm-sec { margin-top: 64px; }
+    .fpm-facts { margin-top: 48px; }
+
+    /* surfaces */
+    .fpm-card, .fpm-list, .fpm-surface, .fpm-flipcard, .fpm-tile { background: #fff; box-shadow: 0 0 0 1px rgba(31, 29, 27, .08), 0 1px 2px rgba(31, 29, 27, .04), 0 8px 24px rgba(31, 29, 27, .04); }
+    .fpm-card, .fpm-list, .fpm-surface, .fpm-flipcard { border-radius: 20px; }
+
+    /* hero: title block on top, the actions down in the thumb zone */
+    .fpm-hero { padding-top: 16px; }
+    .fpm-hero + .fpm-sec { margin-top: 56px; }
+    .fpm-icon { display: block; width: 80px; height: 80px; border-radius: 20px; outline: 1px solid oklch(0 0 0 / .1); outline-offset: -1px; pointer-events: none; user-select: none; }
+    html .pj.fp.fp.fp[data-take] .fpm .fpm-top h1 { margin-top: 24px !important; }
+    .fpm-lede { margin-top: 12px; text-wrap: pretty; }
+    .fpm-go { margin-top: 12px; }
+    .fpm-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 56px; margin-top: 24px; border-radius: 16px; background: #1f1d1b; color: #fff; font-size: 17px; font-weight: 600; transition: scale .16s var(--pj-ease), opacity .16s var(--pj-ease); }
+    .fpm-btn svg { width: 18px; height: 18px; }
+    .fpm-btn:active { scale: .96; }
+    .fpm-link { display: flex; align-items: center; min-height: 44px; margin-top: 8px; color: rgba(31, 29, 27, .62); text-decoration: none; }
+    .fpm-link span { margin-left: 4px; }
+
+    /* demo */
+    .fpm-sub { margin-top: 4px; }
+    .fpm-strip { display: flex; gap: 8px; margin: 24px -16px 0; padding: 4px 16px 12px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 16px; overscroll-behavior-x: contain; scrollbar-width: none; }
+    .fpm-strip::-webkit-scrollbar { display: none; }
+    .fpm-tile { flex: none; display: flex; flex-direction: column; align-items: center; width: 104px; height: 120px; padding: 8px 8px 0; border-radius: 16px; scroll-snap-align: start; text-align: center; transition: scale .16s var(--pj-ease), box-shadow .16s var(--pj-ease); }
+    .fpm-tile:active { scale: .96; }
+    .fpm-tile[aria-pressed="true"] { box-shadow: 0 0 0 2px #1f1d1b, 0 8px 24px rgba(31, 29, 27, .06); }
+    .fpm-doc { position: relative; display: block; width: 48px; height: 48px; color: #1f1d1b; }
+    .fpm-doc svg { width: 48px; height: 48px; }
+    .fpm-doc .pg { fill: transparent; transition: fill .16s var(--pj-ease); }
+    .fpm-tile[aria-pressed="true"] .fpm-doc .pg { fill: color-mix(in srgb, var(--tint) 32%, transparent); }
+    .fpm-doc b { position: absolute; left: 11px; right: 11px; top: 21px; text-align: center; font-size: 14px; line-height: 1; font-weight: 400; pointer-events: none; }
+    .fpm-fam, .fpm-fmt { display: block; width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-wrap: nowrap; font-size: 14px; line-height: 1.3; }
+    .fpm-fam { margin-top: 8px; font-weight: 600; }
+    .fpm-fmt { color: rgba(31, 29, 27, .62); font-variant-numeric: tabular-nums; }
+
+    /* the preview card: quick look */
+    .fpm-card { margin-top: 12px; height: 424px; overflow: hidden; position: relative; --fg: #1f1d1b; --fg2: rgba(31, 29, 27, .62); --chip: rgba(31, 29, 27, .06); --on: #1f1d1b; --onfg: #fff; color: var(--fg); transition: background-color .18s var(--pj-ease); }
+    .fpm-card[data-dark="true"] { background: #000; --fg: #fff; --fg2: rgba(255, 255, 255, .62); --chip: rgba(255, 255, 255, .12); --on: #fff; --onfg: #000; }
+    .fpm-bar { position: relative; height: 52px; display: flex; align-items: center; justify-content: center; padding-inline: 60px; }
+    .fpm-file { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-wrap: nowrap; font-size: 14px; color: var(--fg2); transition: opacity .16s var(--pj-ease); }
+    .fpm-theme { position: absolute; right: 4px; top: 4px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: var(--fg); transition: scale .16s var(--pj-ease), background-color .16s var(--pj-ease); }
+    .fpm-theme:active { scale: .96; background: var(--chip); }
+    .fpm-theme svg { grid-area: 1 / 1; width: 20px; height: 20px; }
+    .fpm-theme svg:last-child, .fpm-card[data-dark="true"] .fpm-theme svg:first-of-type { display: none; }
+    .fpm-card[data-dark="true"] .fpm-theme svg:last-child { display: block; }
+    .fpm-body { height: 372px; padding: 4px 16px 0; overflow: hidden; -webkit-mask-image: linear-gradient(#000 calc(100% - 56px), transparent); mask-image: linear-gradient(#000 calc(100% - 56px), transparent); transition: opacity .16s var(--pj-ease); }
+    .fpm-body.out, .fpm-file.out { opacity: 0; }
+    .fpm-name { font-size: 40px; line-height: 1.05; letter-spacing: -.01em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+    .fpm-fmeta { margin-top: 4px; font-size: 14px; line-height: 1.45; color: var(--fg2); font-variant-numeric: tabular-nums; }
+    .fpm-faces { display: flex; gap: 8px; margin: 12px -16px 0; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+    .fpm-faces::-webkit-scrollbar { display: none; }
+    .fpm-faces button { flex: none; height: 44px; padding: 0 16px; border-radius: 12px; background: var(--chip); font-size: 14px; transition: scale .16s var(--pj-ease), background-color .16s var(--pj-ease), color .16s var(--pj-ease); }
+    .fpm-faces button:active { scale: .96; }
+    .fpm-faces button[aria-pressed="true"] { background: var(--on); color: var(--onfg); }
+    .fpm-ln { display: block; margin-top: 16px; white-space: nowrap; text-wrap: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .fpm-ln.s36 { font-size: 36px; line-height: 1.2; }
+    .fpm-ln.s24 { margin-top: 8px; font-size: 24px; line-height: 1.25; }
+    .fpm-ln.s17 { margin-top: 8px; font-size: 17px; line-height: 1.4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; text-wrap: wrap; overflow-wrap: anywhere; }
+    .fpm-ln.s17 + .fpm-ln.set { margin-top: 16px; }
+    .fpm-ln.set { margin-top: 4px; font-size: 17px; line-height: 1.4; letter-spacing: .02em; }
+
+    /* grouped lists */
+    .fpm-list { overflow: hidden; }
+    .fpm-row { position: relative; display: flex; align-items: center; gap: 16px; min-height: 72px; padding: 0 16px; transition: background-color .16s var(--pj-ease); }
+    .fpm-row + .fpm-row::before { content: ""; position: absolute; left: 16px; right: 0; top: 0; height: 1px; background: var(--pj-line, rgba(31, 29, 27, .1)); }
+    .fpm-row.is-plain { min-height: 64px; }
+    .fpm-row.is-plain + .fpm-row::before { left: 56px; }
+    .fpm-facts .fpm-row + .fpm-row::before { left: 76px; }
+    .fpm-tilei { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; }
+    .fpm-tilei svg, .fpm-ico svg { width: 24px; height: 24px; }
+    .fpm-tilei.is-blue { background: #2a5bd7; color: #fff; }
+    .fpm-tilei.is-yellow { background: #ffd04a; color: #1f1d1b; }
+    .fpm-tilei.is-pink { background: #f7a8c4; color: #1f1d1b; }
+    .fpm-tilei.is-green { background: #1f8a3a; color: #fff; }
+    .fpm-ico { flex: none; display: grid; place-items: center; width: 24px; height: 24px; color: #1f1d1b; }
+    .fpm-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .fpm-txt b { font-weight: 600; font-size: 17px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-wrap: nowrap; }
+    .fpm-txt span { font-size: 14px; line-height: 1.3; color: rgba(31, 29, 27, .62); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-wrap: nowrap; }
+
+    /* the flip */
+    .fpm-body-t { margin-top: 8px; }
+    .fpm-seg { position: relative; display: grid; grid-template-columns: 1fr 1fr; margin-top: 24px; padding: 2px; height: 44px; border-radius: 12px; background: rgba(31, 29, 27, .06); }
+    .fpm-seg button { position: relative; z-index: 1; min-width: 0; border-radius: 10px; font-size: 14px; font-weight: 600; color: rgba(31, 29, 27, .62); transition: color .16s var(--pj-ease), scale .16s var(--pj-ease); }
+    .fpm-seg button[aria-selected="true"] { color: #1f1d1b; }
+    .fpm-seg button:active { scale: .96; }
+    .fpm-thumb { position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc(50% - 2px); border-radius: 10px; background: #fff; box-shadow: 0 0 0 1px rgba(31, 29, 27, .06), 0 1px 3px rgba(31, 29, 27, .12); transition: translate .22s var(--pj-ease); pointer-events: none; }
+    .fpm-seg[data-i="1"] .fpm-thumb { translate: 100% 0; }
+    .fpm-flipcard { position: relative; height: 280px; margin-top: 12px; overflow: hidden; }
+    .fpm-pane { position: absolute; inset: 0; padding: 24px 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; opacity: 0; transition: opacity .16s var(--pj-ease); pointer-events: none; }
+    .fpm-pane.on { opacity: 1; pointer-events: auto; }
+    .fpm-pane:last-child { align-items: flex-start; justify-content: flex-start; text-align: left; padding-top: 32px; }
+    .fpm-blank { width: 72px; height: 86px; }
+    .fpm-pf { margin-top: 16px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-wrap: nowrap; font-weight: 600; }
+    .fpm-ps { margin-top: 4px; font-size: 14px; color: rgba(31, 29, 27, .62); }
+    .fpm-gname { font-size: 40px; line-height: 1.05; letter-spacing: -.01em; }
+    .fpm-l24 { width: 100%; white-space: nowrap; text-wrap: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .fpm-l17 { width: 100%; }
+    .pj .fpm :is(.fpm-l24, .fpm-pf) { text-wrap: nowrap; }
+    .fpm-l24 { margin-top: 24px; font-size: 24px; line-height: 1.25; }
+    .fpm-l17 { margin-top: 8px; }
+
+    /* formats */
+    .fpm-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; pointer-events: none; user-select: none; }
+    .fpm-chips li { display: flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 14px; font-size: 24px; line-height: 1; }
+    .fpm-formats .fpm-note { margin-top: 16px; }
+
+    /* install */
+    .fpm-insc { margin-top: 16px; padding: 16px; }
+    .fpm-well { height: 48px; display: flex; align-items: center; padding-inline: 16px; border-radius: 12px; background: rgba(31, 29, 27, .05); overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
+    .fpm-well::-webkit-scrollbar { display: none; }
+    .fpm-well code { font: 14px/1 var(--code, ui-monospace, monospace); white-space: nowrap; text-wrap: nowrap; min-width: 0; padding-right: 24px; }
+    .fpm-btn2 { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 48px; margin-top: 8px; border-radius: 12px; background: rgba(31, 29, 27, .06); font-weight: 600; transition: scale .16s var(--pj-ease), background-color .16s var(--pj-ease); }
+    .fpm-btn2 svg { display: none; width: 18px; height: 18px; }
+    .fpm-btn2.done svg { display: block; }
+    .fpm-btn2:active { scale: .96; }
+    .fpm-rows { margin: 16px -16px -16px; border-top: 1px solid var(--pj-line, rgba(31, 29, 27, .1)); }
+    .fpm-rows li { position: relative; }
+    .fpm-rows li + li::before { content: ""; position: absolute; left: 16px; right: 0; top: 0; height: 1px; background: var(--pj-line, rgba(31, 29, 27, .1)); }
+    .fpm-act { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; height: 56px; padding-inline: 16px; text-align: left; text-decoration: none; color: inherit; transition: background-color .16s var(--pj-ease); }
+    .fpm-act svg { width: 20px; height: 20px; color: rgba(31, 29, 27, .62); }
+    .fpm-act[data-copy] svg { display: none; }
+    .fpm-act[data-copy].done svg { display: block; }
+    .fpm-ins .fpm-note { margin-top: 16px; }
+    .fpm-last { margin-top: 32px; }
+    .fpm-foot { margin-top: 32px; }
+
+    @media (hover: none) { .fpm-row:active, .fpm-act:active { background: rgba(31, 29, 27, .05); } }
+    .fpm-act:active { background: rgba(31, 29, 27, .05); }
+  }
+  @media (max-width: 700px) and (prefers-reduced-motion: reduce) {
+    .fpm * { transition: none !important; }
+    .fpm :active { scale: none !important; }
+  }
+</style>
