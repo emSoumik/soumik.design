@@ -1,14 +1,15 @@
 // the hero: a finder window with a folder of fonts, quick look, and a row of keys under them. the keys are the remote:
 // click them, or press the real ones and watch them go down. space opens and closes the preview, ↑ ↓ move between
 // files (the preview follows), return or a double click opens a folder, esc closes.
-// the real keys are taken only while the stage is on screen and nothing else has focus: space whenever, the arrows,
-// return and esc only once the preview is open (you asked for it), so the page still scrolls the way it always does.
-// left alone for a few seconds it plays itself by pressing its own keys; the first touch stops that for good.
-// under reduced motion it never plays itself
+// the real keys are taken only when the demo is yours: focus is in the window or on its keys, or the mouse is over them.
+// anywhere else space and the arrows scroll the page the way they always do (the arrows and esc act once the preview is open).
+// left alone it plays itself by pressing its own keys; any touch stops it, and it picks up again after a quiet spell
+// (and whenever the demo scrolls back into view). it never runs while the pointer is over it, and under reduced motion never.
 import { FONTS, DOWNLOADS, type Font } from './fonts';
 import { specimen, face as setFace, regular, esc } from './specimen';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const IDLE = 8000;
 const narrow = matchMedia('(max-width: 640px)');
 
 const ICON = {
@@ -58,7 +59,8 @@ export function demo(root: HTMLElement) {
   let run = 0;
   let driving = false;
   let inView = false;
-  let played = false;
+  let hovering = false;
+  let idle = 0;
 
   const rows = (): Row[] => (s.dir === 'Downloads' ? DOWNLOADS : FONTS.map((f) => ({ name: f.file, kind: f.kind, font: f })));
   const rowEl = (i: number) => list.children[i] as HTMLElement | undefined;
@@ -117,6 +119,7 @@ export function demo(root: HTMLElement) {
       else if (a.bottom > b.bottom) box.scrollTop += a.bottom - b.bottom + 4;
     }
     if (s.ql && s.sel < 0) s.ql = false;
+    if (!s.ql) ql.removeAttribute('data-engaged');
     if (s.ql) {
       // the window grows out of the file it shows
       const row = rowEl(s.sel);
@@ -162,15 +165,29 @@ export function demo(root: HTMLElement) {
   const back = () => set({ dir: 'Downloads', sel: 0, ql: false });
   const theme = () => set({ dark: !s.dark });
 
+  // a touch stops the show; after a quiet spell it starts again
   const takeOver = () => {
     warmSound();
     hint.setAttribute('aria-live', 'polite');
-    if (driving) return;
     driving = true;
     run++;
+    clearTimeout(idle);
+    if (!reduced) idle = window.setTimeout(resume, IDLE);
+  };
+  const resume = () => {
+    if (hovering || !inView || document.hidden) { idle = window.setTimeout(resume, 2000); return; }
+    driving = false;
+    play();
   };
   const keep = () => desk.focus({ preventScroll: true });
 
+  // the preview scrolls under your finger only after you press it; until then the wheel goes to the page
+  ql.addEventListener('pointerdown', () => ql.setAttribute('data-engaged', ''));
+  const deck = root.querySelector<HTMLElement>('.fp-deck');
+  [desk, deck].forEach((el) => {
+    el?.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { hovering = true; if (!driving) run++; } });
+    el?.addEventListener('pointerleave', () => { hovering = false; if (driving) { clearTimeout(idle); idle = window.setTimeout(resume, IDLE); } else if (inView) play(); });
+  });
   desk.addEventListener('pointerdown', (e) => {
     takeOver();
     if (!(e.target as HTMLElement).closest('select, button')) keep();
@@ -213,7 +230,7 @@ export function demo(root: HTMLElement) {
     if (e.ctrlKey || e.altKey || e.defaultPrevented) return;
     const inside = desk.contains(e.target as Node);
     const onKey = e.target instanceof Element && !!e.target.closest('.fp-key') && e.key !== ' ' && e.key !== 'Enter';
-    if (!inside && (!inView || (busy(e.target) && !onKey))) return;
+    if (!inside && !onKey && (!hovering || busy(e.target))) return;
     if (inside && (e.target as HTMLElement).tagName === 'SELECT') return;
     if (inside && busy(e.target) && (e.key === ' ' || e.key === 'Enter')) return;
     const live = inside || onKey || s.ql;
@@ -234,7 +251,7 @@ export function demo(root: HTMLElement) {
   // ---- the show: it presses its own keys, slowly, until you touch anything
   const wait = (ms: number, g: number) => new Promise<void>((res, rej) => setTimeout(() => (g === run ? res() : rej()), ms));
   const play = async () => {
-    if (reduced || driving || played) return;
+    if (reduced || driving || hovering) return;
     const g = ++run;
     try {
       await wait(3200, g);
@@ -259,7 +276,10 @@ export function demo(root: HTMLElement) {
         close();
         await wait(1200, g);
         set({ dir: 'Fonts', sel: 0, ql: false, dark: false });
-        played = true;
+        // a long breath, then round again
+        await wait(14000, g);
+        run++;
+        play();
       }
     } catch { /* stopped: someone took over, or it left the screen */ }
   };
@@ -269,6 +289,6 @@ export function demo(root: HTMLElement) {
   new IntersectionObserver(([e]) => {
     inView = e.intersectionRatio >= .5;
     if (inView && !driving) play();
-    else if (!inView && !driving) run++;
+    else if (!inView) run++;
   }, { threshold: [0, .5] }).observe(desk);
 }

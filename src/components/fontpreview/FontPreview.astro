@@ -641,7 +641,10 @@ const geist = FONTS[0];
   .fp-ql[data-look="dark"] .fq :global(.fq-theme .moon) { display: none; }
 
   /* the specimen, set in the font. sizes scale with the window, so 72 still runs off the edge the way it would */
-  .fq { container-type: inline-size; flex: 1; min-height: 0; overflow: auto; padding: 22px 26px 30px; background: #fff; color: #1d1d1f; overscroll-behavior: contain; scrollbar-width: thin; transition: background-color .3s, color .3s; }
+  .fq { container-type: inline-size; flex: 1; min-height: 0; overflow: hidden; padding: 22px 26px 30px; background: #fff; color: #1d1d1f; scrollbar-width: thin; transition: background-color .3s, color .3s; }
+  /* the wheel belongs to the page until you press the preview; then it scrolls the specimen */
+  .fp-ql[data-engaged] .fq { overflow: auto; }
+  @media (pointer: coarse) { .fq { overflow: auto; } }
   .fq :global(p) { margin: 0; }
   .fq :global(.fq-head) { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
   .fq :global(.fq-fam) { font-size: clamp(30px, 8cqw, 52px); line-height: 1.1; }

@@ -43,29 +43,13 @@ const sprite: Record<string, string> = {
   // speech bubble that says Hi!
   hi: svg('0 0 100 90', 'M14 8H86A12 12 0 0 1 98 20V50A12 12 0 0 1 86 62H54L28 84L34 62H14A12 12 0 0 1 2 50V20A12 12 0 0 1 14 8Z',
     `<path d="M14 8H86A12 12 0 0 1 98 20V50A12 12 0 0 1 86 62H54L28 84L34 62H14A12 12 0 0 1 2 50V20A12 12 0 0 1 14 8Z" fill="#1f8a3a"/><text x="50" y="47" text-anchor="middle" fill="#fff" font-size="33" font-weight="700" style="font-family:var(--allo-head),var(--display);font-variation-settings:'ROND' 100">Hi!</text>`),
-  tri: svg('0 0 100 90', 'M50 8L94 82H6Z',
-    `<path d="M50 8L94 82H6Z" fill="#1f8a3a" stroke="#1f8a3a" stroke-width="8" stroke-linejoin="round"/><path d="M50 36L72 72H28Z" fill="#fff" opacity=".9"/>`, 20),
-  ring: svg('0 0 100 100', star(50, 54, 40, 18),
-    `<path d="${star(50, 54, 40, 18)}" fill="none" stroke="#ff9a5c" stroke-width="8" stroke-linejoin="round"/>`, 24),
-  // tiny pixel cursor: stair-stepped, white outline
-  cursor: (() => {
-    let r = '';
-    for (let y = 0; y < 12; y++) r += `M0 ${y}h${y + 1}v1h-${y + 1}z`;
-    r += 'M3 12h3v1h-3zM3 13h4v1h-4zM4 14h3v2h-3zM5 16h3v2h-3z';
-    return `<svg viewBox="-3 -3 18 25" class="stk-svg" focusable="false" shape-rendering="crispEdges"><path d="${r}" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="miter"/><path d="${r}" fill="${INK}"/><path d="M1 3v6l3-3z" fill="#fff"/></svg>`;
-  })(),
   check: svg('0 0 100 100', 'M50 6A44 44 0 1 1 49.9 6Z',
     `<circle cx="50" cy="50" r="44" fill="#2a5bd7"/><path d="M30 52L44 66L72 36" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>`),
   q: svg('0 0 100 100', 'M50 6A44 44 0 1 1 49.9 6Z',
     `<circle cx="50" cy="50" r="44" fill="${INK}"/><text x="50" y="68" text-anchor="middle" fill="#fff" font-size="62" font-weight="700" style="font-family:var(--allo-head),var(--display);font-variation-settings:'ROND' 100">?</text>`),
-  // pencil and ruler: the desk's own things
+  // a pencil, the desk's own thing
   pencil: svg('0 0 200 36', 'M6 8H150L194 18L150 28H6Z',
     `<rect x="4" y="6" width="22" height="24" rx="8" fill="#f7a8c4"/><rect x="24" y="6" width="12" height="24" fill="#2a5bd7"/><path d="M28 6v24M32 6v24" stroke="#fff" stroke-width="1.6" opacity=".7"/><rect x="36" y="6" width="116" height="24" fill="#ffd04a"/><path d="M36 14H152" stroke="#ff9a5c" stroke-width="3"/><path d="M36 22H152" stroke="#ff9a5c" stroke-width="3"/><path d="M152 6L194 18L152 30Z" fill="#f6b97a"/><path d="M180 14L194 18L180 22Z" fill="${INK}"/>`, 12),
-  ruler: (() => {
-    let t = '';
-    for (let i = 0; i <= 20; i++) t += `<path d="M${14 + i * 9.5} 6v${i % 5 === 0 ? 14 : 8}" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`;
-    return svg('0 0 220 44', 'M4 4H216V40H4Z', `<rect x="4" y="4" width="212" height="36" rx="7" fill="#2a5bd7"/>${t}<circle cx="204" cy="28" r="4" fill="#fff"/>`, 12);
-  })(),
 };
 
 // ---- sticky notes (html + a doodle drawn in svg, no fake handwriting)
@@ -73,7 +57,7 @@ const arrowDoodle = `<svg viewBox="0 0 40 28" class="stk-doodle" focusable="fals
 const barsDoodle = `<svg viewBox="0 0 44 28" class="stk-doodle" focusable="false"><path d="M4 26H40M4 26V4" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/><path d="M11 24V16M19 24V9M27 24V13M35 24V6" stroke="${INK}" stroke-width="4" stroke-linecap="round"/></svg>`;
 const faceDoodle = `<svg viewBox="0 0 30 18" class="stk-doodle" focusable="false"><circle cx="8" cy="5" r="2.2" fill="${INK}"/><circle cx="22" cy="5" r="2.2" fill="${INK}"/><path d="M6 11Q15 18 24 11" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/></svg>`;
 const NOTES: Record<string, { c: string; text: string; doodle: string }> = {
-  space: { c: '#ffd04a', text: 'Press Space', doodle: arrowDoodle },
+  space: { c: '#ffd04a', text: 'Press space', doodle: arrowDoodle },
   regular: { c: '#f7a8c4', text: 'Opens on Regular', doodle: barsDoodle },
   install: { c: '#ffd04a', text: 'No install needed', doodle: faceDoodle },
   free: { c: '#f7a8c4', text: 'Free and open source', doodle: faceDoodle },
@@ -97,66 +81,33 @@ const crop = (k: string) => {
 // no m is left off there. w is a css width (cqw inside the stage and the before/after board, px elsewhere); r is degrees; pin sends it
 // into the nth small-calls board (stickers.ts moves it)
 type P = { k: string; pos: string; w: string; r?: number; m?: string; mw?: string; mr?: number; pin?: number; mo?: boolean };
-// the stage: a CRT in the middle of the board (stickers.css), so stickers live in the side margins and over the bezel. units: cqw of the board
+// the stage: a Macintosh in the middle of the board (stickers.css); three pieces in the side margins, each on a shared line (6% in from the edge)
 const stage: P[] = [
-  { k: 'note:space', pos: 'r 1% t 15%', w: '11.5cqw', r: 5 },
-  { k: 'img:cat', pos: 'l 1% t 12%', w: '11.5cqw', r: -6 },
-  { k: 'pink', pos: 'r 1.5% t 50%', w: '10cqw', r: 8 },
-  { k: 'smiley', pos: 'l 2.5% t 68%', w: '6cqw', r: -10 },
-  { k: 'cursor', pos: 'l 11% t 52%', w: '2.4cqw', r: -4 },
-];
-const stageTop: P[] = [
-  { k: 'ruler', pos: 'l 35% t -2.6cqw', w: '22cqw', r: -2 },
-  { k: 'hi', pos: 'l 8% t -1cqw', w: '9.5cqw', r: -9, m: 'l 3% b -40px', mw: '58px', mr: -8 },
-  { k: 'blue', pos: 'l 1% t 40%', w: '12.5cqw', r: -8, m: 'l -3% t -36px', mw: '66px', mr: -6 },
-  { k: 'starface', pos: 'r 7% t 0.5cqw', w: '9cqw', r: 10, m: 'r 3% t -32px', mw: '52px', mr: 10 },
-  { k: 'heart', pos: 'l 14.5% t 55%', w: '5cqw', r: 12 },
-  { k: 'sparkle', pos: 'r 14.5% t 56%', w: '4cqw', r: 8, m: 'r 24% t -22px', mw: '26px', mr: 8 },
-  { k: 'pencil', pos: 'r 3% b -2.6cqw', w: '17cqw', r: -12, m: 'r 5% b -36px', mw: '124px', mr: -9 },
-  { k: 'tri', pos: 'r 0% t -1.4cqw', w: '5.4cqw', r: 18 },
-  { k: 'ring', pos: 'r 1.5% t 34%', w: '6cqw', r: 14 },
+  { k: 'blue', pos: 'l 6% t 36%', w: '12cqw', r: -6, m: 'l 5% t 20px', mw: '58px', mr: -6 },
+  { k: 'note:space', pos: 'r 6% t 36%', w: '11.5cqw', r: 5, m: 'r 5% t 8px', mw: '76px', mr: 5 },
+  { k: 'starface', pos: 'r 6% t 8%', w: '7cqw', r: 10 },
 ];
 const hero: P[] = [
-  { k: 'sparkle', pos: 'l 1% t -4px', w: '2.6cqw', r: -8, m: 'l 56% t -22px', mw: '28px', mr: -8 },
-  { k: 'starface', pos: 'l 40% t 4px', w: '5cqw', r: 12, m: 'r 5% t -26px', mw: '54px', mr: 10 },
-  { k: 'heart', pos: 'l 26% t 0px', w: '3.2cqw', r: -12, m: 'r 28% t -14px', mw: '34px', mr: -10 },
-  { k: 'cursor', pos: 'l 36% t 3cqw', w: '1.3cqw', r: 0 },
+  { k: 'sparkle', pos: 'l 40% t 4px', w: '2.6cqw', r: -8, m: 'r 6% t -22px', mw: '28px', mr: -8 },
 ];
 const cmp: P[] = [
-  { k: 'sparkle', pos: 'l 3% t 3%', w: '4cqw', r: -8, m: 'l 3% t 1%', mw: '26px' },
-  { k: 'starface', pos: 'r 3% t 1.5%', w: '9cqw', r: 12, m: 'r 3% t 1%', mw: '46px', mr: 12 },
-  { k: 'note:install', pos: 'r 2% b 1%', w: '14cqw', r: -5, m: 'r 2% b 1%', mw: '86px', mr: -5 },
-  { k: 'pink', pos: 'l -3% b 12%', w: '12cqw', r: 8 },
-  { k: 'q', pos: 'l 12% t 2%', w: '4.4cqw', r: -10 },
+  { k: 'starface', pos: 'r 3% t 8px', w: '6.4cqw', r: 12, m: 'r 3% t 6px', mw: '40px', mr: 12 },
+  { k: 'note:install', pos: 'r 3% b 3%', w: '12cqw', r: -5, m: 'r 3% b 2%', mw: '84px', mr: -5 },
 ];
 const fmt: P[] = [
-  { k: 'heart', pos: 'l 62% t -1.4cqw', w: '3.8cqw', r: 10, m: 'r 3% t -38px', mw: '40px', mr: 10 },
-  { k: 'pencil', pos: 'l 8% b -4cqw', w: '15cqw', r: 3, m: 'l 4% b -30px', mw: '130px', mr: 2 },
-  { k: 'img:monster', pos: 'r 0.5% b -9.5cqw', w: '10cqw', r: 6, m: 'r 4% b -50px', mw: '86px', mr: 6 },
-  { k: 'smiley', pos: 'l 47% b -3.4cqw', w: '4.4cqw', r: -8 },
-  { k: 'sparkle', pos: 'r 24% t -1.6cqw', w: '2.6cqw', r: 8 },
+  { k: 'pencil', pos: 'l 0% b -4.5cqw', w: '15cqw', r: 0, m: 'l 4% b -30px', mw: '130px', mr: 0 },
+  { k: 'img:monster', pos: 'r 0% b -11cqw', w: '9cqw', r: 6, m: 'r 4% b -50px', mw: '80px', mr: 6 },
 ];
+// one piece per board, pinned to a corner (stickers.ts moves it into the nth board; sizes follow the whole section)
 const calls: P[] = [
-  { k: 'note:regular', pos: 'r 1% t -1.2cqw', w: '11cqw', r: 5, m: 'r 3% t -52px', mw: '96px', mr: 6 },
-  { k: 'sparkle', pos: 'l 34% t 1cqw', w: '2.6cqw', r: -8 },
-  // pinned to the corners of the four boards (stickers.ts moves them; sizes follow the whole section)
   { k: 'starface', pos: 'r 3% t 4%', w: '5.6cqw', r: 12, pin: 0, m: 'r 3% b 4%', mw: '44px', mr: 12 },
-  { k: 'sparkle', pos: 'l 5% b 5%', w: '3cqw', r: -8, pin: 0, m: 'l 4% b 4%', mw: '26px' },
-  { k: 'pink', pos: 'l 4% t 5%', w: '6.4cqw', r: -8, pin: 1, m: 'l 3% t 4%', mw: '50px', mr: -8 },
-  { k: 'heart', pos: 'r 4% b 5%', w: '4cqw', r: 12, pin: 1, m: 'r 3% b 4%', mw: '34px', mr: 12 },
-  { k: 'smiley', pos: 'r 5% t 6%', w: '4.6cqw', r: 8, pin: 2, m: 'r 3% t 4%', mw: '40px', mr: 8 },
-  { k: 'check', pos: 'l 5% b 6%', w: '3.6cqw', r: -10, pin: 2, m: 'l 4% b 4%', mw: '34px', mr: -10 },
-  { k: 'blue', pos: 'l 4% b 4%', w: '8cqw', r: -6, pin: 3, m: 'l 3% b 3%', mw: '58px', mr: -6 },
-  { k: 'tri', pos: 'l 6% t 6%', w: '3.6cqw', r: -12, pin: 3 },
+  { k: 'pink', pos: 'r 3% t 4%', w: '6cqw', r: -8, pin: 1, m: 'r 3% b 4%', mw: '46px', mr: -8 },
+  { k: 'smiley', pos: 'r 3% t 4%', w: '4.6cqw', r: 8, pin: 2, m: 'r 3% b 4%', mw: '40px', mr: 8 },
+  { k: 'blue', pos: 'r 3% t 4%', w: '7cqw', r: -6, pin: 3, m: 'r 3% b 4%', mw: '56px', mr: -6 },
 ];
 const install: P[] = [
   { k: 'img:computer', pos: 'l 1.5% t 3cqw', w: '15cqw', r: -5, m: 'l 4% t -46px', mw: '96px', mr: -6 },
-  { k: 'img:sun', pos: 'r 2% t 3cqw', w: '12cqw', r: 7, m: 'r 4% t -40px', mw: '84px', mr: 7 },
-  { k: 'pink', pos: 'l 4% b 12cqw', w: '8cqw', r: 9 },
-  { k: 'starface', pos: 'r 5% b 13cqw', w: '7cqw', r: -10 },
-  { k: 'note:free', pos: 'l 2% b 2cqw', w: '12cqw', r: -4 },
-  { k: 'hi', pos: 'r 3% b 2cqw', w: '8cqw', r: 6, m: 'r 6% b -30px', mw: '60px', mr: 6 },
-  { k: 'cursor', pos: 'l 62% t 32%', w: '1.8cqw', r: 0 },
+  { k: 'note:free', pos: 'r 3% t 3cqw', w: '12cqw', r: 4, m: 'r 4% t -40px', mw: '84px', mr: 4 },
 ];
 
 const flatten = (p: P, i: number) => {
@@ -175,7 +126,6 @@ const slot: Record<string, P[]> = { hero, cmp, fmt, calls, install };
 ---
 {at === 'hero' && (
   <div class="fp-deco" data-take="2" data-at="hero" aria-hidden="true">
-    <span class="stk-big">Aa</span>
     {draw(hero).map((s) => <Fragment><div class="stk" data-hide={s.hide ? '0' : undefined} data-only={s.mo ? 'm' : undefined} style={s.style}><div class="stk-fx"><Fragment set:html={sprite[s.name]} /></div></div></Fragment>)}
   </div>
 )}
@@ -196,14 +146,10 @@ const slot: Record<string, P[]> = { hero, cmp, fmt, calls, install };
         </div>
       ))}
     </div>
-    <div class="fp-deco" data-take="2" data-at="stage-top" aria-hidden="true">
-      {draw(stageTop).map((s) => <div class="stk" data-hide={s.hide ? '0' : undefined} data-only={s.mo ? 'm' : undefined} style={s.style}><div class="stk-fx"><Fragment set:html={sprite[s.name]} /></div></div>)}
-    </div>
   </>
 )}
 {(at === 'cmp' || at === 'fmt' || at === 'calls' || at === 'install') && (
   <div class="fp-deco" data-take="2" data-at={at} aria-hidden="true">
-    {at === 'calls' && <span class="stk-big">&amp;</span>}
     {draw(slot[at]).map((s) => (
       <div class="stk" data-hide={s.hide ? '0' : undefined} data-only={s.mo ? 'm' : undefined} data-pin={s.pin} style={s.style}>
         <div class="stk-fx">

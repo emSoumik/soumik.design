@@ -1,11 +1,12 @@
 // take 2: sticker desk. the stickers (.stk) can be picked up and moved; a tap squishes one; pressing space on the demo makes a few hop.
-// mount() runs once on load for every take: it stays idle unless root.dataset.take === '2' and follows the dev bar's 'fp:take' event.
-// motion is transform and opacity only; one rAF-throttled pointer read; reduced motion keeps dragging but drops every spring.
+// the hero is a compact Macintosh whose screen is a macOS desktop (menu bar, drive, Finder, Quick Look) and the before/after window gets
+// Markup, the way Preview marks up a file. mount() runs once on load for every take: it stays idle unless root.dataset.take === '2'
+// and follows the dev bar's 'fp:take' event. motion is transform and opacity only; reduced motion keeps dragging but drops every spring.
 export function mount(root: HTMLElement) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const hover = matchMedia('(hover: hover) and (pointer: fine)');
   let ac: AbortController | null = null;
   let mo: MutationObserver | null = null;
+  let clock = 0;
   let top = 20;
   let built = false;
 
@@ -13,21 +14,10 @@ export function mount(root: HTMLElement) {
   const build = () => {
     if (built) return;
     built = true;
-    buildCrt();
-    buildPaint();
+    buildMac();
+    buildMarkup();
     const boards = root.querySelectorAll<HTMLElement>('.fp-call-stage');
     root.querySelectorAll<HTMLElement>('.stk[data-pin]').forEach((s) => boards[Number(s.dataset.pin)]?.append(s));
-    // a pair of eyes over the top edge of three format tiles
-    const tiles = root.querySelectorAll<HTMLElement>('.fp-fmt-row li');
-    [0, 3, 5].forEach((n, k) => {
-      const li = tiles[n];
-      if (!li) return;
-      const e = document.createElement('span');
-      e.className = 'stk-eyes';
-      e.setAttribute('aria-hidden', 'true');
-      e.innerHTML = '<i style="--bd:' + k * 1.7 + 's"><b></b></i><i style="--bd:' + (k * 1.7 + 0.08) + 's"><b></b></i>';
-      li.append(e);
-    });
   };
 
   const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -37,157 +27,189 @@ export function mount(root: HTMLElement) {
     if (html) e.innerHTML = html;
     return e;
   };
+  const hide = (n: Element) => n.setAttribute('aria-hidden', 'true');
 
-  // ---- the monitor: the demo lives in a CRT's screen; the chin has real controls (power, two knobs, a space button)
+  // ---- the Mac: the demo lives in its screen; the chin has the one real control, the power button
   const box = root.querySelector<HTMLElement>('.fp-box');
   const desk = root.querySelector<HTMLElement>('.fp-desk');
   const keys = root.querySelector<HTMLElement>('.fp-keys');
   let power: HTMLButtonElement | null = null;
-  let spaceBtn: HTMLButtonElement | null = null;
+  let appName: HTMLElement | null = null;
+  let timeEl: HTMLElement | null = null;
   const setPower = (on: boolean) => {
     if (!box || !desk || !power) return;
     box.dataset.crt = on ? 'on' : 'off';
     power.setAttribute('aria-pressed', String(on));
     desk.toggleAttribute('inert', !on);
     keys?.toggleAttribute('inert', !on);
-    if (spaceBtn) spaceBtn.disabled = !on;
     if (!on && desk.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
   };
-  const knob = (label: string, v0: number, apply: (v: number) => void) => {
-    const k = el('crt-knob', '<i></i>');
-    k.tabIndex = 0;
-    k.setAttribute('role', 'slider');
-    k.setAttribute('aria-label', label);
-    k.setAttribute('aria-valuemin', '0');
-    k.setAttribute('aria-valuemax', '100');
-    let v = v0;
-    const set = (n: number) => {
-      v = clamp(Math.round(n), 0, 100);
-      k.setAttribute('aria-valuenow', String(v));
-      k.style.setProperty('--a', (v / 100) * 270 - 135 + 'deg');
-      apply(v);
-    };
-    set(v0);
-    k.addEventListener('keydown', (e) => {
-      const d = e.key === 'ArrowUp' || e.key === 'ArrowRight' ? 8 : e.key === 'ArrowDown' || e.key === 'ArrowLeft' ? -8 : 0;
-      if (e.key === 'Home') set(0); else if (e.key === 'End') set(100); else if (d) set(v + d); else return;
-      e.preventDefault();
-    });
-    k.addEventListener('pointerdown', (e) => {
-      k.setPointerCapture(e.pointerId);
-      const y0 = e.clientY, x0 = e.clientX, a = v;
-      const mv = (m: PointerEvent) => set(a + (y0 - m.clientY) * 0.8 + (m.clientX - x0) * 0.4);
-      const up = () => { k.removeEventListener('pointermove', mv); k.removeEventListener('pointerup', up); k.removeEventListener('pointercancel', up); };
-      k.addEventListener('pointermove', mv);
-      k.addEventListener('pointerup', up);
-      k.addEventListener('pointercancel', up);
-    });
-    return k;
-  };
-  const buildCrt = () => {
+  const APPLE = 'M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701';
+  // a drive in the real macOS style: a flat silver slab, a darker underside, a light and a slot
+  const DRIVE = '<svg viewBox="0 0 64 48" aria-hidden="true"><rect x="2" y="6" width="60" height="38" rx="8" fill="#a4a6ad"/><rect x="2" y="4" width="60" height="34" rx="8" fill="#dcdde2"/><rect x="2.5" y="4.5" width="59" height="33" rx="7.5" fill="none" stroke="#fff" stroke-opacity=".7"/><rect x="9" y="30" width="30" height="3" rx="1.5" fill="#9b9ca3"/><circle cx="52" cy="31.5" r="2.6" fill="#8a8c93"/></svg>';
+  const buildMac = () => {
     if (!box || !desk) return;
     // the two windows move into one screen layer so the whole picture can collapse like a tube
     const screen = el('crt-screen');
     desk.querySelectorAll(':scope > .fp-win').forEach((w) => screen.append(w));
     const glass = el('crt-glass');
-    glass.setAttribute('aria-hidden', 'true');
+    hide(glass);
+    // the menu bar: the app name follows the front window; the clock is the visitor's own
+    const mb = el('mb', `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="${APPLE}"/></svg><b class="mb-app">Finder</b><span>File</span><span>Edit</span><span>View</span><span class="mb-x">Go</span><span class="mb-x">Window</span><span>Help</span><time></time>`);
+    hide(mb);
+    appName = mb.querySelector('.mb-app');
+    timeEl = mb.querySelector('time');
+    const hd = el('mb-hd', `${DRIVE}<span>Macintosh HD</span>`);
+    hide(hd);
+    screen.prepend(mb, hd);
     desk.prepend(glass, screen);
     const line = el('crt-line');
-    const vig = el('crt-vig'), dim = el('crt-dim'), glare = el('crt-glare');
-    [vig, dim, glare, line].forEach((n) => n.setAttribute('aria-hidden', 'true'));
-    desk.append(vig, dim, glare, line);
+    const vig = el('crt-vig'), glare = el('crt-glare');
+    [vig, glare, line].forEach(hide);
+    desk.append(vig, glare, line);
 
     const chin = el('crt-chin');
     chin.setAttribute('role', 'group');
-    chin.setAttribute('aria-label', 'Monitor controls');
-    chin.append(el('crt-slot'), el('crt-grille', '<i></i><i></i><i></i><i></i><i></i><i></i>'));
-    chin.append(el('crt-gap'));
-    const br = knob('Brightness', 88, (v) => desk.style.setProperty('--dim', String(((100 - v) / 100) * 0.55)));
-    const ct = knob('Contrast', 55, (v) => { desk.style.setProperty('--gl', String(v / 100)); desk.style.setProperty('--vg', String(0.45 + v / 180)); });
-    spaceBtn = el('crt-btn crt-space', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10v5h14v-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>', 'button') as HTMLButtonElement;
-    spaceBtn.type = 'button';
-    spaceBtn.setAttribute('aria-label', 'Space: preview the selected file');
-    spaceBtn.addEventListener('click', () => root.querySelector<HTMLElement>('.fp-key.is-space')?.click());
+    chin.setAttribute('aria-label', 'Macintosh controls');
+    const drive = el('mac-drive', '<i></i>');
+    hide(drive);
+    const vents = el('mac-vents', '<i></i><i></i><i></i><i></i><i></i><i></i>');
+    hide(vents);
     power = el('crt-btn crt-power', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v8M7.2 7.6a7 7 0 1 0 9.6 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>', 'button') as HTMLButtonElement;
     power.type = 'button';
     power.setAttribute('aria-label', 'Power');
     power.setAttribute('aria-pressed', 'true');
     power.addEventListener('click', () => setPower(box.dataset.crt === 'off'));
     const led = el('crt-led');
-    led.setAttribute('aria-hidden', 'true');
-    chin.append(br, ct, spaceBtn, led, power);
+    hide(led);
+    chin.append(drive, el('crt-gap'), vents, led, power);
     desk.after(chin);
   };
+  const tick = () => {
+    if (timeEl) timeEl.textContent = new Intl.DateTimeFormat('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date());
+  };
+  const front = () => {
+    if (appName) appName.textContent = root.querySelector('.fp-stage')?.hasAttribute('data-open') ? 'Quick Look' : 'Finder';
+  };
 
-  // ---- paint: the before/after window dressed as an old paint program, with a pixel scribble pad on the board
-  const SW = ['#1f1d1b', '#ffffff', '#e8412f', '#ff9a5c', '#ffd04a', '#1f8a3a', '#2a5bd7', '#f7a8c4', '#7a7a7a', '#c8c8cc', '#a02a1f', '#c46a2c', '#c9a02a', '#14602a', '#1a3a99', '#c27590'];
-  const TOOLS = [
-    '<path d="M3 3h10v10H3z" stroke-dasharray="2 2"/>', '<path d="M3 11l5-6 5 5-3 3H5z"/>', '<path d="M4 9l4-5 4 5-4 4zM13 11v2"/>', '<path d="M4 12l6-6 2 2-6 6H4zM10 4l2 2"/>',
-    '<path d="M3 13l8-8 2 2-8 8H3z"/>', '<path d="M3 13c0-3 3-3 3-1s2 1 7-8"/>', '<path d="M4 5h.1M7 3h.1M9 6h.1M6 8h.1M10 9h.1M4 11h.1M8 12h.1"/>', '<path d="M4 4h8M8 4v9"/>',
-    '<path d="M3 13L13 3"/>', '<path d="M3 12C5 3 10 13 13 4"/>', '<path d="M3 5h10v7H3z"/>', '<ellipse cx="8" cy="8" rx="5" ry="3.6"/>',
-  ];
-  const buildPaint = () => {
+  // ---- markup: the before/after window is annotated like a Preview window. a pen button in the title bar; on, it shows four colours
+  // and undo, and drawing happens on a canvas over the body. strokes are kept as fractions of the body so a resize keeps them in place
+  const COLOURS: [string, string][] = [['Red', '#e8412f'], ['Yellow', '#ffd04a'], ['Blue', '#0a84ff'], ['Ink', '#1f1d1b']];
+  const ICON_PEN = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L18.5 9.5a2.83 2.83 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+  const ICON_UNDO = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L5 10l4-4"/><path d="M5 10h10.5a4 4 0 0 1 0 8H15"/></svg>';
+  const buildMarkup = () => {
     const win = root.querySelector<HTMLElement>('.fp-cmp-win');
-    const stage = root.querySelector<HTMLElement>('.fp-cmp-stage');
     const body = win?.querySelector<HTMLElement>('.fp-cmp-body');
     const bar = win?.querySelector<HTMLElement>('.fp-bar');
-    if (!win || !stage || !body || !bar) return;
-    bar.after(el('pt-menu', '<span>File</span><span>Edit</span><span>View</span><span>Image</span><span>Colors</span><span>Help</span>'));
-    const row = el('pt-row');
-    body.before(row);
-    row.append(el('pt-tools', TOOLS.map((d) => `<span><svg viewBox="0 0 16 16" fill="none" stroke="#1f1d1b" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${d}</svg></span>`).join('')), body);
-    const sw = el('pt-sw', '<span class="pt-cur"><i></i><i></i></span><span class="pt-grid">' + SW.map((c, i) => `<i data-c="${c}" style="background:${c}"${i === 0 ? ' class="on"' : ''}></i>`).join('') + '</span>');
-    win.append(sw);
-    const pad = el('pt-pad', '<canvas width="32" height="18"></canvas><span class="pt-hint">Scribble here</span>');
-    stage.append(pad);
-    [sw, pad].forEach((n) => n.setAttribute('aria-hidden', 'true'));
-    const cv = pad.querySelector('canvas')!;
-    const cx = cv.getContext('2d')!;
-    let colour = SW[0];
-    const cur = sw.querySelector<HTMLElement>('.pt-cur i')!;
-    cur.style.background = colour;
-    sw.addEventListener('pointerdown', (e) => {
-      const c = (e.target as HTMLElement).closest<HTMLElement>('[data-c]');
-      if (!c) return;
-      colour = c.dataset.c!;
-      cur.style.background = colour;
-      sw.querySelectorAll('.on').forEach((n) => n.classList.remove('on'));
-      c.classList.add('on');
+    if (!win || !body || !bar) return;
+    const tools = el('mk-bar');
+    tools.setAttribute('role', 'toolbar');
+    tools.setAttribute('aria-label', 'Markup');
+    const swatches = el('mk-sw');
+    swatches.setAttribute('role', 'radiogroup');
+    swatches.setAttribute('aria-label', 'Pen colour');
+    swatches.hidden = true;
+    COLOURS.forEach(([name, c], i) => {
+      const b = el('mk-dot', '', 'button') as HTMLButtonElement;
+      b.type = 'button';
+      b.setAttribute('role', 'radio');
+      b.setAttribute('aria-label', name);
+      b.setAttribute('aria-checked', String(i === 0));
+      b.dataset.c = c;
+      b.style.setProperty('--c', c);
+      swatches.append(b);
     });
-    // a square brush, one canvas pixel per cell; strokes are joined so a fast drag has no gaps
-    let drawing = false, px = 0, py = 0, rect: DOMRect, moved = false, lastTap = 0;
-    const cell = (e: PointerEvent) => [clamp(Math.floor(((e.clientX - rect.left) / rect.width) * cv.width), 0, cv.width - 1), clamp(Math.floor(((e.clientY - rect.top) / rect.height) * cv.height), 0, cv.height - 1)];
-    const dot = (x0: number, y0: number, x1: number, y1: number) => {
-      const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
-      cx.fillStyle = colour;
-      for (let i = 0; i <= n; i++) cx.fillRect(Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), 1, 1);
+    const undo = el('mk-undo', ICON_UNDO, 'button') as HTMLButtonElement;
+    undo.type = 'button';
+    undo.setAttribute('aria-label', 'Undo last stroke');
+    undo.disabled = true;
+    undo.hidden = true;
+    const pen = el('mk-pen', ICON_PEN, 'button') as HTMLButtonElement;
+    pen.type = 'button';
+    pen.setAttribute('aria-label', 'Markup');
+    pen.setAttribute('aria-pressed', 'false');
+    tools.append(swatches, undo, pen);
+    bar.append(tools);
+
+    const cv = el('mk-cv', '', 'canvas') as HTMLCanvasElement;
+    hide(cv);
+    body.append(cv);
+    const cx = cv.getContext('2d')!;
+    type Stroke = { c: string; p: [number, number][] };
+    const strokes: Stroke[] = [];
+    let colour = COLOURS[0][1];
+    let w = 1, h = 1;
+    const path = (st: Stroke) => {
+      const p = st.p.map(([x, y]) => [x * w, y * h]);
+      cx.strokeStyle = st.c;
+      cx.fillStyle = st.c;
+      cx.lineWidth = 3;
+      cx.lineCap = 'round';
+      cx.lineJoin = 'round';
+      if (p.length === 1) { cx.beginPath(); cx.arc(p[0][0], p[0][1], 1.5, 0, Math.PI * 2); cx.fill(); return; }
+      // smooth: quadratic curves through the midpoints of the samples
+      cx.beginPath();
+      cx.moveTo(p[0][0], p[0][1]);
+      for (let i = 1; i < p.length - 1; i++) cx.quadraticCurveTo(p[i][0], p[i][1], (p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2);
+      cx.lineTo(p[p.length - 1][0], p[p.length - 1][1]);
+      cx.stroke();
     };
+    const redraw = () => { cx.clearRect(0, 0, cv.width, cv.height); strokes.forEach(path); };
+    const fit = () => {
+      const r = cv.getBoundingClientRect();
+      if (!r.width) return;
+      const d = Math.min(devicePixelRatio || 1, 3);
+      w = r.width; h = r.height;
+      cv.width = Math.round(w * d); cv.height = Math.round(h * d);
+      cx.setTransform(d, 0, 0, d, 0, 0);
+      redraw();
+    };
+    new ResizeObserver(fit).observe(cv);
+    const sync = () => { undo.disabled = !strokes.length; };
+
+    let cur: Stroke | null = null;
+    const pt = (e: PointerEvent): [number, number] => { const r = cv.getBoundingClientRect(); return [clamp((e.clientX - r.left) / r.width, 0, 1), clamp((e.clientY - r.top) / r.height, 0, 1)]; };
     cv.addEventListener('pointerdown', (e) => {
+      if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
       e.preventDefault();
-      try { cv.setPointerCapture(e.pointerId); } catch {}
-      rect = cv.getBoundingClientRect();
-      [px, py] = cell(e);
-      drawing = true; moved = false;
-      pad.classList.add('is-used');
-      dot(px, py, px, py);
+      cv.setPointerCapture(e.pointerId);
+      cur = { c: colour, p: [pt(e)] };
+      strokes.push(cur);
+      redraw();
+      sync();
     });
     cv.addEventListener('pointermove', (e) => {
-      if (!drawing) return;
-      const [x, y] = cell(e);
-      if (x !== px || y !== py) moved = true;
-      dot(px, py, x, y);
-      px = x; py = y;
+      if (!cur) return;
+      // coalesced samples keep a fast stroke round instead of angular
+      (e.getCoalescedEvents?.() ?? [e]).forEach((m) => cur!.p.push(pt(m)));
+      redraw();
     });
-    const end = () => {
-      if (!drawing) return;
-      drawing = false;
-      const t = performance.now();
-      if (!moved && t - lastTap < 350) { cx.clearRect(0, 0, cv.width, cv.height); lastTap = 0; } else lastTap = moved ? 0 : t;
-    };
+    const end = () => { cur = null; };
     cv.addEventListener('pointerup', end);
     cv.addEventListener('pointercancel', end);
-    cv.addEventListener('dblclick', () => cx.clearRect(0, 0, cv.width, cv.height));
+
+    const setOn = (on: boolean) => {
+      pen.setAttribute('aria-pressed', String(on));
+      win.dataset.mk = on ? 'on' : 'off';
+      swatches.hidden = undo.hidden = !on;
+      cur = null;
+    };
+    pen.addEventListener('click', () => setOn(pen.getAttribute('aria-pressed') !== 'true'));
+    undo.addEventListener('click', () => { strokes.pop(); redraw(); sync(); });
+    swatches.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-c]');
+      if (!b) return;
+      colour = b.dataset.c!;
+      swatches.querySelectorAll('[role=radio]').forEach((n) => n.setAttribute('aria-checked', String(n === b)));
+    });
+    // Escape finishes marking up, Cmd or Ctrl Z undoes (only while it is on)
+    window.addEventListener('keydown', (e) => {
+      if (pen.getAttribute('aria-pressed') !== 'true') return;
+      if (e.key === 'Escape') { setOn(false); pen.focus({ preventScroll: true }); }
+      else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && strokes.length) { e.preventDefault(); strokes.pop(); redraw(); sync(); }
+    });
   };
+
   const fx = (el: HTMLElement) => el.querySelector<HTMLElement>('.stk-fx');
   const play = (el: HTMLElement | null, cls: string) => {
     if (!el || reduced.matches) return;
@@ -197,11 +219,9 @@ export function mount(root: HTMLElement) {
     el.addEventListener('animationend', () => el.classList.remove(cls), { once: true });
   };
 
-  const down = (e: PointerEvent) => {
-    const el = (e.target as Element).closest<HTMLElement>('.stk');
-    if (!el || !root.contains(el) || (e.pointerType === 'mouse' && e.button !== 0)) return;
-    e.preventDefault();
-    el.setPointerCapture(e.pointerId);
+  // ---- dragging. a mouse grabs at once; a finger has to hold for 220ms without moving 8px, so a swipe over a sticker still scrolls the page
+  const grab = (el: HTMLElement, id: number, sx: number, sy: number, touch: boolean) => {
+    el.setPointerCapture(id);
     const ox = parseFloat(el.style.getPropertyValue('--dx')) || 0;
     const oy = parseFloat(el.style.getPropertyValue('--dy')) || 0;
     // the one layout read per grab: how far it may travel inside the slot it sits in (a little spill off the edge, never lost)
@@ -210,10 +230,13 @@ export function mount(root: HTMLElement) {
     const slack = el.closest('.fp-call-stage, .fp-cmp-stage') ? 0 : 28;
     const minX = Math.min(ox, ox + pr.left - r.left - slack), maxX = Math.max(ox, ox + pr.right - r.right + slack);
     const minY = Math.min(oy, oy + pr.top - r.top - slack), maxY = Math.max(oy, oy + pr.bottom - r.bottom + slack);
-    const sx = e.clientX, sy = e.clientY, t0 = performance.now();
+    const t0 = performance.now();
     let nx = ox, ny = oy, lastX = ox, tilt = 0, moved = 0, raf = 0;
     el.style.setProperty('--z', String(++top));
     el.classList.add('is-drag');
+    // once held, the page must not scroll under the finger: touch-action can't change mid-gesture, so cancel this gesture's touchmoves
+    const stop = (t: Event) => t.preventDefault();
+    if (touch) el.addEventListener('touchmove', stop, { passive: false });
 
     const frame = () => {
       raf = 0;
@@ -235,6 +258,7 @@ export function mount(root: HTMLElement) {
       el.removeEventListener('pointermove', move);
       el.removeEventListener('pointerup', up);
       el.removeEventListener('pointercancel', up);
+      el.removeEventListener('touchmove', stop);
       if (raf) cancelAnimationFrame(raf);
       frame();
       el.classList.remove('is-drag');
@@ -246,17 +270,23 @@ export function mount(root: HTMLElement) {
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
   };
-
-  // the eyes follow the pointer: one number pair for the whole page, set once a frame
-  let gx = 0, gy = 0, graf = 0;
-  const gaze = (e: PointerEvent) => {
-    gx = (e.clientX / innerWidth) * 2 - 1;
-    gy = (e.clientY / innerHeight) * 2 - 1;
-    if (!graf) graf = requestAnimationFrame(() => {
-      graf = 0;
-      root.style.setProperty('--gx', gx.toFixed(2));
-      root.style.setProperty('--gy', gy.toFixed(2));
-    });
+  const down = (e: PointerEvent) => {
+    const el = (e.target as Element).closest<HTMLElement>('.stk');
+    if (!el || !root.contains(el) || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const { pointerId: id, clientX: sx, clientY: sy } = e;
+    if (e.pointerType === 'mouse') { e.preventDefault(); grab(el, id, sx, sy, false); return; }
+    const off = () => {
+      clearTimeout(timer);
+      el.removeEventListener('pointermove', mv);
+      el.removeEventListener('pointerup', tap);
+      el.removeEventListener('pointercancel', off);
+    };
+    const mv = (m: PointerEvent) => { if (Math.hypot(m.clientX - sx, m.clientY - sy) > 8) off(); };
+    const tap = () => { off(); play(fx(el), 'is-squish'); };
+    const timer = window.setTimeout(() => { off(); grab(el, id, sx, sy, true); }, 220);
+    el.addEventListener('pointermove', mv);
+    el.addEventListener('pointerup', tap);
+    el.addEventListener('pointercancel', off);
   };
 
   // space on the demo: a few of the desk's stickers hop
@@ -273,12 +303,13 @@ export function mount(root: HTMLElement) {
     if (ac) return;
     build();
     ac = new AbortController();
-    const o = { signal: ac.signal };
-    root.addEventListener('pointerdown', down, o);
-    if (hover.matches) window.addEventListener('pointermove', gaze, { passive: true, signal: ac.signal });
+    root.addEventListener('pointerdown', down, { signal: ac.signal });
+    tick();
+    front();
+    clock = window.setInterval(tick, 30000);
     const stage = root.querySelector<HTMLElement>('.fp-stage');
     if (stage) {
-      mo = new MutationObserver(() => { if (stage.hasAttribute('data-open')) hop(); });
+      mo = new MutationObserver(() => { front(); if (stage.hasAttribute('data-open')) hop(); });
       mo.observe(stage, { attributes: true, attributeFilter: ['data-open'] });
     }
   };
@@ -287,12 +318,12 @@ export function mount(root: HTMLElement) {
     ac = null;
     mo?.disconnect();
     mo = null;
+    clearInterval(clock);
     // off this take the monitor is simply on again
     if (box) delete box.dataset.crt;
     desk?.removeAttribute('inert');
     keys?.removeAttribute('inert');
     if (power) power.setAttribute('aria-pressed', 'true');
-    if (spaceBtn) spaceBtn.disabled = false;
   };
   const sync = () => (root.dataset.take === '2' ? start() : stop());
   root.addEventListener('fp:take', sync);
