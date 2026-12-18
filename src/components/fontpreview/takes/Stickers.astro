@@ -83,9 +83,9 @@ const crop = (k: string) => {
 type P = { k: string; pos: string; w: string; r?: number; m?: string; mw?: string; mr?: number; pin?: number; mo?: boolean };
 // the stage: a Macintosh in the middle of the board (stickers.css); three pieces in the side margins, each on a shared line (6% in from the edge)
 const stage: P[] = [
-  { k: 'blue', pos: 'l 6% t 36%', w: '12cqw', r: -6, m: 'l 5% t 20px', mw: '58px', mr: -6 },
-  { k: 'note:space', pos: 'r 6% t 36%', w: '11.5cqw', r: 5, m: 'r 5% t 8px', mw: '76px', mr: 5 },
-  { k: 'starface', pos: 'r 6% t 8%', w: '7cqw', r: 10 },
+  { k: 'blue', pos: 'l 2% t 36%', w: '9cqw', r: -6, m: 'l 5% t 20px', mw: '58px', mr: -6 },
+  { k: 'note:space', pos: 'r 2% t 36%', w: '9cqw', r: 5, m: 'r 5% t 8px', mw: '76px', mr: 5 },
+  { k: 'starface', pos: 'r 2% t 6%', w: '6cqw', r: 10 },
 ];
 const hero: P[] = [
   { k: 'sparkle', pos: 'l 40% t 4px', w: '2.6cqw', r: -8, m: 'r 6% t -22px', mw: '28px', mr: -8 },
@@ -133,7 +133,7 @@ const slot: Record<string, P[]> = { hero, cmp, fmt, calls, install };
   <>
     <div class="fp-deco" data-take="2" data-at="stage" aria-hidden="true">
       {draw(stage).map((s) => (
-        <div class="stk" data-hide={s.hide ? '0' : undefined} data-only={s.mo ? 'm' : undefined} style={s.style}>
+        <div class="stk" data-n={s.type ?? s.name} data-hide={s.hide ? '0' : undefined} data-only={s.mo ? 'm' : undefined} style={s.style}>
           <div class="stk-fx">
             {s.type === 'note' ? (
               <div class="stk-note" style={`--nc:${NOTES[s.name].c}`}><div class="stk-face"><p>{NOTES[s.name].text}</p><Fragment set:html={NOTES[s.name].doodle} /></div></div>

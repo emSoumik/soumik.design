@@ -125,7 +125,9 @@ export function demo(root: HTMLElement) {
       const row = rowEl(s.sel);
       if (row && !ql.classList.contains('open')) {
         const d = ql.getBoundingClientRect(), r = row.getBoundingClientRect();
-        ql.style.transformOrigin = `${r.left + 40 - d.left}px ${r.top + r.height / 2 - d.top}px`;
+        // the screen may be scaled (take 2's monitor): turn on-screen distances back into the window's own pixels
+        const k = ql.offsetWidth ? d.width / ql.offsetWidth / (Number(getComputedStyle(ql).scale) || 1) : 1;
+        ql.style.transformOrigin = `${(r.left + 40 - d.left) / k}px ${(r.top + r.height / 2 - d.top) / k}px`;
       }
       drawPreview();
     }
@@ -188,7 +190,10 @@ export function demo(root: HTMLElement) {
     el?.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { hovering = true; if (!driving) run++; } });
     el?.addEventListener('pointerleave', () => { hovering = false; if (driving) { clearTimeout(idle); idle = window.setTimeout(resume, IDLE); } else if (inView) play(); });
   });
+  // a press moves focus here so the keys work, but no ring should show for a mouse; the next key press brings it back
+  desk.addEventListener('keydown', () => desk.removeAttribute('data-ptr'));
   desk.addEventListener('pointerdown', (e) => {
+    desk.setAttribute('data-ptr', '');
     takeOver();
     if (!(e.target as HTMLElement).closest('select, button')) keep();
   });

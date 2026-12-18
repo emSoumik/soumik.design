@@ -51,7 +51,10 @@ export function mount(root: HTMLElement) {
     if (!box || !desk) return;
     // the two windows move into one screen layer so the whole picture can collapse like a tube
     const screen = el('crt-screen');
-    desk.querySelectorAll(':scope > .fp-win').forEach((w) => screen.append(w));
+    // everything on the screen lives in a fixed logical size, scaled to the glass
+    const fit = el('crt-fit');
+    screen.append(fit);
+    desk.querySelectorAll(':scope > .fp-win').forEach((w) => fit.append(w));
     const glass = el('crt-glass');
     hide(glass);
     // the menu bar: the app name follows the front window; the clock is the visitor's own
@@ -61,8 +64,15 @@ export function mount(root: HTMLElement) {
     timeEl = mb.querySelector('time');
     const hd = el('mb-hd', `${DRIVE}<span>Macintosh HD</span>`);
     hide(hd);
-    screen.prepend(mb, hd);
+    fit.prepend(mb, hd);
     desk.prepend(glass, screen);
+    // --k = glass width / logical width, kept by one observer
+    const phone = matchMedia('(max-width: 640px)');
+    const rescale = () => fit.style.setProperty('--k', String(desk.clientWidth / (phone.matches ? 400 : 800)));
+    rescale();
+    new ResizeObserver(rescale).observe(desk);
+    phone.addEventListener('change', rescale);
+    addEventListener('orientationchange', rescale);
     const line = el('crt-line');
     const vig = el('crt-vig'), glare = el('crt-glare');
     [vig, glare, line].forEach(hide);

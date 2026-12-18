@@ -162,6 +162,17 @@ const geist = FONTS[0];
     </div>
   </section>
 
+  <!-- the short version: four facts, straight after the demo -->
+  <section class="fp-facts" aria-labelledby="fp-h-facts">
+    <h2 class="sr" id="fp-h-facts">The short version</h2>
+    <dl>
+      <div><dt>One command</dt><dd>Paste it in Terminal, or drag the DMG into Applications.</dd></div>
+      <div><dt>2.5 MB</dt><dd>The whole download.</dd></div>
+      <div><dt>Updates itself</dt><dd>Checks GitHub once a day and asks before installing.</dd></div>
+      <div><dt>Stays private</dt><dd>Sandboxed, no network, and it reads only the file you press Space on.</dd></div>
+    </dl>
+  </section>
+
   <!-- the problem, as the same window before and after -->
   <section class="fp-sec fp-cmp" aria-labelledby="fp-h-cmp">
     <div class="fp-why">
@@ -583,6 +594,25 @@ const geist = FONTS[0];
     background-size: 24px 24px; background-position: -1px -1px; box-shadow: inset 0 0 0 1px rgba(31, 29, 27, .04); }
   .fp-desk { position: relative; height: clamp(380px, 40vw, 700px); font-family: var(--mac); color: #1d1d1f; outline: none; }
   .fp-desk:focus-visible { box-shadow: inset 0 0 0 2px var(--pj-ink); border-radius: 22px 22px 0 0; }
+  :global(.pj.fp .fp-desk[data-ptr]:focus-visible) { outline: none !important; box-shadow: none !important; }
+  /* the short version: a hairline and four plain facts, no cards */
+  .fp-facts { margin-top: clamp(56px, 7vw, 96px); padding-top: clamp(24px, 3vw, 36px); border-top: 1px solid rgba(31, 29, 27, .14); background: #fff; }
+  .fp-facts dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; }
+  .fp-facts dl > div { padding: 0 clamp(16px, 2vw, 32px); border-left: 1px solid rgba(31, 29, 27, .14); }
+  .fp-facts dl > div:first-child { padding-left: 0; border-left: 0; }
+  .fp-facts dt { margin: 0; font: 600 clamp(32px, 3.3vw, 56px) / 1 var(--allo-head), var(--display); font-variation-settings: "ROND" 100; letter-spacing: -.035em; -webkit-text-stroke: 0; color: var(--pj-ink); }
+  .fp-facts dd { margin: 14px 0 0; max-width: 26ch; font-size: 16px; line-height: 1.5; color: var(--pj-2); }
+  @media (max-width: 900px) {
+    .fp-facts dl { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 32px; }
+    .fp-facts dl > div:nth-child(odd) { padding-left: 0; border-left: 0; }
+  }
+  @media (max-width: 560px) {
+    .fp-facts dl { grid-template-columns: 1fr; row-gap: 0; }
+    .fp-facts dl > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: baseline; padding: 18px 0; border-left: 0; border-top: 1px solid rgba(31, 29, 27, .14); }
+    .fp-facts dl > div:first-child { border-top: 0; padding-top: 0; }
+    .fp-facts dt { font-size: clamp(24px, 7vw, 30px); }
+    .fp-facts dd { margin: 0; font-size: 15px; }
+  }
 
   .fp-win { display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; background: #fff; font-family: var(--mac); color: #1d1d1f;
     box-shadow: 0 0 0 .5px rgba(0, 0, 0, .18), 0 1px 2px rgba(0, 0, 0, .06), 0 18px 48px -12px rgba(30, 30, 40, .28); }

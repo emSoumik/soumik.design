@@ -68,30 +68,34 @@ html .pj.fp[data-take="2"] h3 { letter-spacing: -.025em !important; }
 
 
 /* ---- the hero's desk: a white board with a fine dot grid, its edge in the selected font's colour, and a compact Macintosh on it.
-   the demo is the Mac's screen: .fp-desk is the glass (4:3), the beige body is drawn round it with ::before, the chin is the in-flow strip below.
-   every size is a fraction of the body's width (--mac), so the whole Mac scales as one object */
+   the demo is the Mac's screen: .fp-desk is the glass (4:3, square on phones), the beige body is drawn round it with ::before, the chin is the in-flow strip below.
+   every size is a fraction of the body's width (--mac), so the whole Mac scales as one object. the screen's contents are laid out once
+   at a fixed logical size (800x600, 400x400 on phones) and scaled to the glass by stickers.ts (--k), so nothing reflows or clips at any width */
 .pj.fp[data-take="2"] .fp-wall { display: none; }
-.pj.fp[data-take="2"] .fp-box { --mac: min(62cqw, 760px); --bs: calc(var(--mac) * .085); --bt: calc(var(--mac) * .085); --cb: calc(var(--bt) * .8); --ch: calc(var(--mac) * .27);
-  --gw: calc(var(--mac) - 2 * var(--bs)); --sr: calc(var(--gw) * .05); --rc: calc(var(--mac) * .01); --top: 36px;
+.pj.fp[data-take="2"] .fp-box { --mac: min(72cqw, 940px); --bs: calc(var(--mac) * .075); --bt: calc(var(--mac) * .075); --cb: calc(var(--mac) * .045); --ch: calc(var(--mac) * .19);
+  --gw: calc(var(--mac) - 2 * var(--bs)); --sr: calc(var(--gw) * .035); --rc: calc(var(--mac) * .008); --top: 36px; --body-r: calc(var(--mac) * .06);
   overflow: visible; border-radius: 26px; background-color: #fff; background-image: var(--dots); background-size: 22px 22px; background-position: 4px 4px;
   box-shadow: inset 0 0 0 2px var(--bg), 0 10px 0 -4px rgba(31, 29, 27, .06); transition: box-shadow .5s var(--pj-ease); }
-.pj.fp[data-take="2"] .fp-desk { width: var(--gw); height: auto; aspect-ratio: 4 / 3; margin: calc(var(--bt) + var(--top)) auto 0; border-radius: var(--sr); background: #141312; }
-.pj.fp[data-take="2"] .fp-desk:focus-visible { box-shadow: none; outline: 3px solid var(--blue); outline-offset: calc(var(--rc) + 4px); border-radius: var(--sr); }
+.pj.fp[data-take="2"] .fp-desk { width: var(--gw); height: auto; aspect-ratio: 4 / 3; margin: calc(var(--bt) + var(--top)) auto 0; border-radius: var(--sr); background: #141312; outline: none; }
 /* the body: beige plastic, a hard ink edge and a flat shadow under it */
 .pj.fp[data-take="2"] .fp-desk::before { content: ""; position: absolute; z-index: -1; inset: calc(var(--bt) * -1) calc(var(--bs) * -1) calc(var(--ch) * -1);
-  border-radius: calc(var(--mac) * .075) calc(var(--mac) * .075) calc(var(--mac) * .03) calc(var(--mac) * .03);
-  background: #e6dcc8; box-shadow: 0 0 0 2px var(--pj-ink), 0 calc(var(--mac) * .022) 0 rgba(31, 29, 27, .14); }
+  border-radius: var(--body-r) var(--body-r) calc(var(--mac) * .03) calc(var(--mac) * .03);
+  background: #e6dcc8; box-shadow: 0 0 0 2px var(--pj-ink), 0 calc(var(--mac) * .02) 0 rgba(31, 29, 27, .14); }
+/* keyboard only: a ring that follows the body's outline. a mouse press never shows one */
+.pj.fp[data-take="2"] .fp-desk:focus-visible { outline: none; box-shadow: none; }
+.pj.fp[data-take="2"] .fp-desk:focus-visible:not([data-ptr])::before { box-shadow: 0 0 0 2px var(--pj-ink), 0 0 0 6px #fff, 0 0 0 8px var(--pj-ink); }
 /* the recess round the glass, one shade darker */
 .pj.fp[data-take="2"] .fp-desk::after { content: ""; position: absolute; z-index: 7; inset: calc(var(--rc) * -1); border: var(--rc) solid #d3c7ad; border-radius: calc(var(--sr) + var(--rc)); box-shadow: inset 0 0 0 2px rgba(31, 29, 27, .5); pointer-events: none; }
 .pj.fp[data-take="2"] .crt-glass { position: absolute; inset: 0; border-radius: var(--sr); background: #141312; pointer-events: none; }
-.pj.fp[data-take="2"] .crt-screen { --mbh: clamp(20px, 4.2cqw, 25px); --mf: clamp(10px, 2.3cqw, 13px);
-  position: absolute; inset: 0; overflow: hidden; container: scr / inline-size; border-radius: var(--sr); background-color: var(--bg); transition: background-color .5s var(--pj-ease);
-  font-family: var(--mac); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
-.pj.fp[data-take="2"] .crt-screen > .fp-win { box-shadow: 0 0 0 .5px rgba(0, 0, 0, .3), 0 14px 32px -10px rgba(0, 0, 0, .45); }
+.pj.fp[data-take="2"] .crt-screen { position: absolute; inset: 0; overflow: hidden; border-radius: var(--sr); background-color: var(--bg); transition: background-color .5s var(--pj-ease);
+  font-family: var(--mac-font, var(--mac)); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+/* the virtual screen: laid out at 800x600, scaled to whatever the glass is */
+.pj.fp[data-take="2"] .crt-fit { --mbh: 24px; --mf: 13px; position: absolute; left: 0; top: 0; width: 800px; height: 600px; transform-origin: 0 0; scale: var(--k, 1); }
+.pj.fp[data-take="2"] .crt-screen > .fp-win, .pj.fp[data-take="2"] .crt-fit > .fp-win { box-shadow: 0 0 0 .5px rgba(0, 0, 0, .3), 0 14px 32px -10px rgba(0, 0, 0, .45); }
 .pj.fp[data-take="2"] :is(.crt-vig, .crt-glare, .crt-line) { position: absolute; inset: 0; border-radius: var(--sr); pointer-events: none; }
-.pj.fp[data-take="2"] .crt-vig { z-index: 5; background: radial-gradient(ellipse at 50% 50%, transparent 66%, rgba(0, 0, 0, .22) 100%); }
+.pj.fp[data-take="2"] .crt-vig { z-index: 5; background: radial-gradient(ellipse at 50% 50%, transparent 66%, rgba(0, 0, 0, .2) 100%); }
 /* flat diagonal glass highlight, two bands, no blur */
-.pj.fp[data-take="2"] .crt-glare { z-index: 6; background: linear-gradient(112deg, rgba(255, 255, 255, .14) 0 12%, transparent 12% 16%, rgba(255, 255, 255, .08) 16% 18%, transparent 18%); }
+.pj.fp[data-take="2"] .crt-glare { z-index: 6; background: linear-gradient(112deg, rgba(255, 255, 255, .12) 0 12%, transparent 12% 16%, rgba(255, 255, 255, .07) 16% 18%, transparent 18%); }
 .pj.fp[data-take="2"] .crt-line { z-index: 6; inset: calc(50% - 2px) 0 auto; height: 4px; border-radius: 4px; background: #fff; opacity: 0; }
 
 /* power: the picture collapses to a line, then a dot; starting up runs it back. transform and opacity only */
@@ -104,66 +108,59 @@ html .pj.fp[data-take="2"] h3 { letter-spacing: -.025em !important; }
 @keyframes crt-line-off { 0%, 40% { opacity: 0; transform: scaleX(1); } 55% { opacity: 1; transform: scaleX(1); } 85% { opacity: 1; transform: scaleX(.05) scaleY(1.6); } 100% { opacity: 0; transform: scaleX(.01); } }
 @keyframes crt-line-on { 0% { opacity: 0; transform: scaleX(.01); } 20% { opacity: 1; transform: scaleX(.05) scaleY(1.6); } 55% { opacity: 1; transform: scaleX(1); } 70%, 100% { opacity: 0; transform: scaleX(1); } }
 
-/* ---- the macOS desktop inside the glass: menu bar, one drive icon, then the Finder and Quick Look windows */
-.pj.fp[data-take="2"] .mb { position: absolute; z-index: 3; inset: 0 0 auto; display: flex; align-items: center; gap: 1.15em; height: var(--mbh); padding: 0 .9em; font-size: var(--mf); line-height: 1; color: #1d1d1f; white-space: nowrap;
+/* ---- the macOS desktop inside the virtual screen (plain px at 800x600): menu bar, one drive icon, the Finder and Quick Look windows */
+.pj.fp[data-take="2"] .mb { position: absolute; z-index: 3; inset: 0 0 auto; display: flex; align-items: center; gap: 18px; height: var(--mbh); padding: 0 14px; font-size: var(--mf); line-height: 1; color: #1d1d1f; white-space: nowrap;
   background: rgba(255, 255, 255, .8); box-shadow: 0 .5px 0 rgba(0, 0, 0, .14); font-variant-numeric: tabular-nums; user-select: none; -webkit-user-select: none; pointer-events: none; }
-.pj.fp[data-take="2"] .mb svg { flex: none; width: auto; height: 1.2em; margin-right: -.1em; }
+.pj.fp[data-take="2"] .mb svg { flex: none; width: auto; height: 16px; margin-right: -4px; }
 .pj.fp[data-take="2"] .mb b { font-weight: 700; }
 .pj.fp[data-take="2"] .mb time { margin-left: auto; }
-.pj.fp[data-take="2"] .mb-hd { position: absolute; z-index: 1; top: calc(var(--mbh) + 4%); right: 3.5%; display: grid; justify-items: center; gap: .35em; width: clamp(52px, 13cqw, 76px); text-align: center; font-size: calc(var(--mf) * .88); line-height: 1.2; color: var(--hint, #fff); pointer-events: none; user-select: none; -webkit-user-select: none; }
-.pj.fp[data-take="2"] .mb-hd svg { width: 78%; height: auto; }
+.pj.fp[data-take="2"] .mb-hd { position: absolute; z-index: 1; top: 40px; right: 18px; display: grid; justify-items: center; gap: 4px; width: 84px; text-align: center; font-size: 12px; line-height: 1.2; color: var(--hint, #fff); pointer-events: none; user-select: none; -webkit-user-select: none; }
+.pj.fp[data-take="2"] .mb-hd svg { width: 64px; height: auto; }
 .pj.fp[data-take="2"] .mb-hd span { font-weight: 500; }
-.pj.fp[data-take="2"] .crt-screen .fp-bar { height: clamp(32px, 7cqw, 40px); }
-.pj.fp[data-take="2"] .fp-finder { left: 3%; top: calc(var(--mbh) + 4%); width: 78%; height: calc(100% - var(--mbh) - 8%); }
-.pj.fp[data-take="2"] .fp-ql { left: 21%; right: auto; top: calc(var(--mbh) + 3.5%); width: 77%; height: calc(100% - var(--mbh) - 7%); }
-.pj.fp[data-take="2"] .fp-conf { display: none; }
-.pj.fp[data-take="2"] .mb-hd { transition: opacity .2s; }
-.pj.fp[data-take="2"] .fp-stage[data-open] .mb-hd { opacity: 0; }
-.pj.fp[data-take="2"] .fp-main { grid-template-columns: 132px minmax(0, 1fr); }
-/* the kind column is dropped: names matter more at this size */
-.pj.fp[data-take="2"] .fp-head { grid-template-columns: 1fr; }
-.pj.fp[data-take="2"] .fp-head span:last-child, .pj.fp[data-take="2"] .fp-list .fp-kd { display: none; }
-.pj.fp[data-take="2"] .fp-list li { grid-template-columns: 20px minmax(0, 1fr); }
+.pj.fp[data-take="2"] .crt-fit .fp-bar { height: 40px; }
+.pj.fp[data-take="2"] .fp-finder { left: 20px; top: 44px; width: 640px; height: 524px; }
+.pj.fp[data-take="2"] .fp-ql { left: 292px; right: auto; top: 58px; width: 488px; height: 492px; }
+.pj.fp[data-take="2"] .fp-main { grid-template-columns: 168px minmax(0, 1fr); }
+.pj.fp[data-take="2"] .fp-head { grid-template-columns: 1fr 28%; }
+.pj.fp[data-take="2"] .fp-list li { grid-template-columns: 20px minmax(0, 1fr) 28%; }
 /* Finder looks idle while Quick Look is in front */
 .pj.fp[data-take="2"] .fp-stage[data-open] .fp-finder .fp-lights i { background: #d3d3d6; }
-@container scr (max-width: 520px) {
-  .pj.fp[data-take="2"] .fp-main { grid-template-columns: 112px minmax(0, 1fr); }
-  .pj.fp[data-take="2"] .fp-side { padding: 8px 6px; font-size: 12px; }
-}
-@container scr (max-width: 440px) {
-  .pj.fp[data-take="2"] .fp-finder { width: 94%; }
+/* phones: a square glass, 400x400, one column: the list at full width, Quick Look nearly full */
+@media (max-width: 640px) {
+  .pj.fp[data-take="2"] { overflow-x: visible; }
+  .pj.fp[data-take="2"] .crt-fit { height: 400px; width: 400px; }
+  .pj.fp[data-take="2"] .crt-fit .fp-bar { height: 38px; }
+  .pj.fp[data-take="2"] .fp-finder { left: 12px; top: 36px; width: 376px; height: 352px; }
+  .pj.fp[data-take="2"] .fp-ql { left: 12px; top: 36px; width: 376px; height: 352px; }
   .pj.fp[data-take="2"] .fp-main { grid-template-columns: minmax(0, 1fr); }
-  .pj.fp[data-take="2"] :is(.fp-side, .fp-head, .mb-hd, .mb .mb-x) { display: none; }
-  .pj.fp[data-take="2"] .fp-list { margin: 2px 6px; }
-  .pj.fp[data-take="2"] .fp-list li { height: 28px; font-size: 12px; gap: 6px; }
-  .pj.fp[data-take="2"] .fp-ql { left: 3%; width: 94%; }
-  .pj.fp[data-take="2"] .fp-ql .fq { padding: 14px 16px 18px; }
-  .pj.fp[data-take="2"] .fp-ql .fp-openwith { display: none; }
+  .pj.fp[data-take="2"] :is(.fp-side, .fp-head, .mb-hd, .mb .mb-x, .fp-ql .fp-openwith) { display: none; }
+  .pj.fp[data-take="2"] .fp-list li { grid-template-columns: 20px minmax(0, 1fr); height: 34px; }
+  .pj.fp[data-take="2"] .fp-list .fp-kd { display: none; }
 }
 
 /* the chin: a split line, the floppy drive, vents, the light and the one power button */
-.pj.fp[data-take="2"] .crt-chin { position: relative; z-index: 2; display: flex; align-items: center; gap: calc(var(--mac) * .03); width: var(--mac); height: calc(var(--ch) - var(--cb)); margin: var(--cb) auto 0; padding: 0 calc(var(--mac) * .1); }
+.pj.fp[data-take="2"] .crt-chin { position: relative; z-index: 2; display: flex; align-items: center; gap: calc(var(--mac) * .03); width: var(--mac); height: calc(var(--ch) - var(--cb)); margin: var(--cb) auto 0; padding: 0 calc(var(--mac) * .08); }
 .pj.fp[data-take="2"] .crt-chin::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: rgba(31, 29, 27, .5); box-shadow: 0 2px 0 rgba(255, 255, 255, .5); }
-.pj.fp[data-take="2"] .mac-drive { flex: none; display: grid; place-items: center; width: calc(var(--mac) * .27); height: calc(var(--mac) * .06); border-radius: calc(var(--mac) * .012); background: #d3c7ad; box-shadow: inset 0 0 0 2px rgba(31, 29, 27, .5); }
-.pj.fp[data-take="2"] .mac-drive i { width: 72%; height: max(5px, calc(var(--mac) * .011)); border-radius: 99px; background: var(--pj-ink); }
+.pj.fp[data-take="2"] .mac-drive { flex: none; display: grid; place-items: center; width: calc(var(--mac) * .22); height: calc(var(--mac) * .045); border-radius: calc(var(--mac) * .01); background: #d3c7ad; box-shadow: inset 0 0 0 2px rgba(31, 29, 27, .5); }
+.pj.fp[data-take="2"] .mac-drive i { width: 72%; height: max(5px, calc(var(--mac) * .009)); border-radius: 99px; background: var(--pj-ink); }
 .pj.fp[data-take="2"] .crt-gap { flex: 1; }
-.pj.fp[data-take="2"] .mac-vents { display: flex; gap: calc(var(--mac) * .012); }
-.pj.fp[data-take="2"] .mac-vents i { width: max(3px, calc(var(--mac) * .007)); height: calc(var(--mac) * .075); border-radius: 99px; background: #b3a78d; box-shadow: inset 0 0 0 1px rgba(31, 29, 27, .6); }
-.pj.fp[data-take="2"] .crt-led { flex: none; width: max(8px, calc(var(--mac) * .014)); aspect-ratio: 1; border-radius: 50%; background: #5a5a52; box-shadow: inset 0 0 0 1.5px var(--pj-ink); transition: background-color .3s; }
+.pj.fp[data-take="2"] .mac-vents { display: flex; gap: calc(var(--mac) * .01); }
+.pj.fp[data-take="2"] .mac-vents i { width: max(3px, calc(var(--mac) * .006)); height: calc(var(--mac) * .05); border-radius: 99px; background: #b3a78d; box-shadow: inset 0 0 0 1px rgba(31, 29, 27, .6); }
+.pj.fp[data-take="2"] .crt-led { flex: none; width: max(8px, calc(var(--mac) * .012)); aspect-ratio: 1; border-radius: 50%; background: #5a5a52; box-shadow: inset 0 0 0 1.5px var(--pj-ink); transition: background-color .3s; }
 .pj.fp[data-take="2"] .fp-box:not([data-crt="off"]) .crt-led { background: #3fdc6a; }
-.pj.fp[data-take="2"] .crt-btn { position: relative; flex: none; display: grid; place-items: center; width: max(32px, calc(var(--mac) * .06)); aspect-ratio: 1; margin-left: calc(var(--mac) * -.01); border-radius: 50%; border: 0; padding: 0; color: var(--pj-ink);
+.pj.fp[data-take="2"] .crt-btn { position: relative; flex: none; display: grid; place-items: center; width: max(32px, calc(var(--mac) * .05)); aspect-ratio: 1; margin-left: calc(var(--mac) * -.01); border-radius: 50%; border: 0; padding: 0; color: var(--pj-ink);
   background: #efe6d3; box-shadow: inset 0 0 0 2px var(--pj-ink), 0 3px 0 var(--pj-ink); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: translate .1s var(--pj-ease), box-shadow .1s, background-color .15s; }
 .pj.fp[data-take="2"] .crt-btn::before { content: ""; position: absolute; inset: 50%; width: max(100%, 44px); aspect-ratio: 1; translate: -50% -50%; }
 .pj.fp[data-take="2"] .crt-btn svg { width: 56%; height: 56%; }
 .pj.fp[data-take="2"] .crt-btn:active { translate: 0 3px; box-shadow: inset 0 0 0 2px var(--pj-ink); }
 .pj.fp[data-take="2"] .crt-power[aria-pressed="true"] { background: #ffd04a; }
-.pj.fp[data-take="2"] .crt-btn:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+.pj.fp[data-take="2"] .crt-btn:focus-visible { outline: 2px solid var(--pj-ink); outline-offset: 3px; }
 
 /* ---- the keyboard: a flat aluminium slab in front of the Mac, the four keys on it; the hint line sits just above */
-.pj.fp[data-take="2"] .fp-deck { display: flex; flex-direction: column; justify-content: flex-start; align-items: center; gap: 14px; padding: calc(var(--mac) * .05) 16px 30px; }
+.pj.fp[data-take="2"] .fp-deck { display: flex; flex-direction: column; justify-content: flex-start; align-items: center; gap: 14px; padding: calc(var(--mac) * .04) 16px 30px; }
 .pj.fp[data-take="2"] .fp-hint { order: 0; padding: 0; color: var(--pj-2); text-align: center; position: relative; }
 .pj.fp[data-take="2"] .fp-key.is-esc { display: grid; }
-.pj.fp[data-take="2"] .fp-keys { box-sizing: border-box; width: min(100%, calc(var(--mac) * .9)); gap: 6px; padding: 10px; border-radius: 16px; background: #eceef0; box-shadow: 0 0 0 2px var(--pj-ink), 0 5px 0 rgba(31, 29, 27, .14); }
+.pj.fp[data-take="2"] .fp-keys { box-sizing: border-box; width: min(100%, calc(var(--mac) * .8)); gap: 6px; padding: 10px; border-radius: 16px; background: #eceef0; box-shadow: 0 0 0 2px var(--pj-ink), 0 5px 0 rgba(31, 29, 27, .14); }
 .pj.fp[data-take="2"] .fp-key { width: 56px; height: 46px; border-radius: 8px; color: #6e6e73; background: #fff; box-shadow: inset 0 0 0 1px rgba(31, 29, 27, .16), 0 2px 0 rgba(31, 29, 27, .22); }
 .pj.fp[data-take="2"] .fp-key.is-space { flex: 1; width: auto; min-width: 0; }
 .pj.fp[data-take="2"] .fp-key.is-esc { margin-right: 0; padding: 0 0 7px 9px; }
@@ -243,12 +240,12 @@ html .pj.fp[data-take="2"] h3 { letter-spacing: -.025em !important; }
   .pj.fp[data-take="2"] .fp-deco[data-at^="stage"] .stk { left: var(--ml, auto); top: var(--mt, auto); right: var(--mrt, auto); bottom: var(--mb, auto); width: var(--mw, var(--w)); rotate: calc(var(--mr, 0deg) + var(--tilt, 0deg)); }
   .pj.fp[data-take="2"] .fp-deco[data-at^="stage"] .stk[data-hide="0"] { display: none; }
   .pj.fp[data-take="2"] .fp-deco[data-at^="stage"] .stk[data-only="m"] { display: block; }
-  /* the same Mac, smaller: the glass nearly fills the width, the chin keeps the drive, the light and the power button, no vents */
-  .pj.fp[data-take="2"] .fp-box { --mac: calc(100cqw - 14px); --bs: calc(var(--mac) * .05); --bt: calc(var(--mac) * .05); --cb: calc(var(--mac) * .045); --ch: calc(var(--mac) * .24); --top: 92px; border-radius: 22px; background-position: 2px 2px; }
-  .pj.fp[data-take="2"] .fp-desk { margin-top: calc(var(--bt) + var(--top)); }
+  /* the same Mac, smaller: a square glass nearly fills the width, the chin keeps the drive, the light and the power button, no vents */
+  .pj.fp[data-take="2"] .fp-box { --mac: calc(100cqw - 14px); --bs: calc(var(--mac) * .045); --bt: calc(var(--mac) * .045); --cb: calc(var(--mac) * .04); --ch: calc(var(--mac) * .2); --sr: calc(var(--gw) * .04); --top: 92px; border-radius: 22px; background-position: 2px 2px; }
+  .pj.fp[data-take="2"] .fp-desk { aspect-ratio: 1; margin-top: calc(var(--bt) + var(--top)); }
   .pj.fp[data-take="2"] .crt-chin { padding: 0 calc(var(--mac) * .07); gap: 10px; }
   .pj.fp[data-take="2"] .mac-vents { display: none; }
-  .pj.fp[data-take="2"] .mac-drive { width: calc(var(--mac) * .36); height: calc(var(--mac) * .08); }
+  .pj.fp[data-take="2"] .mac-drive { width: calc(var(--mac) * .34); height: calc(var(--mac) * .07); }
   .pj.fp[data-take="2"] .crt-btn { width: 36px; }
   .pj.fp[data-take="2"] .fp-deck { padding: 22px 7px 26px; }
   .pj.fp[data-take="2"] .fp-keys { width: 100%; gap: 5px; padding: 8px; }
@@ -261,6 +258,11 @@ html .pj.fp[data-take="2"] h3 { letter-spacing: -.025em !important; }
   .pj.fp[data-take="2"] .fp-install { margin-top: 140px; }
   .pj.fp[data-take="2"] .stk-face { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%); }
   .pj.fp[data-take="2"] .stk-face::after { width: 16px; height: 16px; }
+}
+/* narrower than 1100: only the note stays beside the Mac */
+@media (min-width: 641px) and (max-width: 1100px) {
+  .pj.fp[data-take="2"] .fp-deco[data-at="stage"] .stk:not([data-n="note"]) { display: none; }
+  .pj.fp[data-take="2"] .fp-deco[data-at="stage"] .stk[data-n="note"] { --w: 11cqw; }
 }
 @media (hover: hover) and (pointer: fine) {
   .pj.fp[data-take="2"] .stk:not(.is-drag):hover { --s: 1.04; }
