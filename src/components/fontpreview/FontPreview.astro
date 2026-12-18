@@ -12,6 +12,7 @@ import './takes/paper.css';
 import './takes/stickers.css';
 import './takes/collage.css';
 import './takes/doodle.css';
+import './takes/macbook.css';
 
 const REPO = 'https://github.com/emSoumik/font-preview';
 const DMG = 'https://github.com/emSoumik/font-preview/releases/latest';
@@ -398,6 +399,7 @@ const geist = FONTS[0];
   import { mount as mountStickers } from './takes/stickers';
   import { mount as mountCollage } from './takes/collage';
   import { mount as mountDoodle } from './takes/doodle';
+  import { mount as mountMacbook } from './takes/macbook';
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -515,7 +517,7 @@ const geist = FONTS[0];
   // the takes: each look mounts its own bits (they stay idle unless their take is on). in dev a bar at the bottom left switches
   // looks live (and ?take=2 works on load); production ships the TAKE set in takes/take.ts
   const art = document.querySelector<HTMLElement>('.pj.fp')!;
-  [mountStickers, mountCollage, mountDoodle].forEach((m) => m(art));
+  [mountStickers, mountCollage, mountDoodle, mountMacbook].forEach((m) => m(art));
   if (import.meta.env.DEV) {
     const set = (n: string) => {
       art.dataset.take = n;

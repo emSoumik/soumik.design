@@ -1,0 +1,76 @@
+/* a MacBook for takes 1, 3 and 4 on wide screens (takes/macbook.ts). off: the wrappers vanish (display: contents) and everything the module adds
+   is hidden, so the flat layouts stay as they were. on (root has data-mbp): the lid, the base slab, and the demo as a 1024x640 desktop scaled to the glass. */
+.pj.fp .mbp, .pj.fp .mbp-lid, .pj.fp .mbp-glass { display: contents; }
+.pj.fp .mbp-base, .pj.fp .mbp-notch, .pj.fp .mbp-ring, .pj.fp .mbp-menu, .pj.fp .mbp-dock { display: none; }
+
+.pj.fp[data-mbp] .fp-box { padding-top: 44px; }
+.pj.fp[data-mbp] .mbp { display: block; position: relative; z-index: 1; width: min(100% - 96px, 1180px); margin: 0 auto; container-type: inline-size; --mk: 1; }
+.pj.fp[data-mbp] .mbp-lid { display: block; position: relative; padding: 1cqw 1cqw 1.5cqw; border-radius: 1.4cqw 1.4cqw .4cqw .4cqw; background: #0b0b0c;
+  box-shadow: 0 0 0 1px #b4b7be, inset 0 0 0 1px #26272a; }
+.pj.fp[data-mbp] .mbp-glass { display: block; position: relative; overflow: hidden; aspect-ratio: 16 / 10; border-radius: 1cqw; background: #fff; isolation: isolate; }
+
+/* the base slab: wider than the lid, a thumb notch at the top centre, tapered ends, a soft shadow */
+.pj.fp[data-mbp] .mbp-base { display: block; position: relative; height: 1.5cqw; margin: 0 -3%; border-radius: .2cqw .2cqw 1.6cqw 1.6cqw / .2cqw .2cqw 100% 100%;
+  background: linear-gradient(#d9dbe0, #c4c7cd); box-shadow: 0 .12cqw 0 #9c9fa6, inset 0 .1cqw 0 #eceef1; }
+.pj.fp[data-mbp] .mbp-base::before { content: ""; position: absolute; left: 50%; top: 0; width: 14cqw; height: .62cqw; translate: -50% 0; border-radius: 0 0 50% 50% / 0 0 100% 100%;
+  background: linear-gradient(#9fa3aa, #c2c5cb); box-shadow: inset 0 .08cqw 0 rgba(0, 0, 0, .12); }
+.pj.fp[data-mbp] .mbp::after { content: ""; position: absolute; z-index: -1; left: 4%; right: 4%; bottom: -1.8cqw; height: 2.6cqw; border-radius: 50%; background: rgba(20, 22, 32, .34); filter: blur(10px); pointer-events: none; }
+
+/* the notch hangs from the top centre of the glass, sized in the desktop's own units; the camera is a dot in it */
+.pj.fp[data-mbp] .mbp-notch { display: block; position: absolute; z-index: 5; left: 50%; top: 0; width: calc(var(--mk) * 128px); height: calc(var(--mk) * 28px); translate: -50% 0;
+  background: #0b0b0c; border-radius: 0 0 calc(var(--mk) * 10px) calc(var(--mk) * 10px); pointer-events: none; }
+.pj.fp[data-mbp] .mbp-notch::before, .pj.fp[data-mbp] .mbp-notch::after { content: ""; position: absolute; top: 0; width: calc(var(--mk) * 8px); height: calc(var(--mk) * 8px); }
+.pj.fp[data-mbp] .mbp-notch::before { right: 100%; background: radial-gradient(circle at 0 100%, transparent calc(var(--mk) * 8px - .5px), #0b0b0c calc(var(--mk) * 8px)); }
+.pj.fp[data-mbp] .mbp-notch::after { left: 100%; background: radial-gradient(circle at 100% 100%, transparent calc(var(--mk) * 8px - .5px), #0b0b0c calc(var(--mk) * 8px)); }
+.pj.fp[data-mbp] .mbp-notch i { position: absolute; left: 50%; top: 50%; width: calc(var(--mk) * 7px); height: calc(var(--mk) * 7px); translate: -50% -50%; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #2c3340, #12151b 60%); box-shadow: 0 0 0 calc(var(--mk) * 1px) #1c1e24; }
+/* the keyboard ring follows the glass, painted over the desktop so the menu bar can't cover it */
+.pj.fp[data-mbp] .mbp-ring { display: block; position: absolute; inset: 0; z-index: 6; border-radius: inherit; pointer-events: none; }
+.pj.fp[data-mbp] .mbp-glass:has(.fp-desk:focus-visible:not([data-ptr])) .mbp-ring { box-shadow: inset 0 0 0 3px var(--pj-ink, #1f1d1b), inset 0 0 0 5px #fff; }
+
+/* the logical desktop */
+.pj.fp[data-mbp] .fp-desk { position: absolute; left: 0; top: 0; width: 1024px; height: 640px; transform-origin: 0 0; scale: var(--mk); z-index: auto; background: #fff; overflow: hidden; }
+.pj.fp[data-mbp] .fp-desk:focus-visible { box-shadow: none; }
+.pj.fp[data-mbp] .fp-finder { left: 36px; top: 72px; width: 560px; height: 400px; }
+.pj.fp[data-mbp] .fp-head { grid-template-columns: 1fr 110px; }
+.pj.fp[data-mbp] .fp-list li { grid-template-columns: 20px 1fr 110px; }
+.pj.fp[data-mbp] .fp-ql { left: auto; right: 36px; top: 56px; width: 450px; height: 500px; }
+
+.pj.fp[data-mbp] .fp-qlbar .fp-title { max-width: 32%; }
+.pj.fp[data-mbp] .mbp-menu { display: flex; align-items: center; gap: 16px; position: absolute; z-index: 3; left: 0; right: 0; top: 0; height: 28px; padding: 0 14px; background: #fff; border-bottom: .5px solid rgba(0, 0, 0, .12);
+  font: 400 13px/1 var(--mac); color: #1d1d1f; white-space: nowrap; user-select: none; -webkit-user-select: none; pointer-events: none; }
+.pj.fp[data-mbp] .mbp-apple { width: 14px; height: 14px; margin-right: 2px; }
+.pj.fp[data-mbp] .mbp-app { font-weight: 700; }
+.pj.fp[data-mbp] .mbp-st { display: flex; align-items: center; gap: 12px; margin-left: auto; font-style: normal; }
+.pj.fp[data-mbp] .mbp-st svg:nth-child(1) { width: 25px; height: 14px; }
+.pj.fp[data-mbp] .mbp-st svg:nth-child(2) { width: 20px; height: 14px; }
+.pj.fp[data-mbp] .mbp-st time { font-variant-numeric: tabular-nums; }
+
+.pj.fp[data-mbp] .mbp-dock { display: flex; align-items: center; gap: 8px; position: absolute; z-index: 3; left: 50%; bottom: 8px; translate: -50% 0; height: 56px; padding: 0 8px; border-radius: 18px;
+  background: #fff; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .16), 0 6px 20px -6px rgba(20, 22, 32, .22); pointer-events: auto; }
+.pj.fp[data-mbp] .mbp-ic { position: relative; display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 10px; transform-origin: 50% 100%;
+  transform: scale(var(--s, 1)); transition: transform .14s cubic-bezier(.3, 1.3, .5, 1); }
+.pj.fp[data-mbp] .mbp-ic svg, .pj.fp[data-mbp] .mbp-ic img { display: block; width: 100%; height: 100%; }
+.pj.fp[data-mbp] .mbp-ic.is-gear { background: #8e8e93; color: #fff; }
+.pj.fp[data-mbp] .mbp-ic.is-gear svg { width: 26px; height: 26px; }
+.pj.fp[data-mbp] .mbp-ic.is-trash { color: #5d5d61; }
+.pj.fp[data-mbp] .mbp-ic.is-trash svg { width: 28px; height: 28px; }
+.pj.fp[data-mbp] .mbp-ic[data-run]::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: #5d5d61; }
+.pj.fp[data-mbp] .mbp-sep { width: 1px; height: 36px; background: rgba(0, 0, 0, .14); }
+.pj.fp[data-mbp] .mbp-tip { position: absolute; left: var(--tx, 50%); bottom: calc(100% + 10px); translate: -50% 4px; padding: 5px 10px; border-radius: 7px; background: #fff; font: 500 12px/1.2 var(--mac); color: #1d1d1f; white-space: nowrap;
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .16), 0 4px 12px -4px rgba(20, 22, 32, .25); opacity: 0; pointer-events: none; transition: opacity .12s, translate .14s; }
+.pj.fp[data-mbp] .mbp-tip[data-on] { opacity: 1; translate: -50% 0; }
+
+/* take 3 and 4 style the box and windows for the flat page: put the laptop's room back, and keep the windows plain on the glass */
+.pj.fp.fp[data-mbp][data-take="3"] .fp-box, html .pj.fp[data-mbp][data-take="4"] .fp-box { padding-top: 44px; }
+html .pj.fp[data-mbp][data-take] .fp-win.fp-finder, html .pj.fp[data-mbp][data-take] .fp-win.fp-ql { border-radius: 12px;
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .18), 0 1px 2px rgba(0, 0, 0, .06), 0 18px 48px -12px rgba(30, 30, 40, .28); }
+
+/* the keys and hint sit under the laptop */
+.pj.fp[data-mbp] .fp-deck { margin-top: 26px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pj.fp[data-mbp] .mbp-ic, .pj.fp[data-mbp] .mbp-tip { transition: none; }
+}
+/* take 3's caption would sit half behind the lid */
+.pj.fp.fp[data-mbp][data-take="3"] .c-big { display: none; }
