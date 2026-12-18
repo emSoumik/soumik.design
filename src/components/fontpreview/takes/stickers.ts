@@ -6,6 +6,7 @@ export function mount(root: HTMLElement) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let ac: AbortController | null = null;
   let mo: MutationObserver | null = null;
+  let hro: ResizeObserver | null = null;
   let clock = 0;
   let top = 20;
   let built = false;
@@ -309,9 +310,31 @@ export function mount(root: HTMLElement) {
     });
   };
 
+  // the hero's stickers sit on the title's own lines: measure the h1 (right edge, top, height) and how much room is left beside it
+  const heroEl = root.querySelector<HTMLElement>('.fp-hero');
+  const measureHero = () => {
+    const h1 = heroEl?.querySelector<HTMLElement>('h1');
+    if (!heroEl || !h1) return;
+    const hr = heroEl.getBoundingClientRect(), r = h1.getBoundingClientRect();
+    const pr = heroEl.querySelector('.fp-pitch')?.getBoundingClientRect();
+    const side = pr && pr.top < r.bottom - 4;
+    const room = (side && pr ? pr.left : hr.right) - r.right;
+    heroEl.style.setProperty('--h1r', Math.round(r.right - hr.left) + 'px');
+    heroEl.style.setProperty('--h1t', Math.round(r.top - hr.top) + 'px');
+    heroEl.style.setProperty('--h1h', Math.round(r.height) + 'px');
+    heroEl.dataset.room = room >= 150 ? 'wide' : room >= 76 ? 'narrow' : 'none';
+  };
+
   const start = () => {
     if (ac) return;
     build();
+    if (heroEl) {
+      hro = new ResizeObserver(measureHero);
+      hro.observe(heroEl);
+      heroEl.querySelector('h1') && hro.observe(heroEl.querySelector('h1') as Element);
+      document.fonts?.ready.then(measureHero);
+      measureHero();
+    }
     ac = new AbortController();
     root.addEventListener('pointerdown', down, { signal: ac.signal });
     tick();
@@ -328,6 +351,8 @@ export function mount(root: HTMLElement) {
     ac = null;
     mo?.disconnect();
     mo = null;
+    hro?.disconnect();
+    hro = null;
     clearInterval(clock);
     // off this take the monitor is simply on again
     if (box) delete box.dataset.crt;

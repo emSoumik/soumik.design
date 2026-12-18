@@ -34,9 +34,7 @@ const pix = (rows: string[], cls: Record<string, string>) =>
     return out;
   }).join('');
 
-const AA = word('Aa');
 const SPACE = word('Space');
-const BULB = ['..oooooo..', '.oggggggo.', 'oghggggggo', 'oghggggggo', 'oggggggggo', 'oggggggggo', '.oggggggo.', '..oggggo..', '...oggo...', '...oooo...', '...obbo...', '....oo....'];
 const ARROW = ['..XXXXXX....', '.XX....XX...', 'XX......XX..', '........XX..', '........XX..', '........XX..', '........XX..', '......XXXXXX', '.......XXXX.', '........XX..'];
 // the pixel circle with a face
 const FACE = Array.from({ length: 21 }, (_, y) => Array.from({ length: 21 }, (_, x) => ((x - 10) ** 2 + (y - 10) ** 2 <= 10.3 ** 2 ? 'f' : '.')).join(''));
@@ -47,21 +45,158 @@ stamp(12, [5, 15], 'k'); stamp(13, [6, 14], 'k'); stamp(14, [7, 8, 9, 10, 11, 12
 const SPARK = ['...X...', '...X...', '.XXXXX.', 'XXXXXXX', '.XXXXX.', '...X...', '...X...'];
 const MUGP = ['.X.X.X.', '.......', 'XXXXXX.', 'XXXXXXX', 'XXXXXXX', 'XXXXX.X', '.XXXX..'];
 const CLOUD = ['..XXX....', '.XXXXXX..', 'XXXXXXXXX', 'XXXXXXXXX', '.........', '.X..X..X.', '..X..X..X'];
+
+// ---- pixel toolkit for the hero key and the four facts: every object is drawn cell by cell on a grid and every svg is sized in whole cells
+// (width = columns x --u), so all of them share one cell size. '.' is empty; other characters pick a palette class
+const PAL: Record<string, string> = { k: 'pk', w: 'pw', y: 'py', g: 'pg', n: 'pn', r: 'pr', s: 'ps' };
+const F: Record<string, string[]> = {
+  ' ': ['.', '.', '.', '.', '.'], '.': ['.', '.', '.', '.', 'X'], '-': ['...', '...', 'XXX', '...', '...'],
+  '>': ['X..', '.X.', '..X', '.X.', 'X..'], '…': ['.....', '.....', '.....', '.....', 'X.X.X'], '?': ['XX.', '..X', '.X.', '...', '.X.'], '/': ['..X', '..X', '.X.', 'X..', 'X..'],
+  '1': ['.X.', 'XX.', '.X.', '.X.', 'XXX'], '2': ['XX.', '..X', '.X.', 'X..', 'XXX'], '5': ['XXX', 'X..', 'XX.', '..X', 'XX.'],
+  D: ['XX.', 'X.X', 'X.X', 'X.X', 'XX.'], G: ['.XX', 'X..', 'X.X', 'X.X', '.XX'], M: ['X.X', 'XXX', 'XXX', 'X.X', 'X.X'], B: ['XX.', 'X.X', 'XX.', 'X.X', 'XX.'], I: ['XXX', '.X.', '.X.', '.X.', 'XXX'], L: ['X..', 'X..', 'X..', 'X..', 'XXX'], S: ['XXX', 'X..', 'XXX', '..X', 'XXX'],
+  // lowercase is 4 wide with a real x-height; l is a bare bar so it never reads as a 1
+  a: ['.XX.', '...X', '.XXX', 'X..X', '.XXX'], c: ['.XXX', 'X...', 'X...', 'X...', '.XXX'], d: ['...X', '...X', '.XXX', 'X..X', '.XXX'], e: ['.XX.', 'X..X', 'XXXX', 'X...', '.XXX'],
+  f: ['..XX', '.X..', 'XXX.', '.X..', '.X..'], l: ['X', 'X', 'X', 'X', 'X'], n: ['XXX.', 'X..X', 'X..X', 'X..X', 'X..X'], p: ['XXX.', 'X..X', 'XXX.', 'X...', 'X...'],
+  r: ['XXX.', 'X..X', 'X...', 'X...', 'X...'], s: ['.XXX', 'X...', '.XX.', '...X', 'XXX.'], t: ['.X..', 'XXX.', '.X..', '.X..', '..XX'], u: ['X..X', 'X..X', 'X..X', 'X..X', '.XXX'], y: ['X..X', 'X..X', '.XXX', '...X', 'XXX.'],
+};
+type G = string[][];
+const mk = (w: number, h: number): G => Array.from({ length: h }, () => Array<string>(w).fill('.'));
+const fill = (g: G, x: number, y: number, w: number, h: number, c: string) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (g[j]?.[i] !== undefined) g[j][i] = c; };
+// a box with its four corner cells clipped: the pixel idea of a rounded rect
+const rbox = (g: G, x: number, y: number, w: number, h: number, c: string) => { fill(g, x, y, w, h, c); [[x, y], [x + w - 1, y], [x, y + h - 1], [x + w - 1, y + h - 1]].forEach(([a, b]) => { g[b][a] = '.'; }); };
+const disc = (g: G, cx: number, cy: number, r: number, c: string) => { for (let j = 0; j < g.length; j++) for (let i = 0; i < g[0].length; i++) if (Math.hypot(i + .5 - cx, j + .5 - cy) <= r) g[j][i] = c; };
+const line = (g: G, x0: number, y0: number, x1: number, y1: number, c: string, t = 1) => {
+  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+  for (let k = 0; k <= n; k++) fill(g, Math.round(x0 + ((x1 - x0) * k) / n), Math.round(y0 + ((y1 - y0) * k) / n), t, t, c);
+};
+const tw = (s: string) => [...s].reduce((n, ch, i) => n + F[ch][0].length + (i ? 1 : 0), 0);
+const text = (g: G, x: number, y: number, s: string, c: string) => {
+  let cx = x;
+  for (const ch of s) { F[ch].forEach((row, j) => [...row].forEach((v, i) => { if (v === 'X') g[y + j][cx + i] = c; })); cx += F[ch][0].length + 1; }
+};
+const put = (g: G, x: number, y: number, sp: string[]) => sp.forEach((row, j) => [...row].forEach((c, i) => { if (c !== '.' && g[y + j]?.[x + i] !== undefined) g[y + j][x + i] = c; }));
+const rowsOf = (g: G) => g.map((r) => r.join(''));
+const svgOf = (g: G) => pix(rowsOf(g), PAL);
+
+// the Space key: a cap of 50 x 14 cells on a base that shows 3 rows of side; pressing it drops the cap two rows. its legend is a 5-wide lowercase
+// with a real x-height (5 rows) and the p's tail going two rows below
+const LEG: Record<string, string[]> = {
+  s: ['.XXXX', 'X....', '.XXX.', '....X', 'XXXX.'], p: ['XXXX.', 'X...X', 'X...X', 'X...X', 'XXXX.', 'X....', 'X....'], a: ['.XXX.', '....X', '.XXXX', 'X...X', '.XXXX'],
+  c: ['.XXXX', 'X....', 'X....', 'X....', '.XXXX'], e: ['.XXX.', 'X...X', 'XXXXX', 'X....', '.XXXX'],
+};
+const KW = 50, KH = 14;
+const capGrid = mk(KW, KH); rbox(capGrid, 0, 0, KW, KH, 'k'); rbox(capGrid, 1, 1, KW - 2, KH - 2, 'w'); fill(capGrid, 3, KH - 4, KW - 6, 1, 'g');
+{ let x = Math.floor((KW - (5 * 5 + 4)) / 2); for (const ch of 'space') { LEG[ch].forEach((row, j) => [...row].forEach((v, i) => { if (v === 'X') capGrid[3 + j][x + i] = 'k'; })); x += 6; } }
+const baseGrid = mk(KW + 3, KH + 6); rbox(baseGrid, 3, 5, KW, KH + 1, 's'); rbox(baseGrid, 0, 3, KW, KH, 'k');
+const KEY_CAP = svgOf(capGrid), KEY_BASE = svgOf(baseGrid);
+
+// 1 one command: a terminal with the pasted line and a block cursor (the cursor is its own rect so it can blink)
+const term = (narrow: boolean) => {
+  const t1 = tw('curl'), t2 = tw('-fsSL…'), sp = tw(' ') + 2;
+  const w = narrow ? 3 + tw('-fsSL') + 3 : 3 + 6 + t1 + sp + t2 + 2 + 3 + 2, h = narrow ? 26 : 15, g = mk(w + 2, h + 2);
+  rbox(g, 2, 2, w, h, 's'); rbox(g, 0, 0, w, h, 'k');
+  [3, 7, 11].forEach((x) => fill(g, x, 2, 2, 2, 'g'));
+  if (narrow) {
+    text(g, 3, 6, '>', 'n'); text(g, 8, 6, 'curl', 'w'); text(g, 3, 13, '-fsSL', 'w'); text(g, 3, 20, '…', 'w');
+    return { g, cur: { x: 10, y: 20, w: 3, h: 5 } };
+  }
+  const x1 = 9, x2 = x1 + t1 + sp;
+  text(g, 3, 6, '>', 'n'); text(g, x1, 6, 'curl', 'w'); text(g, x2, 6, '-fsSL…', 'w');
+  return { g, cur: { x: x2 + t2 + 2, y: 6, w: 3, h: 5 } };
+};
+// 2 2.5 MB: a floppy with its shutter, and the size on the label
+const floppy = () => {
+  const b = 26, g = mk(b + 2, b + 2);
+  rbox(g, 2, 2, b, b, 's'); rbox(g, 0, 0, b, b, 'k');
+  [[b - 1, 0], [b - 2, 0], [b - 3, 0], [b - 1, 1], [b - 2, 1], [b - 1, 2]].forEach(([x, y]) => { g[y][x] = '.'; });
+  fill(g, 6, 1, 13, 9, 'g'); fill(g, 14, 2, 3, 6, 'k');
+  fill(g, 3, 13, 20, 11, 'w');
+  text(g, 3 + Math.floor((20 - tw('DMG')) / 2), 16, 'DMG', 'k');
+  return g;
+};
+// 3 updates itself: a clock, and the one question it asks
+const clock = (g: G, x: number, y: number, r: number) => {
+  const c = mk(r * 2, r * 2); disc(c, r, r, r, 'k'); disc(c, r, r, r - 1, 'w');
+  fill(c, r - 1, 1, 2, 2, 'k'); fill(c, r - 1, r * 2 - 3, 2, 2, 'k'); fill(c, 1, r - 1, 2, 2, 'k'); fill(c, r * 2 - 3, r - 1, 2, 2, 'k');
+  line(c, r - 1, r - 1, r - 1, 3, 'k', 2); line(c, r - 1, r - 1, r + 3, r - 1, 'k', 2);
+  put(g, x, y, rowsOf(c));
+};
+const ask = (narrow: boolean) => {
+  const bw = tw('Install?') + 6, w = narrow ? 30 : 23 + bw + 2, h = narrow ? 24 : 26, g = mk(w, h);
+  if (narrow) {
+    clock(g, 0, 7, 8);
+    rbox(g, 15, 2, 13, 11, 's'); rbox(g, 13, 0, 13, 11, 'k'); rbox(g, 14, 1, 11, 9, 'y'); text(g, 18, 3, '?', 'k'); put(g, 14, 11, ['kk', 'k.']);
+    return g;
+  }
+  clock(g, 0, 3, 10);
+  rbox(g, 25, 6, bw, 13, 's'); rbox(g, 23, 4, bw, 13, 'k'); rbox(g, 24, 5, bw - 2, 11, 'y'); text(g, 26, 8, 'Install?', 'k'); put(g, 25, 17, ['kk', 'k.']);
+  text(g, 24, 20, '1/day', 'k');
+  return g;
+};
+// 4 stays private: a padlock, and the network crossed out
+const lock = (w: number, h: number) => {
+  const g = mk(w + 2, h + 2), sh = Math.round(h * .36);
+  rbox(g, 2, sh + 2, w, h - sh, 's');
+  rbox(g, 3, 0, w - 6, sh + 4, 'k'); rbox(g, 5, 2, w - 10, sh + 3, '.');
+  rbox(g, 0, sh, w, h - sh, 'k'); rbox(g, 1, sh + 1, w - 2, h - sh - 2, 'y'); fill(g, 2, sh + 2, 1, 3, 'w');
+  const cy = sh + Math.round((h - sh) / 2) - 1; disc(g, w / 2, cy, 2.2, 'k'); fill(g, w / 2 - 1, cy, 2, 5, 'k');
+  return g;
+};
+const wifi = (w: number, h: number, radii: number[]) => {
+  const g = mk(w, h), cx = w / 2, cy = h - 1;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const dx = i + .5 - cx, dy = j + .5 - cy, d = Math.hypot(dx, dy);
+    if (dy < 0 && Math.abs(dx) <= -dy * 1.05 && radii.some((r) => Math.abs(d - r) < .75)) g[j][i] = 'k';
+  }
+  disc(g, cx, cy, 1.4, 'k');
+  line(g, 0, 0, w - 1, h - 1, 'w', 4); line(g, 0, 0, w - 1, h - 1, 'r', 2);
+  return g;
+};
+const privacy = (narrow: boolean) => {
+  const L = narrow ? lock(14, 17) : lock(18, 22), W = narrow ? wifi(12, 9, [3.5, 6.5]) : wifi(20, 16, [4.6, 9.2, 13.8]);
+  const g = mk(L[0].length + 3 + W[0].length, L.length); put(g, 0, 0, rowsOf(L)); put(g, L[0].length + 3, narrow ? 4 : 5, rowsOf(W));
+  return g;
+};
+const cell = (g: G) => ({ w: g[0].length, h: g.length, html: svgOf(g) });
+const T = [term(false), term(true)], FL = cell(floppy()), UP = [cell(ask(false)), cell(ask(true))], PV = [cell(privacy(false)), cell(privacy(true))];
+const TT = T.map((t) => ({ ...cell(t.g), cur: t.cur }));
 const K = { X: 'ink' };
 ---
 {at === 'hero' && (
   <div class="fp-deco" data-take="3" data-at="hero" aria-hidden="true">
-    <svg class="c-aa" viewBox="0 0 13 7" shape-rendering="crispEdges"><Fragment set:html={pix(AA.slice(0, 7), { X: 'aa' })} /></svg>
-    <span class="c-live" data-c-live>G</span>
-    <span class="c-year">(2026)</span>
-    <span class="c-note"><em>Press space</em></span>
-    <svg class="c-arrow" viewBox="0 0 12 10" shape-rendering="crispEdges"><Fragment set:html={pix(ARROW, { X: 'ink' })} /></svg>
-    <div class="c-bulb" data-c-bulb>
-      <svg viewBox="-3 -3 16 18" shape-rendering="crispEdges" overflow="visible">
-        <circle class="halo h2" cx="5" cy="5" r="9.5" /><circle class="halo h1" cx="5" cy="5" r="7" />
-        <Fragment set:html={pix(BULB, { o: 'ink', g: 'glass', h: 'hi', b: 'base' })} />
+    <div class="c-rise"></div>
+    <svg class="c-key" viewBox={`0 0 ${KW + 3} ${KH + 6}`} shape-rendering="crispEdges">
+      <g class="k-base"><Fragment set:html={KEY_BASE} /></g>
+      <g class="k-top"><Fragment set:html={KEY_CAP} /></g>
+    </svg>
+  </div>
+)}
+{at === 'fact-cmd' && (
+  <div class="fp-deco c-fact" data-take="3" data-at="fact-cmd" aria-hidden="true">
+    {TT.map((t, i) => (
+      <svg class={`c-art ${i ? 'c-narrow' : 'c-wide'}`} viewBox={`0 0 ${t.w} ${t.h}`} style={`--cols:${t.w};--rows:${t.h}`} shape-rendering="crispEdges">
+        <Fragment set:html={t.html} /><rect class="cur" x={t.cur.x} y={t.cur.y} width={t.cur.w} height={t.cur.h} />
       </svg>
-    </div>
+    ))}
+  </div>
+)}
+{at === 'fact-size' && (
+  <div class="fp-deco c-fact" data-take="3" data-at="fact-size" aria-hidden="true">
+    <svg class="c-art" viewBox={`0 0 ${FL.w} ${FL.h}`} style={`--cols:${FL.w};--rows:${FL.h}`} shape-rendering="crispEdges"><Fragment set:html={FL.html} /></svg>
+  </div>
+)}
+{at === 'fact-update' && (
+  <div class="fp-deco c-fact" data-take="3" data-at="fact-update" aria-hidden="true">
+    {UP.map((t, i) => (
+      <svg class={`c-art ${i ? 'c-narrow' : 'c-wide'}`} viewBox={`0 0 ${t.w} ${t.h}`} style={`--cols:${t.w};--rows:${t.h}`} shape-rendering="crispEdges"><Fragment set:html={t.html} /></svg>
+    ))}
+  </div>
+)}
+{at === 'fact-private' && (
+  <div class="fp-deco c-fact" data-take="3" data-at="fact-private" aria-hidden="true">
+    {PV.map((t, i) => (
+      <svg class={`c-art ${i ? 'c-narrow' : 'c-wide'}`} viewBox={`0 0 ${t.w} ${t.h}`} style={`--cols:${t.w};--rows:${t.h}`} shape-rendering="crispEdges"><Fragment set:html={t.html} /></svg>
+    ))}
   </div>
 )}
 {at === 'stage' && (

@@ -10,16 +10,15 @@
   --ck: #1f1d1b; --cy: #f6e7a4; --cm: #ffd04a; --cg: #a8d5a2;
   --aa: #1f1d1b;
 }
-.pj.fp.fp[data-take="3"] .fp-deco :is(.c-aa, .c-live, .c-bulb, .c-photo) {
+.pj.fp.fp[data-take="3"] .fp-deco :is(.c-photo) {
   translate: calc(var(--px, 0) * var(--k, 0) * 1px) calc(var(--py, 0) * var(--k, 0) * .6px);
 }
 
 /* ---- headlines: one big black grotesque; h2 start with an italic serif capital and end with a pixel aside */
 html .pj.fp.fp[data-take="3"] h1 {
-  font-family: var(--allo-head) !important; font-weight: 800 !important; font-size: min(18.4vw, 340px) !important; line-height: .86 !important;
-  letter-spacing: -.06em !important; font-variation-settings: "ROND" 0 !important; white-space: nowrap; margin: 0 !important;
+  font-family: var(--allo-head) !important; font-weight: 800 !important; font-size: min(18.2cqw, 340px) !important; line-height: .84 !important;
+  letter-spacing: -.06em !important; font-variation-settings: "ROND" 0 !important; white-space: nowrap; margin: 0 0 0 -.05em !important;
 }
-html .pj.fp.fp[data-take="3"] h1::before { letter-spacing: 0; margin-bottom: 18px; color: var(--ck); font-size: 15px; }
 html .pj.fp.fp[data-take="3"] h2 { display: block;
   font-family: var(--allo-head) !important; font-weight: 800 !important; font-size: clamp(46px, 7.6vw, 100px) !important; line-height: .92 !important;
   letter-spacing: -.055em !important; font-variation-settings: "ROND" 0 !important; color: var(--ck);
@@ -38,50 +37,35 @@ html .pj.fp.fp[data-take="3"] h3 {
 }
 .pj.fp.fp[data-take="3"] .fp-why p, .pj.fp.fp[data-take="3"] .fp-lede { color: var(--ck); }
 
-/* ---- hero: the name, then the pitch on the left; the right of that row holds the bulb and its note */
-.pj.fp.fp[data-take="3"] .fp-hero { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); gap: 30px 40px; align-items: start; margin-top: 0 !important; padding-top: 6px; }
-.pj.fp.fp[data-take="3"] .fp-id { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
-.pj.fp.fp[data-take="3"] .fp-id img { width: 60px; height: 60px; filter: none; }
-.pj.fp.fp[data-take="3"] .fp-hero > :not(.fp-deco) { position: relative; z-index: 1; }
-.pj.fp.fp[data-take="3"] .fp-hero .fp-deco { z-index: 0; }
-.pj.fp.fp[data-take="3"] .fp-dl { background: var(--ck); }
-
-.pj.fp.fp[data-take="3"] .fp-deco[data-at="hero"] .ink { fill: var(--ck); }
-.pj.fp.fp[data-take="3"] .c-aa { position: absolute; right: 0; top: 0; width: clamp(120px, 16cqw, 300px); height: auto; --k: -14; }
-.pj.fp.fp[data-take="3"] .c-aa .aa { fill: var(--aa); transition: fill .4s var(--pj-ease); }
-.pj.fp.fp[data-take="3"] .c-live { position: absolute; right: calc(clamp(120px, 16cqw, 300px) + 24px); top: -4px; font: 400 clamp(64px, 8.4cqw, 160px)/1 var(--allo-head); color: var(--ck); --k: 10; }
-.pj.fp.fp[data-take="3"][data-c-font="1"] .c-live { font-family: var(--inst-serif); font-style: italic; }
-.pj.fp.fp[data-take="3"][data-c-font="2"] .c-live { font-family: "Fraunces", Georgia, serif; font-weight: 700; }
-.pj.fp.fp[data-take="3"][data-c-font="3"] .c-live { font-family: "JetBrains Mono", ui-monospace, monospace; font-weight: 500; }
-.pj.fp.fp[data-take="3"][data-c-font="4"] .c-live { font-family: "Tiro Devanagari Hindi", Georgia, serif; }
-.pj.fp.fp[data-take="3"][data-c-font="1"] { --aa: #e8412f; }
-.pj.fp.fp[data-take="3"][data-c-font="2"] { --aa: #2a5bd7; }
-.pj.fp.fp[data-take="3"][data-c-font="3"] { --aa: #1f8a3a; }
-.pj.fp.fp[data-take="3"] .c-year { position: absolute; left: 92px; top: 18px; font: 600 clamp(22px, 2.2cqw, 40px)/1 var(--allo-head); letter-spacing: -.02em; color: var(--ck); }
-
-.pj.fp.fp[data-take="3"] .c-bulb { position: absolute; left: 49cqw; bottom: 10px; width: clamp(64px, 5.6cqw, 110px); --k: 8; }
-.pj.fp.fp[data-take="3"] .c-bulb svg { display: block; width: 100%; height: auto; overflow: visible; }
-.pj.fp.fp[data-take="3"] .c-bulb .ink { fill: var(--ck); }
-.pj.fp.fp[data-take="3"] .c-bulb .glass { fill: #fff; transition: fill .3s var(--pj-ease); }
-.pj.fp.fp[data-take="3"] .c-bulb .hi { fill: #fff; }
-.pj.fp.fp[data-take="3"] .c-bulb .base { fill: #bdb7a8; }
-.pj.fp.fp[data-take="3"] .c-bulb .halo { fill: var(--cm); opacity: 0; transform-box: fill-box; transform-origin: center; transform: scale(.5); transition: opacity .35s var(--pj-ease), transform .5s var(--pj-ease); }
-.pj.fp.fp[data-take="3"] .c-bulb .h2 { fill: #ffe9a0; }
-.pj.fp.fp[data-take="3"][data-c-open] .c-bulb .glass { fill: var(--cm); }
-.pj.fp.fp[data-take="3"][data-c-open] .c-bulb .halo { opacity: 1; transform: none; }
-.pj.fp.fp[data-take="3"][data-c-open] .c-bulb .h2 { opacity: .8; }
-
-.pj.fp.fp[data-take="3"] .c-note { position: absolute; isolation: isolate; font: italic 400 clamp(26px, 3cqw, 60px)/1.1 var(--inst-serif); color: var(--ck); white-space: nowrap; }
-.pj.fp.fp[data-take="3"] .c-note em { position: relative; padding: 0 10px; font-style: italic; }
-.pj.fp.fp[data-take="3"] .c-note em::before { content: ""; position: absolute; z-index: -1; inset: 2px -4px -3px; border-radius: 50%; background: var(--cm); rotate: -3deg; }
-.pj.fp.fp[data-take="3"] .deco-hero-note, .pj.fp.fp[data-take="3"] .fp-deco[data-at="hero"] .c-note { left: calc(49cqw + 7cqw); bottom: 3cqw; }
-.pj.fp.fp[data-take="3"] .c-arrow { position: absolute; width: 44px; height: auto; }
-.pj.fp.fp[data-take="3"] .c-arrow .ink { fill: var(--ck); }
-.pj.fp.fp[data-take="3"] .fp-deco[data-at="hero"] .c-arrow { left: calc(49cqw + 12cqw); bottom: -3.4cqw; width: clamp(52px, 4cqw, 80px); }
+/* ---- hero: a poster. the name runs the full width in ink, the pitch is a narrow column under it, and a pixel Space key sits on a pale-yellow
+   block that rises out of the demo's block into the hero. --c-gap is the space between hero and demo, which the block bridges */
+.pj.fp.fp[data-take="3"] { --c-gap: clamp(40px, 3.6vw, 56px); }
+html .pj.fp.fp[data-take="3"] h1::before { display: none !important; }
+.pj.fp.fp[data-take="3"] .fp-hero { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 500px) minmax(0, 1fr); gap: 18px 0; align-items: start; padding-top: 0; }
+.pj.fp.fp[data-take="3"] .fp-id { grid-column: 1 / -1; grid-row: 1; display: flex; align-items: flex-end; justify-content: flex-start; gap: 16px; }
+.pj.fp.fp[data-take="3"] .fp-id img { width: 76px; height: 76px; filter: none; }
+.pj.fp.fp[data-take="3"] .fp-icon-btn { display: none; }
+@media (min-width: 1100px) { .pj.fp.fp[data-take="3"] .fp-hero { margin-top: -68px !important; } }
+.pj.fp.fp[data-take="3"] .fp-pitch { grid-column: 1; grid-row: 2; position: relative; z-index: 1; }
+.pj.fp.fp[data-take="3"] .fp-lede { font-size: clamp(19px, 1.45vw, 24px); line-height: 1.42; letter-spacing: -.005em; }
+.pj.fp.fp[data-take="3"] .fp-act { gap: 8px 22px; margin-top: 18px; }
+.pj.fp.fp[data-take="3"] .fp-dl { min-height: 58px; padding: 0 28px 0 24px; gap: 10px; border-radius: 0; background: var(--ck); font: 600 18px/1 var(--allo-head); letter-spacing: -.01em; }
+.pj.fp.fp[data-take="3"] .fp-dl svg { width: 20px; height: 20px; }
+.pj.fp.fp[data-take="3"] .fp-gh { font-size: 16px; }
+.pj.fp.fp[data-take="3"] .fp-req { margin-top: 6px; font-size: 14px; }
+.pj.fp.fp[data-take="3"] .fp-deco[data-at="hero"] { grid-column: 2; grid-row: 2; align-self: stretch; position: relative; z-index: 0; margin-left: clamp(24px, 5cqw, 96px); --ku: clamp(4px, round(down, calc(100cqw / 220), 1px), 8px); pointer-events: none; }
+.pj.fp.fp[data-take="3"] .c-rise { position: absolute; left: 0; top: 0; bottom: calc(var(--c-gap) * -1); width: calc(53 * var(--ku) + clamp(20px, 3.4cqw, 60px) * 2); max-width: 100%; background: var(--cy); }
+.pj.fp.fp[data-take="3"] .c-key { position: absolute; left: clamp(20px, 3.4cqw, 60px); top: 50%; translate: 0 -50%; width: calc(53 * var(--ku)); height: auto; overflow: visible; }
+.pj.fp.fp[data-take="3"] .c-key .pk { fill: var(--ck); } .pj.fp.fp[data-take="3"] .c-key .pw { fill: #fff; } .pj.fp.fp[data-take="3"] .c-key .pg { fill: #d9d5cb; } .pj.fp.fp[data-take="3"] .c-key .ps { fill: #e0c869; }
+.pj.fp.fp[data-take="3"] .c-key .k-top { animation: c-press 4.2s var(--pj-ease, ease) infinite; }
+.pj.fp.fp[data-take="3"][data-c-open] .c-key .k-top { animation: none; translate: 0 2px; }
+@keyframes c-press { 0%, 58%, 100% { transform: translateY(0); } 64%, 72% { transform: translateY(2px); } 80% { transform: translateY(0); } }
 
 /* ---- the stage: white page, a flat pale block behind the windows; a lamp, a plant and a mug stand on its top edge */
-.pj.fp.fp[data-take="3"] .fp-box { background: #fff; background-image: none; border-radius: 0; overflow: visible; padding-top: 30px; transition: none; }
-.pj.fp.fp[data-take="3"] .fp-stage { margin-top: clamp(64px, 7vw, 100px); }
+.pj.fp.fp[data-take="3"] .fp-box { background: #fff; background-image: none; border-radius: 0; overflow: visible; padding-top: 0; transition: none; }
+/* the stage's old lamp, plant, mug, photo and pixel icons stay out: the hero's key is the one object */
+.pj.fp.fp[data-take="3"] .fp-deco[data-at="stage"] :is(.c-lamp, .c-plant, .c-mug, .c-photo) { display: none; }
+.pj.fp.fp[data-take="3"] .fp-stage { margin-top: var(--c-gap); }
 .pj.fp.fp[data-take="3"] .fp-wall { display: none; }
 .pj.fp.fp[data-take="3"] .fp-deco[data-at="stage"] { z-index: 0; }
 .pj.fp.fp[data-take="3"] .c-block { position: absolute; left: 2.4%; right: 0; top: 0; bottom: 0; background: var(--cy); }
@@ -191,8 +175,8 @@ html .pj.fp.fp[data-take="3"] .fp-why h2 { font-size: clamp(46px, 5.6vw, 72px) !
 
 /* ---- tablet */
 @media (max-width: 900px) {
-  .pj.fp.fp[data-take="3"] .fp-hero { container-type: inline-size; grid-template-columns: 1fr; }
-  .pj.fp.fp[data-take="3"] .fp-deco[data-at="hero"] .c-bulb, .pj.fp.fp[data-take="3"] .fp-deco[data-at="hero"] .c-note, .pj.fp.fp[data-take="3"] .fp-deco[data-at="hero"] .c-arrow { display: none; }
+  .pj.fp.fp[data-take="3"] .fp-hero { grid-template-columns: minmax(0, 54%) minmax(0, 1fr); }
+  .pj.fp.fp[data-take="3"] .fp-deco[data-at="hero"] { margin-left: 18px; }
   .pj.fp.fp[data-take="3"] .c-photo { display: none; }
   .pj.fp.fp[data-take="3"] .c-icons { display: none; }
   .pj.fp.fp[data-take="3"] .c-note-calls { right: 220px; }
@@ -202,17 +186,22 @@ html .pj.fp.fp[data-take="3"] .fp-why h2 { font-size: clamp(46px, 5.6vw, 72px) !
 
 /* ---- phone: its own poster. the name stacks, the pixel Aa tucks beside "Font", the block runs under the whole demo */
 @media (max-width: 640px) {
-  html .pj.fp.fp[data-take="3"] h1 { font-size: min(23vw, 110px) !important; white-space: normal; line-height: .84 !important; }
-  html .pj.fp.fp[data-take="3"] h1::before { margin-bottom: 14px; }
+  html .pj.fp.fp[data-take="3"] h1 { font-size: min(23.4cqw, 120px) !important; white-space: normal; line-height: .82 !important; }
   html .pj.fp.fp[data-take="3"] h2 { font-size: clamp(44px, 13.6vw, 64px) !important; }
   html .pj.fp.fp[data-take="3"] h2::after { font-size: .36em; }
   html .pj.fp.fp[data-take="3"] h3 { font-size: clamp(32px, 10vw, 44px) !important; }
-  .pj.fp.fp[data-take="3"] .fp-hero { container-type: inline-size; gap: 20px; padding-top: 0; }
-  .pj.fp.fp[data-take="3"] .fp-id img { width: 52px; height: 52px; }
-  .pj.fp.fp[data-take="3"] .c-aa { top: 78px; width: 104px; }
-  .pj.fp.fp[data-take="3"] .c-live { right: 118px; top: 74px; font-size: 62px; }
-  .pj.fp.fp[data-take="3"] .c-year { top: 150px; left: auto; right: 2px; font-size: 20px; }
-  .pj.fp.fp[data-take="3"] .fp-stage { margin-top: 84px; }
+  .pj.fp.fp[data-take="3"] { --c-gap: 92px; }
+  .pj.fp.fp[data-take="3"] .fp-hero { grid-template-columns: minmax(0, 1fr); gap: 14px 0; position: relative; padding-bottom: 16px; }
+  .pj.fp.fp[data-take="3"] .fp-id { display: block; position: relative; }
+  .pj.fp.fp[data-take="3"]   .pj.fp.fp[data-take="3"] .fp-id img { width: 64px; height: 64px; }
+  .pj.fp.fp[data-take="3"] .fp-pitch { grid-row: 2; }
+  .pj.fp.fp[data-take="3"] .fp-lede { font-size: 17px; line-height: 1.4; }
+  .pj.fp.fp[data-take="3"] .fp-dl { min-height: 56px; width: 100%; }
+  .pj.fp.fp[data-take="3"] .fp-act { flex-direction: column; align-items: stretch; gap: 0; margin-top: 16px; }
+  .pj.fp.fp[data-take="3"] .fp-gh { justify-content: center; }
+  .pj.fp.fp[data-take="3"] .fp-deco[data-at="hero"] { grid-area: auto; position: absolute; top: auto; left: -8px; right: -8px; bottom: calc(var(--c-gap) * -1); height: var(--c-gap); margin: 0; --ku: 3px; }
+  .pj.fp.fp[data-take="3"] .c-rise { inset: 0; width: auto; max-width: none; }
+  .pj.fp.fp[data-take="3"] .c-key { left: auto; right: 22px; top: 50%; }
   .pj.fp.fp[data-take="3"] .fp-box { padding-top: 0; }
   .pj.fp.fp[data-take="3"] .c-block { left: 0; }
   .pj.fp.fp[data-take="3"] .c-photo, .pj.fp.fp[data-take="3"] .c-mug { display: none; }
@@ -244,6 +233,43 @@ html .pj.fp.fp[data-take="3"] .fp-why h2 { font-size: clamp(46px, 5.6vw, 72px) !
 
 @media (prefers-reduced-motion: reduce) {
   .pj.fp.fp[data-take="3"] .c-aa .aa, .pj.fp.fp[data-take="3"] .c-bulb .glass, .pj.fp.fp[data-take="3"] .c-bulb .halo, .pj.fp.fp[data-take="3"] .c-lamp .beam, .pj.fp.fp[data-take="3"] .c-lamp .bulb, .pj.fp.fp[data-take="3"] .fp-fmt-card::before, .pj.fp.fp[data-take="3"] .fp-ext { transition: none; }
+}
+
+/* ---- the short version: a specimen sheet. one ruled band, four columns; each fact is a small pixel object on its own flat colour block, the
+   line in Allo Display under it, the caption under that. every object is drawn on the same cell (--u), so they read as one set */
+.pj.fp.fp[data-take="3"] .fp-facts { margin-top: clamp(48px, 6vw, 88px); padding-top: 0; border-top: 0; }
+.pj.fp.fp[data-take="3"] .fp-facts dl { border-block: 1.5px solid var(--ck); }
+.pj.fp.fp[data-take="3"] .fp-facts dl > div:first-child { border-left: 0; padding-left: clamp(14px, 1.4vw, 22px); }
+.pj.fp.fp[data-take="3"] .fp-facts dl > div { container-type: inline-size; display: grid; grid-template-rows: auto auto 1fr; align-content: start; padding: clamp(14px, 1.4vw, 22px) clamp(14px, 1.4vw, 22px) clamp(22px, 2.4vw, 36px); border-left: 1px solid rgba(31, 29, 27, .16); }
+.pj.fp.fp[data-take="3"] .fp-facts dt { margin-top: clamp(16px, 1.6vw, 24px); font: 800 clamp(30px, 2.9vw, 50px) / .95 var(--allo-head); font-variation-settings: "ROND" 0 !important; letter-spacing: -.05em; color: var(--ck); text-wrap: balance; }
+.pj.fp.fp[data-take="3"] .fp-facts dd { margin: 12px 0 0; max-width: 28ch; font-size: 16px; line-height: 1.5; color: rgba(31, 29, 27, .72); text-wrap: pretty; }
+.pj.fp.fp[data-take="3"] .fp-deco.c-fact { position: relative; inset: auto; z-index: 0; pointer-events: none; --u: clamp(3px, round(down, calc(100cqw / 66), 1px), 8px); display: grid; place-items: center; height: calc(var(--u) * 34); background: var(--blk); --blk: var(--cy); --sh: #e0c869; }
+.pj.fp.fp[data-take="3"] [data-fact="size"] .c-fact { --blk: #bfe3c0; --sh: #93c496; }
+.pj.fp.fp[data-take="3"] [data-fact="update"] .c-fact { --blk: #f7cfdc; --sh: #e29bb3; }
+.pj.fp.fp[data-take="3"] [data-fact="private"] .c-fact { --blk: #cfe0f7; --sh: #9fbde8; }
+.pj.fp.fp[data-take="3"] .c-art { display: block; width: calc(var(--cols) * var(--u)); height: calc(var(--rows) * var(--u)); overflow: visible; }
+.pj.fp.fp[data-take="3"] .c-art .pk { fill: var(--ck); } .pj.fp.fp[data-take="3"] .c-art .pw { fill: #fff; } .pj.fp.fp[data-take="3"] .c-art .py { fill: var(--cm); }
+.pj.fp.fp[data-take="3"] .c-art .pg { fill: #cfcac0; } .pj.fp.fp[data-take="3"] .c-art .pn { fill: #58c46a; } .pj.fp.fp[data-take="3"] .c-art .pr { fill: #e8412f; } .pj.fp.fp[data-take="3"] .c-art .ps { fill: var(--sh); }
+.pj.fp.fp[data-take="3"] .c-art .cur { fill: #fff; animation: c-blink 1.1s linear infinite; }
+@keyframes c-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+.pj.fp.fp[data-take="3"] .c-narrow { display: none; }
+@media (max-width: 900px) {
+  .pj.fp.fp[data-take="3"] .fp-facts dl > div { padding: 18px 18px 28px; }
+  .pj.fp.fp[data-take="3"] .fp-facts dl > div:nth-child(odd) { border-left: 0; }
+  .pj.fp.fp[data-take="3"] .fp-facts dl > div:nth-child(n + 3) { border-top: 1px solid rgba(31, 29, 27, .16); }
+  .pj.fp.fp[data-take="3"] .fp-facts dl { row-gap: 0; }
+}
+/* phone: ruled rows. the object sits at the left on a 128px square block (cells at 4px), the line and its caption beside it */
+@media (max-width: 560px) {
+  .pj.fp.fp[data-take="3"] .fp-facts dl > div, .pj.fp.fp[data-take="3"] .fp-facts dl > div:nth-child(n) { display: grid; grid-template-columns: 128px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 16px; align-items: start; padding: 16px 0; border-left: 0; border-top: 1px solid rgba(31, 29, 27, .16); }
+  .pj.fp.fp[data-take="3"] .fp-facts dl > div:first-child { border-top: 0; }
+  .pj.fp.fp[data-take="3"] .fp-deco.c-fact { position: relative; inset: auto; z-index: 0; pointer-events: none; --u: 4px; grid-row: 1 / 3; width: 128px; height: 128px; }
+  .pj.fp.fp[data-take="3"] .c-wide { display: none; } .pj.fp.fp[data-take="3"] .c-narrow { display: block; }
+  .pj.fp.fp[data-take="3"] .fp-facts dt { margin-top: 2px; font-size: clamp(26px, 7.4vw, 32px); }
+  .pj.fp.fp[data-take="3"] .fp-facts dd { margin-top: 8px; font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pj.fp.fp[data-take="3"] .c-key .k-top, .pj.fp.fp[data-take="3"] .c-art .cur { animation: none; }
 }
 
 /* other takes' decoration never shows in this one (in dev every take renders its slots) */

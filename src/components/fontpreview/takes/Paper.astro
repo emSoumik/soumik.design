@@ -1,0 +1,48 @@
+---
+// take 1: cut paper. flat colour blocks with hard ink offsets, like layered cut paper. slots as in Deco.astro; every root is aria-hidden decoration.
+// hero: a small stack of paper pieces (A, a, a circle) · facts: one paper object per fact (terminal, file, clock, padlock)
+const { at } = Astro.props;
+
+const INK = '#1f1d1b';
+const FACE = `font-family:var(--allo-head),var(--display);font-variation-settings:'ROND' 30;font-weight:700`;
+// a piece of paper plus its hard ink shadow, drawn first and offset
+const piece = (cls: string, d: string, fill: string, dx = 5, dy = 5) =>
+  `<g class="pp-pc ${cls}"><path d="${d}" fill="${INK}" transform="translate(${dx} ${dy})"/><path d="${d}" fill="${fill}"/>`;
+
+const hero = `<svg viewBox="0 0 240 196" focusable="false" class="pp-svg">
+  ${piece('pp-y', 'M14 40L88 22L104 98L30 112Z', '#ffd04a')}<text x="59" y="92" text-anchor="middle" font-size="68" fill="${INK}" style="${FACE}" transform="rotate(-10 59 72)">A</text></g>
+  ${piece('pp-g', 'M112 28L214 20L226 126L124 138L108 120Z', '#1f8a3a')}<text x="167" y="121" text-anchor="middle" font-size="118" fill="#fff" style="${FACE}" transform="rotate(5 167 90)">a</text></g>
+  ${piece('pp-r', 'M78 96A46 46 0 1 1 77.9 96Z', '#e8412f')}</g>
+</svg>`;
+
+// 1. a terminal block: the curl line and a blinking block cursor
+const cmd = `<div class="pp-term"><div class="pp-bar"><i style="background:#e8412f"></i><i style="background:#ffd04a"></i><i style="background:#1f8a3a"></i></div><p><b>$</b> curl -fsSL https://…<span class="pp-cur"></span></p></div>`;
+
+// 2. a folded-corner file carrying the size
+const size = `<div class="pp-file"><div class="pp-sheet"><span class="pp-tag">DMG</span><i></i><i></i><i></i><i></i></div></div>`;
+
+// 3. a clock at once a day, with the ask
+const ticks = Array.from({ length: 12 }, (_, i) => {
+  const a = (i * Math.PI) / 6, big = i % 3 === 0;
+  const r1 = big ? 40 : 44, r2 = 49;
+  return `<path d="M${(72 + r1 * Math.sin(a)).toFixed(1)} ${(78 - r1 * Math.cos(a)).toFixed(1)}L${(72 + r2 * Math.sin(a)).toFixed(1)} ${(78 - r2 * Math.cos(a)).toFixed(1)}" stroke="${INK}" stroke-width="${big ? 4.5 : 3}" stroke-linecap="round"/>`;
+}).join('');
+const update = `<svg viewBox="0 0 220 150" focusable="false" class="pp-svg pp-clock">
+  <circle cx="77" cy="83" r="58" fill="${INK}"/><circle cx="72" cy="78" r="58" fill="#fff"/>${ticks}
+  <path class="pp-hh" d="M72 78L72 52" stroke="${INK}" stroke-width="6" stroke-linecap="round" transform="rotate(34 72 78)"/>
+  <path class="pp-mh" d="M72 78L72 38" stroke="${INK}" stroke-width="4.5" stroke-linecap="round"/><circle cx="72" cy="78" r="6" fill="#ffd04a" stroke="${INK}" stroke-width="3"/>
+  <g transform="rotate(6 160 40)"><rect x="115" y="21" width="98" height="38" rx="19" fill="${INK}" transform="translate(4 4)"/><rect x="115" y="21" width="98" height="38" rx="19" fill="#ffd04a" stroke="${INK}" stroke-width="3"/><text x="164" y="46" text-anchor="middle" font-size="17" fill="${INK}" style="${FACE}">Install?</text></g>
+</svg>`;
+
+// 4. a padlock in a box, with the network crossed out
+const priv = `<svg viewBox="0 0 200 150" focusable="false" class="pp-svg">
+  <path d="M62 70V54a30 30 0 0 1 60 0V70" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round"/>
+  <rect x="38" y="66" width="108" height="76" rx="9" fill="#1f8a3a"/><circle cx="92" cy="95" r="10" fill="${INK}"/><path d="M92 98L86 124H98Z" fill="${INK}"/>
+  <circle cx="152" cy="52" r="34" fill="#fff"/>
+  <circle cx="152" cy="70" r="4.5" fill="${INK}"/><g fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"><path d="M146.3 64.3A8 8 0 0 1 157.7 64.3"/><path d="M140.7 58.7A16 16 0 0 1 163.3 58.7"/><path d="M135 53A24 24 0 0 1 169 53"/></g>
+  <path d="M128 27L176 77" stroke="#fff" stroke-width="13" stroke-linecap="round"/><path d="M128 27L176 77" stroke="#e8412f" stroke-width="7" stroke-linecap="round"/>
+</svg>`;
+
+const art: Record<string, string> = { hero, 'fact-cmd': cmd, 'fact-size': size, 'fact-update': update, 'fact-private': priv };
+---
+{art[at] && <div class="fp-deco" data-take="1" data-at={at} aria-hidden="true" set:html={art[at]} />}

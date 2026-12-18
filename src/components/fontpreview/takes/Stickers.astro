@@ -47,6 +47,9 @@ const sprite: Record<string, string> = {
     `<circle cx="50" cy="50" r="44" fill="#2a5bd7"/><path d="M30 52L44 66L72 36" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>`),
   q: svg('0 0 100 100', 'M50 6A44 44 0 1 1 49.9 6Z',
     `<circle cx="50" cy="50" r="44" fill="${INK}"/><text x="50" y="68" text-anchor="middle" fill="#fff" font-size="62" font-weight="700" style="font-family:var(--allo-head),var(--display);font-variation-settings:'ROND' 100">?</text>`),
+  // a type badge for the hero: cobalt disc, a big A and a small a
+  aa: svg('0 0 100 100', 'M50 6A44 44 0 1 1 49.9 6Z',
+    `<circle cx="50" cy="50" r="44" fill="#2a5bd7"/><text x="46" y="68" text-anchor="middle" fill="#fff" font-size="54" font-weight="700" style="font-family:var(--allo-head),var(--display);font-variation-settings:'ROND' 100;letter-spacing:-.04em">Aa</text>`),
   // a pencil, the desk's own thing
   pencil: svg('0 0 200 36', 'M6 8H150L194 18L150 28H6Z',
     `<rect x="4" y="6" width="22" height="24" rx="8" fill="#f7a8c4"/><rect x="24" y="6" width="12" height="24" fill="#2a5bd7"/><path d="M28 6v24M32 6v24" stroke="#fff" stroke-width="1.6" opacity=".7"/><rect x="36" y="6" width="116" height="24" fill="#ffd04a"/><path d="M36 14H152" stroke="#ff9a5c" stroke-width="3"/><path d="M36 22H152" stroke="#ff9a5c" stroke-width="3"/><path d="M152 6L194 18L152 30Z" fill="#f6b97a"/><path d="M180 14L194 18L180 22Z" fill="${INK}"/>`, 12),
@@ -87,8 +90,11 @@ const stage: P[] = [
   { k: 'note:space', pos: 'r 2% t 36%', w: '9cqw', r: 5, m: 'r 5% t 8px', mw: '76px', mr: 5 },
   { k: 'starface', pos: 'r 2% t 6%', w: '6cqw', r: 10 },
 ];
-const hero: P[] = [
-  { k: 'sparkle', pos: 'l 40% t 4px', w: '2.6cqw', r: -8, m: 'r 6% t -22px', mw: '28px', mr: -8 },
+// the hero's three: placed by stickers.ts-measured vars (--h1r/--h1t/--h1h) on the title's own lines (stickers.css), so they never touch the words
+const hero = [
+  { k: 'pink', h: 'a', r: 9 },
+  { k: 'aa', h: 'b', r: -7 },
+  { k: 'smiley', h: 'c', r: 10 },
 ];
 const cmp: P[] = [
   { k: 'starface', pos: 'r 3% t 8px', w: '6.4cqw', r: 12, m: 'r 3% t 6px', mw: '40px', mr: 12 },
@@ -122,11 +128,43 @@ const flatten = (p: P, i: number) => {
   };
 };
 const draw = (list: P[]) => list.map(flatten);
-const slot: Record<string, P[]> = { hero, cmp, fmt, calls, install };
+const slot: Record<string, P[]> = { cmp, fmt, calls, install };
 ---
 {at === 'hero' && (
   <div class="fp-deco" data-take="2" data-at="hero" aria-hidden="true">
-    {draw(hero).map((s) => <Fragment><div class="stk" data-hide={s.hide ? '0' : undefined} data-only={s.mo ? 'm' : undefined} style={s.style}><div class="stk-fx"><Fragment set:html={sprite[s.name]} /></div></div></Fragment>)}
+    {hero.map((s, i) => <div class="stk" data-h={s.h} style={`--r:${s.r}deg;--mr:${s.r}deg;--i:${i}`}><div class="stk-fx"><Fragment set:html={sprite[s.k]} /></div></div>)}
+  </div>
+)}
+{at === 'fact-cmd' && (
+  <div class="fp-deco" data-take="2" data-at="fact-cmd" aria-hidden="true">
+    <div class="ft-term"><span class="ft-dots"><i></i><i></i><i></i></span><p><b>$</b> curl -fsSL …<span class="ft-cur"></span></p></div>
+  </div>
+)}
+{at === 'fact-size' && (
+  <div class="fp-deco" data-take="2" data-at="fact-size" aria-hidden="true">
+    <svg viewBox="0 0 96 96" class="ft-disk" focusable="false">
+      <path d="M10 4H72L92 24V86A6 6 0 0 1 86 92H10A6 6 0 0 1 4 86V10A6 6 0 0 1 10 4Z" fill="#1f1d1b" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+      <rect x="26" y="4" width="42" height="28" rx="2" fill="#c9ced6" stroke="#fff" stroke-width="3"/><rect x="54" y="10" width="8" height="16" rx="1.5" fill="#1f1d1b"/>
+      <rect x="16" y="46" width="64" height="40" rx="3" fill="#fff"/><path d="M24 58H72M24 68H72M24 78H52" stroke="#2a5bd7" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+  </div>
+)}
+{at === 'fact-update' && (
+  <div class="fp-deco" data-take="2" data-at="fact-update" aria-hidden="true">
+    <div class="ft-cal"><b>Once a day</b><span class="ft-days"><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i></span></div>
+    <span class="ft-ask">Install?</span>
+  </div>
+)}
+{at === 'fact-private' && (
+  <div class="fp-deco" data-take="2" data-at="fact-private" aria-hidden="true">
+    <svg viewBox="0 0 120 96" class="ft-lock" focusable="false">
+      <path d="M34 44V30A20 20 0 0 1 74 30V44" fill="none" stroke="#1f1d1b" stroke-width="9" stroke-linecap="round"/>
+      <rect x="22" y="42" width="64" height="48" rx="10" fill="#2a5bd7" stroke="#1f1d1b" stroke-width="4"/>
+      <circle cx="54" cy="62" r="6" fill="#fff"/><path d="M54 66V77" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="92" cy="68" r="22" fill="#fff" stroke="#1f1d1b" stroke-width="4"/>
+      <path d="M81 64Q92 55 103 64M85 70Q92 64 99 70" fill="none" stroke="#1f1d1b" stroke-width="3.6" stroke-linecap="round"/><circle cx="92" cy="77" r="2.6" fill="#1f1d1b"/>
+      <path d="M79 82L105 54" stroke="#e8412f" stroke-width="5" stroke-linecap="round"/>
+    </svg>
   </div>
 )}
 {at === 'stage' && (

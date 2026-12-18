@@ -32,77 +32,30 @@ const piece = (k: string, o: Opt) => {
 };
 const set = (list: [string, Opt][]) => { n = 0; return list.map(([k, o]) => piece(k, o)).join(''); };
 
-// ---- hero: two arcs round the title and the pitch (wide), and a few round the title (phone and tablet)
-const heroLg = set([
-  ['cloud', { x: 24, y: 6, s: 1, fill: SKY, r: -3 }],
-  ['sparkle', { x: 160, y: 14, s: .8, fill: SUN, fx: 4, fy: 4 }],
-  ['cloud', { x: 250, y: 4, s: .74, fill: SKY, r: 3 }],
-  ['heart', { x: 390, y: 22, s: .62, fill: RED, r: 10 }],
-  ['squiggle', { x: 462, y: 24, s: .8, r: 4 }],
-  ['sparkle', { x: 590, y: 12, s: .62 }],
-  ['star', { x: 650, y: 18, s: .78, fill: SUN, r: -8 }],
-  ['spiral', { x: 770, y: 12, s: .66 }],
-  ['blob', { x: 860, y: 6, s: .85, fill: LIME, bare: true, fx: 0, fy: 0 }],
-  ['cloud', { x: 960, y: 8, s: .7, fill: SKY, r: 4 }],
-  ['sparkle', { x: 1100, y: 12, s: .75, fill: SUN }],
-  ['heart', { x: 1170, y: 18, s: .62, fill: RED, r: 8 }],
-  ['star', { x: 1260, y: 10, s: .8, fill: SUN, r: 10 }],
-  ['sparkle', { x: 1340, y: 34, s: .55 }],
-  ['heart', { x: 24, y: 98, s: .62, fill: RED, r: -12 }],
-  ['squiggle', { x: 110, y: 76, s: .7, r: -4 }],
-  ['sparkle', { x: 330, y: 90, s: .6 }],
-  ['ring', { x: 440, y: 100, s: .6 }],
-  ['cross', { x: 560, y: 92, s: .7 }],
-  ['cloud', { x: 735, y: 120, s: .84, fill: SKY, r: -3 }],
-  ['squiggle', { x: 830, y: 76, s: .66, r: 6 }],
-  ['heart', { x: 860, y: 198, s: .66, fill: RED, r: 8 }],
-  ['sparkle', { x: 750, y: 230, s: .6, fill: SUN }],
-  ['ring', { x: 905, y: 150, s: .6 }],
-  ['cross', { x: 830, y: 270, s: .7 }],
-]);
-const heroSm = set([
-  ['cloud', { x: 14, y: 30, s: .72, fill: SKY, r: -4 }],
-  ['heart', { x: 112, y: 22, s: .56, fill: RED, r: 10 }],
-  ['sparkle', { x: 170, y: 46, s: .62, fill: SUN }],
-  ['star', { x: 240, y: 20, s: .64, fill: SUN, r: -8 }],
-  ['squiggle', { x: 300, y: 56, s: .6, r: 6 }],
-  ['cloud', { x: 326, y: 8, s: .52, fill: SKY, r: 4 }],
-  ['ring', { x: 22, y: 100, s: .6 }],
-  ['blob', { x: 96, y: 78, s: .55, fill: LIME, bare: true, fx: 0, fy: 0 }],
-  ['sparkle', { x: 372, y: 98, s: .55 }],
-]);
-
 // ---- stage: doodles on the open right side of the desk, and the ground scene under the keys
-const stageSide = set([
-  ['cloud', { x: 770, y: 28, s: .95, fill: SKY }],
-  ['heart', { x: 960, y: 112, s: .8, fill: RED, r: 10 }],
-  ['sparkle', { x: 760, y: 150, s: .8, fill: SUN }],
-  ['star', { x: 880, y: 214, s: .8, fill: SUN, r: -10 }],
-  ['squiggle', { x: 750, y: 266, s: .8, r: -6 }],
-  ['spiral', { x: 976, y: 262, s: .7 }],
-  ['blob', { x: 872, y: 330, s: .8, fill: LIME, bare: true, fx: 0, fy: 0 }],
-  ['ring', { x: 800, y: 340, s: .8 }],
-  ['sparkle', { x: 1030, y: 20, s: .6 }],
-  ['cross', { x: 1020, y: 190, s: .8 }],
-]);
 
-// ---- a sleeping cat (viewBox 0 0 110 64, ground at y 62) and the person at the laptop (viewBox 0 0 180 140, ground at y 138)
+// ---- the cat sits on the demo's top edge and looks up at the download button (viewBox 0 0 104 104, ground at y 101);
+// the person at the laptop is in viewBox 0 0 180 140, ground at y 138
+const BODY = 'M26 101 C14 96 14 70 28 54 C40 42 62 42 72 56 C84 72 84 94 74 101 Z';
+const HEAD = 'M14 38 C12 24 22 16 35 17 C48 18 55 27 53 38 C51 50 39 55 28 52 C19 50 14 45 14 38 Z';
 const cat = `
 <g class="dg dg-cat" style="--sw:3">
   <g class="dw">
-    <path class="df" d="M12 60 C8 40 28 28 54 29 C82 29 104 42 104 60 Z" fill="${RED}" transform="translate(4 3)"/>
-    <path class="dd" d="M10 61 C6 41 27 27 54 28 C82 28 103 41 104 60" pathLength="1" style="--i:1"/>
-    <path class="dd" d="M104 60 C112 56 110 46 102 48" pathLength="1" style="--i:2"/>
-    <path class="dd" d="M26 61 C14 59 10 49 16 42" pathLength="1" style="--i:3"/>
-    <path class="df" d="M8 47 C9 36 22 31 32 36 C40 41 39 54 32 58 C22 62 10 58 8 47 Z" fill="#fff"/>
-    <path class="dd" d="M8 47 C9 36 22 31 32 36 C40 41 39 54 32 58 C22 62 10 58 8 47 Z" pathLength="1" style="--i:4"/>
-    <g class="cat-ear"><path class="dd" d="M10 40 L9 25 L22 33" pathLength="1" style="--i:5"/></g>
-    <path class="dd" d="M28 34 L38 24 L40 40" pathLength="1" style="--i:5"/>
-    <path class="dd cat-eye" d="M13 48 C15 51 19 51 21 48 M26 48 C28 51 31 51 33 48" pathLength="1" style="--i:6;stroke-width:2.2"/>
-    <path class="dd cat-open" d="M26 47 C27 45 31 45 32 47 C31 50 27 50 26 47 Z" pathLength="1" style="--i:6;stroke-width:2"/>
-    <path class="dd" d="M21 53 C22 54 24 54 25 53" pathLength="1" style="--i:7;stroke-width:2"/>
+    <path class="df" d="${BODY}" fill="${RED}" transform="translate(5 4)" style="--i:0"/>
+    <path class="df" d="${BODY}" fill="#fff" style="--i:0"/>
+    <path class="dd" d="${BODY}" pathLength="1" style="--i:1"/>
+    <path class="dd" d="M74 100 C92 101 100 88 94 76 C91 70 95 64 99 63" pathLength="1" style="--i:2"/>
+    <path class="dd" d="M46 100 C44 92 44 84 46 76" pathLength="1" style="--i:3;stroke-width:2.4"/>
+    <path class="df" d="${HEAD}" fill="#fff" style="--i:3"/>
+    <path class="dd" d="${HEAD}" pathLength="1" style="--i:4"/>
+    <g class="cat-ear"><path class="dd" d="M16 29 L13 9 L29 19" pathLength="1" style="--i:5"/></g>
+    <path class="dd" d="M42 18 L54 8 L54 27" pathLength="1" style="--i:5"/>
+    <path class="dd" d="M22 36 C22 30 29 30 29 36 C29 42 22 42 22 36 Z M38 36 C38 30 45 30 45 36 C45 42 38 42 38 36 Z" pathLength="1" style="--i:6;stroke-width:2"/>
+    <g class="cat-pup"><circle class="df" cx="24.5" cy="34" r="2.3" fill="${INK}" style="--i:6"/><circle class="df" cx="40.5" cy="34" r="2.3" fill="${INK}" style="--i:6"/></g>
+    <path class="dd" d="M31 44 L35 44 L33 47 Z" pathLength="1" style="--i:7;stroke-width:2"/>
+    <path class="dd" d="M33 47 C31 50 28 50 27 48 M33 47 C35 50 38 50 39 48" pathLength="1" style="--i:7;stroke-width:2"/>
+    <path class="dd" d="M12 44 L3 42 M12 48 L3 51" pathLength="1" style="--i:7;stroke-width:2"/>
   </g>
-  <g class="cat-z"><path d="M62 18 H70 L62 28 H71" /><path d="M78 6 H84 L78 14 H85" /><path d="M92 -4 H97 L92 2 H98" /></g>
 </g>`;
 
 const person = `
@@ -163,6 +116,47 @@ const callsEdge = set([
   ['ring', { x: 30, y: 62, s: .7 }],
   ['cross', { x: 10, y: 100, s: .8 }],
 ]);
+
+// the arrow from the pitch to the download button
+const pointer = `<path class="dd" d="M4 8 C30 2 70 12 98 54 M97 38 L98 56 L82 48" pathLength="1" style="--i:0;stroke-width:3.4"/>`;
+
+// ---- the four facts: each a small drawing that means it (viewBox 0 0 220 130). a colour slipped under a white shape reads as an
+// off-register print; text is real text in the heading font, never under 20 units so it stays legible on a phone
+const art = (body: string) => `<g class="dg"><g class="dw">${body}</g></g>`;
+const shape = (d: string, spot: string, i: number, w = 3) =>
+  `<path class="df" d="${d}" fill="${spot}" transform="translate(7 6)" style="--i:${i}"/><path class="df" d="${d}" fill="#fff" style="--i:${i}"/><path class="dd" d="${d}" pathLength="1" style="--i:${i};stroke-width:${w}"/>`;
+const ln = (d: string, i: number, extra = '') => `<path class="dd ${extra}" d="${d}" pathLength="1" style="--i:${i}"/>`;
+const dot = (x: number, y: number, w: number, i: number) => `<path class="dd" d="M${x} ${y} L${x + .4} ${y + .2}" pathLength="1" style="--i:${i};stroke-width:${w}"/>`;
+
+const WIN = 'M10 12 C70 8 150 10 210 12 C213 45 212 85 210 118 C150 122 70 120 10 118 C8 85 9 45 10 12 Z';
+const factCmd = art(shape(WIN, LIME, 0)
+  + ln('M10 36 C70 34 150 37 210 35', 1)
+  + dot(24, 24, 6, 1) + dot(38, 24, 6, 1) + dot(52, 24, 6, 1)
+  + ln('M24 58 L34 66 L24 74', 2)
+  + `<text class="dx" x="44" y="74" style="--i:3">curl -fsSL …</text>`
+  + `<rect class="dcur" x="190" y="56" width="12" height="22" rx="2"/>`
+  + ln('M26 102 L33 109 L46 93', 4) + ln('M58 102 C66 94 72 110 80 102 S94 94 102 102', 5));
+
+const FILE = 'M52 10 L142 10 C146 10 149 12 152 15 L176 41 C178 43 179 46 179 49 L179 114 C179 118 176 121 172 121 L58 121 C54 121 51 118 51 114 L51 17 C51 13 52 10 52 10 Z';
+const factSize = art(shape(FILE, SUN, 0)
+  + ln('M142 10 L142 38 C142 42 144 44 148 44 L179 44', 1)
+  + ln('M68 40 C80 38 100 41 118 39', 2) + ln('M68 54 C78 53 90 55 102 54', 2)
+  + `<text class="dx dx-lg" x="115" y="96" text-anchor="middle" style="--i:3">DMG</text>`);
+
+const CLOCK = 'M56 22 C79 21 97 39 96 62 C95 85 77 102 54 101 C31 100 15 82 16 60 C17 38 34 23 56 22 Z';
+const BUB = 'M114 10 C145 7 192 8 208 12 C215 16 216 46 209 54 C198 60 162 59 140 57 L112 74 L118 54 C108 52 104 44 104 34 C104 22 106 14 114 10 Z';
+const factUpdate = art(shape(CLOCK, SKY, 0)
+  + ln('M56 27 L56 32', 1) + ln('M91 61 L86 61', 1) + ln('M56 96 L56 91', 1) + ln('M21 61 L26 61', 1)
+  + ln('M56 61 L56 40', 2) + ln('M56 61 L71 69', 2) + dot(56, 61, 7, 2)
+  + shape(BUB, SUN, 3)
+  + `<text class="dx" x="159" y="40" text-anchor="middle" style="--i:4">Install?</text>`);
+
+const LOCK = 'M24 62 C50 60 80 61 100 62 C102 80 102 100 100 118 C78 120 48 119 24 118 C22 100 22 80 24 62 Z';
+const factPrivate = art(ln('M38 62 C34 22 88 20 86 62', 0)
+  + shape(LOCK, RED, 1)
+  + dot(62, 86, 10, 2) + ln('M62 90 L62 101', 2)
+  + dot(160, 100, 8, 3) + ln('M148 88 C155 80 165 80 172 88', 3) + ln('M138 77 C150 62 170 62 182 77', 3) + ln('M128 66 C146 44 176 44 192 66', 3)
+  + ln('M130 40 L196 116', 4, 'r') + ln('M196 42 L128 114', 4, 'r'));
 
 // ---- the landscape: a risograph print, built from seeded blobs so every edge is a little rough
 let seed = 11;
@@ -241,15 +235,14 @@ const skySm = () => {
 ---
 {at === 'hero' && (
   <div class="fp-deco" data-take="4" data-at="hero" aria-hidden="true">
-    <svg class="d4-hero lg" viewBox="0 0 1400 300" preserveAspectRatio="xMidYMin meet" set:html={heroLg} />
-    <svg class="d4-hero sm" viewBox="0 0 420 130" preserveAspectRatio="xMidYMin meet" set:html={heroSm} />
+    <svg class="d4-top" viewBox="0 0 1000 12" preserveAspectRatio="none" set:html={ground} />
+    <svg class="d4-cat" viewBox="0 0 104 104" set:html={cat} />
+    <svg class="d4-point" viewBox="0 0 110 70" set:html={pointer} />
   </div>
 )}
 {at === 'stage' && (
   <div class="fp-deco" data-take="4" data-at="stage" aria-hidden="true">
-    <svg class="d4-side" viewBox="700 0 380 420" preserveAspectRatio="xMaxYMin meet" set:html={stageSide} />
     <svg class="d4-ground" viewBox="0 0 1000 12" preserveAspectRatio="none" set:html={ground} />
-    <svg class="d4-cat" viewBox="0 -8 114 72" set:html={cat} />
     <svg class="d4-me" viewBox="0 0 180 140" set:html={person} />
   </div>
 )}
@@ -277,6 +270,10 @@ const skySm = () => {
     <Fragment set:html={tall()} />
   </div>
 )}
+{at === 'fact-cmd' && (<div class="fp-deco" data-take="4" data-at="fact-cmd" aria-hidden="true"><svg class="d4-fact" viewBox="0 0 220 130" set:html={factCmd} /></div>)}
+{at === 'fact-size' && (<div class="fp-deco" data-take="4" data-at="fact-size" aria-hidden="true"><svg class="d4-fact" viewBox="0 0 220 130" set:html={factSize} /></div>)}
+{at === 'fact-update' && (<div class="fp-deco" data-take="4" data-at="fact-update" aria-hidden="true"><svg class="d4-fact" viewBox="0 0 220 130" set:html={factUpdate} /></div>)}
+{at === 'fact-private' && (<div class="fp-deco" data-take="4" data-at="fact-private" aria-hidden="true"><svg class="d4-fact" viewBox="0 0 220 130" set:html={factPrivate} /></div>)}
 {at === 'end' && (
   <p class="fp-credit" data-take="4">Art: <a href="https://mjpro.ai" target="_blank" rel="noopener">MJ Pro by ciguleva</a> (the crayon hearts on the small calls). The doodles and the landscape are hand-drawn SVG.</p>
 )}

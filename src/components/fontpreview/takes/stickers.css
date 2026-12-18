@@ -276,3 +276,160 @@ html .pj.fp[data-take="2"] h3 { letter-spacing: -.025em !important; }
   .pj.fp[data-take="2"] .stk, .pj.fp[data-take="2"] .stk.is-drag { transition: none; }
   .pj.fp[data-take="2"] .stk::before { transition: none; }
 }
+
+/* ======================================================================================================================
+   the hero: a die-cut title, a chunky sticker button, three stickers on the title's own lines
+   ====================================================================================================================== */
+/* the pixel kicker over the title is an eyebrow; this take goes without it */
+html .pj.fp[data-take="2"] h1::before { content: none !important; display: none !important; }
+/* the title is cut out of sticker paper: cobalt letters, a white edge, a hard line and a soft shadow round it. no gradient, no glow */
+html .pj.fp[data-take="2"] h1 { color: #2a5bd7; -webkit-text-stroke: .1em #fff; paint-order: stroke fill; stroke-linejoin: round; padding-bottom: .02em;
+  filter: drop-shadow(0 0 .6px rgba(31, 29, 27, .55)) drop-shadow(0 .025em 0 rgba(31, 29, 27, .22)) drop-shadow(0 .07em .05em rgba(31, 29, 27, .14)); }
+html .pj.fp[data-take="2"] .fp-id img { border-radius: 20px; box-shadow: 0 0 0 5px #fff, 0 0 0 6px rgba(31, 29, 27, .22); filter: drop-shadow(0 5px 4px rgba(31, 29, 27, .16)); }
+.pj.fp[data-take="2"] .fp-icon-btn { margin: 4px 0 4px 10px; rotate: -7deg; transition: rotate .3s var(--spring), transform .22s var(--spring); }
+@media (hover: hover) and (pointer: fine) { .pj.fp[data-take="2"] .fp-icon-btn:hover { rotate: 3deg; transform: translateY(-2px); } }
+.pj.fp[data-take="2"] .fp-lede { font-size: clamp(19px, 1.5vw, 24px); font-weight: 500; }
+/* the download button: a yellow sticker-button on a hard offset shadow, pressed flat into the page */
+html .pj.fp[data-take="2"] .fp-hero .fp-dl { gap: 12px; min-height: 60px; padding: 0 28px 0 22px; border: 2.5px solid var(--pj-ink); border-radius: 18px; color: var(--pj-ink) !important; background: #ffd04a;
+  font: 700 20px/1 var(--allo-head), var(--display); font-variation-settings: "ROND" 100; letter-spacing: -.01em; box-shadow: 5px 6px 0 var(--pj-ink);
+  transition: transform .16s var(--spring), box-shadow .16s var(--spring), background-color .15s; }
+html .pj.fp[data-take="2"] .fp-hero .fp-dl svg { width: 22px; height: 22px; }
+html .pj.fp[data-take="2"] .fp-hero .fp-dl svg path { stroke-width: 2; }
+html .pj.fp[data-take="2"] .fp-hero .fp-dl:active { transform: translate(5px, 6px); box-shadow: 0 0 0 var(--pj-ink); }
+html .pj.fp[data-take="2"] .fp-hero .fp-dl:focus-visible { outline: 3px solid var(--pj-ink); outline-offset: 4px; }
+@media (hover: hover) and (pointer: fine) {
+  html .pj.fp[data-take="2"] .fp-hero .fp-dl:hover { background: #ffd04a; transform: translate(-1px, -1px); box-shadow: 6px 7px 0 var(--pj-ink); }
+  html .pj.fp[data-take="2"] .fp-hero .fp-dl:hover:active { transform: translate(5px, 6px); box-shadow: 0 0 0 var(--pj-ink); }
+}
+.pj.fp[data-take="2"] .fp-hero .fp-act { gap: 8px 24px; margin-top: 22px; }
+.pj.fp[data-take="2"] .fp-hero .fp-req { margin-top: 14px; }
+
+/* the three stickers: a column right after the title's last letter (top and bottom aligned to its box), shown only when there is room beside it */
+html .pj.fp[data-take="2"] .fp-deco[data-at="hero"] .stk { display: none; left: calc(var(--h1r, 0px) + 22px); right: auto; bottom: auto; rotate: calc(var(--r, 0deg) + var(--tilt, 0deg)); }
+html .pj.fp[data-take="2"] .fp-hero[data-room="wide"] .stk[data-h="a"] { display: block; width: 84px; top: calc(var(--h1t, 0px) + 4px); }
+html .pj.fp[data-take="2"] .fp-hero[data-room="wide"] .stk[data-h="b"] { display: block; width: 76px; top: calc(var(--h1t, 0px) + var(--h1h, 170px) - 80px); }
+/* tablet: the title is on its own row, so the two sit side by side to its right */
+@media (max-width: 900px) {
+  html .pj.fp[data-take="2"] .fp-hero[data-room="wide"] .stk[data-h="a"] { width: 60px; top: calc(var(--h1t, 0px) - 6px); }
+  html .pj.fp[data-take="2"] .fp-hero[data-room="wide"] .stk[data-h="b"] { width: 52px; left: calc(var(--h1r, 0px) + 22px + 76px); top: calc(var(--h1t, 0px) + var(--h1h, 80px) - 52px); }
+}
+/* phone: its own composition. the name stacks over two lines as big as the width allows, the app icon sits top right like a stuck-on sticker,
+   and one small face sticks beside the second line */
+@media (max-width: 640px) {
+  html .pj.fp[data-take="2"] h1 { font-size: clamp(60px, 20.5vw, 96px) !important; line-height: .92 !important; width: min-content; letter-spacing: -.045em !important; }
+  .pj.fp[data-take="2"] .fp-id { position: relative; display: block; }
+  .pj.fp[data-take="2"] .fp-icon-btn { position: absolute; right: 6px; top: 2px; z-index: 2; rotate: 8deg; }
+  html .pj.fp[data-take="2"] .fp-id img { width: 68px; height: 68px; border-radius: 17px; }
+  .pj.fp[data-take="2"] .fp-hero { gap: 20px; }
+  html .pj.fp[data-take="2"] .fp-deco[data-at="hero"] .stk { display: none !important; }
+  html .pj.fp[data-take="2"] .fp-hero:not([data-room="none"]) .stk[data-h="c"] { display: block !important; width: 52px; left: calc(var(--h1r, 0px) + 10px); top: calc(var(--h1t, 0px) + var(--h1h, 150px) - 62px); }
+  .pj.fp[data-take="2"] .fp-hero .fp-act { flex-direction: column; align-items: stretch; gap: 4px; margin-top: 20px; }
+  html .pj.fp[data-take="2"] .fp-hero .fp-dl { flex: none; width: calc(100% - 6px); min-height: 58px; justify-content: center; font-size: 21px; }
+  .pj.fp[data-take="2"] .fp-hero .fp-gh { justify-content: center; margin-top: 8px; }
+  .pj.fp[data-take="2"] .fp-hero .fp-req { margin-top: 4px; text-align: center; }
+}
+
+/* ======================================================================================================================
+   the facts: four die-cut stickers on a dot-board (a ticket, a round badge, a calendar page, a price tag), each with its own art.
+   each sticker is its own two layers: ::before is the white edge, ::after the body; the div carries the contact shadow, so the
+   notches and chamfers cut the edge and the shadow together
+   ====================================================================================================================== */
+html .pj.fp[data-take="2"] .fp-facts { --ink: var(--pj-ink); padding: clamp(28px, 3.4vw, 52px) clamp(22px, 3vw, 48px) clamp(36px, 4vw, 60px); border: 0; border-radius: 26px;
+  background-color: #fff; background-image: var(--dots); background-size: 22px 22px; background-position: 4px 4px; box-shadow: inset 0 0 0 1.5px rgba(31, 29, 27, .16), 0 10px 0 -4px rgba(31, 29, 27, .06); }
+html .pj.fp[data-take="2"] .fp-facts dl { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(20px, 2.4vw, 40px); align-items: center; }
+html .pj.fp[data-take="2"] .fp-facts dl > div {
+  --fr: -1.6deg; --edge: 8px; position: relative; isolation: isolate; display: grid; align-content: start; justify-items: start; gap: 0; min-width: 0; min-height: clamp(250px, 19vw, 300px);
+  padding: clamp(22px, 2vw, 30px) clamp(20px, 1.9vw, 30px) clamp(24px, 2.2vw, 34px); border: 0; color: var(--ink);
+  rotate: var(--fr); transition: rotate .34s var(--spring), translate .26s var(--spring);
+  filter: drop-shadow(0 0 .6px rgba(31, 29, 27, .5)) drop-shadow(0 2px 0 rgba(31, 29, 27, .2)) drop-shadow(0 9px 6px rgba(31, 29, 27, .12)); }
+html .pj.fp[data-take="2"] .fp-facts dl > div:first-child { padding-left: clamp(20px, 1.9vw, 30px); border-left: 0; }
+html .pj.fp[data-take="2"] .fp-facts dl > div::before, .pj.fp[data-take="2"] .fp-facts dl > div::after { content: ""; position: absolute; z-index: -1; }
+html .pj.fp[data-take="2"] .fp-facts dl > div::before { inset: calc(var(--edge) * -1); background: #fff; }
+html .pj.fp[data-take="2"] .fp-facts dl > div::after { inset: 0; background: var(--body); }
+html .pj.fp[data-take="2"] .fp-facts dt { margin: 20px 0 0; font-size: clamp(30px, 2.7vw, 46px); line-height: 1.02; letter-spacing: -.035em; color: inherit; text-wrap: balance; }
+html .pj.fp[data-take="2"] .fp-facts dd { margin: 12px 0 0; max-width: 24ch; font-size: 16px; line-height: 1.45; color: inherit; opacity: .82; text-wrap: pretty; }
+/* the art slot sits in flow at the top of each sticker */
+html .pj.fp[data-take="2"] .fp-facts .fp-deco[data-take="2"] { position: relative; inset: auto; z-index: 0; display: block; width: 100%; pointer-events: none; }
+
+/* 1 the ticket: ink, notched at both sides */
+html .pj.fp[data-take="2"] .fp-facts [data-fact="cmd"] { --fr: -1.8deg; --body: #1f1d1b; color: #fff; padding-inline: clamp(26px, 2.4vw, 36px); }
+html .pj.fp[data-take="2"] .fp-facts [data-fact="cmd"]::before { --nr: 22px; --nx: var(--edge); -webkit-mask: radial-gradient(circle var(--nr) at var(--nx) 52%, transparent calc(var(--nr) - 1px), #000 var(--nr)) left / 51% 100% no-repeat, radial-gradient(circle var(--nr) at calc(100% - var(--nx)) 52%, transparent calc(var(--nr) - 1px), #000 var(--nr)) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle var(--nr) at var(--nx) 52%, transparent calc(var(--nr) - 1px), #000 var(--nr)) left / 51% 100% no-repeat, radial-gradient(circle var(--nr) at calc(100% - var(--nx)) 52%, transparent calc(var(--nr) - 1px), #000 var(--nr)) right / 51% 100% no-repeat; border-radius: 22px; }
+html .pj.fp[data-take="2"] .fp-facts [data-fact="cmd"]::after { --nr: 14px; -webkit-mask: radial-gradient(circle var(--nr) at 0 52%, transparent calc(var(--nr) - 1px), #000 var(--nr)) left / 51% 100% no-repeat, radial-gradient(circle var(--nr) at 100% 52%, transparent calc(var(--nr) - 1px), #000 var(--nr)) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle var(--nr) at 0 52%, transparent calc(var(--nr) - 1px), #000 var(--nr)) left / 51% 100% no-repeat, radial-gradient(circle var(--nr) at 100% 52%, transparent calc(var(--nr) - 1px), #000 var(--nr)) right / 51% 100% no-repeat; border-radius: 14px; }
+.pj.fp[data-take="2"] .ft-term { display: grid; gap: 10px; padding: 10px 14px 14px; border-radius: 10px; background: #34312e; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .16); }
+.pj.fp[data-take="2"] .ft-dots { display: flex; gap: 6px; }
+.pj.fp[data-take="2"] .ft-dots i { width: 9px; height: 9px; border-radius: 50%; background: #ff6b5c; }
+.pj.fp[data-take="2"] .ft-dots i:nth-child(2) { background: #ffd04a; }
+.pj.fp[data-take="2"] .ft-dots i:nth-child(3) { background: #3fdc6a; }
+.pj.fp[data-take="2"] .ft-term p { margin: 0; font: 500 15px/1.3 var(--code, ui-monospace, Menlo, monospace); color: #fff; white-space: nowrap; overflow: hidden; }
+.pj.fp[data-take="2"] .ft-term b { color: #3fdc6a; font-weight: 500; }
+.pj.fp[data-take="2"] .ft-cur { display: inline-block; width: .6em; height: 1.05em; margin-left: 4px; vertical-align: -.17em; background: #fff; }
+
+/* 2 the badge: a cobalt disc, the floppy on it */
+html .pj.fp[data-take="2"] .fp-facts [data-fact="size"] { --fr: 2deg; --body: #2a5bd7; --edge: 9px; aspect-ratio: 1; min-height: 0; width: 100%; max-width: 380px; justify-self: center; justify-items: center; align-content: center; text-align: center; color: #fff; padding: 12%; }
+html .pj.fp[data-take="2"] .fp-facts [data-fact="size"]::before, .pj.fp[data-take="2"] .fp-facts [data-fact="size"]::after { border-radius: 50%; }
+html .pj.fp[data-take="2"] .fp-facts [data-fact="size"] .fp-deco[data-take="2"] { display: grid; justify-items: center; }
+.pj.fp[data-take="2"] .ft-disk { display: block; width: clamp(64px, 6vw, 92px); height: auto; rotate: -6deg; }
+html .pj.fp[data-take="2"] .fp-facts [data-fact="size"] dt { margin-top: 14px; }
+
+/* 3 the calendar page: white, ink edge, a red header with two rings, and an Install? tag stuck on the corner */
+html .pj.fp[data-take="2"] .fp-facts [data-fact="update"] { --fr: -1deg; --body: #fff; }
+html .pj.fp[data-take="2"] .fp-facts [data-fact="update"]::before { border-radius: 24px; }
+html .pj.fp[data-take="2"] .fp-facts [data-fact="update"]::after { border-radius: 16px; box-shadow: inset 0 0 0 2.5px var(--ink); }
+html .pj.fp[data-take="2"] .fp-facts [data-fact="update"] .fp-deco[data-take="2"] { display: flex; align-items: flex-end; gap: 10px; }
+.pj.fp[data-take="2"] .ft-cal { position: relative; flex: none; width: 66%; border-radius: 10px; overflow: hidden; background: #fff; box-shadow: inset 0 0 0 2px var(--ink); }
+.pj.fp[data-take="2"] .ft-cal b { display: block; padding: 8px 8px 7px; text-align: center; background: #e8412f; color: #fff; font: 700 14px/1 var(--allo-head), var(--display); font-variation-settings: "ROND" 100; }
+.pj.fp[data-take="2"] .ft-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; padding: 10px 8px 10px; }
+.pj.fp[data-take="2"] .ft-days i { aspect-ratio: 1; border-radius: 3px; background: rgba(31, 29, 27, .16); }
+.pj.fp[data-take="2"] .ft-days i.on { background: #e8412f; }
+.pj.fp[data-take="2"] .ft-ask { margin-bottom: 4px; padding: 7px 12px; border-radius: 99px; background: #ffd04a; color: var(--ink); font: 700 15px/1 var(--allo-head), var(--display); font-variation-settings: "ROND" 100; box-shadow: inset 0 0 0 2px var(--ink), 2px 3px 0 var(--ink); rotate: 6deg; white-space: nowrap; }
+
+/* 4 the price tag: mustard, chamfered top corners, a punched hole, the padlock on it */
+html .pj.fp[data-take="2"] .fp-facts [data-fact="private"] { --fr: 1.8deg; --body: #ffd04a; padding-top: clamp(52px, 4.6vw, 64px); }
+html .pj.fp[data-take="2"] .fp-facts [data-fact="private"]::before { clip-path: polygon(34px 0, calc(100% - 34px) 0, 100% 34px, 100% 100%, 0 100%, 0 34px); border-radius: 0 0 20px 20px; }
+html .pj.fp[data-take="2"] .fp-facts [data-fact="private"]::after { clip-path: polygon(30px 0, calc(100% - 30px) 0, 100% 30px, 100% 100%, 0 100%, 0 30px); border-radius: 0 0 14px 14px;
+  background: radial-gradient(circle 13px at 50% 28px, #fff 0 9px, var(--ink) 9.5px 11.5px, transparent 12.5px), var(--body); }
+.pj.fp[data-take="2"] .ft-lock { display: block; width: clamp(100px, 9vw, 140px); height: auto; }
+
+/* touch and hover: a sticker you can poke straightens up a little */
+@media (hover: hover) and (pointer: fine) {
+  html .pj.fp[data-take="2"] .fp-facts dl > div:hover { rotate: calc(var(--fr) * .25); translate: 0 -4px; }
+}
+html .pj.fp[data-take="2"] .fp-facts dl > div:active { rotate: calc(var(--fr) * -.4); }
+@media (prefers-reduced-motion: no-preference) {
+  .pj.fp[data-take="2"] .ft-cur { animation: ft-blink 1.1s linear infinite; }
+}
+@keyframes ft-blink { 0%, 52% { opacity: 1; } 56%, 96% { opacity: 0; } 100% { opacity: 1; } }
+
+/* tablet: 2 x 2, with room between the stickers for the edge and the shadow */
+@media (max-width: 900px) {
+  html .pj.fp[data-take="2"] .fp-facts dl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 34px 26px; }
+  html .pj.fp[data-take="2"] .fp-facts dl > div { min-height: 0; }
+  html .pj.fp[data-take="2"] .fp-facts [data-fact="size"] { max-width: 340px; }
+  html .pj.fp[data-take="2"] .fp-facts dl > div:nth-child(odd) { padding-left: clamp(20px, 1.9vw, 30px); }
+}
+/* phone: its own stack, one sticker per row at the full width, art on top, small turns that alternate */
+@media (max-width: 640px) {
+  html .pj.fp[data-take="2"] .fp-facts { padding: 26px 16px 34px; border-radius: 22px; background-position: 2px 2px; }
+  html .pj.fp[data-take="2"] .fp-facts dl { grid-template-columns: minmax(0, 1fr); gap: 30px; }
+  html .pj.fp[data-take="2"] .fp-facts dl > div { --edge: 7px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; align-items: start; min-height: 0; padding: 20px 20px 24px; }
+  html .pj.fp[data-take="2"] .fp-facts dl > div:nth-child(odd) { padding: 20px 20px 24px; border: 0; }
+  html .pj.fp[data-take="2"] .fp-facts dl > div:first-child { padding: 20px 22px 24px; }
+  html .pj.fp[data-take="2"] .fp-facts [data-fact="cmd"] { --fr: -1.2deg; padding-inline: 26px; }
+  html .pj.fp[data-take="2"] .fp-facts [data-fact="size"] { --fr: 1.2deg; aspect-ratio: auto; max-width: none; justify-items: start; text-align: left; padding: 20px 20px 24px; }
+  html .pj.fp[data-take="2"] .fp-facts [data-fact="size"]::before { border-radius: 34px; }
+  html .pj.fp[data-take="2"] .fp-facts [data-fact="size"]::after { border-radius: 28px; }
+  html .pj.fp[data-take="2"] .fp-facts [data-fact="size"] .fp-deco[data-take="2"] { justify-items: start; }
+  html .pj.fp[data-take="2"] .fp-facts [data-fact="update"] { --fr: -1deg; }
+  html .pj.fp[data-take="2"] .fp-facts [data-fact="private"] { --fr: 1.2deg; padding-top: 54px; }
+  html .pj.fp[data-take="2"] .fp-facts dt { margin-top: 16px; font-size: clamp(32px, 9vw, 38px); }
+  html .pj.fp[data-take="2"] .fp-facts dd { margin-top: 10px; max-width: none; font-size: 16px; }
+  .pj.fp[data-take="2"] .ft-disk { width: 72px; }
+  .pj.fp[data-take="2"] .ft-lock { width: 96px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html .pj.fp[data-take="2"] .fp-facts dl > div { transition: none; }
+  html .pj.fp[data-take="2"] .fp-facts dl > div:hover, .pj.fp[data-take="2"] .fp-facts dl > div:active { translate: none; rotate: var(--fr); }
+  .pj.fp[data-take="2"] .fp-icon-btn, html .pj.fp[data-take="2"] .fp-hero .fp-dl { transition: none; }
+}

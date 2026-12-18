@@ -8,6 +8,7 @@ import { FONTS } from './fonts';
 import { TAKE } from './takes/take';
 import Deco from './takes/Deco.astro';
 import './takes/take.css';
+import './takes/paper.css';
 import './takes/stickers.css';
 import './takes/collage.css';
 import './takes/doodle.css';
@@ -165,11 +166,12 @@ const geist = FONTS[0];
   <!-- the short version: four facts, straight after the demo -->
   <section class="fp-facts" aria-labelledby="fp-h-facts">
     <h2 class="sr" id="fp-h-facts">The short version</h2>
+    <Deco at="facts" />
     <dl>
-      <div><dt>One command</dt><dd>Paste it in Terminal, or drag the DMG into Applications.</dd></div>
-      <div><dt>2.5 MB</dt><dd>The whole download.</dd></div>
-      <div><dt>Updates itself</dt><dd>Checks GitHub once a day and asks before installing.</dd></div>
-      <div><dt>Stays private</dt><dd>Sandboxed, no network, and it reads only the file you press Space on.</dd></div>
+      <div data-fact="cmd"><span class="fp-fact-art" aria-hidden="true"><Deco at="fact-cmd" /></span><dt>One command</dt><dd>Paste it in Terminal, or drag the DMG into Applications.</dd></div>
+      <div data-fact="size"><span class="fp-fact-art" aria-hidden="true"><Deco at="fact-size" /></span><dt>2.5 MB</dt><dd>The whole download.</dd></div>
+      <div data-fact="update"><span class="fp-fact-art" aria-hidden="true"><Deco at="fact-update" /></span><dt>Updates itself</dt><dd>Checks GitHub once a day and asks before installing.</dd></div>
+      <div data-fact="private"><span class="fp-fact-art" aria-hidden="true"><Deco at="fact-private" /></span><dt>Stays private</dt><dd>Sandboxed, no network, and it reads only the file you press Space on.</dd></div>
     </dl>
   </section>
 
@@ -597,6 +599,9 @@ const geist = FONTS[0];
   :global(.pj.fp .fp-desk[data-ptr]:focus-visible) { outline: none !important; box-shadow: none !important; }
   /* the short version: a hairline and four plain facts, no cards */
   .fp-facts { margin-top: clamp(56px, 7vw, 96px); padding-top: clamp(24px, 3vw, 36px); border-top: 1px solid rgba(31, 29, 27, .14); background: #fff; }
+  /* the art slot is just a hook: each take's own .fp-deco inside it is what takes room */
+  .fp-fact-art { display: contents; }
+  .fp-facts { position: relative; }
   .fp-facts dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; }
   .fp-facts dl > div { padding: 0 clamp(16px, 2vw, 32px); border-left: 1px solid rgba(31, 29, 27, .14); }
   .fp-facts dl > div:first-child { padding-left: 0; border-left: 0; }
