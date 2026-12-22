@@ -40,7 +40,6 @@ const SHOTS: Record<string, Shot> = {
   'font-preview': {
     mac: 'src/lib/og-card/art/font-preview-mac.webp',
     icon: 'public/assets/work/font-preview/icon-light.webp',
-    before: 'Press', key: 'space', after: 'on a font.',
   },
 };
 
