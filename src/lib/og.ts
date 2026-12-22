@@ -38,11 +38,9 @@ const ART: Record<string, Art> = {
 // a product with a page of its own gets a launch card instead (see launch() in og-card/render.ts)
 const SHOTS: Record<string, Shot> = {
   'font-preview': {
-    window: 'assets/work/font-preview/specimen-light.webp',
-    icon: 'assets/work/font-preview/icon-light.webp',
+    mac: 'src/lib/og-card/art/font-preview-mac.webp',
+    icon: 'public/assets/work/font-preview/icon-light.webp',
     before: 'Press', key: 'space', after: 'on a font.',
-    line: 'Quick Look for fonts. Free on macOS.',
-    reads: [['.ttf', '#e8412f', '#fff'], ['.otf', '#ffd04a', '#1f1d1b'], ['.ttc', '#2a5bd7', '#fff'], ['.otc', '#f7a8c4', '#1f1d1b'], ['.dfont', '#1f8a3a', '#fff'], ['.woff', '#ff9a5c', '#1f1d1b'], ['.woff2', '#1f1d1b', '#ffd04a']],
   },
 };
 
