@@ -1,0 +1,179 @@
+---
+// the phone demo: a small macbook that plays itself like a screen recording (the pressed key shows on its glass), and
+// opens big to be used by hand. open, it's only what a phone needs: the fonts folder, quick look, with or without
+import { FILES } from '../data';
+import { icon } from '../icons';
+
+const APPLE = 'M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701';
+const mid = 'M0 566c150-62 292-30 430 18s360 62 690-40V700H0z';
+const short = (n: string) => n.replace(/\[.*?\]|-Regular/g, '');
+const line = (d: string) => `<svg viewBox="0 0 18 18" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+---
+<section class="pm" data-pm aria-label="Font Preview on a Mac">
+  <div class="pm-book">
+    <svg class="pm-stk is-page" viewBox="0 0 100 120" aria-hidden="true"><path d="M16 10h46l24 24v76H16z" fill="#2a5bd7" stroke="#fff" stroke-width="12" stroke-linejoin="round" paint-order="stroke"/><path d="M62 10v24h24z" fill="#a9c4ff"/><path d="M38 52v9M62 52v9M34 76c8 11 26 11 34 0" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg>
+    <svg class="pm-stk is-amp" viewBox="0 0 120 120" aria-hidden="true"><path d="M60 10l13 12 18-3 5 17 16 9-7 16 7 17-16 8-5 18-18-3-13 11-13-11-18 3-5-18-16-8 7-17-7-16 16-9 5-17 18 3z" fill="#e8412f" stroke="#fff" stroke-width="12" stroke-linejoin="round" paint-order="stroke"/><text x="60" y="80" text-anchor="middle">&amp;</text></svg>
+    <div class="pm-lid">
+      <div class="pm-glass" data-glass>
+        <div class="pm-screen" data-screen inert>
+          <svg class="pm-wall" viewBox="0 0 1120 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+            <path fill="#2a5bd7" d="M0 0h1120v700H0z"/>
+            <path d="M0 474C150 380 318 392 486 462S842 572 1120 404V700H0z" fill="#1d46b3"/>
+            <path d={mid} fill="#122f80" transform="translate(12 -5)"/><path d={mid} fill="#f7a8c4"/>
+            <path d="M0 676c180-60 330-52 470-18s420 34 650-30v72H0z" fill="#e8412f"/>
+          </svg>
+          <div class="pm-menu" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path fill="currentColor" d={APPLE}/></svg><b>Finder</b><i>Aa</i><time data-clock>9:41</time>
+          </div>
+          <div class="pm-desk">
+            <div class="pm-finder">
+              <p class="pm-tool" aria-hidden="true"><i></i><i></i><i></i><b>Fonts</b></p>
+              <ul aria-label="Fonts folder">
+                {FILES.map((x, i) => <li><button type="button" data-file={i} aria-pressed="false" aria-label={`Preview ${x.name}`}><span class="pm-ic" set:html={icon(x)} /><span class="pm-nm">{short(x.name)}</span></button></li>)}
+              </ul>
+            </div>
+            <div class="pm-win" data-win inert aria-hidden="true">
+              <div class="pm-bar" data-bar>
+                <button type="button" data-close aria-label="Close the preview"><span set:html={line('M5 5l8 8M13 5l-8 8')} /></button>
+                <b data-title></b>
+              </div>
+              <div class="ql" data-body></div>
+            </div>
+          </div>
+          <div class="pm-foot">
+            <div class="pm-switch" role="group" aria-label="Compare">
+              <button type="button" data-on="1" aria-pressed="true">With</button>
+              <button type="button" data-on="0" aria-pressed="false">Without</button>
+            </div>
+            <button type="button" class="pm-done" data-shrink>Done</button>
+          </div>
+          <i class="pm-dot" data-dot aria-hidden="true"></i>
+          <div class="fx-hud" data-hud aria-hidden="true"></div>
+        </div>
+        <div class="pm-notch" aria-hidden="true"></div>
+      </div>
+    </div>
+    <div class="pm-base" aria-hidden="true"><i></i></div>
+    <button type="button" class="pm-cover" data-grow tabindex="-1" aria-hidden="true"></button>
+  </div>
+
+  <div class="pm-acts">
+    <button type="button" class="pm-grow" data-grow><span set:html={line('M10.5 3.500h4v4M7.500 14.500h-4v-4M14.500 3.500 10 8M3.500 14.500 8 10')} />Expand and try it</button>
+    <button type="button" class="pm-pause" data-pause aria-label="Pause the demo"><span class="a" set:html={line('M6 4v10M12 4v10')} /><span class="b" set:html={line('M6 3.800v10.400L14 9z')} /></button>
+  </div>
+  <dialog class="pm-full" data-full aria-label="Font Preview on a Mac, expanded"></dialog>
+  <span class="sr" aria-live="polite" data-say></span>
+</section>
+
+<script>
+  import { mountPocket } from './pocket';
+  const q = matchMedia('(max-width: 700px)');
+  let done = false;
+  const go = () => {
+    const root = document.querySelector<HTMLElement>('.fx'), el = root?.querySelector<HTMLElement>('[data-pm]');
+    if (done || !q.matches || !root || !el) return;
+    done = true;
+    mountPocket(root, el, q);
+  };
+  q.addEventListener('change', go);
+  go();
+</script>
+
+<style is:global>
+  @media (max-width: 700px) {
+    .pm { position: relative; margin: 28px calc(8px - var(--gut)) 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .fx .pm button { touch-action: manipulation; }
+
+    /* the little macbook */
+    .pm-book { position: relative; max-width: 480px; margin: 0 auto; padding: 0 8px; }
+    .pm-stk { position: absolute; z-index: 2; height: auto; overflow: visible; pointer-events: none; filter: drop-shadow(0 3px 5px rgba(31, 29, 27, .24)); }
+    .pm-stk.is-page { left: 0; top: -28px; width: 32px; rotate: -10deg; }
+    .pm-stk.is-amp { right: -2px; top: -34px; width: 44px; rotate: 9deg; }
+    .pm-stk text { font: 600 58px/1 var(--allo-head, var(--display)); fill: #fff; }
+    .pm-lid { padding: 5px 5px 7px; border-radius: 14px 14px 2px 2px; background: #050506; box-shadow: inset 0 0 0 1px #2b2c2f, 0 0 0 1px #c3c6cc; }
+    .pm-glass { position: relative; aspect-ratio: 390 / 286; overflow: hidden; border-radius: 9px 9px 1px 1px; background: #2a5bd7; container-type: inline-size; isolation: isolate; }
+    .pm-notch { position: absolute; z-index: 3; left: 50%; top: 0; width: 17%; height: 3.6%; translate: -50% 0; border-radius: 0 0 6px 6px; background: #050506; }
+    .pm-base { position: relative; height: 10px; margin: 0 -8px; border-radius: 2px 2px 10px 10px; background: linear-gradient(rgba(255, 255, 255, .8), rgba(255, 255, 255, 0) 30%, rgba(52, 55, 64, .45)), #d5d8dd; box-shadow: 0 10px 18px -8px rgba(24, 25, 32, .45); }
+    .pm-base i { position: absolute; left: 50%; top: 0; width: 56px; height: 4px; translate: -50% 0; border-radius: 0 0 6px 6px; background: #a9acb3; }
+    .fx .pm-cover { position: absolute; z-index: 1; inset: 0; width: 100%; }
+
+    /* the screen: 390 x 286 scaled to the glass, or the whole phone when open */
+    .pm-screen { position: absolute; left: 0; top: 0; width: 390px; height: 286px; display: flex; flex-direction: column; transform-origin: 0 0; scale: var(--mk, tan(atan2(100cqw, 390px))); overflow: hidden; font: 400 13px/1.3 var(--mac); color: #1d1d1f; --hud-w: 112px; --hud-h: 40px; --hud-f: 16px; --hud-b: 16px; }
+    .pm-screen.is-big { width: 100%; height: 100%; scale: 1; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); --hud-w: 190px; --hud-h: 58px; --hud-f: 22px; --hud-b: calc(96px + env(safe-area-inset-bottom)); }
+    .pm-wall { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; }
+    .pm-screen { isolation: isolate; background: #2a5bd7; }
+    .pm-menu { display: flex; align-items: center; gap: 12px; flex: none; height: 26px; padding: 0 12px; color: #fff; white-space: nowrap; }
+    .pm-menu svg { width: 13px; height: 13px; }
+    .pm-menu i { margin-left: auto; padding: 0 4px; border-radius: 4px; background: #fff; color: #2a5bd7; font: 700 11px/15px var(--mac); font-style: normal; }
+    .pm[data-off] .pm-menu i { opacity: .38; }
+    .is-big .pm-menu { height: 36px; padding: 0 18px; font-size: 14px; }
+
+    .pm-desk { position: relative; flex: 1; min-height: 0; margin: 4px 10px 10px; }
+    .pm-finder { height: 100%; display: flex; flex-direction: column; border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .3), 0 14px 34px rgba(8, 16, 48, .35); }
+    .pm .pm-tool { display: flex; align-items: center; gap: 6px; flex: none; height: 34px; padding: 0 12px; border-bottom: .5px solid rgba(0, 0, 0, .12); }
+    .pm-tool i, .pm-win .pm-bar i { width: 10px; height: 10px; border-radius: 50%; background: #ff5f57; }
+    .pm-tool i:nth-child(2) { background: #febc2e; }
+    .pm-tool i:nth-child(3) { background: #28c840; }
+    .pm-tool b { margin-left: 8px; font-size: 14px; }
+    .pm-finder ul { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, 1fr); align-content: space-evenly; padding: 2px 4px; }
+    .fx .pm-finder ul button { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; padding: 4px 0; }
+    .pm-ic { display: grid; place-items: center; width: 62px; height: 62px; border-radius: 8px; }
+    .pm-ic svg { width: auto; height: 56px; overflow: visible; }
+    .pm-nm { max-width: 88px; padding: 1px 4px; border-radius: 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; }
+    .pm-finder button[aria-pressed="true"] .pm-ic { background: #e2e2e7; }
+    .pm-finder button[aria-pressed="true"] .pm-nm { background: #2a5bd7; color: #fff; }
+    .is-big .pm-finder ul { grid-template-columns: repeat(3, 1fr); align-content: start; row-gap: 14px; padding: 18px 6px; overflow: auto; }
+    .is-big .pm-ic { width: 92px; height: 92px; }
+    .is-big .pm-ic svg { height: 82px; }
+    .is-big .pm-nm { max-width: 108px; font-size: 13px; }
+
+    /* quick look, on the little mac and on the big one */
+    .pm-win { position: absolute; inset: 0 6px; display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .3), 0 18px 40px rgba(8, 16, 48, .45); visibility: hidden; }
+    .pm-win[data-open] { visibility: visible; }
+    .pm-win[data-look="dark"] { background: #1e1e20; color: #f4f4f5; }
+    .is-big .pm-win { inset: 0; }
+    .pm-bar { display: flex; align-items: center; height: 40px; flex: none; padding: 0 2px; border-bottom: .5px solid color-mix(in srgb, currentColor 16%, transparent); touch-action: none; }
+    .fx .pm-bar button { display: grid; place-items: center; width: 44px; height: 40px; flex: none; }
+    .pm-bar button span { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: color-mix(in srgb, currentColor 9%, transparent); }
+    .pm-bar svg { width: 14px; height: 14px; }
+    .pm-bar b { flex: 1; min-width: 0; padding-right: 44px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: center; font: 600 13px/1.3 var(--mac); }
+    .is-big .pm-bar, .fx .is-big .pm-bar button { height: 52px; }
+    .pm-win .ql { flex: 1; min-height: 0; background: transparent; color: inherit; padding: 0 16px 16px; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-y; }
+    .pm-win .ql .ql-head { align-items: center; flex-wrap: nowrap; padding: 10px 0; }
+    .pm-win .ql .ql-id { flex-basis: 0; }
+    .pm-win .ql p.ql-fam { font-size: 34px; }
+    .pm-win .ql .ql-meta, .pm-win .ql p.ql-face { display: none; }
+    .pm-win .ql .ql-tools select { height: 40px; font-size: 14px; }
+    .pm-win .ql .ql-theme { width: 40px; height: 40px; }
+    .pm-win .ql-plain, .pm-win .ql-oneline { min-height: 0; padding: 0; }
+    .is-big .pm-win .ql p.ql-fam { font-size: 44px; }
+
+    /* only when open: with or without, and the way back */
+    .pm-foot { display: none; align-items: center; justify-content: space-between; gap: 12px; flex: none; padding: 6px 12px 12px; }
+    .is-big .pm-foot { display: flex; }
+    .pm-switch { position: relative; display: grid; grid-template-columns: 1fr 1fr; width: 200px; height: 48px; border-radius: 14px; background: rgba(255, 255, 255, .92); }
+    .pm-switch::before { content: ""; position: absolute; inset: 4px 50% 4px 4px; border-radius: 10px; background: #1f1d1b; transition: transform .24s var(--out); }
+    .pm[data-off] .pm-switch::before { transform: translateX(100%); }
+    .fx .pm-switch button { position: relative; font: 600 15px/1 var(--display); color: #1f1d1b; }
+    .fx .pm-switch button[aria-pressed="true"] { color: #fff; }
+    .fx .pm-done { height: 48px; padding: 0 22px; border-radius: 14px; background: #fff; font: 600 15px/1 var(--display); color: #1f1d1b; }
+
+    /* the finger in the recording */
+    .pm-dot { position: absolute; z-index: 9998; left: -15px; top: -15px; width: 30px; height: 30px; border-radius: 50%; background: rgba(31, 29, 27, .28); box-shadow: 0 0 0 2px #fff, 0 3px 10px rgba(8, 16, 48, .4); opacity: 0; pointer-events: none; translate: 195px 250px; transition: translate .6s var(--out), opacity .2s, scale .12s; }
+    .pm-dot[data-on] { opacity: 1; }
+    .pm-dot[data-press] { scale: .72; }
+
+    .pm-acts { display: flex; justify-content: center; gap: 10px; margin-top: 14px; }
+    .fx .pm-acts button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; min-width: 48px; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 2px var(--ink), 3px 3px 0 var(--ink); font-weight: 600; font-size: 16px; transition: translate .12s var(--out), box-shadow .12s var(--out); }
+    .fx .pm-acts button:active { translate: 3px 3px; box-shadow: inset 0 0 0 2px var(--ink); }
+    .fx .pm-acts .pm-grow { padding: 0 20px; }
+    .pm-acts span, .pm-acts svg { display: block; width: 18px; height: 18px; }
+    .pm-pause .b, .pm-pause[data-off] .a { display: none; }
+    .pm-pause[data-off] .b { display: block; }
+
+    .pm-full { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; overflow: hidden; overscroll-behavior: contain; }
+    .pm-full::backdrop { background: rgba(8, 16, 48, .4); }
+    html:has(.pm-full[open]) { overflow: hidden; }
+  }
+  @media (prefers-reduced-motion: reduce) { .pm-acts .pm-pause, .pm-dot { display: none !important; } }
+</style>

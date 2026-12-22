@@ -1,0 +1,54 @@
+---
+// 700px and down: the desktop hero's whole offer, set for a phone (headline, download, what it reads), then the mac
+// that plays itself (PocketMac). the facts and the install steps below are shared with desktop
+import PocketMac from './PocketMac.astro';
+import { REPO, DMG, FORMATS } from '../data';
+
+const down = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7.5 8 11l3.5-3.5M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const tilt = [-4, 3, -2, 4, -3, 2, -4];
+---
+<div class="fxp">
+  <header class="fxp-hero">
+    <p class="fxp-name"><picture><source srcset="/assets/work/font-preview/icon-light.avif" type="image/avif" /><img src="/assets/work/font-preview/icon-light.webp" alt="" width="32" height="32" /></picture>Font Preview</p>
+    <h1>Press <button type="button" class="fxp-key" data-space aria-label="space">space<svg viewBox="0 0 160 70" preserveAspectRatio="none" aria-hidden="true"><path d="M30 8C74 1 142 4 153 27c11 25-38 37-82 38C32 66 4 56 6 37 8 18 42 9 96 7" /></svg></button><br />on a font.<br />See all of it.</h1>
+    <p class="fxp-lede">A free Quick Look extension for macOS.</p>
+    <p class="fxp-get">
+      <a class="fx-cta" href={DMG} target="_blank" rel="noopener" data-dl><Fragment set:html={down} />Download for Mac</a>
+    </p>
+    <p class="fxp-alt">
+      <button type="button" class="fx-plain" data-share><span data-lab>Send to my Mac</span></button>
+      <button type="button" class="fx-plain" data-copy="install"><span data-lab>Copy command</span></button>
+      <a class="fx-plain" href={REPO} target="_blank" rel="noopener">GitHub</a>
+    </p>
+    <p class="fxp-req">Free and open source · 2.5 MB · macOS 14 or later</p>
+    <ul class="fxp-fmts" aria-label="Reads">
+      {FORMATS.map((f, i) => <li><button type="button" class="fx-stk" data-fmt={f.id} style={`--c:${f.c};--t:${f.t};--r:${tilt[i]}deg`} aria-label={`Preview a .${f.ext} file in the demo`}><span>.{f.ext}</span></button></li>)}
+    </ul>
+  </header>
+
+  <PocketMac />
+</div>
+
+<style is:global>
+  @media (min-width: 701px) { .fxp { display: none; } }
+  @media (max-width: 700px) {
+    .fx { margin-top: -26px; }
+    .fxp-hero { text-align: center; }
+    .fxp-name { display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; font-size: 15px; }
+    .fxp-name img { width: 32px; height: 32px; border-radius: 8px; }
+    .fxp-hero h1 { margin: 10px 0 0; font-size: clamp(32px, 10.6vw, 46px); line-height: 1.08; letter-spacing: -.035em; }
+    .fx .fxp-key { position: relative; display: inline-block; margin-left: .1em; padding: 0 .26em .08em; border-radius: .2em; background: #fff; font: inherit; line-height: 1; vertical-align: baseline; box-shadow: 0 0 0 2px var(--ink), 0 .09em 0 2px var(--ink); transition: translate .1s var(--out), box-shadow .1s var(--out); }
+    .fx .fxp-key:active { translate: 0 .08em; box-shadow: 0 0 0 2px var(--ink), 0 0 0 2px var(--ink); }
+    .fxp-key svg { position: absolute; inset: -16% -9% -24%; width: 118%; height: 140%; pointer-events: none; overflow: visible; }
+    .fxp-key path { fill: none; stroke: var(--red); stroke-width: 2.5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+    .fxp-hero .fxp-lede { max-width: 21em; margin: 8px auto 0; font-size: 16px; line-height: 1.45; color: var(--ink-2); }
+    .fxp-hero .fxp-get { margin-top: 14px; padding-right: 5px; }
+    .fx .fxp-get .fx-cta { width: 100%; height: 52px; }
+    .fxp-hero .fxp-alt { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 22px; margin-top: 4px; }
+    .fxp-hero .fxp-req { font-size: 13px; color: var(--ink-3); }
+    .fx ul.fxp-fmts { display: flex; justify-content: center; gap: 2px; margin-top: 2px; }
+    .fxp-fmts li { flex: 0 1 auto; min-width: 0; }
+    .fx .fxp-fmts .fx-stk { min-width: 0; width: 100%; }
+    .fxp-fmts .fx-stk span { padding: 2px 4px; font-size: 11.5px; border-width: 2px; }
+  }
+</style>

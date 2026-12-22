@@ -1,0 +1,129 @@
+---
+// "put it on your mac", for every width: three ways, each with what happens step by step, and what to do if macos
+// asks something. facts are the product readme's
+import { REPO, DMG, GUIDE, INSTALL, AGENT } from './data';
+
+const down = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7.5 8 11l3.5-3.5M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+---
+<section class="fxi" aria-labelledby="fxi-h">
+  <h2 id="fxi-h">Put it on your Mac</h2>
+  <p class="fxi-lede">Three ways in, all the same app. You need macOS 14 or later.</p>
+
+  <ul class="fxi-ways">
+    <li>
+      <span class="fxi-art is-red" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 8v22M14 22l10 10 10-10M10 40h28" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <div class="fxi-head"><h3>Download the app</h3><p>Best if you’d rather click than type.</p><button type="button" class="fxi-tog" aria-expanded="false" aria-label="Download the app: show the steps"></button></div>
+      <div class="fxi-body">
+        <ol>
+          <li>Open the DMG and drag Font Preview into Applications.</li>
+          <li>Open it once. Releases aren’t notarized yet, so macOS stops it: go to System Settings, Privacy &amp; Security, and click Open Anyway.</li>
+          <li>Select any font in Finder and press Space.</li>
+        </ol>
+        <a href={GUIDE} target="_blank" rel="noopener">See each screen</a>
+      </div>
+      <a class="fx-cta" href={DMG} target="_blank" rel="noopener" data-dl><Fragment set:html={down} />Download DMG</a>
+    </li>
+    <li>
+      <span class="fxi-art is-yellow" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M11 15l11 9-11 9M26 35h12" fill="none" stroke="#1f1d1b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <div class="fxi-head"><h3>Paste one command</h3><p>Fastest. Nothing to drag, nothing to click through.</p><button type="button" class="fxi-tog" aria-expanded="false" aria-label="Paste one command: show the steps"></button></div>
+      <div class="fxi-body">
+        <ol>
+          <li>Open Terminal: press ⌘ Space and type Terminal.</li>
+          <li>Paste this and press Return. It downloads the latest release, copies it to Applications and turns the extension on.</li>
+          <li>When it prints <code>ready</code>, press Space on a font.</li>
+        </ol>
+        <code class="fxi-code">{INSTALL}</code>
+      </div>
+      <button type="button" class="fxi-btn" data-copy="install"><span data-lab>Copy command</span></button>
+    </li>
+    <li>
+      <span class="fxi-art is-pink" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M10 11h28v20H24l-9 8v-8h-5z" fill="none" stroke="#1f1d1b" stroke-width="4" stroke-linejoin="round"/><path d="M18 21h12" stroke="#1f1d1b" stroke-width="4" stroke-linecap="round"/></svg></span>
+      <div class="fxi-head"><h3>Ask your coding agent</h3><p>Claude Code, Codex, or any agent with a terminal.</p><button type="button" class="fxi-tog" aria-expanded="false" aria-label="Ask your coding agent: show the steps"></button></div>
+      <div class="fxi-body">
+        <ol>
+          <li>Copy the prompt and paste it into your agent.</li>
+          <li>It runs the installer, then checks the extension is really on.</li>
+          <li>It tells you the version it installed. No sudo, and Gatekeeper stays on.</li>
+        </ol>
+        <details><summary>Read the prompt</summary><pre tabindex="0">{AGENT}</pre></details>
+      </div>
+      <button type="button" class="fxi-btn" data-copy="agent"><span data-lab>Copy prompt</span></button>
+    </li>
+  </ul>
+
+  <div class="fxi-help">
+    <h3>If macOS says something</h3>
+    <details><summary>Space still shows only an icon</summary><p>Open System Settings, General, Login Items &amp; Extensions, Quick Look, and switch on Font Preview.</p></details>
+    <details><summary>“Apple could not verify Font Preview”</summary><p>Only happens with a browser download. Privacy &amp; Security, then Open Anyway.</p></details>
+    <details><summary>“Background Items Added”</summary><p>That’s the once-a-day update check. Leave it on, or turn it off.</p></details>
+    <a class="fx-plain" href={REPO} target="_blank" rel="noopener">Everything else is on GitHub</a>
+  </div>
+</section>
+
+<script>
+  // on a phone each way is a row that opens its steps
+  document.querySelectorAll<HTMLButtonElement>('.fxi-tog').forEach((b) => b.addEventListener('click', () => {
+    const open = b.closest('li')!.toggleAttribute('data-open');
+    b.setAttribute('aria-expanded', String(open));
+  }));
+</script>
+
+<style is:global>
+  .fxi { margin-top: 128px; }
+  .fxi h2 { text-align: center; font-size: clamp(34px, 3.6vw, 48px); line-height: 1.1; letter-spacing: -.025em; }
+  .fxi-lede { margin-top: 10px !important; text-align: center; font-size: 18px; color: var(--ink-2); }
+  .fx .fxi-tog { display: none; }
+  .fxi ul.fxi-ways { margin-top: 40px; border-top: 2px solid var(--ink); }
+  .fxi-ways > li { display: grid; grid-template-columns: 72px minmax(0, 1fr) 208px; grid-template-areas: "art head btn" "art body btn"; grid-template-rows: auto 1fr; column-gap: 28px; align-items: start; padding: 32px 0; border-bottom: 1px solid var(--hair); }
+  .fxi-art { grid-area: art; display: grid; place-items: center; width: 72px; height: 72px; rotate: -3deg; box-shadow: 5px 5px 0 var(--ink); }
+  .fxi-art svg { width: 44px; height: 44px; }
+  .fxi-art.is-red { background: var(--red); }
+  .fxi-art.is-yellow { background: var(--yellow); }
+  .fxi-art.is-pink { background: var(--pink); }
+  .fxi-head { grid-area: head; }
+  .fxi-head h3 { font-size: 24px; line-height: 1.25; }
+  .fxi-head p { color: var(--ink-2); }
+  .fxi-body { grid-area: body; min-width: 0; max-width: 36em; margin-top: 14px; }
+  .fx .fxi-body ol { list-style: decimal; padding-left: 1.3em; }
+  .fxi-body ol li { margin-top: 6px; padding-left: .2em; }
+  .fxi-body ol li::marker { font-weight: 700; }
+  .fxi-body > a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; font-size: 15px; }
+  .fxi code { font-family: var(--code, ui-monospace, monospace); font-size: .88em; }
+  .fxi .fxi-code { display: block; margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: #f4f4f5; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; user-select: all; }
+  .fxi summary { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600; font-size: 15px; cursor: pointer; }
+  .fxi pre { margin: 0; max-height: 240px; overflow: auto; padding: 14px; border-radius: 10px; background: #f4f4f5; font: 400 13px/1.6 var(--code, ui-monospace, monospace); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .fxi-ways > li > :is(.fx-cta, .fxi-btn) { grid-area: btn; justify-self: stretch; }
+  .fx .fxi-ways .fx-cta { white-space: nowrap; padding: 0 16px; font-size: 16px; height: 52px; }
+  .fx .fxi-btn { display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 14px; border: 2px solid var(--ink); font-weight: 600; font-size: 16px; transition: scale .14s var(--out), background-color .14s var(--out); }
+  .fx .fxi-btn:active { scale: .97; }
+  .fx .fxi-btn[data-done] { background: var(--yellow); }
+  .fxi-help { max-width: 640px; margin: 56px auto 0; }
+  .fxi-help h3 { margin-bottom: 8px; font-size: 22px; }
+  .fxi-help details { border-bottom: 1px solid var(--hair); }
+  .fxi-help summary { min-height: 52px; font-size: 16px; }
+  .fxi-help details p { padding-bottom: 16px; color: var(--ink-2); }
+  @media (min-width: 701px) and (max-width: 900px) {
+    .fxi { margin-top: 96px; }
+    .fxi-ways > li { grid-template-columns: 72px minmax(0, 1fr); grid-template-areas: "art head" "art body" ". btn"; }
+    .fxi-ways > li > :is(.fx-cta, .fxi-btn) { justify-self: start; min-width: 208px; margin-top: 16px; }
+  }
+  @media (max-width: 700px) {
+    .fxi { margin-top: 48px; }
+    .fxi h2 { font-size: 27px; }
+    .fxi-lede { display: none; }
+    .fxi ul.fxi-ways { margin-top: 18px; border-top-width: 1px; }
+    .fxi-ways > li { grid-template-columns: 40px minmax(0, 1fr); grid-template-areas: "art head" "body body" "btn btn"; grid-template-rows: auto; column-gap: 14px; align-items: center; padding: 14px 0; }
+    .fxi-art { width: 40px; height: 40px; box-shadow: 3px 3px 0 var(--ink); }
+    .fxi-art svg { width: 24px; height: 24px; }
+    .fxi-head { position: relative; min-height: 44px; padding-right: 32px; }
+    .fxi-head h3 { font-size: 18px; }
+    .fxi-head p { font-size: 13px; line-height: 1.35; }
+    .fx .fxi .fxi-tog { display: block; position: absolute; inset: -14px 0 -14px -54px; width: calc(100% + 54px); }
+    .fxi-tog::after { content: ""; position: absolute; right: 8px; top: 50%; width: 8px; height: 8px; border: solid var(--ink); border-width: 0 2px 2px 0; translate: 0 -70%; rotate: 45deg; transition: rotate .2s var(--out); }
+    .fxi-ways > li[data-open] .fxi-tog::after { rotate: 225deg; }
+    .fxi-ways > li:not([data-open]) > :is(.fxi-body, .fx-cta, .fxi-btn) { display: none; }
+    .fxi-body { margin-top: 18px; font-size: 15px; }
+    .fxi-ways > li > :is(.fx-cta, .fxi-btn) { margin-top: 14px; width: calc(100% - 5px); height: 52px; }
+    .fxi-help { display: none; }
+  }
+</style>

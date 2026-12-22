@@ -6,7 +6,7 @@
 import { createHash } from 'node:crypto';
 import { published, day } from './content';
 import { PIECES } from '../pages/vault/_prototype/pieces';
-import type { Spec, Art } from './og-card/render';
+import type { Spec, Art, Shot } from './og-card/render';
 
 export interface Card { src: string; width: number; height: number; type: string; alt: string }
 
@@ -35,6 +35,17 @@ const ART: Record<string, Art> = {
   },
 };
 
+// a product with a page of its own gets a launch card instead (see launch() in og-card/render.ts)
+const SHOTS: Record<string, Shot> = {
+  'font-preview': {
+    window: 'assets/work/font-preview/specimen-light.webp',
+    icon: 'assets/work/font-preview/icon-light.webp',
+    before: 'Press', key: 'space', after: 'on a font.',
+    line: 'Quick Look for fonts. Free on macOS.',
+    reads: [['.ttf', '#e8412f', '#fff'], ['.otf', '#ffd04a', '#1f1d1b'], ['.ttc', '#2a5bd7', '#fff'], ['.otc', '#f7a8c4', '#1f1d1b'], ['.dfont', '#1f8a3a', '#fff'], ['.woff', '#ff9a5c', '#1f1d1b'], ['.woff2', '#1f1d1b', '#ffd04a']],
+  },
+};
+
 // every generated card: its page key, the file it lands in, and what it says
 export async function cards() {
   const [blog, work] = await Promise.all([published('blog'), published('work')]);
@@ -45,7 +56,7 @@ export async function cards() {
       meta: [day(e.data.date).toLowerCase(), `${readMinutes(e.body)} min read`], issue: `no. ${blog.length - i}`, seed: e.id,
     }]),
     ...work.map((e): [string, string, Spec] => [`projects/${e.id}`, `projects/${e.id}`, {
-      label: 'projects', section: 'projects', title: e.data.title, meta: [e.data.kind, year(e.data.date)], seed: e.id, art: ART[e.id],
+      label: 'projects', section: 'projects', title: e.data.title, meta: [e.data.kind, year(e.data.date)], seed: e.id, art: ART[e.id], shot: SHOTS[e.id],
     }]),
     ['blog', 'blog', {
       label: 'blog', section: 'blog', title: 'Designing, then building',

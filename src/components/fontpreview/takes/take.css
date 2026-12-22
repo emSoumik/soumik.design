@@ -1,6 +1,0 @@
-/* each take's decoration (.fp-deco, .fp-credit) shows only while its own take is on; the dev bar can flip takes live */
-.pj.fp .fp-deco, .pj.fp .fp-credit { display: none; }
-.pj.fp[data-take="1"] :is(.fp-deco, .fp-credit)[data-take="1"],
-.pj.fp[data-take="2"] :is(.fp-deco, .fp-credit)[data-take="2"],
-.pj.fp[data-take="3"] :is(.fp-deco, .fp-credit)[data-take="3"],
-.pj.fp[data-take="4"] :is(.fp-deco, .fp-credit)[data-take="4"] { display: block; }

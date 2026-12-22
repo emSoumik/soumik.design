@@ -32,7 +32,10 @@ export interface Spec {
   seed: string;
   /** planted: the project's own screens, stepping up the card (nothing overlaps the type) */
   art?: Art;
+  /** a product's launch card: its headline with one key to press, a real screenshot, and what it reads */
+  shot?: Shot;
 }
+export interface Shot { window: string; icon: string; before: string; key: string; after: string; line: string; reads: [string, string, string][] }
 /** three screens of the product (files under public/) and a one-line deck: the card climbs them, a flower on each and the bee hopping between */
 export interface Art { src: string[]; deck: string }
 interface Plate { href: string; w: number; h: number }
@@ -254,6 +257,46 @@ function climb(s: Spec, ps: Plate[]) {
   return { bg: '#fff', defs: '', body: out.join('') };
 }
 
+// a product's own card, after its page: the headline with a key in it, circled in red, the real preview window
+// running off the right edge, and the formats it reads stuck across the bottom as die-cut stickers
+async function launch(s: Spec, t: Shot) {
+  const disp = font('allo-display-r70'), bold = font('allo-600'), reg = font('allo-400'), out: string[] = [];
+  const data = async (f: string, w: number) => {
+    const { data, info } = await sharp(join(root, 'public', f)).resize({ width: w }).png().toBuffer({ resolveWithObject: true });
+    return { href: `data:image/png;base64,${data.toString('base64')}`, h: info.height };
+  };
+  const [win, ico] = await Promise.all([data(t.window, 760), data(t.icon, 52)]);
+  const wx = 548, wy = 62;
+  out.push(`<rect x="${wx + 46}" y="${wy + 60}" width="668" height="${win.h}" rx="22" fill="${INK}" opacity=".16" filter="url(#blur)"/>`
+    + `<image href="${win.href}" x="${wx}" y="${wy}" width="760" height="${win.h}"/>`);
+
+  // the window fades out before the stickers, so they sit on clean paper
+  out.push(`<rect x="520" y="448" width="${W - 520}" height="${H - 448}" fill="url(#fade)"/>`);
+
+  out.push(text(bold, 'soumik.design', M, 84, 22, INK));
+  const size = 112, tr = -35;
+  out.push(text(disp, t.before, M - 6, 232, size, INK, tr));
+  // the key: a cap with a lip under it, then the pencil ring round it
+  const kw = adv(disp, t.key, size, tr) + 56, kh = 116, kx = M, ky = 262;
+  out.push(`<rect x="${kx}" y="${ky + 10}" width="${q(kw)}" height="${kh}" rx="24" fill="${INK}"/><rect x="${kx + 1.5}" y="${ky + 1.5}" width="${q(kw - 3)}" height="${kh - 3}" rx="23" fill="#fff" stroke="${INK}" stroke-width="3"/>`);
+  out.push(text(disp, t.key, kx + 28, ky + 86, size, INK, tr));
+  const rx = (v: number) => q(kx - kw * .07 + v * kw * 1.14 / 160), ry = (v: number) => q(ky - kh * .15 + v * kh * 1.42 / 70);
+  out.push(`<path d="M${rx(30)} ${ry(8)}C${rx(74)} ${ry(1)} ${rx(142)} ${ry(4)} ${rx(153)} ${ry(27)}C${rx(164)} ${ry(52)} ${rx(115)} ${ry(64)} ${rx(71)} ${ry(65)}C${rx(32)} ${ry(66)} ${rx(4)} ${ry(56)} ${rx(6)} ${ry(37)}C${rx(8)} ${ry(18)} ${rx(42)} ${ry(9)} ${rx(96)} ${ry(7)}" fill="none" stroke="#e8412f" stroke-width="5.5" stroke-linecap="round"/>`);
+  out.push(text(disp, t.after, M - 4, 492, size, INK, tr));
+
+  out.push(`<image href="${ico.href}" x="${M}" y="534" width="52" height="${ico.h}"/><rect x="${M + .5}" y="534.5" width="51" height="51" rx="12" fill="none" stroke="${ink(.14)}"/>`);
+  out.push(text(bold, s.title, M + 68, 556, 24, INK), text(reg, t.line, M + 68, 584, 20, ink(.6)));
+
+  let x = 560;
+  const tilt = [-6, 4, -3, 5, -4, 3, -5];
+  t.reads.forEach(([ext, bg, fg], i) => {
+    const w = adv(bold, ext, 24) + 30, y = 540 + (i % 2) * 10;
+    out.push(`<g transform="rotate(${tilt[i % 7]} ${q(x + w / 2)} ${y + 22})"><rect x="${q(x)}" y="${y + 5}" width="${q(w)}" height="44" rx="12" fill="${INK}" opacity=".22" filter="url(#soft)"/><rect x="${q(x)}" y="${y}" width="${q(w)}" height="44" rx="12" fill="${bg}" stroke="#fff" stroke-width="5"/>${text(bold, ext, x + 15, y + 30, 24, fg)}</g>`);
+    x += w + 8;
+  });
+  return { bg: '#fff', defs: '<filter id="soft" x="-30%" y="-40%" width="160%" height="200%"><feGaussianBlur stdDeviation="4"/></filter><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".48" stop-color="#fff"/></linearGradient>', body: out.join('') };
+}
+
 function planted(s: Spec, art: Plate[] = []) {
   if (art.length) return climb(s, art);
   const night = s.section === 'vault', R = rng(s.seed);
@@ -328,7 +371,7 @@ function planted(s: Spec, art: Plate[] = []) {
 }
 
 export async function svg(spec: Spec) {
-  const { bg, defs, body } = spec.section === 'blog' ? journal(spec) : planted(spec, spec.art ? await plates(spec.art) : []);
+  const { bg, defs, body } = spec.shot ? await launch(spec, spec.shot) : spec.section === 'blog' ? journal(spec) : planted(spec, spec.art ? await plates(spec.art) : []);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs><filter id="blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="14"/></filter>${defs}</defs><rect width="${W}" height="${H}" fill="${bg}"/>${body}</svg>`;
 }
 

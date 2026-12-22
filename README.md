@@ -93,7 +93,7 @@ src/
     vault/              a vault item (Item) and the shader canvas (Shader)
     project/            what the hand-built project pages share: the stage styles and the film player with chapters
     vayu/               the Vayu page: the watch rebuilt in HTML, the walk map, the body chart
-    fontpreview/        the Font Preview page and its Finder and Quick Look demo
+    fontpreview/        the Font Preview page: desktop/ (MacBook demo), phone/ (small self-playing Mac that expands), Specs + Install (shared), data.ts for its files and copy
   layouts/Base.astro    the head, masthead and footer of every page but home
   components/SiteFoot.astro  the footer of every page, home included (behaviour in js/foot/)
   styles/site.css       the reading pages' styles
@@ -166,7 +166,7 @@ Markdown images (`![alt](./shot.png)`) are optimised automatically. For more, th
 | What the bee says on the About card (keep each fact short, it sits in a small bubble) | `FACTS` in `js/content.js` |
 | The About card text | `js/companions/about.js` |
 | Projects section copy | `js/work/work.js` |
-| The Vayu and Font Preview pages | `src/components/vayu/Vayu.astro`, `src/components/fontpreview/FontPreview.astro` (the fonts in the demo are in `fonts.ts`) |
+| The Vayu and Font Preview pages | `src/components/vayu/Vayu.astro`, `src/components/fontpreview/FontPreview.astro` (the demo's files, fonts and facts are in `fontpreview/data.ts`) |
 | A film's chapters | the `chapters` passed to `Player` (seconds and a name) |
 | What's in the vault, and what each item says | `src/pages/vault/index.astro` |
 | How full the garden gets before old flowers make room | `FULL` in `js/garden/pixels.js` |

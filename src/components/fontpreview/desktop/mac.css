@@ -1,0 +1,240 @@
+/* the desktop demo. the laptop is sized in cqw of .m-book, so it is one drawing at any width; everything on its screen
+   is laid out once at 1120x700 and scaled to the glass (--mk from mac.ts, or the same sum in css before it wakes) */
+@property --m-w { syntax: "<length>"; inherits: false; initial-value: 1px; }
+@media (max-width: 700px) { .mac { display: none; } }
+.mac, .mac * { box-sizing: border-box; }
+.mac { position: relative; max-width: 1200px; margin: 64px auto 0; scroll-margin-top: 16px; --sel: #2a5bd7; }
+
+/* the row above */
+.mac .m-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 32px; }
+.mac .m-tries { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.mac .m-tries button { height: 44px; padding: 0 14px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1.5px var(--ink); font-weight: 600; font-size: 15px; white-space: nowrap; transition: translate .14s var(--out), box-shadow .14s var(--out), background-color .14s var(--out); }
+.mac .m-tries button:active { translate: 2px 2px; }
+.mac .m-tries button[aria-pressed="true"] { background: var(--yellow); box-shadow: inset 0 0 0 1.5px var(--ink), 3px 3px 0 var(--ink); }
+@media (hover: hover) and (pointer: fine) { .mac .m-tries button:not([aria-pressed="true"]):hover { box-shadow: inset 0 0 0 1.5px var(--ink), 3px 3px 0 var(--ink); } }
+.mac .m-switch { position: relative; display: grid; grid-template-columns: 1fr 1fr; height: 44px; border-radius: 12px; background: #ececef; }
+.mac .m-switch::before { content: ""; position: absolute; inset: 3px 50% 3px 3px; border-radius: 9px; background: var(--ink); transition: transform .24s var(--out); }
+.mac[data-off] .m-switch::before { transform: translateX(100%); }
+.mac .m-switch button { position: relative; padding: 0 14px; font-weight: 600; font-size: 15px; white-space: nowrap; color: var(--ink-2); transition: color .16s; }
+.mac .m-switch button[aria-pressed="true"] { color: #fff; }
+.mac p.m-why { display: grid; place-items: center; min-height: 32px; margin-top: 16px; text-align: center; font-size: 18px; line-height: 1.4; }
+
+/* paper and stickers, only ever in the margins beside the lid */
+.mac .m-stage { position: relative; margin-top: 16px; }
+.mac .m-paper { position: absolute; left: 0; top: 0; width: 100%; height: auto; overflow: visible; }
+.mac .m-stk { position: absolute; width: 7.4%; height: auto; overflow: visible; filter: drop-shadow(0 3px 5px rgba(31, 29, 27, .24)); }
+.mac .m-stk .cut { fill: #fff; stroke: #fff; stroke-width: 13; stroke-linejoin: round; }
+.mac .m-stk text { font: 600 58px/1 var(--allo-head, var(--display)); fill: #fff; }
+.mac .m-stk.is-page { left: .8%; top: 49%; rotate: -9deg; }
+.mac .m-stk.is-amp { right: -.4%; top: 10%; rotate: 8deg; width: 8.2%; }
+
+/* the macbook */
+.mac .m-book { position: relative; width: 82.5%; margin: 0 auto; container-type: inline-size; }
+.mac .m-lid { position: relative; padding: .95cqw .95cqw 1.35cqw; border-radius: 2.15cqw 2.15cqw .35cqw .35cqw; background: #050506;
+  box-shadow: inset 0 0 0 .16cqw #2b2c2f, 0 0 0 .13cqw #c3c6cc, 0 0 0 .19cqw #8d9097; }
+.mac .m-glass { position: relative; overflow: hidden; aspect-ratio: 16 / 10; border-radius: 1.25cqw 1.25cqw .2cqw .2cqw; container-type: inline-size; background: #2a5bd7; isolation: isolate; }
+.mac .m-notch { position: absolute; z-index: 5; left: 50%; top: -1px; width: 13.4cqw; height: calc(2.55cqw + 1px); translate: -50% 0; border-radius: 0 0 .8cqw .8cqw; background: #050506; pointer-events: none; }
+.mac .m-notch::before, .mac .m-notch::after { content: ""; position: absolute; top: 1px; width: .55cqw; height: .55cqw; }
+.mac .m-notch::before { right: 100%; background: #050506; -webkit-mask: radial-gradient(circle at 0 100%, transparent 70%, #000 71%); mask: radial-gradient(circle at 0 100%, transparent 70%, #000 71%); }
+.mac .m-notch::after { left: 100%; background: #050506; -webkit-mask: radial-gradient(circle at 100% 100%, transparent 70%, #000 71%); mask: radial-gradient(circle at 100% 100%, transparent 70%, #000 71%); }
+.mac .m-notch i { position: absolute; left: 50%; top: 46%; width: .68cqw; height: .68cqw; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #35507e 0 14%, #131a2a 38%, #0b0c10 70%); box-shadow: 0 0 0 .1cqw #17181c; }
+.mac .m-hinge { height: .42cqw; margin: 0 1.6%; background: linear-gradient(#0c0c0e, #3b3d42 70%, #6d7076); }
+.mac .m-base { position: relative; height: 1.7cqw; margin: 0 -7.2%; border-radius: .3cqw .3cqw 1.5cqw 1.5cqw / .3cqw .3cqw 1.25cqw 1.25cqw;
+  background: linear-gradient(rgba(255, 255, 255, .85), rgba(255, 255, 255, 0) 14%, rgba(255, 255, 255, 0) 46%, rgba(52, 55, 64, .34) 84%, rgba(40, 42, 50, .55)), linear-gradient(90deg, #8f9298, #e2e4e8 1.2%, #cfd2d7 5%, #dfe1e5 30%, #e6e8eb 50%, #dfe1e5 70%, #cfd2d7 95%, #e2e4e8 98.8%, #8f9298); }
+.mac .m-base i { position: absolute; left: 50%; top: 0; width: 15.5cqw; height: .72cqw; translate: -50% 0; border-radius: 0 0 .8cqw .8cqw / 0 0 .7cqw .7cqw; background: linear-gradient(90deg, #7d8087, #b4b7bd 7%, #c2c5ca 50%, #b4b7bd 93%, #7d8087); box-shadow: inset 0 .12cqw .16cqw rgba(0, 0, 0, .22); }
+.mac .m-ground { height: 3.4cqw; margin: -.5cqw -9% 0; position: relative; z-index: -1; background: radial-gradient(50% 60% at 50% 18%, rgba(24, 25, 32, .5), rgba(24, 25, 32, .16) 55%, rgba(24, 25, 32, 0) 100%); }
+
+/* the screen */
+.mac .m-screen { --m-w: 100cqw; position: absolute; left: 0; top: 0; width: 1120px; height: 700px; transform-origin: 0 0; scale: var(--mk, tan(atan2(var(--m-w), 1120px))); overflow: hidden; outline: 0; color: #1d1d1f; font: 400 14px/1.3 var(--mac); user-select: none; -webkit-user-select: none; cursor: default; }
+.mac .m-screen :where(button) { cursor: default; }
+.mac :where(.m-screen svg, .m-screen img) { display: block; }
+.mac .m-wall { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mac .m-sun { position: absolute; left: 0; top: 0; translate: 1002px 486px; width: 108px; height: 108px; border-radius: 50%; background: var(--yellow); box-shadow: 5px 5px 0 #122f80; touch-action: none; cursor: grab; }
+.mac p.m-note { position: absolute; left: 1016px; top: 508px; width: 80px; height: 64px; padding: 6px 4px; display: grid; place-items: center; rotate: -4deg; background: #fff; text-align: center; font: 600 11.5px/1.25 var(--display); color: var(--ink); }
+
+/* a file: the same markup on the desktop, in both finder views and in your hand */
+.mac .m-ic { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; flex: none; }
+.mac .m-ic svg, .mac .m-ic img { max-width: 100%; max-height: 100%; width: auto; height: 100%; object-fit: contain; }
+.mac .m-ic img { height: auto; border-radius: 3px; }
+.mac .m-ic svg { overflow: visible; }
+.mac [data-away] { opacity: .35; }
+.mac .m-desk li, .mac .m-ghost { position: absolute; left: 0; top: 0; width: 112px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.mac .m-desk li { touch-action: none; }
+.mac :is(.m-desk, .m-ghost, [data-look="icons"]) .m-ic { width: 76px; height: 68px; padding: 4px; border-radius: 10px; }
+.mac :is(.m-desk, .m-ghost, [data-look="icons"]) .m-nm { max-width: 100%; text-align: center; font-size: 13px; line-height: 17px; }
+.mac :is(.m-desk, .m-ghost, [data-look="icons"]) .m-nm span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; padding: 0 5px; border-radius: 5px; }
+.mac :is(.m-desk, .m-ghost, [data-look="icons"]) .m-kd { display: none; }
+.mac :is(.m-desk, .m-ghost) .m-nm { color: #fff; font-weight: 500; text-shadow: 0 1px 2px rgba(10, 24, 70, .6); }
+.mac .m-desk [aria-selected="true"] .m-ic { background: rgba(10, 24, 70, .34); }
+.mac .m-desk [aria-selected="true"] .m-nm span { background: #fff; color: var(--sel); text-shadow: none; }
+.mac .m-ghost { z-index: 9998; pointer-events: none; opacity: .92; }
+.mac .m-ghost .m-nm span { background: var(--sel); text-shadow: none; }
+
+/* windows */
+.mac .m-win { position: absolute; left: 0; top: 0; transform-origin: 0 0; border-radius: 18px; background: #fff; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .28), 0 2px 6px rgba(8, 16, 48, .12), 0 22px 54px rgba(8, 16, 48, .34); overflow: hidden; }
+.mac .m-win:not([data-open]) { visibility: hidden; }
+.mac [data-grab] { touch-action: none; }
+.mac .m-lights { display: flex; gap: 8px; }
+.mac .m-lights button, .mac .m-lights i { position: relative; display: grid; place-items: center; width: 13px; height: 13px; border-radius: 50%; background: #ff5f57; box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .18); }
+.mac .m-lights button::after { content: ""; position: absolute; inset: -9px -4px; }
+.mac .m-lights button:nth-child(2) { background: #febc2e; }
+.mac .m-lights button:nth-child(3) { background: #28c840; }
+.mac .m-lights i { background: #dcdce0; }
+.mac .m-lights svg { width: 13px; height: 13px; fill: none; stroke: rgba(0, 0, 0, .6); stroke-width: 1.4; stroke-linecap: round; opacity: 0; }
+.mac .m-lights:hover svg, .mac .m-lights:focus-within svg { opacity: 1; }
+
+.mac .m-finder { display: grid; grid-template-columns: 168px minmax(0, 1fr); }
+.mac .m-side { display: flex; flex-direction: column; gap: 1px; margin: 8px 0 8px 8px; padding: 0 8px 8px; border-radius: 12px; background: #f1f1f4; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .1); }
+.mac .m-side .m-lights { flex: none; align-items: center; height: 42px; margin: 0 -8px; padding: 0 12px; }
+.mac .m-side p { padding: 6px 8px 5px; font-size: 12px; font-weight: 600; color: #77777d; }
+.mac .m-side > button { display: flex; align-items: center; gap: 8px; height: 31px; padding: 0 8px; border-radius: 8px; text-align: left; }
+.mac .m-side > button svg { width: 18px; height: 18px; color: var(--sel); }
+.mac .m-side > button[aria-current] { background: rgba(0, 0, 0, .09); font-weight: 500; }
+.mac .m-side > button:active { background: rgba(0, 0, 0, .06); }
+.mac .m-side > button[data-drop] { background: var(--sel); color: #fff; }
+.mac .m-side > button[data-drop] svg { color: #fff; }
+
+.mac .m-main { display: grid; grid-template-rows: 54px minmax(0, 1fr) 27px 27px; min-width: 0; }
+.mac .m-tool { display: flex; align-items: center; gap: 12px; padding: 0 12px; }
+.mac .m-tool b { flex: 1; font-size: 15px; font-weight: 700; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.mac .m-cap { display: flex; padding: 2px; border-radius: 17px; background: #fff; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .14), 0 1px 4px rgba(0, 0, 0, .09); }
+.mac .m-cap button { display: grid; place-items: center; width: 34px; height: 28px; border-radius: 14px; color: #3a3a3e; }
+.mac .m-cap svg, .mac .m-qbar svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.mac .m-cap button:disabled { color: #b9b9be; }
+.mac .m-cap button[aria-pressed="true"] { background: #e7e7ea; }
+@media (hover: hover) and (pointer: fine) { .mac .m-cap button:not(:disabled, [aria-pressed="true"]):hover { background: #f1f1f3; } .mac .m-side > button:not([aria-current], [data-drop]):hover { background: rgba(0, 0, 0, .04); } }
+
+.mac .m-files { position: relative; overflow: auto; scrollbar-width: thin; border-top: .5px solid rgba(0, 0, 0, .12); }
+.mac .m-files[data-drop] { box-shadow: inset 0 0 0 2.5px var(--sel); }
+.mac .m-files ul { outline: 0; }
+.mac[data-kbd] .m-files:has(ul:focus) { box-shadow: inset 0 0 0 2px var(--sel); }
+.mac .m-cols { position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) 154px; height: 28px; align-items: center; padding: 0 20px; background: #fff; border-bottom: .5px solid rgba(0, 0, 0, .12); font-size: 12px; font-weight: 500; color: #66666c; }
+.mac .m-cols span + span { padding-left: 10px; border-left: .5px solid rgba(0, 0, 0, .16); }
+.mac .m-empty { position: absolute; inset: 0; place-content: center; text-align: center; color: #8a8a90; }
+.mac .m-empty:not([hidden]) { display: grid; }
+.mac [data-look="list"] ul { padding: 4px 8px 8px; }
+.mac [data-look="list"] li { display: grid; grid-template-columns: 22px minmax(0, 1fr) 144px; align-items: center; gap: 9px; height: 35px; padding: 0 12px; border-radius: 8px; }
+.mac [data-look="list"] li:nth-child(even) { background: #f5f5f7; }
+.mac [data-look="list"] .m-ic { width: 22px; height: 26px; }
+.mac [data-look="list"] .m-nm { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.mac [data-look="list"] wbr { display: none; }
+.mac [data-look="list"] .m-kd { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; color: #6d6d73; }
+.mac [data-look="list"] li[aria-selected="true"], .mac [data-look="list"] li[data-drop] { background: var(--sel); color: #fff; }
+.mac [data-look="list"] li[aria-selected="true"] .m-kd { color: rgba(255, 255, 255, .85); }
+.mac [data-look="icons"] .m-cols { display: none; }
+.mac [data-look="icons"] ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 12px 0; padding: 14px 10px; }
+.mac [data-look="icons"] li { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 108px; }
+.mac [data-look="icons"] li:is([aria-selected="true"], [data-drop]) .m-ic { background: #e4e4e8; }
+.mac [data-look="icons"] li:is([aria-selected="true"], [data-drop]) .m-nm span { background: var(--sel); color: #fff; }
+.mac .m-path, .mac .m-stat { display: flex; align-items: center; border-top: .5px solid rgba(0, 0, 0, .12); font-size: 12px; color: #66666c; white-space: nowrap; }
+.mac .m-path { gap: 6px; padding: 0 14px; overflow: hidden; }
+.mac .m-path span { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.mac .m-path span:last-child { overflow: hidden; }
+.mac .m-path em { font-style: normal; overflow: hidden; text-overflow: ellipsis; }
+.mac .m-path :is(svg, img) { width: 14px; height: 14px; flex: none; object-fit: contain; }
+.mac .m-path i { width: 5px; height: 5px; flex: none; rotate: 45deg; border: solid #a3a3a9; border-width: 1.2px 1.2px 0 0; }
+.mac .m-stat { justify-content: center; font-variant-numeric: tabular-nums; }
+
+/* quick look. it takes the wheel only once it's been pressed, so the page scrolls straight past it */
+.mac .m-ql { display: grid; grid-template-rows: 46px minmax(0, 1fr); }
+.mac .m-qbar { display: flex; align-items: center; gap: 8px; padding: 0 10px; border-bottom: .5px solid rgba(0, 0, 0, .12); }
+.mac .m-qbar button { position: relative; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #ededf0; color: #3a3a3e; }
+.mac .m-qbar button::after { content: ""; position: absolute; inset: -9px -4px; }
+.mac .m-qbar button:active { background: #dcdce0; }
+.mac .m-qbar svg { width: 16px; height: 16px; }
+.mac .m-qbar b { min-width: 0; margin-left: 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14.5px; font-weight: 600; }
+.mac .m-ql[data-look="dark"] { background: #1e1e20; color: #f4f4f5; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .6), inset 0 0 0 .5px rgba(255, 255, 255, .2), 0 22px 54px rgba(8, 16, 48, .4); }
+.mac .m-ql[data-look="dark"] .m-qbar { border-color: rgba(255, 255, 255, .14); }
+.mac .m-ql[data-look="dark"] .m-qbar button { background: #3a3a3e; color: #fff; }
+.mac .m-ql .ql { overflow: hidden; overscroll-behavior: auto; scrollbar-gutter: stable; }
+.mac .m-ql[data-armed] .ql, .mac .m-ql .ql:focus-visible { overflow: auto; overscroll-behavior: contain; }
+.mac .m-ql .ql:focus-visible { outline: 0; box-shadow: inset 0 0 0 2px var(--sel); }
+.mac .m-ql .ql[data-type="image"] { padding: 0; scrollbar-gutter: auto; }
+.mac .m-ql .ql-img { padding: 0; min-height: 0; }
+.mac .m-ql .ql-img img { width: 100%; height: 100%; max-height: 100%; border-radius: 0; }
+.mac .m-ql .ql :is(select, button) { cursor: pointer; }
+
+.mac .m-about { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.mac .m-about .m-lights { width: 100%; padding: 14px; }
+.mac .m-about img { width: 92px; height: 92px; margin-top: 2px; }
+.mac .m-about b { margin-top: 12px; font-size: 19px; }
+.mac .m-about p { margin-top: 3px; color: #66666c; }
+.mac .m-about a { display: grid; place-items: center; height: 44px; margin-top: 18px; padding: 0 20px; border-radius: 12px; background: var(--sel); color: #fff; font-weight: 600; text-decoration: none; cursor: pointer; }
+
+/* menu bar and dock */
+.mac .m-menu { position: absolute; z-index: 9000; inset: 0 0 auto; display: flex; align-items: center; gap: 18px; height: 28px; padding: 0 16px; color: #fff; white-space: nowrap; pointer-events: none; }
+.mac .m-menu b { font-weight: 700; }
+.mac .m-apple { width: 16px; height: 16px; margin-top: -2px; }
+.mac .m-menu i { margin-left: auto; transition: opacity .16s; }
+.mac .m-menu i svg { width: 23px; height: 18px; }
+.mac[data-off] .m-menu i { opacity: .38; }
+.mac .m-bat { width: 28px; height: 14px; }
+.mac .m-wifi { width: 19px; height: 14px; }
+.mac .m-menu time { font-variant-numeric: tabular-nums; }
+.mac .m-dock { position: absolute; z-index: 9001; left: 50%; bottom: 8px; translate: -50% 0; display: flex; align-items: center; gap: 8px; height: 66px; padding: 0 9px; border-radius: 22px; }
+.mac .m-plate { position: absolute; inset: 0 -50px; background: rgba(255, 255, 255, .62); clip-path: inset(0 50px round 22px); pointer-events: none; }
+.mac .m-dock button { position: relative; width: 50px; height: 50px; transform-origin: 50% 100%; }
+.mac .m-dock button :is(svg, img) { width: 100%; height: 100%; }
+.mac .m-dock button:active :is(svg, img) { filter: brightness(.78); }
+.mac .m-dock [data-run]::after { content: ""; position: absolute; left: 50%; bottom: -6px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: #1f1d1b; }
+.mac .m-dock [data-drop] { filter: brightness(.8); }
+.mac .m-dock button:not([data-full]) .m-junk { display: none; }
+.mac .m-sep { width: 1px; height: 42px; background: rgba(31, 29, 27, .3); }
+.mac .m-tip { position: absolute; left: 0; bottom: calc(100% + 8px); padding: 5px 11px; border-radius: 9px; background: #fff; font-size: 13.5px; font-weight: 500; white-space: nowrap; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .2), 0 4px 14px rgba(8, 16, 48, .22); opacity: 0; pointer-events: none; }
+.mac .m-tip[data-on] { opacity: 1; }
+
+.mac .m-ring { position: absolute; z-index: 9100; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transition: opacity .14s; }
+.mac .m-ring path { fill: none; stroke: var(--red); stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.mac .m-ring[data-on] { opacity: 1; }
+.mac .m-ring[data-on] path { stroke-dashoffset: 0; transition: stroke-dashoffset .5s cubic-bezier(.3, .1, .2, 1); }
+.mac .m-cur { position: absolute; z-index: 9999; left: -2px; top: -1px; width: 21px; pointer-events: none; opacity: 0; transition: opacity .2s; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .3)); }
+.mac .m-cur[data-on] { opacity: 1; }
+.mac .m-cur svg { transform-origin: 0 0; transition: transform .1s var(--out); }
+.mac .m-cur[data-press] svg { transform: scale(.84); }
+
+/* the keys */
+
+@media (max-width: 1000px) {
+  .mac .m-tries { gap: 6px; }
+  .mac .m-tries button { padding: 0 9px; font-size: 14px; }
+  .mac { margin-top: 48px; }
+  .mac p.m-why { min-height: 52px; margin-top: 12px; }
+}
+@media (max-width: 900px) {
+  .mac .m-book { width: 87%; }
+  .mac .m-stk { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .mac .m-pause { display: none; } .mac .m-cur { display: none; } }
+
+/* the pressed key, on the glass */
+.mac .m-screen { --hud-w: 280px; --hud-h: 76px; --hud-f: 30px; --hud-b: 104px; }
+
+/* what a click on a file will do */
+@media (hover: hover) and (pointer: fine) {
+  .mac li[data-quick] { position: relative; }
+  .mac .m-desk li[data-quick] { position: absolute; }
+  .mac li[data-quick]:hover::after { content: "space"; position: absolute; z-index: 2; padding: 3px 12px; border-radius: 6px; background: rgba(24, 24, 27, .92); color: #fff; box-shadow: 0 3px 0 rgba(0, 0, 0, .45); font: 600 12px/1.3 var(--mac); text-shadow: none; pointer-events: none; }
+  .mac [data-look="list"] li[data-quick]:hover::after { right: 8px; top: 50%; translate: 0 -50%; }
+  .mac :is(.m-desk, [data-look="icons"]) li[data-quick]:hover::after { left: 50%; top: 40px; translate: -50% 0; }
+}
+
+/* expand and pause, under the laptop */
+.mac .m-acts { display: flex; justify-content: center; gap: 10px; margin-top: 8px; }
+.mac .m-acts button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; min-width: 44px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1.5px var(--ink), 3px 3px 0 var(--ink); font-weight: 600; font-size: 15px; transition: translate .14s var(--out), box-shadow .14s var(--out); }
+.mac .m-acts button:active { translate: 3px 3px; box-shadow: inset 0 0 0 1.5px var(--ink); }
+.mac .m-grow { padding: 0 18px; }
+.mac .m-acts svg, .mac .m-shrink svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.mac .m-pause .b, .mac .m-pause[data-off] .a { display: none; }
+.mac .m-pause[data-off] .b { display: block; }
+.mac .m-full { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgba(255, 255, 255, .96); overflow: hidden; }
+.mac .m-full[open] { display: grid; place-content: center; }
+.mac .m-full::backdrop { background: rgba(255, 255, 255, .6); }
+.mac .m-full .m-book { width: min(84vw, (100dvh - 40px) * 1.44); margin: 0; }
+.mac .m-shrink { position: absolute; z-index: 1; top: 16px; right: 16px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--ink); color: #fff; }
+html:has(.m-full[open]) { overflow: hidden; }
+
+/* the note that says you can take over: up and to the left, its arrow running into the finder */
+.mac .m-try { position: absolute; z-index: 4; left: -1%; top: -30px; width: 150px; pointer-events: none; transition: opacity .2s var(--out), translate .2s var(--out); }
+.mac .m-try b { display: inline-block; padding: 8px 14px; border-radius: 12px; background: var(--yellow); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink), 4px 4px 0 var(--ink); rotate: -5deg; font: 700 18px/1.2 var(--display); }
+.mac .m-try svg { display: block; width: 78px; height: 78px; margin: 4px 0 0 56px; overflow: visible; fill: none; stroke: var(--red); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff); }
+.mac[data-mine] .m-try { opacity: 0; translate: 0 -6px; }
