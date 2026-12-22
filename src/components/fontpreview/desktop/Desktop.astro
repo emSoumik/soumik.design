@@ -9,7 +9,8 @@ const tilt = [-4, 3, -2, 4, -3, 2, -4];
 <div class="fxd">
   <header class="fxd-hero">
     <p class="fxd-name"><picture><source srcset="/assets/work/font-preview/icon-light.avif" type="image/avif" /><img src="/assets/work/font-preview/icon-light.webp" alt="" width="40" height="40" /></picture>Font Preview</p>
-    <h1>Press <button type="button" class="fxd-key" data-space aria-label="space">space<svg viewBox="0 0 160 70" preserveAspectRatio="none" aria-hidden="true"><path d="M30 8C74 1 142 4 153 27c11 25-38 37-82 38C32 66 4 56 6 37 8 18 42 9 96 7" /></svg></button> on a font. See all of it.</h1>
+    <h1>Press <button type="button" class="fxd-key" data-space aria-label="space">space<svg viewBox="0 0 160 70" preserveAspectRatio="none" aria-hidden="true"><path d="M30 8C74 1 142 4 153 27c11 25-38 37-82 38C32 66 4 56 6 37 8 18 42 9 96 7" /></svg></button> on a font.<span class="fx-type" data-type>See all of it.</span></h1>
+    <p class="fx-tag" data-tag aria-hidden="true">Set in <span data-name>Allo</span><span data-chip>.woff2</span></p>
     <p class="fxd-lede">A free Quick Look extension for macOS. Read any font file right in Finder, web fonts included, without installing it.</p>
     <div class="fxd-get">
       <a class="fx-cta" href={DMG} target="_blank" rel="noopener" data-dl><Fragment set:html={down} />Download for Mac</a>
@@ -44,7 +45,7 @@ const tilt = [-4, 3, -2, 4, -3, 2, -4];
     .fx .fxd-key:active, .fx .fxd-key.down { translate: 0 .06em; box-shadow: 0 0 0 2px var(--ink), 0 0 0 2px var(--ink); }
     .fxd-key svg { position: absolute; inset: -16% -9% -24%; width: 118%; height: 140%; pointer-events: none; overflow: visible; }
     .fxd-key path { fill: none; stroke: var(--red); stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-    .fxd-lede { max-width: 34em; margin: 20px auto 0 !important; font-size: 19px; color: var(--ink-2); }
+    .fxd-lede { max-width: 34em; margin: 14px auto 0 !important; font-size: 19px; color: var(--ink-2); }
     .fxd-get { display: flex; flex-direction: column; align-items: center; margin-top: 24px; }
     .fxd-alt { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 24px; margin-top: 12px !important; }
     .fxd-req { font-size: 14px; color: var(--ink-3); }
