@@ -1,9 +1,12 @@
 ---
 // "put it on your mac", for every width: three ways, each with what happens step by step, and what to do if macos
 // asks something. facts are the product readme's
-import { REPO, DMG, GUIDE, INSTALL, AGENT } from './data';
+import FirstOpen from './firstopen/FirstOpen.astro';
+import { DMG, INSTALL, AGENT } from './data';
 
 const down = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7.5 8 11l3.5-3.5M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+import { latestDmg } from './latest';
+const dmg = (await latestDmg()) ?? DMG;
 ---
 <section class="fxi" aria-labelledby="fxi-h">
   <h2 id="fxi-h">Put it on your Mac</h2>
@@ -19,9 +22,9 @@ const down = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 
           <li>Open it once. Releases aren’t notarized yet, so macOS stops it: go to System Settings, Privacy &amp; Security, and click Open Anyway.</li>
           <li>Select any font in Finder and press Space.</li>
         </ol>
-        <a href={GUIDE} target="_blank" rel="noopener">See each screen</a>
+        <a href="#first-open" data-guide-link>Watch how to open it</a>
       </div>
-      <a class="fx-cta" href={DMG} target="_blank" rel="noopener" data-dl><Fragment set:html={down} />Download DMG</a>
+      <a class="fx-cta" href={dmg} target={dmg.endsWith('.dmg') ? undefined : '_blank'} rel="noopener" data-dl><Fragment set:html={down} /><span data-lab>Download DMG</span></a>
     </li>
     <li>
       <span class="fxi-art is-yellow" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M11 15l11 9-11 9M26 35h12" fill="none" stroke="#1f1d1b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
@@ -51,33 +54,7 @@ const down = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 
     </li>
   </ul>
 
-  <div class="fxi-help">
-    <div class="fxi-help-head">
-      <h3>If macOS says something</h3>
-      <p>Three things you might see the first time, and what to do about each.</p>
-      <a class="fx-plain" href={REPO} target="_blank" rel="noopener">Everything else is on GitHub</a>
-    </div>
-    <div class="fxi-faq">
-      <details name="fxi-faq" open>
-        <summary>Space still shows only an icon</summary>
-        <div>
-          <p>Switch Font Preview on here:</p>
-          <ol class="fxi-path"><li><span>System Settings</span></li><li><span>General</span></li><li><span>Login Items &amp; Extensions</span></li><li><span>Quick Look</span></li></ol>
-        </div>
-      </details>
-      <details name="fxi-faq">
-        <summary>“Apple could not verify Font Preview”</summary>
-        <div>
-          <p>Only happens with a browser download. Allow it once:</p>
-          <ol class="fxi-path"><li><span>System Settings</span></li><li><span>Privacy &amp; Security</span></li><li><span>Open Anyway</span></li></ol>
-        </div>
-      </details>
-      <details name="fxi-faq">
-        <summary>“Background Items Added”</summary>
-        <div><p>That’s the once-a-day update check. Leave it on, or turn it off.</p></div>
-      </details>
-    </div>
-  </div>
+  <FirstOpen />
 </section>
 
 <script>
@@ -117,33 +94,8 @@ const down = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 
   .fx .fxi-btn { display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 14px; border: 2px solid var(--ink); font-weight: 600; font-size: 16px; transition: scale .14s var(--out), background-color .14s var(--out); }
   .fx .fxi-btn:active { scale: .97; }
   .fx .fxi-btn[data-done] { background: var(--yellow); }
-  /* the questions: same edges and ink rule as the list above. heading on the left, one open answer at a time */
-  .fxi-help { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 0 56px; align-items: start; margin-top: 104px; border-top: 2px solid var(--ink); interpolate-size: allow-keywords; }
-  .fxi-help-head { padding-top: 28px; }
-  .fx .fxi-help h3 { max-width: 9em; font-size: clamp(28px, 2.8vw, 36px); line-height: 1.12; letter-spacing: -.02em; }
-  .fx .fxi-help-head p { max-width: 24em; margin-block: 12px 8px; color: var(--ink-2); }
-  .fxi-faq details { border-bottom: 1px solid var(--hair); }
-  .fxi .fxi-faq summary { justify-content: space-between; gap: 24px; min-height: 84px; font-size: 20px; list-style: none; }
-  .fxi-faq summary::-webkit-details-marker { display: none; }
-  /* a plus that closes to a minus */
-  .fxi-faq summary::after { content: ""; flex: none; width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(var(--ink), var(--ink)) center / 14px 2px no-repeat, linear-gradient(var(--ink), var(--ink)) center / 2px var(--up, 14px) no-repeat, #f4f4f5; transition: background-size .25s var(--out), background-color .2s; }
-  .fxi-faq details[open] summary::after { --up: 0px; background-color: var(--yellow); }
-  @media (hover: hover) { .fxi-faq details:not([open]) summary:hover::after { background-color: #e9e9eb; } }
-  .fxi-faq details > div { padding: 0 60px 28px 0; color: var(--ink-2); }
-  .fxi-faq details::details-content { block-size: 0; overflow: clip; transition: block-size .32s var(--out), content-visibility .32s allow-discrete; }
-  .fxi-faq details[open]::details-content { block-size: auto; }
-  @media (prefers-reduced-motion: reduce) { .fxi-faq details::details-content { transition: none; } }
-  /* where to click, in order; the last one is the switch or button itself */
-  .fx .fxi-path { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 0; margin-top: 12px; }
-  .fxi-path li { display: flex; align-items: center; font-weight: 600; font-size: 15px; color: var(--ink); }
-  .fxi-path li::before { content: ""; width: 6px; height: 6px; margin-inline: 10px 12px; border: solid var(--ink-3); border-width: 1.5px 1.5px 0 0; rotate: 45deg; }
-  .fxi-path li:first-child::before { display: none; }
-  .fxi-path li span { padding: 4px 10px; border-radius: 8px; background: #f4f4f5; }
-  .fxi-path li:last-child span { background: var(--yellow); }
   @media (min-width: 701px) and (max-width: 900px) {
     .fxi { margin-top: 96px; }
-    .fxi-help { grid-template-columns: minmax(0, 1fr); margin-top: 72px; }
-    .fxi-help-head { padding-bottom: 12px; border-bottom: 1px solid var(--hair); }
     .fxi-ways > li { grid-template-columns: 72px minmax(0, 1fr); grid-template-areas: "art head" "art body" ". btn"; }
     .fxi-ways > li > :is(.fx-cta, .fxi-btn) { justify-self: start; min-width: 208px; margin-top: 16px; }
   }
@@ -164,6 +116,5 @@ const down = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 
     .fxi-ways > li:not([data-open]) > :is(.fxi-body, .fx-cta, .fxi-btn) { display: none; }
     .fxi-body { margin-top: 18px; font-size: 15px; }
     .fxi-ways > li > :is(.fx-cta, .fxi-btn) { margin-top: 14px; width: calc(100% - 5px); height: 52px; }
-    .fxi-help { display: none; }
   }
 </style>

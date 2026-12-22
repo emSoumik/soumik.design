@@ -5,6 +5,8 @@ import { REPO, DMG, FORMATS } from '../data';
 
 const down = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7.5 8 11l3.5-3.5M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const tilt = [-4, 3, -2, 4, -3, 2, -4];
+import { latestDmg } from '../latest';
+const dmg = (await latestDmg()) ?? DMG;
 ---
 <div class="fxd">
   <header class="fxd-hero">
@@ -13,14 +15,14 @@ const tilt = [-4, 3, -2, 4, -3, 2, -4];
     <p class="fx-tag" data-tag aria-hidden="true">Set in <span data-name>Allo</span><span data-chip>.woff2</span></p>
     <p class="fxd-lede">A free Quick Look extension for macOS. Read any font file right in Finder, web fonts included, without installing it.</p>
     <div class="fxd-get">
-      <a class="fx-cta" href={DMG} target="_blank" rel="noopener" data-dl><Fragment set:html={down} />Download for Mac</a>
+      <a class="fx-cta" href={dmg} target={dmg.endsWith('.dmg') ? undefined : '_blank'} rel="noopener" data-dl><Fragment set:html={down} /><span data-lab>Download for Mac</span></a>
       <p class="fxd-alt">
         <button type="button" class="fx-plain" data-copy="install"><span data-lab>Copy Terminal command</span></button>
         <button type="button" class="fx-plain" data-copy="agent"><span data-lab>Copy agent prompt</span></button>
         <a class="fx-plain" href={REPO} target="_blank" rel="noopener">View on GitHub</a>
       </p>
       <p class="fxd-req">Free and open source · 2.5 MB · macOS 14 or later</p>
-      <p class="fxd-got">First open: System Settings, then Privacy &amp; Security, then Open Anyway.</p>
+      <p class="fxd-got">Download started. <a href="#first-open" data-guide-link>Watch how to open it</a></p>
     </div>
     <div class="fxd-fmts">
       <span id="fxd-reads">Reads</span>

@@ -19,6 +19,8 @@ const back = 'M0 474C150 380 318 392 486 462S842 572 1120 404V700H0z';
 const mid = 'M0 566c150-62 292-30 430 18s360 62 690-40V700H0z';
 const near = 'M0 676c180-60 330-52 470-18s420 34 650-30v72H0z';
 const HILL = '#1d46b3';
+import { latestDmg } from '../latest';
+const dmg = (await latestDmg()) ?? DMG;
 ---
 <section class="mac" aria-label="Try Font Preview on a Mac">
   <div class="m-bar">
@@ -90,7 +92,7 @@ const HILL = '#1d46b3';
             <img src="/assets/work/font-preview/icon-light.webp" alt="" width="96" height="96" draggable="false" />
             <b>Font Preview</b>
             <p>Free, open source, MIT</p>
-            <a href={DMG} target="_blank" rel="noopener" data-dl>Download for Mac</a>
+            <a href={dmg} target={dmg.endsWith('.dmg') ? undefined : '_blank'} rel="noopener" data-dl><span data-lab>Download for Mac</span></a>
           </div>
 
           <div class="m-win m-ql" data-win="ql" role="group" aria-label="Quick Look">

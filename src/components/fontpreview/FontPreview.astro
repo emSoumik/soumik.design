@@ -46,6 +46,8 @@ import './quicklook.css';
   /* the one primary button: ink on a yellow sheet of paper; pressing it pushes it down into the sheet */
   .fx .fx-cta { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 56px; padding: 0 28px; border-radius: 14px; background: var(--ink); color: #fff; font-weight: 600; font-size: 18px; text-decoration: none; box-shadow: 5px 5px 0 var(--yellow); transition: translate .14s var(--out), box-shadow .14s var(--out); }
   .fx .fx-cta svg { width: 18px; height: 18px; flex: none; }
+  .fx [data-dl][data-done] svg { animation: fx-drop .8s var(--out) infinite; }
+  @keyframes fx-drop { 0% { translate: 0 -4px; opacity: 0; } 35% { opacity: 1; } 100% { translate: 0 3px; opacity: 0; } }
   .fx .fx-cta:active { translate: 3px 3px; box-shadow: 2px 2px 0 var(--yellow); }
   .fx .fx-plain { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; font-size: 15px; text-decoration: underline; text-decoration-color: var(--hair); text-underline-offset: 4px; }
 
