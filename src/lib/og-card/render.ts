@@ -257,43 +257,80 @@ function climb(s: Spec, ps: Plate[]) {
   return { bg: '#fff', defs: '', body: out.join('') };
 }
 
-// a product's own card: its name large on the left over the page's line, its mac big and running off the right.
-// only three playful touches, so it stays calm: the pencil ring round the key, one sticker on the mac, the bee
+// a product's own card: its name and icon on top, the page's line under it, and the page's mac taped to the
+// paper among cut letters, the formats it reads, doodles, flowers and the bee. keep the name the loudest thing
 async function launch(s: Spec, t: Shot) {
-  const disp = font('allo-display-r70'), fat = font('caprasimo'), bold = font('allo-600'), sans = font('allo-500'), reg = font('allo-400'), out: string[] = [];
+  const disp = font('allo-display-r70'), fat = font('caprasimo'), bold = font('allo-600'), sans = font('allo-500'), out: string[] = [];
+  const RED = '#e8412f', YEL = '#ffd04a', BLUE = '#2a5bd7', PINK = '#f7a8c4', GREEN = '#1f8a3a', ORANGE = '#ff9a5c';
   const data = async (f: string, w: number) => {
     const { data, info } = await sharp(join(root, f)).resize({ width: w }).png().toBuffer({ resolveWithObject: true });
     return { href: `data:image/png;base64,${data.toString('base64')}`, h: info.height };
   };
-  const mw = 880, mx = 500;
-  const [mac, ico] = await Promise.all([data(t.mac, mw * 2), data(t.icon, 176)]);
-  const mh = mac.h / 2, my = (H - mh) / 2;
+  const mw = 760, mx = (W - mw) / 2, my = 172;
+  const [mac, ico] = await Promise.all([data(t.mac, mw * 2), data(t.icon, 160)]);
+  const mh = mac.h / 2;
 
-  out.push(`<ellipse cx="${mx + mw / 2}" cy="${q(my + mh)}" rx="${mw * .47}" ry="18" fill="${INK}" opacity=".2" filter="url(#blur)"/>`);
-  out.push(`<image href="${mac.href}" x="${mx}" y="${q(my)}" width="${mw}" height="${q(mh)}"/>`);
+  const turn = (deg: number, x: number, y: number, body: string) => `<g transform="rotate(${deg} ${q(x)} ${q(y)})">${body}</g>`;
+  const shadow = (d: string) => `<g transform="translate(0 6)" opacity=".2" filter="url(#soft)">${d}</g>`;
+  const line = (d: string, col: string, w = 5) => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  // a format, as a die-cut sticker centred on (x, y)
+  const sticker = (ext: string, x: number, y: number, deg: number, bg: string, fg: string, size = 30) => {
+    const w = adv(bold, ext, size) + size * 1.2, h = size * 1.85, l = x - w / 2, tp = y - h / 2;
+    const box = `<rect x="${q(l)}" y="${q(tp)}" width="${q(w)}" height="${q(h)}" rx="${q(size * .5)}" fill="${bg}" stroke="#fff" stroke-width="6"/>`;
+    return turn(deg, x, y, shadow(box) + box + text(bold, ext, l + size * .6, y + size * .34, size, fg));
+  };
+  // a big letter cut from paper: ink under it, a white edge round it
+  const cut = (ch: string, x: number, y: number, size: number, deg: number, col: string) => {
+    const g = (fill: string, dx = 0, dy = 0) => text(fat, ch, x + dx, y + dy, size, fill);
+    const edge = g('#fff').replace('fill="#fff"', 'fill="#fff" stroke="#fff" stroke-width="13" stroke-linejoin="round"');
+    return turn(deg, x + adv(fat, ch, size) / 2, y - size * .35, shadow(edge) + edge + g(INK, 5, 6) + g(col));
+  };
+  // a ring of n points, for the starburst
+  const burst = (cx: number, cy: number, r: number, n: number) => 'M' + Array.from({ length: n * 2 }, (_, i) => {
+    const a = i * Math.PI / n, k = i % 2 ? r * .82 : r;
+    return `${q(cx + Math.cos(a) * k)} ${q(cy + Math.sin(a) * k)}`;
+  }).join('L') + 'Z';
 
-  // the name, the loudest thing on the card
-  out.push(`<image href="${ico.href}" x="${M}" y="72" width="88" height="${ico.h / 2}"/><rect x="${M + .5}" y="72.5" width="87" height="87" rx="21" fill="none" stroke="${ink(.13)}"/>`);
-  const [first, second] = s.title.split(' ');
-  const size = 124, tr = -40;
-  out.push(text(disp, first, M - 7, 312, size, INK, tr), text(disp, second, M - 7, 422, size, INK, tr));
+  // behind the mac: a wavy pink strip peeking out
+  out.push(line(`M${mx - 30} 470c40-46 66 30 108-8s52-60 96-30`, PINK, 46));
+
+  // the name, with the app's icon
+  const size = 96, tr = -38, iw = 82, nw = adv(disp, s.title, size, tr), x0 = (W - iw - 24 - nw) / 2;
+  out.push(`<image href="${ico.href}" x="${q(x0)}" y="27" width="${iw}" height="${ico.h / 2}"/><rect x="${q(x0 + .5)}" y="27.5" width="${iw - 1}" height="${iw - 1}" rx="20" fill="none" stroke="${ink(.14)}"/>`);
+  out.push(text(disp, s.title, x0 + iw + 24, 100, size, INK, tr));
 
   // the page's line, the key set as a key and ringed in red
-  const fs = 30, kw = adv(sans, 'space', fs) + 34, gap = 20, kx = M + adv(sans, 'Press', fs) + gap, ky = 472, kh = 44;
-  out.push(text(sans, 'Press', M, 504, fs, INK));
-  out.push(`<rect x="${q(kx)}" y="${ky + 3}" width="${q(kw)}" height="${kh}" rx="10" fill="${INK}" opacity=".85"/><rect x="${q(kx + .75)}" y="${ky + .75}" width="${q(kw - 1.5)}" height="${kh - 1.5}" rx="9.5" fill="#fff" stroke="${INK}" stroke-width="1.5"/>`);
-  out.push(text(sans, 'space', kx + 17, 503, fs, INK), text(sans, 'on a font.', kx + kw + gap, 504, fs, INK));
-  const rx = (v: number) => q(kx - kw * .09 + v * kw * 1.18 / 160), ry = (v: number) => q(ky - kh * .22 + v * kh * 1.52 / 70);
-  out.push(`<path d="M${rx(30)} ${ry(8)}C${rx(74)} ${ry(1)} ${rx(142)} ${ry(4)} ${rx(153)} ${ry(27)}C${rx(164)} ${ry(52)} ${rx(115)} ${ry(64)} ${rx(71)} ${ry(65)}C${rx(32)} ${ry(66)} ${rx(4)} ${ry(56)} ${rx(6)} ${ry(37)}C${rx(8)} ${ry(18)} ${rx(42)} ${ry(9)} ${rx(96)} ${ry(7)}" fill="none" stroke="#e8412f" stroke-width="3" stroke-linecap="round"/>`);
-  out.push(text(reg, 'Free Quick Look extension for macOS', M, 566, 21, ink(.56)));
+  const fs = 28, gap = 18, lead = adv(sans, 'Press', fs), kw = adv(sans, 'space', fs) + 32, kh = 40, ky = 120;
+  const lx = (W - lead - kw - adv(sans, 'on a font.', fs) - 2 * gap) / 2, kx = lx + lead + gap;
+  out.push(text(sans, 'Press', lx, 150, fs, INK));
+  out.push(`<rect x="${q(kx)}" y="${ky + 3}" width="${q(kw)}" height="${kh}" rx="9" fill="${INK}"/><rect x="${q(kx + .75)}" y="${ky + .75}" width="${q(kw - 1.5)}" height="${kh - 1.5}" rx="8.5" fill="#fff" stroke="${INK}" stroke-width="1.5"/>`);
+  out.push(text(sans, 'space', kx + 16, 149, fs, INK), text(sans, 'on a font.', kx + kw + gap, 150, fs, INK));
+  const rx = (v: number) => q(kx - kw * .09 + v * kw * 1.18 / 160), ry = (v: number) => q(ky - kh * .2 + v * kh * 1.5 / 70);
+  out.push(line(`M${rx(30)} ${ry(8)}C${rx(74)} ${ry(1)} ${rx(142)} ${ry(4)} ${rx(153)} ${ry(27)}C${rx(164)} ${ry(52)} ${rx(115)} ${ry(64)} ${rx(71)} ${ry(65)}C${rx(32)} ${ry(66)} ${rx(4)} ${ry(56)} ${rx(6)} ${ry(37)}C${rx(8)} ${ry(18)} ${rx(42)} ${ry(9)} ${rx(96)} ${ry(7)}`, RED, 3));
 
-  // one sticker, stuck over the mac's top left corner
-  const sx = mx + 34, sy = my + 30, aa = 'Aa', aw = adv(fat, aa, 56);
-  const tile = `<rect x="${q(sx - 52)}" y="${q(sy - 46)}" width="104" height="92" rx="22"`;
-  out.push(`<g transform="rotate(-9 ${q(sx)} ${q(sy)})"><g transform="translate(0 8)" opacity=".22" filter="url(#soft)">${tile}/></g>${tile} fill="#ffd04a" stroke="#fff" stroke-width="5"/>${text(fat, aa, sx - aw / 2, sy + 19, 56, INK)}</g>`);
+  // the mac, taped onto the page
+  out.push(`<ellipse cx="600" cy="${q(my + mh - 4)}" rx="${mw * .46}" ry="12" fill="${INK}" opacity=".2" filter="url(#blur)"/>`);
+  out.push(`<image href="${mac.href}" x="${mx}" y="${my}" width="${mw}" height="${q(mh)}"/>`);
+  const tape = (x: number, y: number, deg: number, col: string) => turn(deg, x, y, `<path d="M${x - 38} ${y - 13}h76l-5 7 5 6-5 7 5 6h-76l5-6-5-7 5-6z" fill="${col}" opacity=".9"/>`);
+  out.push(tape(mx + 52, my + 2, -44, YEL), tape(mx + mw - 52, my + 2, 44, PINK));
 
-  // the garden's bee, passing by the icon
-  out.push(flight([172, 148], [318, 104], 'rgba(36,71,216,.4)'), bee(322, 76, 4, true));
+  // letters in the gutters
+  out.push(cut('A', 34, 262, 132, -11, BLUE), cut('a', 118, 290, 108, 9, PINK));
+  out.push(cut('g', 1070, 394, 140, 12, GREEN), cut('&', 34, 500, 100, -8, ORANGE));
+
+  // the formats, thrown around it
+  out.push(sticker('.ttf', 190, 370, -13, RED, '#fff'), sticker('.otf', 92, 392, 8, YEL, INK), sticker('.ttc', 188, 508, -6, BLUE, '#fff'));
+  out.push(sticker('.woff2', 1074, 196, 11, INK, YEL, 34), sticker('.otc', 1008, 468, -9, PINK, INK), sticker('.woff', 1108, 474, 8, ORANGE, INK), sticker('.dfont', 1026, 548, 5, GREEN, '#fff'));
+
+  // doodles: an arrow to the screen and a few stars
+  out.push(line('M46 316c30 26 76 6 66-14s-34 14-8 30 62 10 100-14', BLUE, 4.5), line('M186 303l20 14-19 14', BLUE, 4.5));
+  const star = (x: number, y: number, r: number, col: string) => `<path d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z" fill="${col}"/>`;
+  out.push(star(196, 130, 18, YEL), star(224, 100, 10, YEL), star(1046, 300, 15, RED), star(1010, 110, 17, BLUE), star(40, 214, 11, RED));
+
+  // the garden's flowers along the bottom corners, and its bee on the way past
+  const bloom: [string, number, number][] = [['tulip', 40, 5], ['sun', 84, 8], ['bud', 128, 4], ['marigold', 1122, 4], ['daisy', 1166, 7]];
+  out.push(px(bloom.map(([k, x, tall]) => plant(HEADS[k], x, H + 2, 7, tall, false)).join('')));
+  out.push(flight([1010, 330], [1096, 262], 'rgba(36,71,216,.45)'), bee(1092, 238, 5, true));
 
   return { bg: '#fff', defs: '<filter id="soft" x="-30%" y="-40%" width="160%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>', body: out.join('') };
 }
