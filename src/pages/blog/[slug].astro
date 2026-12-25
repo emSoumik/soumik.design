@@ -5,6 +5,7 @@ import Base from '../../layouts/Base.astro';
 import PostHeader from '../../components/blog/PostHeader.astro';
 import Anchors from '../../components/blog/Anchors.astro';
 import Title from '../../components/blog/Title.astro';
+import BedPost from '../../components/blog/bed/BedPost.astro';
 import { REFS } from '../../components/blog/refs';
 import { components } from '../../components/mdx';
 import { published, day, iso, indexBlogPosts } from '../../lib/content';
@@ -26,17 +27,22 @@ const cover = data.cover && await getImage({ src: data.cover, format: 'jpg', wid
 const card = cover ? { src: cover.src, width: cover.attributes.width as number, height: cover.attributes.height as number, type: 'image/jpeg', alt: data.coverAlt ?? '' } : await cardFor(`blog/${entry.id}`);
 const minutes = readMinutes(entry.body);
 const refs = data.refs.filter((id) => REFS[id]);
+// posts written on the garden have a layout of their own (components/blog/bed)
+const bed = ['why-my-portfolio-is-a-garden'].includes(entry.id);
 ---
 <Base title={data.title} description={data.description} type="article" published={data.date} updated={data.updated} noindex={!indexBlogPosts || data.draft} image={card} back={{ href: '/blog/', label: 'the blog' }}>
   <script is:inline>document.documentElement.classList.add('js')</script>
+  {bed ? (
+    <BedPost data={data} minutes={minutes}><Content components={components} /></BedPost>
+  ) : (
   <article class="blog bp">
     <div class="bp-progress" aria-hidden="true"></div>
     <header class="bp-head">
       <p class="bp-meta">
-        <a href="/blog/">blog</a>
-        <time datetime={iso(data.date)}>{day(data.date).toLowerCase()}</time>
+        <a href="/blog/">Blog</a>
+        <time datetime={iso(data.date)}>{day(data.date)}</time>
         <span>{minutes} min read</span>
-        {data.draft && <span class="draft">draft</span>}
+        {data.draft && <span class="draft">Draft</span>}
       </p>
       <h1 class="bp-title"><Title text={data.title} accent={data.accent} /></h1>
       <p class="bp-lede">{data.description}</p>
@@ -76,4 +82,5 @@ const refs = data.refs.filter((id) => REFS[id]);
       )}
     </footer>
   </article>
+  )}
 </Base>

@@ -10,7 +10,6 @@ export function getStaticPaths() {
 }
 
 const [work, blog] = await Promise.all([published('work'), published('blog')]);
-const hasInvisible = Object.keys(import.meta.glob('../lab/_invisible/Lab.astro')).length > 0;
 
 const pages = [
   { href: '/', label: 'Home', desc: 'The garden, the work below it, and the about card.' },
@@ -40,19 +39,7 @@ const lab = [
     desc: 'Ten directions for the case study.',
     takes: Array.from({ length: 10 }, (_, i) => ({ href: `/lab/case/?v=${i + 1}`, label: String(i + 1) })),
   },
-  ...(hasInvisible
-    ? [
-        {
-          href: '/lab/invisible/',
-          label: 'Invisible',
-          desc: 'Three takes on the invisible post, and the figures.',
-          takes: [
-            ...[1, 2, 3].map((v) => ({ href: `/lab/invisible/?v=${v}`, label: String(v) })),
-            { href: '/lab/invisible/?v=figs', label: 'Figures' },
-          ],
-        },
-      ]
-    : []),
+  { href: '/lab/invisible/', label: 'The part you can’t screenshot', desc: 'The essay on interfaces that answer your hand.', takes: [] as { href: string; label: string }[] },
 ];
 
 const total = pages.length + work.length + blog.length + lab.length + variants.length;

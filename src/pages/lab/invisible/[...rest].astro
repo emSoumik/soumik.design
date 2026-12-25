@@ -1,0 +1,9 @@
+---
+// /lab/invisible: the essay "The part you can't screenshot". a route of its own so it only loads its own styles. its film clips aren't
+// cleared: they sit in the git-ignored ../_invisible/media, so it can't ship, and a production build gets no path from here
+import Essay from '../_touch/Essay.astro';
+export function getStaticPaths() {
+  return (import.meta.env.DEV || import.meta.env.PUBLIC_PREVIEW) ? [{ params: { rest: undefined } }] : [];
+}
+---
+<Essay />

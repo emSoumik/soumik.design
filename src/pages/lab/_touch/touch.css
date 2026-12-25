@@ -1,0 +1,154 @@
+/* one white sheet, one window at the top left, one red thing. everything hangs off a single left edge: title, text, figures.
+   four sizes of type; space does the work a rule or a label would */
+:root { --dot: #e2432b; --metro: #7d3f97; --metro-ink: #74398d; --k: 1; --col: 600px; --side: 220px; --gap: 48px; --fig: calc(var(--col) + var(--gap) + var(--side));
+  --t-b: calc(19px * var(--k)); --t-s: calc(15px * var(--k)); --hair: rgba(0, 0, 0, .16);
+  --lift: 0 0 0 1px rgba(0, 0, 0, .07), 1px 1px 1px rgba(0, 0, 0, .05), 3px 5px 9px -2px rgba(0, 0, 0, .13), 8px 12px 22px -8px rgba(0, 0, 0, .12); }
+:root[data-size=s] { --k: .9; } :root[data-size=l] { --k: 1.16; --col: 660px; --side: 200px; }
+:root[data-theme=dark] { --paper: #000; --ink: #f3f2f0; --ink-2: rgba(243, 242, 240, .66); --ink-3: rgba(243, 242, 240, .5); --body: rgba(243, 242, 240, .84); --line: rgba(243, 242, 240, .18); --hair: rgba(243, 242, 240, .24);
+  --dot: #f0563c; --metro: #a866c2; --metro-ink: #cb93dd; --lift: inset 0 0 0 1px rgba(255, 255, 255, .13), inset 0 1px 0 rgba(255, 255, 255, .1); color-scheme: dark; }
+:root[data-theme=dark] .rdock { background: rgba(28, 28, 28, .94); } :root[data-theme=dark] .rdock::before { box-shadow: 0 0 0 1px rgba(255, 255, 255, .16); }
+:root[data-theme=dark] .rdock .rd-me, :root[data-theme=dark] .rdock .rd-me .rd-lb { color: #1f1d1b; }
+:root[data-theme=dark] .rd-more .rd-seg + .rd-seg::before { background: rgba(255, 255, 255, .16); }
+html { scroll-padding-top: 20vh; overflow-x: clip; }
+.page:has(.tc) { max-width: none; padding-bottom: 26vh; }
+
+.tc { position: relative; width: var(--fig); margin-left: max(220px, calc(50vw - var(--gut) - var(--fig) / 2 + 24px)); font: 400 var(--t-b)/1.6 var(--allo); color: var(--body); }
+.tc > p, .pn > p { max-width: var(--col); text-wrap: wrap; hanging-punctuation: first; }
+.tc > p + p, .tc > .pn + p, .tc > p + .pn, .tc > .pn + .pn { margin-top: 1.05em; }
+.tc h2 { max-width: var(--col); font: 540 calc(30px * var(--k))/1.14 var(--allo-head); font-variation-settings: "ROND" 0; letter-spacing: -.018em; color: var(--ink); text-wrap: balance; margin: 136px 0 14px; }
+.tc i { font-style: italic; }
+.nb { white-space: nowrap; }
+.tc picture, .cap picture { display: contents; } picture > source { display: none; } .tc img { display: block; max-width: none; }
+
+.tt { position: relative; margin: clamp(0px, 4vh, 40px) 0 clamp(44px, 8vh, 72px); }
+.tt h1 { position: relative; width: max-content; max-width: calc(100vw - 2 * var(--gut)); font: 540 clamp(64px, 6.4vw, 96px)/.98 var(--allo-head); font-variation-settings: "ROND" 0; letter-spacing: -.036em; color: var(--ink); margin-left: -.045em; }
+.tt h1 > span { display: block; width: max-content; }
+.tt-last { position: relative; white-space: nowrap; }
+.tt-last .stop { margin-left: .07em; }
+.tt-pen { position: absolute; left: 100%; top: 91%; margin-left: -.23em; letter-spacing: 0; font-variation-settings: normal; transition: opacity .2s; } .was-pulled .tt-pen { opacity: 0; }
+.tt-by { margin-top: 30px; font: 400 var(--t-s)/1.4 var(--allo); color: var(--ink-2); }
+/* where a full stop goes. the real one is the button, laid on top; without js the plain character shows */
+.stop { color: var(--dot); }
+.js-dot .stop { color: transparent; }
+.tc .tc-last { margin-top: 72px; font: 540 calc(40px * var(--k))/1.14 var(--allo-head); font-variation-settings: "ROND" 0; letter-spacing: -.024em; color: var(--ink); text-wrap: balance; }
+.tc-last .stop { margin-left: .07em; }
+
+/* the wooden mouse, its button borrowed by the title */
+.ms { position: absolute; z-index: 3; left: calc(var(--col) + 40px); top: 100%; --u: clamp(22px, 2.2vw, 32px); width: calc(var(--u) * 10.4); height: calc(var(--u) * 7.5); margin-top: 6px; border: 0; padding: 0; background: none; cursor: grab; touch-action: none; border-radius: 8px; -webkit-tap-highlight-color: transparent; }
+.ms img { position: absolute; left: calc(var(--u) * -2.4); top: calc(var(--u) * -2.25); width: calc(var(--u) * 18); height: auto; pointer-events: none; }
+.ms picture { display: block; position: absolute; inset: 0; transition: scale .4s var(--spring), translate .4s var(--spring); } @media (hover: hover) and (pointer: fine) { .ms:not(.is-held):hover picture { scale: 1.018; translate: 0 -2px; } }
+.ms.is-held { cursor: grabbing; } :root[data-theme=dark] .ms { clip-path: inset(0 -12px 0 0 round 8px); }
+.ms:focus-visible { outline: 2px solid var(--ink); outline-offset: 5px; }
+.ms-cord { width: 0; height: 0; position: absolute; z-index: 4; pointer-events: none; }
+
+.lk { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; text-decoration-color: var(--hair); position: relative; transition: text-decoration-color .2s; }
+.lk::after { content: ""; position: absolute; inset: -12px -6px; }
+@media (hover: hover) and (pointer: fine) { .lk:hover { color: var(--ink); text-decoration-color: currentColor; } }
+.btn { min-height: 46px; padding: 0 18px 1px; border: 0; border-radius: 9px; background: var(--paper); color: var(--ink); box-shadow: var(--lift); font: 500 15px/1 var(--allo); cursor: pointer; white-space: nowrap; transition: box-shadow .14s ease-out, translate .14s ease-out; -webkit-tap-highlight-color: transparent; }
+@media (hover: hover) and (pointer: fine) { .btn:hover { translate: -.5px -1px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .09), 1px 2px 2px rgba(0, 0, 0, .05), 5px 8px 14px -3px rgba(0, 0, 0, .15), 12px 18px 30px -10px rgba(0, 0, 0, .14); } :root[data-theme=dark] .btn:hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .24); } }
+.btn:active { translate: 1px 1.500px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .1), 1px 1px 2px rgba(0, 0, 0, .1); }
+:root[data-theme=dark] .btn:active { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2); }
+
+/* figures: no boxes. the thing itself on the same sheet, then a line about it */
+.tf { position: relative; width: 100%; margin: 72px 0 80px; }
+.tf figcaption { max-width: var(--col); margin-top: 28px; font: 400 var(--t-s)/1.5 var(--allo); color: var(--ink-2); text-wrap: pretty; }
+
+.cap { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+.cap img { position: absolute; width: calc(var(--d) * 1.7143); height: calc(var(--d) * 1.7143); left: calc(var(--d) * -.710); top: calc(var(--d) * -.7145); max-width: none; }
+
+/* pencil notes */
+.pen { position: absolute; display: flex; color: var(--ink-2); font: 400 15px/1.35 var(--allo); white-space: nowrap; pointer-events: none; }
+.pen svg { flex: none; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.100; stroke-linecap: round; stroke-linejoin: round; }
+.pen path { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+.pen .pen-t { opacity: 0; } .pen-t[data-say]::before { content: attr(data-say); }
+.pen.is-drawn path { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset .5s cubic-bezier(.5, 0, .2, 1) .1s; }
+.pen.is-drawn .pen-tip { transition: stroke-dashoffset .2s ease-out .52s; }
+.pen.is-drawn .pen-t { opacity: 1; transition: opacity .3s .3s; }
+.pen-up { gap: 7px; align-items: flex-end; } .pen-up .pen-t { margin-bottom: -13px; }
+.pen-right { flex-direction: row-reverse; gap: 9px; align-items: flex-end; } .pen-left { gap: 9px; align-items: flex-end; }
+.pen-right .pen-t, .pen-left .pen-t { margin-bottom: -7px; }
+
+.by-tap { display: none; }
+
+/* margin notes */
+.pn { position: relative; }
+.w { color: inherit; cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; text-decoration-color: var(--ink-3); transition: text-decoration-color .2s; }
+.pn aside { font: 400 var(--t-s)/1.5 var(--allo); color: var(--ink-2); }
+@media (min-width: 1180px) {
+  .w { cursor: text; }
+  .pn aside { position: absolute; left: calc(var(--col) + var(--gap)); top: 0; width: var(--side); transition: color .2s; }
+  .pn aside::before { content: ""; position: absolute; right: calc(100% + 12px); top: .75em; width: 22px; height: 1px; background: var(--ink-3); transform-origin: 0 50%; scale: 0 1; transition: scale .5s var(--ease); }
+  .pn.is-read aside::before { scale: 1 1; }
+  .pn:has(.w:hover) aside { color: var(--ink); } .pn:has(aside:hover) .w { text-decoration-color: currentColor; }
+}
+@media (max-width: 1179.98px) {
+  .pn aside { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .32s var(--ease), visibility 0s .32s; }
+  .pn aside > div { overflow: hidden; min-height: 0; }
+  .pn aside > div > p { padding: 12px 0 6px 22px; background: linear-gradient(var(--ink-3), var(--ink-3)) 0 1.55em / 12px 1px no-repeat; }
+  .pn.is-open aside { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows .32s var(--ease); }
+}
+
+/* the thread: your place in the essay, with the button on it */
+.th { position: fixed; z-index: 20; left: var(--gut); top: 28svh; height: 40svh; opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
+[data-dot=thread] .th { opacity: 1; visibility: visible; transition: opacity .3s; }
+.th::before { content: ""; position: absolute; left: 11px; top: -34px; bottom: -34px; width: 1px; background: linear-gradient(transparent, var(--hair) 34px calc(100% - 34px), transparent); }
+.th ol { list-style: none; margin: 0; padding: 0; height: 100%; display: flex; flex-direction: column; justify-content: space-between; }
+.th li { height: 0; display: flex; align-items: center; }
+.th a { position: relative; display: flex; align-items: center; height: 40px; padding: 0 10px 0 30px; font: 400 14px/1 var(--allo); color: var(--ink-3); white-space: nowrap; transition: color .25s; }
+.th a i { position: absolute; left: 8px; width: 7px; height: 1px; background: var(--ink-3); }
+.th [aria-current] { color: var(--ink); }
+@media (hover: hover) and (pointer: fine) { .th a:hover { color: var(--ink); } }
+
+.dot { position: fixed; z-index: 25; left: -22px; top: -22px; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; visibility: hidden; -webkit-tap-highlight-color: transparent; will-change: transform; }
+.js-dot .dot { visibility: visible; }
+.dot > i { position: absolute; left: 22px; top: 22px; width: 0; height: 0; --d: 24px; transition: transform .45s var(--ease); }
+.dot.is-held { cursor: grabbing; }
+.dot:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; border-radius: 50%; }
+.dot-say { position: absolute; right: 50px; top: 50%; translate: 10px -50%; padding: 12px 15px 13px; border-radius: 9px; background: var(--paper); box-shadow: var(--lift); color: var(--ink); font: 500 15px/1 var(--allo); white-space: nowrap; opacity: 0; transition: opacity .15s, translate .25s var(--ease); pointer-events: none; }
+.dot.is-scrub .dot-say { opacity: 1; translate: 0 -50%; }
+@media (min-width: 1180px) { .dot-say { display: none; } }
+/* the elastic it hangs on */
+.el { position: fixed; z-index: 24; inset: 0; width: 100%; height: 100%; pointer-events: none; stroke: var(--dot); stroke-linecap: round; }
+
+.aa { position: fixed; z-index: 21; left: calc(var(--gut) - 10px); bottom: max(20px, calc(env(safe-area-inset-bottom) + 10px)); }
+.aa-b { width: 46px; height: 46px; padding: 0; border: 0; border-radius: 9px; background: var(--paper); color: var(--ink-2); font: 500 18px/1 var(--allo); cursor: pointer; transition: scale .15s var(--ease), color .2s; }
+.aa-b:active { scale: .94; } .aa-b[aria-expanded=true] { color: var(--ink); }
+.aa-p { position: absolute; left: 0; bottom: 56px; padding: 5px; border-radius: 13px; background: var(--paper); box-shadow: var(--lift); transform-origin: 22px 100%; transition: scale .22s var(--ease), opacity .15s; }
+@starting-style { .aa-p { scale: .96; opacity: 0; } }
+.aa-p div { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 186px; }
+.aa-p button { height: 46px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--ink-2); font: 500 15px/1 var(--allo); cursor: pointer; }
+.aa-p .aa-s { font-size: 14px; } .aa-p .aa-m { font-size: 19px; } .aa-p .aa-l { font-size: 25px; }
+.aa-p [aria-pressed=true] { color: var(--ink); box-shadow: inset 0 0 0 1px var(--hair); }
+
+@media (max-width: 1179.98px) {
+  :root { --pad: 30px; --col: min(620px, 100vw - 2 * var(--pad)); --fig: calc(100vw - 2 * var(--pad)); }
+  .page:has(.tc) { padding-inline: var(--pad); }
+  .tc { width: 100%; max-width: 760px; margin-inline: auto; }
+  .ms { --u: 24px; left: auto; right: 60px; top: calc(100% + 40px); }
+  .tt { margin-bottom: 280px; }
+  /* the thread moves to the thumb's edge, only as a line; pressing the button says where you are */
+  .th { left: auto; right: 13px; width: 1px; top: 20svh; height: 48svh; pointer-events: none; }
+  .th::before { left: 0; } .th a { padding: 0; width: 0; }
+  .th a span { opacity: 0; } .th a i { left: -3px; }
+  /* the thread and the reading settings come with the dock and leave with it, so nothing but the text is there while you read down */
+  .dot { transition: opacity .2s, visibility 0s; }
+  .rd-tuck[data-dot=thread]:not(:has(.dot.is-held)) :is(.th, .dot) { opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s; }
+  .aa { opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s; left: auto; right: 14px; top: calc(env(safe-area-inset-top) + 12px); bottom: auto; }
+  .aa-p { left: auto; right: 0; bottom: auto; top: 56px; transform-origin: calc(100% - 22px) 0; }
+  :root:not(.rd-tuck) .aa, .aa:has([aria-expanded=true]) { opacity: 1; visibility: visible; transition: opacity .2s; }
+  .aa-b { box-shadow: var(--lift); transition: scale .15s var(--ease), color .2s, box-shadow .2s; } [data-dot=start] .aa-b { box-shadow: none; background: none; }
+}
+@media (max-width: 700px) {
+  :root { --pad: 24px; --t-b: calc(18px * var(--k)); }
+  .tc { line-height: 1.56; } .tt-c { display: none; } .tt-by time { display: block; } .by-hand { display: none; } .by-tap { display: inline; }
+  .tt { margin-top: 20px; } .pen-up .pen-t { margin-bottom: -8px; } .tt h1 { font-size: min(11.8vw, 66px); }
+  .ms { --u: 20px; right: 40px; } .tt { margin-bottom: 236px; }
+  .tc h2 { margin-top: 96px; }
+  .tc h2 { font-size: calc(27px * var(--k)); } .tc .tc-last { font-size: calc(32px * var(--k)); }
+  .tf { margin-block: 54px 60px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pen path, .pen .pen-t, .pn aside, .pn aside::before, .aa-p, .dot-say, .btn, .dot, .dot > i, .th { transition: none !important; }
+  .bk-b { transition: none !important; }
+}
+@media print { .th, .dot, .el, .aa, .ms, .ms-cord { display: none; } .js-dot .stop { color: var(--dot); } }

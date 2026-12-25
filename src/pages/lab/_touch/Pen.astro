@@ -1,0 +1,16 @@
+---
+// a pencil note: a few words and one fine line to the thing they're about. the line draws itself once. the idea is from
+// neat-annotations (syabro, MIT); the line is ours
+interface Props { to: 'up' | 'left' | 'right'; say?: string; class?: string; style?: string }
+const { to, say, class: cls, style } = Astro.props;
+const D: Record<string, [string, string, string]> = {
+  'up': ['0 0 30 46', 'M22 45C8 38 5 22 8 3', 'M3.500 9.500L8.200 2L14 8.600'],
+  'left': ['0 0 62 26', 'M61 22C44 23 20 19 3 7', 'M5.500 14.500L2 6.200L11 5'],
+  'right': ['0 0 62 26', 'M1 22C18 23 42 19 59 7', 'M56.500 14.500L60 6.200L51 5'],
+};
+const [box, a, b] = D[to], [, , w, h] = box.split(' ');
+---
+<span class:list={['pen', `pen-${to}`, cls]} style={style} data-pen>
+  <svg viewBox={box} width={w} height={h} aria-hidden="true"><path pathLength="1" d={a} /><path class="pen-tip" pathLength="1" d={b} /></svg>
+  <span class="pen-t" data-say={say}>{say ? <Fragment /> : <slot />}</span>
+</span>

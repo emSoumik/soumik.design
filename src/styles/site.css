@@ -254,6 +254,29 @@ img, video { display: block; max-width: 100%; height: auto; }
   .bp-near .next { grid-column: 1; }
 }
 
+/* ---- a post written on the garden (components/blog/bed): the words are paper laid over one canvas. spacing is padding,
+   so the paper has no gaps for the soil to show through; <Soil> cuts its windows. a phone's paper is the whole width,
+   a wide screen's is one column with the open soil beside it */
+/* between a phone and two columns the column is centred, so the measure never runs long */
+.blog.bed { --sheet: 100%; --pad-l: max(var(--gut), calc((100% - 580px) / 2)); --pad-r: var(--pad-l); --pad-top: clamp(20px, 9vw, 112px); --t-h2: 26px;
+  display: grid; grid-template-columns: minmax(0, 1fr); isolation: isolate; margin: calc(var(--pad-top) * -1) calc(var(--gut) * -1) calc(clamp(48px, 10vw, 128px) * -1); }
+.blog.bed > * { grid-area: 1 / 1; width: auto; margin-inline: 0; }
+.blog .draft { text-transform: none; }
+.blog.bed .bed-page { position: relative; z-index: 1; }
+.blog.bed .bed-head, .blog.bed .prose > :not(.soil) { width: var(--sheet); max-width: none; margin: 0; padding-inline: var(--pad-l) var(--pad-r); background: #fff; }
+.blog.bed .bed-head { padding-top: var(--pad-top); padding-bottom: 16px; }
+.blog.bed .prose > .soil { max-width: none; margin: 0; }
+.blog.bed .prose > p { padding-top: 20px; font-size: 18px; line-height: 1.6; }
+.blog.bed .prose > h2 { padding-top: 52px; }
+.blog.bed .prose > h2 + p { padding-top: 12px; }
+@media (min-width: 900px) {
+  .blog.bed { --pad-l: clamp(32px, 7vw, 112px); --pad-r: clamp(32px, 4vw, 56px); --col: min(580px, 54vw); --sheet: calc(var(--pad-l) + var(--col) + var(--pad-r)); --t-h2: 30px; }
+  /* the paper's right edge, lit from the top left: one strip for the whole sheet, because a shadow under each block
+     bleeds a hairline across the joins. it ends where the paper does, above the last window */
+  .blog.bed .bed-edge { position: relative; z-index: 1; pointer-events: none; justify-self: start; width: 22px; margin: 0 0 88svh var(--sheet); background: linear-gradient(90deg, rgba(0, 0, 0, .13), rgba(0, 0, 0, .05) 2px, rgba(0, 0, 0, .025) 9px, transparent); }
+  .blog.bed .prose > p { font-size: 19px; }
+}
+
 /* ---- the blog's list of posts */
 .bi > * { width: min(100%, 980px); margin-inline: auto; }
 .bi-head { margin-bottom: clamp(36px, 6vw, 72px); }

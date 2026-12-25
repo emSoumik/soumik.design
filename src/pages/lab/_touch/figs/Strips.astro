@@ -1,0 +1,143 @@
+---
+// two strips of the same metro line. one follows your finger, carries on when you let go and gives at the ends. the other is late,
+// moves in jumps and stops dead. press the shutter and they're the same picture
+import Pen from '../Pen.astro';
+import { LINE } from '../line';
+---
+<figure class="tf st" data-strips>
+  {['off', 'on'].map((k, n) => (
+    <div class="st-row">
+      <div class="st-view" data-k={k} tabindex="0" role="group" aria-label={`The Purple Line, strip ${n + 1} of 2. Drag it, or use the left and right arrow keys.`}>
+        <ol class="ln">{LINE.map((s) => <li><i></i><span>{s}</span></li>)}</ol>
+      </div>
+      {k === 'off' ? <Pen to="up" class="st-pen st-pen-a">Late, and stops dead</Pen> : <Pen to="up" class="st-pen st-pen-b">Stays with your finger</Pen>}
+    </div>
+  ))}
+  <div class="st-bar">
+    <button type="button" class="btn" data-shot>Take a screenshot</button>
+    <div class="st-stills" aria-live="polite"></div>
+  </div>
+  <figcaption><slot /></figcaption>
+</figure>
+
+<style is:global>
+  /* the line, as it's drawn on the map over the train doors */
+  .ln { list-style: none; display: flex; padding: 0; margin: 0; position: relative; }
+  .ln::before { content: ""; position: absolute; left: calc(var(--stop) / 2); right: calc(var(--stop) / 2); top: 6px; height: 4px; background: var(--metro); }
+  .ln li { position: relative; flex: none; width: var(--stop); display: grid; justify-items: center; gap: 14px; text-align: center; }
+  .ln i { width: 16px; height: 16px; border-radius: 50%; background: var(--paper); border: 3px solid var(--metro); }
+  .ln span { font: 400 var(--t-s)/1.3 var(--allo); color: var(--ink); max-width: calc(var(--stop) - 12px); text-wrap: balance; }
+
+  .st { --stop: 128px; }
+  .st-row { position: relative; }
+  .st-row + .st-row { margin-top: 26px; }
+  /* no frame: the line runs on past the edge of the column, and stops fading there once you've reached its end */
+  .st-view { position: relative; overflow: hidden; padding: 14px 0 0; height: 92px; --l: 0px; --r: 72px; mask: linear-gradient(90deg, transparent, #000 var(--l) calc(100% - var(--r)), transparent); touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; outline-offset: 4px; }
+  .st-view .ln { left: -20px; } /* the first name starts on the column's edge */
+  .st-view.is-held { cursor: grabbing; }
+  .st-view .ln { width: max-content; will-change: transform; }
+  /* the notes only say which is which once you've felt both */
+  .st-pen { left: 24px; top: calc(100% + 6px); visibility: hidden; }
+  .st.is-felt .st-pen { visibility: visible; }
+  .st.is-felt .st-row { margin-bottom: 74px; }
+  .st-row { transition: margin-bottom .35s var(--ease); }
+  .st-bar { display: flex; align-items: center; gap: 28px; margin-top: 30px; min-height: 58px; }
+  .st-stills { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .st-still { position: relative; overflow: hidden; background: var(--paper); box-shadow: var(--lift); border-radius: 2px; }
+  .st-still .st-view { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
+  .st.is-flash .st-row .st-view { animation: st-flash .35s ease-out; }
+  .st.is-flash .st-still { animation: st-in .4s var(--ease) both; }
+  @keyframes st-flash { from { opacity: .25; } }
+  @keyframes st-in { from { opacity: 0; transform: translateY(-10px); } }
+  @media (max-width: 700px) {
+    .st { --stop: 108px; } .st-view .ln { left: -11px; }
+    .st-bar { flex-direction: column; align-items: stretch; }
+    .st-bar .btn { align-self: flex-start; }
+  }
+  @media (prefers-reduced-motion: reduce) { .st.is-flash .st-view, .st.is-flash .st-still { animation: none !important; } .st-row { transition: none; } }
+</style>
+
+<script>
+  import { spring, give, speed, still } from '../spring';
+  import { feel } from '../../../../../js/feel.js';
+
+  document.querySelectorAll<HTMLElement>('[data-strips]').forEach((fig) => {
+    const views = [...fig.querySelectorAll<HTMLElement>('.st-row .st-view')];
+    const felt = new Set<string>();
+    const START = 0;
+    const reset: (() => void)[] = [];
+
+    views.forEach((view) => {
+      const line = view.querySelector<HTMLElement>('.ln')!;
+      const good = view.dataset.k === 'on';
+      const min = () => Math.min(0, view.clientWidth - line.offsetWidth - 2 * line.offsetLeft);
+      const clamp = (x: number) => Math.max(min(), Math.min(0, x));
+      const draw = (x: number) => { line.style.transform = `translate3d(${x}px,0,0)`; view.style.setProperty('--l', `${Math.max(0, Math.min(72, -x))}px`); view.style.setProperty('--r', `${Math.max(0, Math.min(72, x - min()))}px`); };
+      const s = spring(draw, 210, 27);
+      s.set(START);
+      reset.push(() => { cancelAnimationFrame(coast); s.to(START); });
+
+      let held = false, from = 0, x0 = 0, coast = 0, lastJump = 0, moved = 0;
+      const sp = speed();
+      const past = (x: number) => { const c = clamp(x); return c + give(x - c, view.clientWidth); };
+      // the bad one answers a beat late, and only so many times a second
+      const late = (x: number, t: number) => { if (t - lastJump < 85) return; lastJump = t; setTimeout(() => s.set(clamp(Math.round(x / 14) * 14)), 150); };
+
+      view.addEventListener('pointerdown', (e) => {
+        if (e.button) return;
+        held = true; moved = 0; from = e.clientX; sp.clear(); sp.add(e.clientX, e.timeStamp);
+        cancelAnimationFrame(coast);
+        if (good) s.set(s.x); // caught: it stops under your finger
+        x0 = s.x;
+        view.setPointerCapture(e.pointerId); view.classList.add('is-held');
+      });
+      view.addEventListener('pointermove', (e) => {
+        if (!held) return;
+        const dx = e.clientX - from; moved = Math.max(moved, Math.abs(dx)); sp.add(e.clientX, e.timeStamp);
+        if (good) s.set(past(x0 + dx)); else late(x0 + dx, e.timeStamp);
+      });
+      const drop = (e: PointerEvent) => {
+        if (!held) return;
+        held = false; view.classList.remove('is-held');
+        if (moved > 30) { felt.add(view.dataset.k!); if (felt.size === 2 && !fig.classList.contains('is-felt')) { fig.classList.add('is-felt'); fig.querySelectorAll('.st-pen').forEach((p) => p.classList.add('is-drawn')); } }
+        if (!good) return;
+        let v = sp.get(e.timeStamp), last = performance.now();
+        if (still() || s.x !== clamp(s.x)) return s.to(clamp(s.x), v);
+        const roll = (now: number) => {
+          const dt = Math.min(.04, (now - last) / 1000); last = now;
+          v *= Math.exp(-2.6 * dt);
+          const x = s.x + v * dt;
+          if (x !== clamp(x)) { s.set(x); return s.to(clamp(x), v); } // ran into the end with speed left: it gives, then comes back
+          s.set(x);
+          if (Math.abs(v) > 6) coast = requestAnimationFrame(roll);
+        };
+        coast = requestAnimationFrame(roll);
+      };
+      view.addEventListener('pointerup', drop); view.addEventListener('pointercancel', drop);
+      view.addEventListener('keydown', (e) => {
+        const d = e.key === 'ArrowRight' ? -1 : e.key === 'ArrowLeft' ? 1 : 0;
+        if (!d) return;
+        e.preventDefault(); cancelAnimationFrame(coast);
+        const to = clamp(s.x + d * 124);
+        if (good) s.to(to); else setTimeout(() => s.set(to), 150);
+      });
+    });
+
+    // the shutter: both strips go back to the start, then two prints of whatever is really there
+    const stills = fig.querySelector<HTMLElement>('.st-stills')!;
+    fig.querySelector('[data-shot]')!.addEventListener('click', () => {
+      reset.forEach((r) => r());
+      setTimeout(() => {
+        feel.tap();
+        fig.classList.remove('is-flash'); void fig.offsetWidth; fig.classList.add('is-flash');
+        stills.replaceChildren(...views.map((v, i) => {
+          const box = document.createElement('div'); box.className = 'st-still'; box.role = 'img'; box.ariaLabel = `Screenshot of strip ${i + 1}, the same as the other`;
+          const c = v.cloneNode(true) as HTMLElement; c.removeAttribute('tabindex'); c.removeAttribute('role'); c.removeAttribute('aria-label'); c.setAttribute('aria-hidden', 'true');
+          c.style.width = `${v.offsetWidth}px`; box.append(c); return box;
+        }));
+        const fit = () => stills.querySelectorAll<HTMLElement>('.st-still').forEach((b) => { const c = b.firstElementChild as HTMLElement, k = b.clientWidth / c.offsetWidth; c.style.transform = `scale(${k})`; b.style.height = `${c.offsetHeight * k}px`; });
+        fit(); requestAnimationFrame(fit);
+      }, still() ? 0 : 520);
+    });
+  });
+</script>

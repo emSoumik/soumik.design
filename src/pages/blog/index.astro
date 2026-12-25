@@ -14,9 +14,8 @@ const card = await cardFor('blog');
 <Base image={card} title="Blog" description="Notes from Soumik Halder, a design engineer, on designing things and then building them.">
   <div class="blog bi">
     <header class="bi-head">
-      <p>blog</p>
-      <h1><span class="sr">Blog: </span>Designing, then <em>building</em></h1>
-      <p>Notes on designing things, then building them. Most of them you can play with.</p>
+      <h1><span class="sr">Blog: </span>Designing, then building</h1>
+      <p>Notes on designing things, then building them.</p>
     </header>
     {posts.length ? (
       <ul class="bi-list">
@@ -25,13 +24,13 @@ const card = await cardFor('blog');
             <a class="bi-post" href={`/blog/${id}/`}>
               <div>
                 <p class="meta">
-                  <time datetime={iso(data.date)}>{day(data.date).toLowerCase()}</time>
+                  <time datetime={iso(data.date)}>{day(data.date)}</time>
                   <span>{minutes(body)} min read</span>
-                  {data.draft && <span class="draft">draft</span>}
+                  {data.draft && <span class="draft">Draft</span>}
                 </p>
                 <h2><Title text={data.title} accent={data.accent} /></h2>
                 <p>{data.description}</p>
-                <span class="go">read it <i aria-hidden="true">→</i></span>
+                <span class="go">Read it <i aria-hidden="true">→</i></span>
               </div>
               <div class="shot">
                 {data.cover

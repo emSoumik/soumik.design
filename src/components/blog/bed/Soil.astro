@@ -1,0 +1,107 @@
+---
+// <Soil kind="…" />: a window onto the garden the post is written on (Stage.astro) and the one control that belongs to
+// that beat. on a wide screen the garden is already beside the words, so only the control shows (and the last window,
+// where the paper runs out). without script neither does
+import Ghost from './Ghost.astro';
+interface Props { kind: 'first' | 'turn' | 'keys' | 'frames' | 'fill' | 'yours' }
+const { kind } = Astro.props;
+const KEYS = [['D', 74], ['E', 76], ['F♯', 78], ['A', 81], ['B', 83]] as const;
+---
+<div class="soil" data-kind={kind}>
+  <div class="soil-gap" aria-hidden="true"></div>
+  {kind !== 'yours' && (
+    <div class="soil-win" data-soil>
+      {kind === 'first' && <p class="soil-hint"><Ghost />Tap here to plant one</p>}
+    </div>
+  )}
+  <div class="soil-bar">
+    <div class="soil-row">
+      {kind === 'first' && (
+        <Fragment>
+          <button type="button" class="bed-btn" data-plant disabled>Plant one</button>
+          <button type="button" class="bed-btn" data-sound aria-pressed="true" disabled>Sound on</button>
+        </Fragment>
+      )}
+      {kind === 'turn' && <p class="soil-read"><span class="t">Tap</span><span class="m">Click</span> a flower you planted. It turns into another of its kind.</p>}
+      {kind === 'keys' && (
+        <Fragment>
+          <div class="keys" role="group" aria-label="The garden's five notes">
+            {KEYS.map(([n, midi]) => <button type="button" class="key" data-midi={midi} aria-label={`Play ${n.replace('♯', ' sharp')} and plant`} disabled>{n}</button>)}
+          </div>
+          <button type="button" class="bed-btn" data-wrong disabled>Play a wrong one</button>
+          <output class="soil-read soil-full" data-keys aria-live="polite">Each key rings its note and plants a flower.</output>
+        </Fragment>
+      )}
+      {kind === 'frames' && (
+        <Fragment>
+          <p class="soil-read"><b data-frames>0</b> <span data-unit>frames</span> drawn on this page</p>
+          <p class="soil-state"><i aria-hidden="true"></i><span data-state>Still</span></p>
+        </Fragment>
+      )}
+      {kind === 'fill' && (
+        <Fragment>
+          <p class="soil-read" data-count>0 flowers</p>
+          <button type="button" class="bed-btn" data-fill disabled>Fill it up</button>
+        </Fragment>
+      )}
+      {kind === 'yours' && (
+        <Fragment>
+          <a class="bed-btn" href="/">Plant on the home page</a>
+          <button type="button" class="bed-btn" data-clear disabled>Clear the soil</button>
+        </Fragment>
+      )}
+    </div>
+  </div>
+  {kind === 'yours' && <div class="soil-win" data-soil></div>}
+</div>
+
+<style>
+  :global(html:not(.js)) .soil { display: none; }
+  .soil-win { position: relative; height: clamp(260px, 44svh, 400px); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; }
+  /* the paper above a window. the parts are real elements, so only the open soil beside them is .soil itself */
+  .soil-gap { height: 28px; width: var(--sheet); background: #fff; }
+  .soil-hint { position: absolute; inset: auto 0 50%; translate: 0 50%; text-align: center; font: 400 15px/1.5 var(--display); color: var(--ink-2); pointer-events: none; transition: opacity .3s var(--ease); }
+  :global(.bed.planted) .soil-hint { opacity: 0; }
+  /* a window cut in the paper: its top edge throws a soft shadow on the soil, the bottom one catches the light */
+  .soil-win::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgba(0, 0, 0, .13), rgba(0, 0, 0, .05) 5px, rgba(0, 0, 0, .015) 14px, transparent 24px) top / 100% 24px no-repeat, linear-gradient(rgba(0, 0, 0, .07), rgba(0, 0, 0, .07)) bottom / 100% 1px no-repeat; }
+  .soil[data-kind="yours"] .soil-win { height: 72svh; } .soil[data-kind="yours"] .soil-win::before { display: none; }
+
+  .soil-bar { width: var(--sheet); background: #fff; padding: 4px var(--pad-r) 0 var(--pad-l); }
+  .soil-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; min-height: 52px; font: 400 14px/1.5 var(--display); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .soil-read { padding-block: 10px; text-wrap: pretty; }
+  .soil-read b { font-weight: 600; color: var(--ink); }
+  .soil-full { flex: 1 0 100%; padding-top: 0; }
+  .m { display: none; }
+
+  .bed-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); font: 500 15px/1 var(--display); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; text-decoration-color: rgba(31, 29, 27, .3); cursor: pointer; transition: transform .16s var(--ease), opacity .2s var(--ease); }
+  .bed-btn:active { transform: scale(.96); }
+  .bed-btn:disabled { opacity: .35; cursor: default; }
+
+  .keys { display: flex; flex: 1 1 100%; gap: 6px; }
+  .key { flex: 1; height: 52px; padding: 0 0 8px; display: grid; align-items: end; justify-items: center; border: 0; border-radius: 6px; background: #fff; box-shadow: inset 0 0 0 1px rgba(31, 29, 27, .22), inset 0 -3px 0 rgba(31, 29, 27, .12); color: var(--ink); font: 500 15px/1 var(--display); cursor: pointer; touch-action: manipulation; transition: transform .16s var(--ease), box-shadow .16s var(--ease); }
+  .key:active { transform: translateY(2px); box-shadow: inset 0 0 0 1.5px var(--ink); transition: none; }
+  .key:disabled { cursor: default; }
+
+  .soil-state { display: inline-flex; align-items: center; gap: 8px; min-width: 8.5ch; color: var(--ink); }
+  .soil-state i { width: 8px; height: 8px; background: var(--line); }
+  :global(.bed.drawing) .soil-state i { background: #1f8a3a; }
+
+  @media (hover: hover) and (pointer: fine) {
+    .t { display: none; }
+    .m { display: inline; }
+    .bed-btn:not(:disabled):hover { text-decoration-color: var(--ink); text-underline-offset: 7px; }
+    .key:not(:disabled):hover:not(:active) { transform: translateY(-2px); } .key:not(:disabled):hover { box-shadow: inset 0 0 0 1px var(--ink), inset 0 -3px 0 rgba(31, 29, 27, .12); }
+  }
+  @media (min-width: 900px) {
+    /* a phone's keys share the width; here they're small, with the wrong one across from them */
+    .keys { flex: 0 1 auto; }
+    .key { flex: none; width: 46px; }
+    .soil-win { display: none; }
+    .soil-gap { height: 12px; }
+    .soil-row { padding-block: 4px; }
+    /* the paper ends here: the whole screen is soil */
+    .soil[data-kind="yours"] .soil-win { display: block; height: 88svh; }
+    .soil[data-kind="yours"] .soil-bar { padding-bottom: 40px; box-shadow: 0 18px 22px -16px rgba(0, 0, 0, .2), 0 1px 0 rgba(0, 0, 0, .1); }
+  }
+  @media (prefers-reduced-motion: reduce) { .soil-hint, .bed-btn, .key { transition: none; } .bed-btn:active, .key:active { transform: none; } }
+</style>

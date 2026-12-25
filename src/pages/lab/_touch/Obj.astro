@@ -1,0 +1,7 @@
+---
+// one of the objects on the table: path-traced once, from straight above, under one window at the top left
+interface Props { n: string; w: number; h: number; class?: string; eager?: boolean; small?: boolean }
+const { n, w, h, class: cls, eager, small } = Astro.props;
+const all = import.meta.glob('./img/*.{avif,webp}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+---
+<picture class={cls}>{small && <><source media="(max-width: 700px)" srcset={all[`./img/${n}-m.avif`]} type="image/avif" /><source media="(max-width: 700px)" srcset={all[`./img/${n}-m.webp`]} type="image/webp" /></>}<source srcset={all[`./img/${n}.avif`]} type="image/avif" /><img src={all[`./img/${n}.webp`]} width={w} height={h} alt="" draggable="false" decoding="async" loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : undefined} /></picture>

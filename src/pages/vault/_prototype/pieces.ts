@@ -29,8 +29,8 @@ const BUILT = 'https://prototype.whyclub.in/case-study/';
 const GLSL = 'WebGL and hand-written GLSL';
 const part: [string, string] = ['WhyClub', CASE];
 
-const GARDEN: [string, string] = ['The pixel garden', '/blog/a-garden-that-tends-itself/'];
-const POST = '/blog/a-garden-that-tends-itself/';
+const GARDEN: [string, string] = ['The pixel garden', '/blog/why-my-portfolio-is-a-garden/'];
+const POST = '/blog/why-my-portfolio-is-a-garden/';
 const FILMED = 'The garden’s own sprites and stitch order, slowed to fifteen seconds';
 
 /** pieces with a write-up in docs/<slug>.mdx: each reads as a page at /vault/<slug>/ */
