@@ -1,46 +1,49 @@
 ---
-import { Picture } from 'astro:assets';
+// the blog. one evening sky with something from every post standing in it, then the posts, on the middle line, each title in its own face
+import '../../styles/site.css';
 import Base from '../../layouts/Base.astro';
-import PostHeader from '../../components/blog/PostHeader.astro';
-import Title from '../../components/blog/Title.astro';
+import Sky from '../../components/blog/index/Sky.astro';
 import { published, day, iso } from '../../lib/content';
 import { cardFor, readMinutes } from '../../lib/og';
-
-const posts = await published('blog');
-// the same count the post page shows
-const minutes = readMinutes;
-const card = await cardFor('blog');
+const posts = await published('blog'), card = await cardFor('blog');
+const kind = (id: string) => (id.includes('garden') ? 'garden' : 'line');
 ---
 <Base image={card} title="Blog" description="Notes from Soumik Halder, a design engineer, on designing things and then building them.">
-  <div class="blog bi">
-    <header class="bi-head">
-      <h1><span class="sr">Blog: </span>Designing, then building</h1>
-      <p>Notes on designing things, then building them.</p>
-    </header>
-    {posts.length ? (
-      <ul class="bi-list">
-        {posts.map(({ id, data, body }) => (
-          <li>
-            <a class="bi-post" href={`/blog/${id}/`}>
-              <div>
-                <p class="meta">
-                  <time datetime={iso(data.date)}>{day(data.date)}</time>
-                  <span>{minutes(body)} min read</span>
-                  {data.draft && <span class="draft">Draft</span>}
-                </p>
-                <h2><Title text={data.title} accent={data.accent} /></h2>
-                <p>{data.description}</p>
-                <span class="go">Read it <i aria-hidden="true">→</i></span>
-              </div>
-              <div class="shot">
-                {data.cover
-                  ? <Picture src={data.cover} alt="" widths={[400, 760]} sizes="(min-width: 761px) 380px, calc(100vw - 32px)" formats={['avif']} fallbackFormat="webp" />
-                  : <PostHeader kind={data.header ?? 'garden'} slug={id} mini />}
-              </div>
-            </a>
-          </li>
-        ))}
-      </ul>
-    ) : <p class="empty">Nothing here yet. Soon.</p>}
+  <Fragment slot="head">
+    <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href={`https://fonts.googleapis.com/css2?family=Montagu+Slab:opsz,wght@16..144,700&text=${encodeURIComponent([...new Set(posts.filter((p) => kind(p.id) === 'garden').map((p) => p.data.title).join(''))].join(''))}&display=swap`} />
+    <script is:inline>document.documentElement.dataset.theme = 'dark';</script>
+  </Fragment>
+  <div class="bx">
+    <Sky />
+    <h1><span class="sr">Blog. </span><span>Notes on designing things,</span> <span>then building them</span></h1>
+    <ol class={posts.length === 1 ? 'solo' : undefined}>
+      {posts.map(({ id, data, body }) => (
+        <li><a href={`/blog/${id}/`} data-post={kind(id)}>
+          <h2>{data.title}</h2>
+          <p>{data.description}</p>
+          <small><time datetime={iso(data.date)}>{day(data.date)}</time><span>{readMinutes(body)} min read</span>{data.draft && <span>Draft</span>}</small>
+        </a></li>
+      ))}
+    </ol>
+    {!posts.length && <p class="bx-none">Nothing here yet. Soon.</p>}
   </div>
 </Base>
+<style is:global>
+  :root { --paper: #08080a; --ink: #f6f4ef; --ink-2: rgba(246, 244, 239, .72); --ink-3: rgba(246, 244, 239, .56); --body: rgba(246, 244, 239, .86); --line: rgba(246, 244, 239, .18); color-scheme: dark; }
+  html, body { background: #08080a; } .page:has(.bx) { max-width: none; padding: 0; }
+  .bx { position: relative; padding: 0 var(--gut) clamp(120px, 18vh, 200px); color: var(--body); } .bx > :not(.sk) { position: relative; }
+  .bx h1 { padding-top: clamp(52px, 8.4svh, 96px); min-height: min(70svh, calc(100svh - 296px)); font: 600 min(4.5vw, 84px)/1 var(--allo-head); font-variation-settings: "ROND" 0; letter-spacing: -.04em; text-align: center; color: var(--ink); } .bx h1 > span:not(.sr) { white-space: nowrap; }
+  .bx ol { list-style: none; margin: 0 auto; padding: 0; max-width: 1180px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 88px clamp(32px, 7vw, 112px); } .bx ol.solo { grid-template-columns: minmax(0, 640px); justify-content: center; }
+  .bx a { position: relative; display: block; text-align: center; text-decoration: none; color: inherit; -webkit-tap-highlight-color: transparent; } .bx a::before { content: ""; position: absolute; inset: -28px -24px; border-radius: 20px; } .bx a:focus-visible { outline: 0; } .bx a:focus-visible::before { outline: 2px solid var(--ink); }
+  .bx h2 { font: 680 clamp(33px, 3.2vw, 47px)/1.06 var(--allo-head); font-variation-settings: "ROND" 0; letter-spacing: -.032em; color: var(--ink); text-wrap: balance; max-width: 12em; margin: 0 auto; } .bx [data-post=garden] h2 { font: 700 clamp(30.500px, 2.95vw, 43.400px)/1.148 "Montagu Slab", Georgia, serif; letter-spacing: -.038em; font-variation-settings: normal; }
+  .bx a p { margin: 16px auto 0; max-width: 27em; font: 400 18px/1.48 var(--allo); color: var(--body); text-wrap: balance; }
+  .bx small { display: flex; justify-content: center; gap: 16px; margin-top: 16px; font: 400 15px/1.3 var(--allo); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .bx-none { text-align: center; }
+  /* the other one steps back while you point at this one */
+  .bx li { transition: opacity .35s; } @media (hover: hover) and (pointer: fine) { .bx ol:has(a:hover) li:not(:has(a:hover)) { opacity: .5; } } .bx a:active h2 { translate: 0 1px; }
+  @media (max-aspect-ratio: 1/1) { .bx h1 { min-height: 74svh; font-size: min(8.1vw, 84px); line-height: 1.02; } .bx h1 > span:not(.sr) { display: block; } }
+  @media (prefers-reduced-motion: reduce) { .bx li { transition: none; } }
+  @media (max-width: 760px) { .bx h1 { min-height: calc(100svh - 312px); padding-top: 56px; font-size: min(11.6vw, 58px); } .bx h1 > span:not(.sr) { white-space: normal; text-wrap: wrap; } .bx ol { grid-template-columns: minmax(0, 1fr); gap: 76px; } .bx h2 { font-size: 35px; } .bx [data-post=garden] h2 { font-size: 34px; } .bx a p { font-size: 17px; margin-top: 14px; } }
+  .rdock { background: rgba(28, 28, 30, .94) !important; } .rdock::before { box-shadow: 0 0 0 1px rgba(255, 255, 255, .16) !important; } .rdock .rd-me, .rdock .rd-me .rd-lb { color: #1f1d1b !important; }
+</style>

@@ -1,0 +1,50 @@
+---
+// the top of the blog: one evening over the whole page. the metro line from the essay crosses in front, a row of flowers from the
+// garden stands behind it on the horizon, so every post is something in the same place. the words are under it, in the dark ground.
+// pointing at a post wakes its own thing: the ball runs up the line, or the light comes back into the flowers
+import wideA from './sky.avif?url'; import wideW from './sky.webp?url'; import tallA from './sky-p.avif?url'; import tallW from './sky-p.webp?url';
+---
+<div class="sk" aria-hidden="true"><canvas></canvas><picture><source media="(max-aspect-ratio: 1/1)" type="image/avif" srcset={tallA} /><source media="(max-aspect-ratio: 1/1)" srcset={tallW} /><source type="image/avif" srcset={wideA} /><img src={wideW} alt="" loading="lazy" /></picture></div>
+<script>
+  import { lineGL, LOOKS } from '../touch/figs/line-gl';
+  import { Cloth, still } from '../garden/cloth';
+  import { Row, SEVEN } from '../garden/row';
+  const box = document.querySelector<HTMLElement>('.sk')!, cv = box.querySelector('canvas')!, bed = document.createElement('canvas'), gl = lineGL(cv);
+  
+  if (!gl) box.classList.add('no-gl');
+  else {
+    let W = 0, H = 0, raf = 0, last = 0, polish = 0, seen = true, sewn = still ? 1 : 0;
+    const s = { v: still ? 96 : 0, d: 0, to: 96 }, tone = { v: 1.25, to: 1.25 };
+    // the bed is an offscreen cloth: laid whole, then copied behind the line as far as it's been sewn
+    const cloth = new Cloth(bed); let row: Row | null = null;
+    const lay = () => {
+      const tall = H > W; tall ? gl.look([-26, 17, -40], [14, 10.5, 80], 1.75) : gl.look([-60, 14, -14], [60, -4.5, 120], 1.7);
+      const d = Math.min(2, devicePixelRatio || 1); cloth.w = W; cloth.h = H; cloth.dpr = d; bed.width = Math.round(W * d); bed.height = Math.round(H * d);
+      const spots = tall ? SEVEN.slice(1, 6) : SEVEN, px = cloth.snap(Math.min(tall ? 8 : Math.min(8, W / 232), H / 118, W / (spots.length + .4) / 15.5)), slot = px * (tall ? 15.5 : 20); row ??= new Row(cloth);
+      row.lay({ places: spots.length, px, slot, left: W / 2 - slot * spots.length / 2, foot: Math.round(gl.horizon() + px * 4), tall: (i) => 24 + [1, 4, 0, 3, 5, 1, 3][i % 7], spots, tone: tone.v }, true); cloth.pieces.shift();
+      row.at.forEach((p, i) => { p.n = p.to * Math.max(0, Math.min(1, sewn * 1.7 - Math.abs(i - (spots.length - 1) / 2) * .7 / spots.length * 2)); }); cloth.redraw(); gl.behind(bed);
+    };
+    const paint = (fine: boolean, nth = 0) => { if (!gl.ready() || gl.dead || !W) return; const d = devicePixelRatio || 1; gl.size(W, H, fine ? Math.min(d < 1.5 ? 1.5 : d, 2, Math.sqrt(4.4e6 / (W * H))) : Math.min(d, 2, Math.sqrt((W > 760 ? 1.4e6 : .8e6) / (W * H)))); gl.draw({ s: s.v, cam: 0, train: -260, ball: 1, lift: 0 }, nth); box.classList.add('is-lit'); };
+    const sit = (i = 0) => { paint(true, i); if (i + 1 < LOOKS) polish = requestAnimationFrame(() => sit(i + 1)); };
+    const tick = (t: number) => {
+      const dt = Math.min(.034, (t - last) / 1000); last = t; let busy = false; s.d += ((s.to - s.v) * 5 - s.d * 4.4) * dt; s.v += s.d * dt; if (Math.abs(s.to - s.v) > .03 || Math.abs(s.d) > .05) busy = true;
+      if (sewn < 1) { sewn = Math.min(1, sewn + dt / 1.5); lay(); busy = true; } if (Math.abs(tone.to - tone.v) > .004) { tone.v += (tone.to - tone.v) * Math.min(1, dt * 7); lay(); busy = true; }
+      if (busy && seen) { paint(false); raf = requestAnimationFrame(tick); } else { raf = 0; sit(); }
+    };
+    const wake = () => { cancelAnimationFrame(polish); if (raf || !seen) return; if (still) { s.v = s.to; tone.v = tone.to; lay(); return sit(); } last = performance.now(); raf = requestAnimationFrame(tick); };
+    const go = () => { if (gl.dead) return void box.classList.add('no-gl'); if (!gl.ready()) return void setTimeout(go, 50); new ResizeObserver(() => { const w = box.clientWidth, h = box.clientHeight; if (w === W && h === H) return; W = w; H = h; lay(); paint(true); wake(); }).observe(box); };
+    import('../stitch').then((m) => m.thread()).then(go);
+    new IntersectionObserver((e) => { seen = e[0].isIntersecting; if (seen) wake(); }).observe(box);
+    cv.addEventListener('webglcontextlost', () => box.classList.add('no-gl'));
+    // point at a post, its own thing answers
+    document.querySelectorAll<HTMLElement>('[data-post]').forEach((a) => { const mine = a.dataset.post === 'garden', on = () => { mine ? tone.to = .3 : s.to = 196; wake(); }, off = () => { mine ? tone.to = 1.25 : s.to = 96; wake(); }; a.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && on()); a.addEventListener('pointerleave', off); a.addEventListener('focus', () => a.matches(':focus-visible') && on()); a.addEventListener('blur', off); });
+  }
+</script>
+<style is:global>
+  .sk { position: absolute; inset: 0 0 auto; height: 100svh; -webkit-mask: linear-gradient(#000 50%, transparent 73%); mask: linear-gradient(#000 50%, transparent 73%); }
+  @media (max-aspect-ratio: 1/1) { .sk { height: 84svh; } }
+ .sk canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .7s; } .sk.is-lit canvas { opacity: 1; }
+  /* no webgl, or no script: the same view as a still */
+  .sk picture { display: none; } .sk img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .sk.no-gl canvas { display: none; } .sk.no-gl picture { display: block; } @media (scripting: none) { .sk picture { display: block; } }
+  @media (prefers-reduced-motion: reduce) { .sk canvas { transition: none; } }
+</style>
