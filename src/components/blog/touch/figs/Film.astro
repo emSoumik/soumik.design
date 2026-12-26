@@ -46,7 +46,7 @@ const CLIPS = [
   .ha-doors { position: relative; flex: none; height: calc(var(--h, 60svh) + 46px); }
   .ha-door { position: absolute; left: 0; top: 0; padding: 0; border: 0; background: var(--c); cursor: pointer; overflow: hidden; will-change: transform, clip-path; -webkit-tap-highlight-color: transparent; }
   .ha-door video { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .ha-door em { position: absolute; inset: auto 0 -.17em; font: 540 calc(var(--h) * .52)/1 var(--allo-head); font-style: normal; letter-spacing: -.05em; color: #fff; text-align: center; }
+  .ha-door em { position: absolute; inset: auto 0 -.17em; font: 540 calc(var(--h) * .52)/1 var(--allo-head); font-style: normal; letter-spacing: -.05em; color: #fff; text-align: center; opacity: calc(var(--o, 0) * 1.6 - .6); }
   .ha-door i { position: absolute; inset: 0; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .14); border-radius: 4px; font-style: normal; } .ha-door i::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(rgba(12, 11, 10, .62), rgba(12, 11, 10, .12) 34%, rgba(12, 11, 10, .16) 52%, rgba(12, 11, 10, .8)); opacity: calc(1 - var(--o, 0)); transition: opacity .2s; }
   .ha-door b { position: absolute; left: 0; right: 0; top: 18px; text-align: center; font: 540 19px/1 var(--allo-head); font-variation-settings: "ROND" 0; letter-spacing: -.01em; color: #fff; opacity: calc(1 - var(--o, 0) * 2.5); }
   .ha-door u { position: absolute; left: 0; right: 0; bottom: 18px; margin: auto; width: max-content; writing-mode: vertical-rl; rotate: 180deg; text-decoration: none; font: 500 16px/1 var(--allo); color: #fff; text-shadow: 0 1px 8px rgba(0, 0, 0, .75); opacity: calc(1 - var(--o, 0) * 2.5); }
