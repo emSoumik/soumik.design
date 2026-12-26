@@ -5,16 +5,17 @@ import Base from '../../layouts/Base.astro';
 import PostHeader from '../../components/blog/PostHeader.astro';
 import Anchors from '../../components/blog/Anchors.astro';
 import Title from '../../components/blog/Title.astro';
-import BedPost from '../../components/blog/bed/BedPost.astro';
 import { REFS } from '../../components/blog/refs';
 import { components } from '../../components/mdx';
 import { published, day, iso, indexBlogPosts } from '../../lib/content';
 import { cardFor, readMinutes } from '../../lib/og';
 
 export async function getStaticPaths() {
+  // posts with a route of their own, next to this file
+  const OWN = ['the-part-you-cant-screenshot', 'why-my-portfolio-is-a-garden'];
   const all = await published('blog');
   // newest first, so the one before a post in the list is the next one written
-  return all.map((entry, i) => ({ params: { slug: entry.id }, props: { entry, newer: all[i - 1], older: all[i + 1] } }));
+  return all.map((entry, i) => ({ params: { slug: entry.id }, props: { entry, newer: all[i - 1], older: all[i + 1] } })).filter((p) => !OWN.includes(p.params.slug));
 }
 const { entry, newer, older } = Astro.props;
 const { data } = entry;
@@ -27,14 +28,9 @@ const cover = data.cover && await getImage({ src: data.cover, format: 'jpg', wid
 const card = cover ? { src: cover.src, width: cover.attributes.width as number, height: cover.attributes.height as number, type: 'image/jpeg', alt: data.coverAlt ?? '' } : await cardFor(`blog/${entry.id}`);
 const minutes = readMinutes(entry.body);
 const refs = data.refs.filter((id) => REFS[id]);
-// posts written on the garden have a layout of their own (components/blog/bed)
-const bed = ['why-my-portfolio-is-a-garden'].includes(entry.id);
 ---
 <Base title={data.title} description={data.description} type="article" published={data.date} updated={data.updated} noindex={!indexBlogPosts || data.draft} image={card} back={{ href: '/blog/', label: 'the blog' }}>
   <script is:inline>document.documentElement.classList.add('js')</script>
-  {bed ? (
-    <BedPost data={data} minutes={minutes}><Content components={components} /></BedPost>
-  ) : (
   <article class="blog bp">
     <div class="bp-progress" aria-hidden="true"></div>
     <header class="bp-head">
@@ -82,5 +78,4 @@ const bed = ['why-my-portfolio-is-a-garden'].includes(entry.id);
       )}
     </footer>
   </article>
-  )}
 </Base>

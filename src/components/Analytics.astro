@@ -13,7 +13,8 @@ const prod = import.meta.env.PROD && !import.meta.env.PUBLIC_PREVIEW;
     var movedAt = 0, t0;
     addEventListener('scroll', function () { movedAt = Date.now(); }, { passive: true });
     if (document.prerendering) document.addEventListener('prerenderingchange', start, { once: true }); else start();
-    function start() { t0 = Date.now(); go(); }
+    // (the garden post shows the home page's night in a frame: that's one visit, already counted)
+    function start() { if (window.top !== window) return; t0 = Date.now(); go(); }
     function go() {
       var w = movedAt + 1200 - Date.now();
       if (w > 0 && Date.now() - t0 < 10000) return setTimeout(go, w);

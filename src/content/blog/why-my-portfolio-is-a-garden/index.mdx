@@ -1,56 +1,61 @@
 ---
 title: Why my portfolio is a garden
-description: I had a hero section to fill and nothing honest to put in it. So I left it white and let people plant flowers.
+description: The garden took an afternoon, and getting it dark took weeks.
 date: 2026-11-10
-updated: 2026-12-25
+updated: 2026-12-26
 tags: [garden, design, process]
 draft: true
 header: garden
 ---
-import Soil from '../../../components/blog/bed/Soil.astro';
+Put a flower in that row, if you haven't yet, because it explains this better than I can. soumik.design went up as a "coming soon" page, and I needed something for the top of it. Every line I thought of was about me, and a sentence like that can't prove I'm any good. So I put a garden there, with no score and nothing to finish. You make half of it, and when you get down to my work on the home page, something of yours is already up there.
 
-On 15 October soumik.design went up saying "coming soon", and then I had to decide what goes at the top. Every option I could think of was a sentence about myself: "design engineer who cares about craft", "I build delightful interfaces". You've read that line on a lot of portfolios and believed it on none. I wouldn't either, because nobody can prove craft in a sentence.
+## Paint, then pixels
 
-So I built the proof instead. A white page with my name on it, where you tap and a flower stitches itself in, one pixel at a time, and plays a note. This page is the same garden, and nothing is planted in it yet.
+The first garden went up one afternoon, painted in watercolour. Tap it and indigo, rose and a soft blue soak outward, the way ink does on wet paper. It never left the code, so have a go.
 
-<Soil kind="first" />
+<Scene id="ink" caption="Tap one and watch the colour spread." />
 
-The first version was painted, soft washes of colour that spread on the page. Something lovely happened near your finger, but you couldn't say what you'd made. The same afternoon I swapped it for pixels. A pixel flower is a few dozen squares, and you see every one go in, stem first. The painted one is [still in the code](/?garden=ink).
+That was pretty to poke at, but you couldn't really say what you'd made. So before the afternoon was over I took the paint out and put pixels in. A pixel flower goes up like cross-stitch, stem first, one small square after another, and by the last one you can name it, a poppy or an iris. Here's one blown up huge, so you can do the stitching yourself.
 
-## Nothing to finish
+<Scene id="stitch" caption="Drag to stitch it in, or to unpick it." />
 
-A garden is a thing on a screen that nobody tries to finish. There's no score and no right place to tap. You plant one flower, then another next to it, and nobody needs to tell you how.
+## The ones I kept
 
-It suits the job too. A portfolio is about me, but you're the one using it. In a garden you've made half of it, and by the time you reach my work the page already has something of yours on it.
+How a flower goes in was settled that afternoon. Which flower you'd get took me longer. Every one got redrawn, and then I asked for at least five versions of each and went through them one by one. The ones I liked stayed, more in some families than others, and tapping a planted flower turns it into another of its kind. Here they are, family by&nbsp;family.
 
-<Soil kind="turn" />
+<Scene id="picks" caption="Tap any flower to meet its relatives." />
 
-## Every tap is in key
+<Note>On the home page a bee and butterflies visit them. The bee tells you small facts if you tap it.</Note>
 
-There are no sound files on the site. The [browser makes each note](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API) as you tap, and every one comes from D major [pentatonic](https://en.wikipedia.org/wiki/Pentatonic_scale): five notes, no two of them a semitone apart. Tap fast, tap slow, tap with three fingers, and it still comes out as a tune.
+The flowers ring, too. Your browser makes each note on the spot from D major pentatonic, five notes with no semitone between any two of them, so a row of flowers played in any order comes out as a tune. Play this row as badly as&nbsp;you&nbsp;like.
 
-<Soil kind="keys" />
+<Scene id="tune" caption="Run along the row in any order." />
 
-Sound on a website is usually a mistake. If it can't be wrong, it has a chance of being welcome. There's still a mute button, and it remembers.
+## Room for more
 
-## Still until something moves
+Plant for long enough and you'd bury the home page, so it keeps 40 flowers at a time, or 24 on a phone. Once it's full, the oldest one unpicks itself backwards, a stitch at a time, and whatever you've just planted stays. This bed is already&nbsp;full.
 
-A garden on a home page should behave, so this one doesn't keep your phone busy. It [asks the browser for a frame](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame) only while something is moving: a flower stitching in, a breeze leaning it over, an old one coming undone. In between, it draws nothing. Switch tabs and it stops altogether.
+<Scene id="room" />
 
-<Soil kind="frames" />
+<Note>Mochi, a pixel cat who lived on the home page, got switched off the day this started. Mochi's code is still in&nbsp;there.</Note>
 
-## Room for the next one
+<p class="not-b">That was the easy half. Now watch the sun go down while I tell you about the hard one.</p>
+<p class="only-b">That was the easy half. Now watch the last of the light go while I tell you about the hard one.</p>
 
-A garden that only grows ends up as a wall. This one holds 40 flowers, or 24 on a phone. Once it's full it waits a while, then the oldest unpicks itself, stitch by stitch in reverse, and makes room. It doesn't clear one the moment a new flower lands, so you always see what you just planted. Tap an old flower and it counts as new again.
+<Scene id="dusk" caption="Keep scrolling and the sun goes down behind the row." late="Keep scrolling and the light goes." />
 
-If your device [asks for less motion](https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion), flowers arrive whole and leave whole. The garden still works. It only stops moving.
+## The nights I threw away
 
-<Soil kind="fill" />
+What I asked for went like this. You press the sun on the home page and "it turns into a moon", the flowers slowly fall off, it's all "seamless", and then night starts. Early tries included one with lanterns and a few that were games, which I didn't like. I did like one that climbed upwards as the light went. After five more came a sixth, Nocturne, which had the look of art direction with hardly anything to do&nbsp;in&nbsp;it.
 
-## The evening
+I also held up Spider-Verse, where lots of art styles share one frame, and that's why the night mixes a painted sky and hills with light and pixels. Another one still went in the&nbsp;bin.
 
-For a while the garden had a day and nothing after it. It has an evening now. On a computer, keep planting on the home page and the light slowly starts to go. Or press the sun at the top and it turns to night.
+Then I tried having dusk creep in while you planted, and the sunset came "too early" and felt "half baked".
 
-Everything you planted on the way down is still here.
+## After dark
 
-<Soil kind="yours" />
+In the night I kept, a star falls over the hills now and then, and sometimes a train crosses the valley. Unlike Nocturne, it gives your hands something to do. The grass down here takes planting too, and flowers of light open under&nbsp;your&nbsp;finger.
+
+<Scene id="night" caption="Tap the grass to plant. The small crescent at the top left brings the day back." />
+
+So that's why it's a garden. A sentence about me couldn't prove I'm any good, so I'd rather you planted&nbsp;something.
