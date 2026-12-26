@@ -1,0 +1,48 @@
+---
+// "After chat, I want an interface I can grab." one white sheet seen from above, with things on it you can take hold of. the red button off the
+// first mouse is the title's full stop, the reader's place on the thread, the hand in every figure, and the last full stop.
+// reader.ts moves it, mouse.ts is the wooden mouse. the words are the post's own file (src/content/blog/the-part-you-cant-screenshot).
+// it has a route of its own, because its styles set the whole page's
+import '../../../styles/site.css';
+import './touch.css';
+import Base from '../../../layouts/Base.astro';
+import Pen from './Pen.astro';
+import Cap from './Cap.astro';
+import Obj from './Obj.astro';
+import { day, iso, indexBlogPosts } from '../../../lib/content';
+import type { Card } from '../../../lib/og';
+interface Props { data: { title: string; description: string; date: Date; updated?: Date; draft: boolean }; minutes: number; card: Card }
+const { data, minutes, card } = Astro.props;
+const CH = [['top', 'The dot'], ['lists', 'Two lists'], ['slide', 'Slide to unlock'], ['shelf', 'The shelf'], ['box', 'Text box'], ['hand', 'No hand'], ['next', 'What next']];
+---
+<Base title={data.title} description={data.description} type="article" published={data.date} updated={data.updated} noindex={!indexBlogPosts || data.draft} image={card} back={{ href: '/blog/', label: 'the blog' }}>
+  <Fragment slot="head">
+    <script is:inline>try { var d = document.documentElement, z = localStorage.getItem('read:size'); if (z) d.dataset.size = z; if (localStorage.getItem('read:paper') === 'dark') d.dataset.theme = 'dark'; } catch (e) {}</script>
+  </Fragment>
+
+  <article class="tc" id="top">
+    <header class="tt">
+      <h1><span>After chat, <br class="tt-br" />I want </span><span class="tt-last">an interface <br class="tt-br" />I can grab<span class="stop" data-stop="start">.</span><span class="tt-pen" aria-hidden="true"><Pen to="up" say="Go on, pull it" /></span></span></h1>
+      <p class="tt-by"><img src="/assets/brand/avatar.webp" alt="" width="44" height="44" /><span><b>Soumik Halder</b><span><time datetime={iso(data.date)}>{day(data.date)}</time><i>{minutes} min read</i>{data.draft && <i>Draft</i>}</span></span></p>
+      <button type="button" class="ms" aria-label="A wooden mouse. Drag it to move the full stop in the title."><Obj n="mouse" w={1440} h={1200} eager small /></button>
+      <canvas class="ms-cord" aria-hidden="true"></canvas>
+    </header>
+
+    <slot />
+  </article>
+
+  <nav class="th" aria-label="In this essay">
+    <ol>{CH.map(([id, t]) => <li><a href={`#${id}`}><i></i><span>{t}</span></a></li>)}</ol>
+  </nav>
+  <svg class="el" aria-hidden="true" style="display:none"></svg>
+  <button type="button" class="dot" aria-label="The full stop. Drag to pull it, or once you’re reading, drag it along the thread to move through the essay."><i><Cap /></i><span class="dot-say" aria-hidden="true"></span></button>
+
+  <div class="aa">
+    <button type="button" class="aa-b" aria-expanded="false" aria-controls="aa-p" aria-label="Reading settings">Aa</button>
+    <div class="aa-p" id="aa-p" hidden>
+      <div role="group" aria-label="Text size">{[['s', 'Small'], ['m', 'Medium'], ['l', 'Large']].map(([k, l]) => <button type="button" data-size={k} aria-label={l} class={`aa-${k}`}>A</button>)}</div>
+      <div role="group" aria-label="Paper"><button type="button" data-paper="light">White</button><button type="button" data-paper="dark">Black</button></div>
+    </div>
+  </div>
+</Base>
+<script>import './reader'; import './mouse';</script>

@@ -1,0 +1,164 @@
+---
+// the same question asked twice, over the line it's about. asking: the chat as it really went (hark, 17 november 2026), floating in
+// front of everything. then the words fall into one red ball sitting on the line itself, and reaching is pulling it to where you're
+// going: the camera goes with it, the train comes in, the same three times come up
+import { LINE } from '../line';
+import wideA from '../img/line.avif?url'; import wideW from '../img/line.webp?url'; import tallA from '../img/line-p.avif?url'; import tallW from '../img/line-p.webp?url';
+const CHAT: [me: boolean, text: string][] = [
+  [true, 'Create a new panel'],
+  [true, 'Time my commute'],
+  [false, 'Happy to set that up. Where do you start and where do you end up, and is it Namma Metro or by road?'],
+  [true, 'Mostly metro'],
+  [false, 'Metro it is. Which stations do you get on and off at? Kengeri to somewhere?'],
+  [true, 'on Kengeri to pattangere'],
+  [false, 'Kengeri to Pattanagere is just 2 stops on the Purple Line towards Whitefield, about 5 minutes on the train. Want a panel on Home with your next trains?'],
+  [true, 'yes'],
+  [false, 'On it...'],
+];
+const STOPS = LINE.slice(1, 5), TRAINS = ['11:49', '11:59', '12:09'];
+---
+<figure class="tf ln3" data-metro data-mode="ask">
+  <div class="ln3-in">
+    <canvas aria-hidden="true"></canvas>
+    <picture class="ln3-still" aria-hidden="true"><source media="(max-aspect-ratio: 4/5)" type="image/avif" srcset={tallA} /><source media="(max-aspect-ratio: 4/5)" srcset={tallW} /><source type="image/avif" srcset={wideA} /><img src={wideW} alt="" loading="lazy" /></picture>
+    <div class="ln3-names" aria-hidden="true">{STOPS.map((s) => <span>{s}</span>)}</div>
+    <div class="ln3-veil" aria-hidden="true"></div>
+    <div class="ln3-top"><h3 data-name>Kengeri</h3><p data-sub>Pull the ball to where you’re going</p></div>
+    <ol class="ln3-chat" aria-label="The chat, as it went">{CHAT.map(([me, t]) => <li class:list={[me && 'mine']}><span class="sr">{me ? 'Me: ' : 'Hark: '}</span>{t}</li>)}</ol>
+    <button type="button" class="ln3-ball" role="slider" aria-label="Where to, from Kengeri" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0" aria-valuetext="Kengeri"></button>
+    <div class="ln3-card" aria-live="polite">
+      <p class="ln3-first"><b>11:49</b><span>from Kengeri</span></p>
+      <ul>{TRAINS.slice(1).map((t) => <li><b>{t}</b></li>)}</ul>
+      <p class="ln3-plat"><i></i>Purple Line, platform 1</p>
+    </div>
+    <div class="ln3-foot">
+      <p class="ln3-n" data-n>&nbsp;</p>
+      <div class="ln3-sw" role="group" aria-label="Two ways to find a train"><i></i><button type="button" data-go="ask" aria-pressed="true">Ask</button><button type="button" data-go="reach" aria-pressed="false">Reach</button></div>
+    </div>
+  </div>
+  <figcaption class="sr"><slot /></figcaption>
+</figure>
+
+<style is:global>
+  .tc .ln3 { width: 100vw; margin: 88px 0 104px calc(-1 * (var(--tl) + var(--gut))); }
+  .ln3-in { position: relative; height: min(100svh, 940px); min-height: 560px; overflow: hidden; color: #fff; background: #08080a linear-gradient(#0c1022, #1b2338 14%, #3a4148 24%, #6b4a30 30%, #a8401c 34%, #0b0a0c 35.5%); -webkit-user-select: none; user-select: none; container: ln3 / size; }
+  .ln3 canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .9s; } .ln3.is-lit canvas { opacity: 1; }
+  .ln3-in::before, .ln3-in::after { content: ""; position: absolute; z-index: 1; left: 0; right: 0; pointer-events: none; } .ln3-in::before { top: 0; height: 34%; background: linear-gradient(rgba(5, 7, 16, .62), transparent); } .ln3-in::after { bottom: 0; height: 26%; background: linear-gradient(transparent, rgba(5, 5, 8, .72)); }
+  .ln3-names { position: absolute; inset: 0; transition: opacity .4s; } .ln3-names span { position: absolute; left: 0; top: 0; font: 540 18px/1.1 var(--allo); white-space: nowrap; text-shadow: 0 1px 8px rgba(0, 0, 0, .7); will-change: transform, opacity; }
+  .ln3-names span::after { content: ""; position: absolute; left: calc(50% + var(--o, 0px)); top: calc(100% + 5px); width: 1px; height: var(--h, 0); background: linear-gradient(#fff, rgba(255, 255, 255, .35)); }
+  .ln3-veil { position: absolute; inset: 0; z-index: 1; background: rgba(6, 7, 12, .5); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); opacity: 0; transition: opacity .8s var(--ease); pointer-events: none; }
+  .ln3-top { position: absolute; z-index: 2; left: 0; right: 0; top: clamp(44px, 8.500cqh, 84px); text-align: center; pointer-events: none; transition: opacity .6s .55s, transform .9s var(--ease) .55s, filter .6s .55s; } .ln3-top h3 { font: 540 clamp(42px, 6.4cqw, 92px)/1 var(--allo-head); font-variation-settings: "ROND" 0; letter-spacing: -.035em; } .ln3-top p { margin-top: 14px; font: 400 18px/1.35 var(--allo); color: rgba(255, 255, 255, .8); }
+  [data-mode=ask] .ln3-top { transition-delay: 0s; transition-duration: .3s; opacity: 0; transform: scale(.96); filter: blur(8px); } [data-mode=ask] .ln3-veil { opacity: 1; } [data-mode=ask] .ln3-names { opacity: 0; }
+
+  .ln3-chat { position: absolute; z-index: 3; left: 50%; bottom: 218px; width: min(500px, 100cqw - 40px); translate: -50% 0; list-style: none; margin: 0; padding: 0; } .ln3-chat li { position: absolute; bottom: 0; left: 0; max-width: 86%; padding: 12px 17px 13px; border-radius: 22px 22px 22px 7px; font: 400 17px/1.38 var(--allo); color: #fff; background: rgba(66, 68, 80, .62); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .2), inset 0 1px 0 rgba(255, 255, 255, .13), 0 14px 34px -14px rgba(0, 0, 0, .6); opacity: 0; text-wrap: pretty; transform-origin: 0 100%; } .ln3-chat .mine { left: auto; right: 0; border-radius: 22px 22px 7px; background: #f6f5f9; color: #17161c; box-shadow: 0 14px 34px -14px rgba(0, 0, 0, .6); transform-origin: 100% 100%; }
+  .ln3-chat li { transition: translate .62s cubic-bezier(.22, 1, .3, 1), opacity .4s; }
+
+  .ln3-ball { position: absolute; z-index: 4; left: -44px; top: -44px; width: 88px; height: 88px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: grab; touch-action: none; will-change: transform; -webkit-tap-highlight-color: transparent; } .ln3-ball.is-held { cursor: grabbing; } .ln3-ball:focus-visible { outline: 2.500px solid #fff; outline-offset: -2px; } [data-mode=ask] .ln3-ball { visibility: hidden; }
+  /* one slow ring says where to take hold, until you have */
+  .ln3-ball::after { content: ""; position: absolute; inset: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1.500px #fff; opacity: 0; } .ln3.is-call .ln3-ball::after { animation: ln3-call 2.4s cubic-bezier(.2, .6, .3, 1) infinite; } @keyframes ln3-call { 0% { opacity: 0; scale: .75; } 25% { opacity: .85; } 80%, 100% { opacity: 0; scale: 1.5; } }
+
+  /* the answer comes up over the line */
+  .ln3-card { position: absolute; z-index: 3; left: max(var(--gut), 5cqw); bottom: 104px; width: 316px; padding: 22px 24px 20px; border-radius: 30px; background: rgba(38, 38, 46, .56); -webkit-backdrop-filter: blur(34px) saturate(1.5); backdrop-filter: blur(34px) saturate(1.5); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .26), inset 0 1px 0 rgba(255, 255, 255, .16), 0 30px 70px -20px rgba(0, 0, 0, .7); opacity: 0; visibility: hidden; transform: translateY(46px) scale(.93); transform-origin: 50% 100%; transition: opacity .25s, transform .35s var(--ease), visibility 0s .35s; }
+  .is-answered .ln3-card { opacity: 1; visibility: visible; transform: none; transition: opacity .3s, transform .75s linear(0, .012, .05, .22, .44, .65, .81, .92, .99, 1.024, 1.036, 1.034, 1.025, 1.015, 1.007, 1.002, 1); }
+  .ln3-card p { display: flex; align-items: baseline; justify-content: space-between; margin: 0; } .ln3-card span { font: 400 16px/1.2 var(--allo); color: rgba(255, 255, 255, .76); } .ln3-first b { font: 540 66px/.92 var(--allo-head); font-variation-settings: "ROND" 0; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+  .ln3-card ul { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; border-top: .5px solid rgba(255, 255, 255, .2); } .ln3-card li { display: flex; justify-content: space-between; align-items: baseline; padding: 13px 0; } .ln3-card li b { font: 500 21px/1.1 var(--allo); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .ln3-card .ln3-plat { justify-content: flex-start; align-items: center; gap: 9px; padding-top: 14px; border-top: .5px solid rgba(255, 255, 255, .2); font: 400 15px/1.2 var(--allo); color: rgba(255, 255, 255, .76); } .ln3-plat i { width: 18px; height: 5px; border-radius: 3px; background: #b45cf0; }
+
+  .ln3-foot { position: absolute; z-index: 5; left: 0; right: 0; bottom: max(26px, env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: 14px; pointer-events: none; } .ln3-n { font: 400 16px/1.2 var(--allo); color: rgba(255, 255, 255, .84); font-variant-numeric: tabular-nums; }
+  .ln3-sw { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 17px; background: rgba(46, 46, 54, .6); -webkit-backdrop-filter: blur(24px) saturate(1.4); backdrop-filter: blur(24px) saturate(1.4); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .22); pointer-events: auto; } .ln3-sw button { position: relative; width: 104px; height: 46px; padding: 0; border: 0; background: none; color: rgba(255, 255, 255, .84); font: 500 16.500px/1 var(--allo); cursor: pointer; transition: color .25s; -webkit-tap-highlight-color: transparent; } .ln3-sw [aria-pressed=true] { color: #17161c; } .ln3-sw button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; border-radius: 13px; }
+  .ln3-sw i { position: absolute; left: 4px; top: 4px; bottom: 4px; width: 104px; border-radius: 13px; background: #fff; transition: transform .5s linear(0, .03, .12, .36, .62, .83, .96, 1.02, 1.035, 1.028, 1.014, 1.004, 1); } [data-mode=reach] .ln3-sw i { transform: translateX(104px); }
+  @media (max-width: 1179.98px) { .tc .ln3 { margin-left: calc(50% - 50vw); } }
+  /* no room beside the chat: the answer comes up under it, and the chat makes way */
+  .ln3-chat { transition: translate .7s var(--ease); }
+  @media (max-width: 1299.98px) { [data-mode=ask] .ln3-card { left: max(16px, 50% - 210px); right: max(16px, 50% - 210px); width: auto; bottom: 122px; padding: 18px 22px 16px; } [data-mode=ask] .ln3-card ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; margin-top: 14px; } [data-mode=ask] .ln3-card li { padding: 10px 0 0; } [data-mode=ask] .ln3-card .ln3-plat { display: none; } [data-mode=ask].is-answered .ln3-chat { translate: -50% -58px; } }
+  @media (max-width: 760px) { .tc .ln3 { margin-block: 60px 72px; } .ln3-chat li { font-size: 16.500px; } .ln3-top p { font-size: 17px; margin-top: 9px; } .ln3-card { left: 16px; right: 16px; width: auto; bottom: 122px; padding: 18px 22px 16px; border-radius: 28px; } .ln3-first b { font-size: 58px; } .ln3-card ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; margin-top: 14px; } .ln3-card li { padding: 10px 0 0; } .ln3-card .ln3-plat { display: none; } }
+  /* no webgl: a still of the scene, arrived */
+  .ln3-still { display: none; } .no-gl .ln3-still { display: block; position: absolute; inset: 0; } .ln3-still img { width: 100%; height: 100%; object-fit: cover; } .no-gl :is(canvas, .ln3-ball, .ln3-names) { display: none; }
+  @media (prefers-reduced-motion: reduce) { .ln3 *, .ln3 *::after { transition: none !important; animation: none !important; } }
+</style>
+
+<script>
+  import { lineGL, STATIONS, LOOKS } from './line-gl';
+  import { speed, still, onScreen } from '../spring';
+  import { feel } from '../../../../../js/feel.js';
+
+  document.querySelectorAll<HTMLElement>('[data-metro]').forEach((fig) => {
+    const $ = <T extends Element>(q: string) => fig.querySelector<T>(q)!;
+    const box = $<HTMLElement>('.ln3-in'), cv = $<HTMLCanvasElement>('canvas'), ball = $<HTMLButtonElement>('.ln3-ball'), name = $('[data-name]'), sub = $('[data-sub]'), count = $('[data-n]'), chat = $<HTMLElement>('.ln3-chat'), says = [...chat.children] as HTMLElement[], labels = [...fig.querySelectorAll<HTMLElement>('.ln3-names span')], sw = [...fig.querySelectorAll<HTMLButtonElement>('[data-go]')];
+    const names = labels.map((l) => l.textContent!), END = STATIONS[3], calm = still();
+    const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+    let gl: ReturnType<typeof lineGL> = null, seen = false, W = 0, H = 0, raf = 0, last = 0, q = 1, slow = 0, sharp = 0, polish = 0;
+    // everything that moves, each with its own spring: value, speed, aim, stiffness, damping
+    const m = { s: [0, 0, 0, 120, 19], cam: [0, 0, 0, 34, 11.5], away: [1, 0, 1, 16, 8], ball: [0, 0, 0, 210, 17], train: [-260, 0, -260, 0, 0] } as Record<string, number[]>;
+    let trainT = -1, trainFrom = 0, trainTo = 0, held = false, at = 0, near = 0, mode = 'ask', run = 0, mine = false;
+    const jump = (k: string, v: number) => { m[k][0] = m[k][2] = v; m[k][1] = 0; }, aim = (k: string, v: number) => { m[k][2] = v; wake(); };
+
+    function paint(fine = false, nth = 0) {
+      if (!W) return;
+      if (gl && !gl.dead && gl.ready()) { const d = devicePixelRatio || 1; gl.size(W, H, fine ? Math.min(d < 1.5 ? 1.5 : d, 2, Math.sqrt(3.6e6 / (W * H))) : Math.min(d, 2, Math.sqrt((W > 760 ? 1.5e6 : .8e6) / (W * H))) * q); gl.aim(m.cam[0], m.away[0]); gl.draw({ s: m.s[0], cam: m.cam[0], train: m.train[0], ball: Math.max(0, m.ball[0]), lift: held ? .18 : 0 }, nth); if (nth) return; fig.classList.add('is-lit');
+        const [x, y] = gl.at(m.s[0]); ball.style.transform = `translate3d(${x}px,${y}px,0)`;
+        let floor = H; labels.forEach((l, i) => { const on = m.s[0] / 80, [a, b, k] = gl!.at(STATIONS[i], 6.1, 6.8), o = k <= 0 ? 0 : Math.max(0, Math.min(1, (i - on - .2) * 4, (on + 2.45 - i) * 3)); l.style.opacity = o.toFixed(2); if (!o) return;
+          const y = Math.min(b - 26, floor - 32), w = l.offsetWidth / 2 + 16, x = Math.max(w, Math.min(W - w, a)); floor = y; l.style.transform = `translate3d(${x}px,${y}px,0) translate(-50%,-100%)`; l.style.setProperty('--h', `${b - y - 5}px`); l.style.setProperty('--o', `${a - x}px`); }); }
+    }
+    // at rest it's drawn a few more times, a hair apart, one a frame
+    function rest(n = 0) { paint(true, n); if (n + 1 < LOOKS) polish = requestAnimationFrame(() => rest(n + 1)); }
+    const sit = () => { cancelAnimationFrame(polish); if (!raf) rest(); };
+    function step(now: number) {
+      const gap = now - last, dt = Math.min(.034, gap / 1000); last = now; let busy = held;
+      for (const k in m) { const v = m[k]; if (!v[3]) continue; for (let t = dt; t > 0; t -= .006) { const h = Math.min(t, .006); v[1] += (v[3] * (v[2] - v[0]) - v[4] * v[1]) * h; v[0] += v[1] * h; } const e = k === 's' || k === 'cam' ? .02 : .001; if (Math.abs(v[2] - v[0]) > e || Math.abs(v[1]) > e * 8) busy = true; else { v[0] = v[2]; v[1] = 0; } }
+      m.cam[2] = mode === 'ask' ? 0 : m.s[0] + (held ? 3 : 0);
+      if (trainT >= 0) { trainT += dt; const k = Math.min(1, trainT / 3.4); m.train[0] = trainFrom + (trainTo - trainFrom) * (1 - (1 - k) ** 3.2); if (k < 1) busy = true; else trainT = -1; }
+      if (gap > 24 && gap < 200) { if (++slow > 5 && q > .55) { q *= .82; slow = 0; } } else slow = Math.max(0, slow - .2);
+      const n = Math.max(0, Math.min(3, Math.round(m.s[0] / 80))); if (n !== near) { near = n; name.textContent = names[n]; if (mine) feel.scrub(n / 3, 0); }
+      paint(); if (busy && seen) raf = requestAnimationFrame(step); else { raf = 0; clearTimeout(sharp); sharp = window.setTimeout(sit, 90); }
+    }
+    const wake = () => { clearTimeout(sharp); cancelAnimationFrame(polish); if (raf || !seen) return; last = performance.now(); raf = requestAnimationFrame(step); };
+
+    const wait = (t: number) => new Promise((r) => setTimeout(r, t));
+    const set = (to: string) => { mode = to; fig.dataset.mode = to; sw.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.go === to))); };
+    const answer = (on: boolean) => fig.classList.toggle('is-answered', on);
+    // the messages stack from the bottom; the older ones go up and dim
+    function stack(n: number) { let y = 0; for (let i = n - 1; i >= 0; i--) { const l = says[i]; l.style.translate = `0 ${-y}px`; l.style.opacity = String(y > H - 330 ? 0 : Math.max(.16, 1 - (n - 1 - i) * .17)); y += l.offsetHeight + (i && says[i - 1].className === l.className ? 5 : 11); } }
+
+    async function ask() {
+      const me = ++run; set('ask'); answer(false); trainT = -1; jump('train', -260); aim('s', 0); aim('ball', 0); aim('away', 1); says.forEach((l) => { l.getAnimations().forEach((a) => a.cancel()); l.style.opacity = '0'; l.style.translate = '0 0'; }); count.textContent = '\u00a0';
+      if (calm) { stack(9); count.textContent = 'Five messages from me'; answer(true); return; }
+      await wait(650);
+      for (let i = 0; i < says.length; i++) { if (me !== run) return; stack(i + 1); says[i].animate([{ transform: 'translateY(26px) scale(.86)', opacity: 0 }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.2,1.25,.4,1)' }); { const n = says.slice(0, i + 1).filter((l) => l.classList.contains('mine')).length; count.textContent = `${WORDS[n]} message${n > 1 ? 's' : ''} from me`; } await wait(520 + says[i].textContent!.length * 7.5); }
+      if (me !== run) return; await wait(300); if (me !== run) return; answer(true);
+      if (!mine) { await wait(2300); if (me === run && !mine) reach(); }
+    }
+    async function reach() {
+      if (!gl || gl.dead) { ++run; says.forEach((l) => { l.style.opacity = '0'; }); set('reach'); return land(2); }
+      const me = ++run, from = mode; set('reach'); answer(false); trainT = -1; jump('train', -260); at = 0; ball.setAttribute('aria-valuenow', '0'); ball.setAttribute('aria-valuetext', names[0]); sub.textContent = 'Pull the ball to where you’re going'; count.textContent = '\u00a0'; aim('s', 0); aim('away', 0);
+      if (calm) { says.forEach((l) => { l.style.opacity = '0'; }); jump('ball', 1); jump('away', 0); jump('s', 0); jump('cam', 0); sit(); fig.classList.add('is-call'); return; }
+      if (from === 'ask') { // the words fall into the ball
+        const g = gl && gl.ready() ? (gl.aim(0, 0), gl.at(0)) : [W / 2, H * .66], b = box.getBoundingClientRect(); [...says].reverse().forEach((l, i) => { if (l.style.opacity === '0') return; const r = l.getBoundingClientRect(), o = l.style.opacity; l.animate([{ transform: 'none', opacity: o }, { transform: `translate(${g[0] - (r.left - b.left + r.width / 2)}px,${g[1] - (r.top - b.top + r.height / 2)}px) scale(.05)`, opacity: .9, offset: .92 }, { transform: `translate(${g[0] - (r.left - b.left + r.width / 2)}px,${g[1] - (r.top - b.top + r.height / 2)}px) scale(0)`, opacity: 0 }], { duration: 640, delay: i * 42, easing: 'cubic-bezier(.6,0,.75,.4)', fill: 'forwards' }).onfinish = (e) => { l.style.opacity = '0'; (e.target as Animation).cancel(); }; l.style.transformOrigin = '50% 50%'; });
+        await wait(620); if (me !== run) return; } aim('ball', 1); if (mine) feel.pop();
+      await wait(900); if (me !== run) return; fig.classList.add('is-call');
+      // nobody's taken hold of it: it shows the way once
+      if (!mine) { await wait(2600); if (me === run && !mine) { fig.classList.remove('is-call'); m.s[3] = 9; m.s[4] = 5.6; aim('s', STATIONS[2]); await wait(2300); m.s[3] = 120; m.s[4] = 19; if (me === run && !mine) { land(2); fig.classList.add('is-call'); } } }
+    }
+    function land(n: number) {
+      at = n; ball.setAttribute('aria-valuenow', String(n)); ball.setAttribute('aria-valuetext', n ? `${names[n]}. Next trains from Kengeri 11:49, 11:59 and 12:09` : names[0]); aim('s', STATIONS[n]); name.textContent = names[n];
+      if (!n) { sub.textContent = 'Pull the ball to where you’re going'; count.textContent = '\u00a0'; answer(false); return; }
+      sub.textContent = n === 2 ? 'Two stops, about five minutes' : n === 1 ? 'One stop' : 'Three stops'; count.textContent = 'One pull'; trainTo = STATIONS[n] + 7; trainFrom = STATIONS[n] - 190; if (calm) jump('train', trainTo); else { trainT = 0; } answer(true); if (mine) feel.pop(); wake();
+    }
+    const take = () => { if (!mine) { mine = true; } run++; fig.classList.remove('is-call'); m.s[3] = 120; m.s[4] = 19; };
+    const sp = speed(); let px = 0, py = 0, goal = 0, dir = [0, -1];
+    ball.addEventListener('pointerdown', (e) => { if (e.button) return; take(); held = true; answer(false); trainT = -1; jump('train', -260); px = e.clientX; py = e.clientY; goal = m.s[0]; m.s[3] = 420; m.s[4] = 38; sp.clear(); ball.setPointerCapture(e.pointerId); ball.classList.add('is-held'); wake(); });
+    ball.addEventListener('pointermove', (e) => { if (!held) return; if (gl && gl.ready()) { const a = gl.at(m.s[0]), b = gl.at(m.s[0] + 6), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; dir = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; } goal += ((e.clientX - px) * dir[0] + (e.clientY - py) * dir[1]) * (W > 760 ? .52 : .62); px = e.clientX; py = e.clientY; const c = Math.max(0, Math.min(END, goal)); m.s[2] = c + (goal - c) * .12; sp.add(goal, e.timeStamp); wake(); });
+    const drop = (e: PointerEvent) => { if (!held) return; held = false; ball.classList.remove('is-held'); m.s[3] = 90; m.s[4] = 17; land(Math.max(0, Math.min(3, Math.round((m.s[2] + sp.get(e.timeStamp) * .09) / 80)))); }; ball.addEventListener('pointerup', drop); ball.addEventListener('pointercancel', drop);
+    ball.addEventListener('keydown', (e) => { const n = e.key === 'ArrowUp' || e.key === 'ArrowRight' ? at + 1 : e.key === 'ArrowDown' || e.key === 'ArrowLeft' ? at - 1 : -1; if (n < 0 || n > 3) return; e.preventDefault(); take(); if (calm) { jump('s', STATIONS[n]); jump('cam', STATIONS[n]); } land(n); if (calm) sit(); });
+    sw.forEach((b) => b.addEventListener('click', () => { mine = true; fig.classList.remove('is-call'); if (b.dataset.go === mode) return; feel.tap(); b.dataset.go === 'ask' ? ask() : reach(); }));
+
+    // while it has the screen, the page's own furniture steps out
+    addEventListener('scroll', () => { const r = box.getBoundingClientRect(); document.documentElement.classList.toggle('in-line', r.top < innerHeight * .72 && r.bottom > innerHeight * .3); }, { passive: true });
+    let begun = false;
+    const boot = () => { if (gl) return; gl = lineGL(cv); if (!gl) return void fig.classList.add('no-gl'); cv.addEventListener('webglcontextlost', () => { fig.classList.add('no-gl'); if (mode === 'reach') land(2); }); const f = () => { if (!gl || gl.dead) return; if (!gl.ready()) return void setTimeout(f, 60); sit(); }; f(); };
+    new IntersectionObserver((es, o) => { if (es.some((e) => e.isIntersecting)) { o.disconnect(); boot(); } }, { rootMargin: '120% 0px' }).observe(box);
+    onScreen(box, (o) => { seen = o; if (o) { wake(); if (!begun) { begun = true; ask(); } } }, .35);
+    new ResizeObserver(() => { W = box.clientWidth; H = box.clientHeight; if (mode === 'ask' && calm) stack(9); sit(); }).observe(box);
+    (fig as any).__line = { m, land, reach, ask };
+  });
+</script>

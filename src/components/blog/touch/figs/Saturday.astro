@@ -1,0 +1,150 @@
+---
+// a saturday an agent is arranging. the red ball is the handle: the agent carries blocks with it, and when you take hold of one, even
+// the one it's carrying, the ball is yours. it lets go, the rest make room, and it leaves the ones you've placed alone
+import Cap from '../Cap.astro';
+const DAY: [id: string, name: string, hours: number, paint: string][] = [['lunch', 'Lunch', 1, '#a5670c'], ['film', 'A film', 2, '#5b4a8f'], ['run', 'Run', 1, '#1f7d5c'], ['shop', 'Groceries', 1, '#22797f'], ['call', 'Call home', 1, '#2b66c4'], ['write', 'Write', 2, '#1d1e23']];
+---
+<figure class="tf sa" data-saturday>
+  <div class="sa-day">
+    {DAY.map(([id, name, h, c]) => (
+      <div class="sa-row" data-id={id} data-h={h}>
+        <span class="sa-time"></span>
+        <div class="sa-block" style={`--c:${c}`}>
+          <b>{name}</b><button type="button" class="sa-grip" aria-label={`Move ${name}. Up and down arrow keys.`}><i></i><i></i><i></i></button>
+        </div>
+      </div>
+    ))}
+    <span class="sa-dot" aria-hidden="true"><Cap /></span>
+  </div>
+  <div class="sa-top"><p class="sa-say" aria-live="polite">Lunch is at nine. That needs work.</p><button type="button" class="btn" data-go>Let the agent arrange it</button></div>
+  <figcaption><slot /></figcaption>
+</figure>
+
+<style is:global>
+  .sa { --hour: 60px; }
+  .sa-day { position: relative; isolation: isolate; height: calc(var(--hour) * 8); max-width: 640px; margin-inline: auto; padding-left: 0; }
+  /* the hours, ruled across */
+  .sa-day::before { content: ""; position: absolute; z-index: -1; inset: 0 0 -1px 68px; background: repeating-linear-gradient(var(--line) 0 1px, transparent 1px var(--hour)); }
+  .sa-row { position: absolute; left: 0; right: 0; top: 0; display: grid; grid-template-columns: 68px 1fr; will-change: transform; }
+  .sa-time { font: 400 var(--t-s)/1 var(--allo); color: var(--ink-2); font-variant-numeric: tabular-nums; padding-top: 22px; transition: color .2s, opacity .12s; }
+  .sa-block { position: relative; margin: 2px 0; display: flex; justify-content: space-between; align-items: flex-start; border-radius: 15px; background: linear-gradient(rgba(255, 255, 255, .09), rgba(255, 255, 255, 0) 70%) var(--c); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .22), inset 0 1px 0 rgba(255, 255, 255, .2); color: #fff; cursor: grab; user-select: none; -webkit-user-select: none; transition: scale .3s var(--ease); }
+  .sa-block b { padding: 19px 0 0 20px; font: 540 18px/1 var(--allo); letter-spacing: -.005em; }
+  .sa-grip { flex: none; width: 60px; height: 56px; display: grid; place-content: center; gap: 5px; padding: 0; border: 0; background: none; touch-action: none; cursor: grab; -webkit-tap-highlight-color: transparent; }
+  .sa-grip i { width: 18px; height: 2px; border-radius: 1px; background: rgba(255, 255, 255, .6); } .sa-grip i:last-child { display: none; }
+  .sa-grip:focus-visible { outline: 2px solid #fff; outline-offset: -7px; border-radius: 13px; }
+  .sa-row.is-held { z-index: 9 !important; } .sa-row.is-carried { z-index: 8 !important; }
+  /* up off the day: only the shadow and a hair of size say so */
+  .sa-block::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; box-shadow: 0 22px 44px -10px rgba(12, 12, 20, .5), 0 6px 14px -4px rgba(12, 12, 20, .3); opacity: 0; transition: opacity .25s; }
+  :is(.is-held, .is-carried) .sa-block { scale: 1.025; } .sa-row.is-held .sa-block { cursor: grabbing; } :is(.is-held, .is-carried) .sa-block::before { opacity: 1; }
+  :is(.is-held, .is-carried) .sa-time { color: var(--ink); }
+  .sa-dot { position: absolute; z-index: 10; left: calc(100% - 30px); top: 19px; width: 0; height: 0; pointer-events: none; will-change: transform; } .sa-dot .cap { --d: 28px; }
+  /* the same white seat it has on the line */
+  .sa-dot::before { content: ""; position: absolute; width: 38px; height: 38px; margin: -19px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
+  .sa-top { display: grid; justify-items: center; gap: 16px; margin-top: 34px; } .sa-say { font: 540 20px/1.25 var(--allo-head); font-variation-settings: "ROND" 0; letter-spacing: -.012em; color: var(--ink); text-align: center; text-wrap: balance; }
+  @media (max-width: 760px) { .sa-row { grid-template-columns: 54px 1fr; } .sa-day::before { left: 54px; } .sa-say { font-size: 18px; } }
+  @media (prefers-reduced-motion: reduce) { .sa-block, .sa-block::before { transition: none; } }
+</style>
+
+<script>
+  import { spring, still, type Spring } from '../spring';
+  import { feel } from '../../../../../js/feel.js';
+
+  document.querySelectorAll<HTMLElement>('[data-saturday]').forEach((fig) => {
+    const day = fig.querySelector<HTMLElement>('.sa-day')!, dot = fig.querySelector<HTMLElement>('.sa-dot')!, say = fig.querySelector<HTMLElement>('.sa-say')!, go = fig.querySelector<HTMLButtonElement>('[data-go]')!;
+    let dy = 11;
+    interface Row { id: string; el: HTMLElement; h: number; name: string; s: Spring; time: HTMLElement }
+    const HOUR = 60, FROM = 9;
+    let rows: Row[] = [];
+    rows = [...fig.querySelectorAll<HTMLElement>('.sa-row')].map((el) => ({
+      id: el.dataset.id!, el, h: +el.dataset.h!, name: el.querySelector('b')!.textContent!, time: el.querySelector('.sa-time')!,
+      s: spring((y) => { el.style.transform = `translate3d(0,${y}px,0)`; hours(); }, 300, 26),
+    }));
+    let order = rows.slice(), mine: Row | null = null, its: Row | null = null;
+    const placed = new Set<string>();
+    // two hours never print over each other: the one being passed steps out of the way
+    function hours() { const c = mine || its; for (const r of rows || []) r.time.style.opacity = c && r !== c && Math.abs(r.s.x - c.s.x) < 24 ? '0' : ''; }
+    const top = (r: Row) => { let y = 0; for (const o of order) { if (o === r) return y; y += o.h * HOUR; } return y; };
+    const clock = (h: number) => `${(h - 1) % 12 + 1}:00`;
+    const free = (r: Row) => r !== mine && r !== its;
+    function settle(jump = false) {
+      for (const r of order) { const y = top(r); r.el.style.zIndex = String(order.indexOf(r)); /* a lower block covers the shadow of the one above */ r.time.textContent = clock(FROM + y / HOUR); if (free(r)) jump ? r.s.set(y) : r.s.to(y); }
+    }
+    // a carried block takes a slot once its edge is past the middle of the block there; everyone else moves up or down to give it
+    function carry(r: Row, y: number) {
+      r.s.set(y);
+      const others = order.filter((o) => o !== r);
+      let i = 0, t = 0;
+      for (const o of others) { if (y > t + o.h * HOUR / 2) i++; t += o.h * HOUR; }
+      if (order.indexOf(r) !== i) { others.splice(i, 0, r); order = others; settle(); return true; }
+      return false;
+    }
+    rows.forEach((r) => { r.el.querySelector<HTMLElement>('.sa-block')!.style.height = `${r.h * HOUR - 4}px`; });
+    settle(true);
+
+    // ---- the agent: a dot that carries blocks, slow enough to catch
+    let run = 0, dx = 0;
+    const dotAt = () => { dot.style.transform = `translate3d(${dx}px,${dy}px,0)`; };
+    
+    const X = spring((x) => { dx = x; dotAt(); }, 200, 24), Y = spring((y) => { dy = y; dotAt(); if (its) carry(its, y - 11); }, 46, 13), H = spring((y) => { dy = y; dotAt(); }, 520, 40);
+    dotAt(); Y.set(11);
+    const wait = (ms: number) => new Promise((ok) => setTimeout(ok, still() ? Math.min(ms, 350) : ms));
+    const PLAN = ['run', 'shop', 'write', 'lunch', 'call', 'film'];
+    async function arrange() {
+      const me = ++run;
+      fig.classList.add('is-on'); go.textContent = 'Stop';
+      for (let i = 0; i < PLAN.length; i++) {
+        const r = rows.find((x) => x.id === PLAN[i])!;
+        if (placed.has(r.id)) continue;
+        // its slot is the i-th among the blocks you haven't placed
+        const goal = () => { const mov = order.filter((o) => !placed.has(o.id)), k = PLAN.filter((p) => !placed.has(p)).indexOf(r.id), rest = order.filter((o) => o !== r); const next = mov.filter((o) => o !== r)[k]; let y = 0; for (const o of rest) { if (o === next) return y; y += o.h * HOUR; } return y; };
+        if (Math.abs(goal() - top(r)) < 2) continue;
+        X.to(0); H.set(dy); Y.set(dy); Y.to(top(r) + 11);
+        await wait(620); if (me !== run) return;
+        while (mine) { await wait(200); if (me !== run) return; }
+        if (placed.has(r.id)) continue;
+        its = r; r.el.classList.add('is-carried'); say.textContent = `Moving ${low(r)}`;
+        Y.to(goal() + 11);
+        await wait(1250); if (me !== run) return;
+        if (its === r) { its = null; r.el.classList.remove('is-carried'); settle(); hours(); feel.tap(); await wait(260); if (me !== run) return; }
+        else { while (mine) { await wait(200); if (me !== run) return; } await wait(700); if (me !== run) return; }
+      }
+      stop(placed.size ? 'Done, and it left yours alone.' : 'Done. Now move something.');
+    }
+    const SAY: Record<string, string> = { run: 'the run', shop: 'the groceries', write: 'the writing', lunch: 'lunch', call: 'the call home', film: 'the film' };
+    const low = (r: Row) => SAY[r.id];
+    function release() { if (!its) return; its.el.classList.remove('is-carried'); its = null; hours(); }
+    function stop(words: string) { run++; release(); settle(); fig.classList.remove('is-on'); go.textContent = 'Let the agent arrange it'; say.textContent = words; }
+    go.addEventListener('click', () => {
+      if (fig.classList.contains('is-on')) return stop('Stopped where it was.');
+      placed.clear();
+      // already in its order: put the day back first, so there's something to arrange
+      if (order.every((r, i) => r.id === PLAN[i])) { order = rows.slice(); settle(); }
+      arrange();
+    });
+
+    // ---- your hand always wins
+    rows.forEach((r) => {
+      const block = r.el.querySelector<HTMLElement>('.sa-block')!, grip = r.el.querySelector<HTMLElement>('.sa-grip')!;
+      let from = 0, y0 = 0;
+      block.addEventListener('pointerdown', (e) => {
+        if (e.button || mine || (e.pointerType !== 'mouse' && !grip.contains(e.target as Node))) return;
+        const caught = its === r;
+        if (caught) release(); // it lets go: the ball is yours
+        Y.set(dy); X.to(0); H.set(dy); H.to(r.s.x + 11);
+        mine = r; from = e.clientY; y0 = r.s.x; r.s.set(y0);
+        block.setPointerCapture(e.pointerId); r.el.classList.add('is-held');
+        say.textContent = caught ? 'You’ve got it. The agent let go.' : `You’ve got ${low(r)}.`;
+        feel.tap();
+      });
+      block.addEventListener('pointermove', (e) => { if (mine === r) H.to(Math.max(-20, Math.min(8 * HOUR - r.h * HOUR + 20, y0 + e.clientY - from)) + 11); if (mine === r && carry(r, Math.max(-20, Math.min(8 * HOUR - r.h * HOUR + 20, y0 + e.clientY - from)))) feel.scrub(order.indexOf(r) / 5, 0); });
+      const up = () => { if (mine !== r) return; mine = null; r.el.classList.remove('is-held'); placed.add(r.id); settle(); hours(); H.to(top(r) + 11); say.textContent = `${r.name} stays at ${r.time.textContent}.`; };
+      block.addEventListener('pointerup', up); block.addEventListener('pointercancel', up);
+      grip.addEventListener('keydown', (e) => {
+        const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0, i = order.indexOf(r);
+        if (!d) return; e.preventDefault();
+        if (its === r) release();
+        if (order[i + d]) { [order[i], order[i + d]] = [order[i + d], order[i]]; placed.add(r.id); settle(); H.set(dy); H.to(top(r) + 11); say.textContent = `${r.name} is at ${r.time.textContent}.`; }
+      });
+    });
+  });
+</script>

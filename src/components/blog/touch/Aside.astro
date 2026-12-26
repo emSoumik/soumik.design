@@ -1,0 +1,9 @@
+---
+// a paragraph with a note beside it. wide screens keep the note in the margin, level with the underlined words; narrow ones open it
+// under the paragraph when the words are tapped. mark the words with <a class="w" href="#id">
+interface Props { id: string }
+---
+<div class="pn" data-note>
+  <p><slot /></p>
+  <aside id={Astro.props.id}><div><p><slot name="note" /></p></div></aside>
+</div>

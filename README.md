@@ -137,7 +137,7 @@ public/_redirects       /work and /projects redirects
 ## write a case study or a post
 
 1. Make a folder: `src/content/work/<slug>/` for a case study, `src/content/blog/<slug>/` for a post. The slug becomes the URL (`/projects/<slug>/`, `/blog/<slug>/`). Set `kind: concept` for a concept, or `kind: open source` for a tool, rather than a case study.
-2. Put an `index.mdx` in it, and its images next to it. Start from `src/content/work/whyclub/index.mdx` or `src/content/blog/a-garden-that-tends-itself/index.mdx`.
+2. Put an `index.mdx` in it, and its images next to it. Start from `src/content/work/whyclub/index.mdx`. Both posts on the blog have hand-built pages of their own (`src/pages/blog/`), so don't copy those; a post without one is rendered by `src/pages/blog/[slug].astro`.
 3. Fill in the frontmatter. `src/content.config.ts` lists the fields, and the build stops with a clear message if one is missing or wrong.
 4. Set `draft: true` while you write. Drafts are published everywhere, production included, with a "draft" label on the page. Remove it, or set it to `false`, when it's finished.
 

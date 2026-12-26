@@ -1,0 +1,453 @@
+---
+// the first touch phone, rebuilt in css: chrome band, glass slab, a lock screen you
+// slide open, a home screen of original icons, apps that zoom open, and a real home button. no brand marks, no copied art
+interface Props { uid: string }
+const { uid } = Astro.props;
+
+type App = { k: string; label: string; bg: [string, string]; body: 'list' | 'clock' | 'cal' | 'notes'; svg: string };
+const T = 'font-family="Helvetica Neue, Helvetica, Arial, sans-serif"';
+const APPS: App[] = [
+  { k: 'text', label: 'Text', bg: ['#86e66c', '#1f9e1a'], body: 'list', svg: `<path d="M28.5 12c-10.2 0-18.5 6.6-18.5 14.7 0 4.6 2.7 8.7 6.9 11.4-.4 2.7-1.8 5.2-3.7 7.2 3.5-.2 6.8-1.7 9.3-4 1.9.5 3.9.8 6 .8 10.2 0 18.5-6.6 18.5-14.7S38.7 12 28.5 12z" fill="#fff"/>` },
+  { k: 'calendar', label: 'Calendar', bg: ['#ffffff', '#dcdcdc'], body: 'cal', svg: `<rect width="57" height="17" fill="#d7261f"/><rect width="57" height="8" fill="#ff5a4e" opacity=".55"/><text x="28.5" y="12.6" text-anchor="middle" font-size="9" fill="#fff" ${T}>Tuesday</text><text x="28.5" y="47" text-anchor="middle" font-size="29" font-weight="700" fill="#1a1a1a" ${T}>17</text>` },
+  { k: 'photos', label: 'Photos', bg: ['#7fd0ff', '#2a8fe0'], body: 'list', svg: `<circle cx="38" cy="19" r="7" fill="#ffe066"/><path d="M0 44 C12 30 22 30 31 38 C38 32 47 31 57 38 V57 H0z" fill="#2f9b3c"/><path d="M0 50 C14 40 28 42 57 48 V57 H0z" fill="#1d7a2b"/>` },
+  { k: 'camera', label: 'Camera', bg: ['#6b7079', '#2a2d33'], body: 'list', svg: `<rect x="9" y="18" width="39" height="26" rx="5" fill="#1d1f23"/><rect x="21" y="14" width="12" height="6" rx="2" fill="#1d1f23"/><circle cx="28.5" cy="31" r="10" fill="#0c0d0f" stroke="#a7adb6" stroke-width="2"/><circle cx="28.5" cy="31" r="5.5" fill="#24364f"/><circle cx="26" cy="28.6" r="1.8" fill="#fff" opacity=".8"/>` },
+  { k: 'weather', label: 'Weather', bg: ['#5cb4ff', '#1858d0'], body: 'list', svg: `<circle cx="22" cy="22" r="9" fill="#ffd84a"/><path d="M20 42a8 8 0 0 1 1.5-15.8A10.5 10.5 0 0 1 41.4 29 6.6 6.6 0 0 1 40 42z" fill="#fff"/>` },
+  { k: 'clock', label: 'Clock', bg: ['#2b2b2b', '#000000'], body: 'clock', svg: `<circle cx="28.5" cy="28.5" r="20" fill="#fff"/><g stroke="#111" stroke-linecap="round"><line x1="28.5" y1="28.5" x2="26.9" y2="19.7" stroke-width="3"/><line x1="28.5" y1="28.5" x2="17.5" y2="36.4" stroke-width="2"/></g><line x1="28.5" y1="28.5" x2="34" y2="44" stroke="#e8412f" stroke-width="1"/><circle cx="28.5" cy="28.5" r="1.8" fill="#111"/>` },
+  { k: 'maps', label: 'Maps', bg: ['#d6efbf', '#8fc479'], body: 'list', svg: `<path d="M34 0h23v30C48 26 40 16 34 0z" fill="#7cc4f2"/><path d="M-2 40 L60 18" stroke="#fff" stroke-width="5"/><path d="M18 -2 L30 60" stroke="#ffd34a" stroke-width="4"/><path d="M28.5 13a7 7 0 0 0-7 7c0 5.3 7 13 7 13s7-7.7 7-13a7 7 0 0 0-7-7z" fill="#e8412f"/><circle cx="28.5" cy="20" r="2.6" fill="#fff"/>` },
+  { k: 'notes', label: 'Notes', bg: ['#fff48a', '#f2cd35'], body: 'notes', svg: `<rect width="57" height="13" fill="#7a5126"/><rect y="11" width="57" height="2" fill="#4c3216"/><g stroke="#c9a45a" stroke-width="1"><line x1="6" y1="23" x2="51" y2="23"/><line x1="6" y1="31" x2="51" y2="31"/><line x1="6" y1="39" x2="51" y2="39"/><line x1="6" y1="47" x2="51" y2="47"/></g><line x1="12" y1="13" x2="12" y2="57" stroke="#e58b7a" stroke-width="1"/>` },
+  { k: 'calculator', label: 'Calculator', bg: ['#5a5f68', '#23262b'], body: 'list', svg: `<rect x="9" y="9" width="17" height="17" rx="4" fill="#8e949d"/><rect x="31" y="9" width="17" height="17" rx="4" fill="#8e949d"/><rect x="9" y="31" width="17" height="17" rx="4" fill="#8e949d"/><rect x="31" y="31" width="17" height="17" rx="4" fill="#f39a1e"/><g stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M17.5 13v9M13 17.5h9M35 17.5h9M14 36l7 7M21 36l-7 7M35 37.5h9M35 42h9"/></g>` },
+  { k: 'video', label: 'Video', bg: ['#3a3a3a', '#050505'], body: 'list', svg: `<rect x="6" y="14" width="45" height="29" rx="3" fill="#161616"/><g fill="#777"><rect x="8" y="16" width="4" height="3"/><rect x="8" y="22" width="4" height="3"/><rect x="8" y="28" width="4" height="3"/><rect x="8" y="34" width="4" height="3"/><rect x="45" y="16" width="4" height="3"/><rect x="45" y="22" width="4" height="3"/><rect x="45" y="28" width="4" height="3"/><rect x="45" y="34" width="4" height="3"/></g><path d="M24 21.5v14l12-7z" fill="#fff"/>` },
+  { k: 'stocks', label: 'Stocks', bg: ['#2a2a2a', '#000000'], body: 'list', svg: `<g stroke="#3a3a3a" stroke-width="1"><line x1="6" y1="18" x2="51" y2="18"/><line x1="6" y1="29" x2="51" y2="29"/><line x1="6" y1="40" x2="51" y2="40"/></g><path d="M6 42 L15 35 L22 38 L30 26 L37 30 L44 17 L51 20" fill="none" stroke="#5fe05a" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>` },
+  { k: 'settings', label: 'Settings', bg: ['#b1b7c0', '#626973'], body: 'list', svg: `<circle cx="28.5" cy="28.5" r="15" fill="none" stroke="#e8ebef" stroke-width="7" stroke-dasharray="5 3.4"/><circle cx="28.5" cy="28.5" r="12" fill="#d5d9de"/><circle cx="28.5" cy="28.5" r="5" fill="#7d848e"/>` },
+  { k: 'phone', label: 'Phone', bg: ['#8ae86a', '#1d9a24'], body: 'list', svg: `<path d="M20.5 12.5c1.6-.8 3.4-.2 4.2 1.4l2.4 5c.7 1.5.2 3.2-1.1 4.1l-2.2 1.5c1.4 3.9 4.4 7 8.2 8.6l1.5-2.1c.9-1.3 2.7-1.8 4.1-1.1l5 2.3c1.6.8 2.2 2.7 1.4 4.2-1.7 3.4-5.5 5.3-9.2 4.5-9.7-2.2-17.2-9.8-19.2-19.5-.7-3.7 1.3-7.3 4.9-8.9z" fill="#fff"/>` },
+  { k: 'mail', label: 'Mail', bg: ['#7cc8ff', '#1468e0'], body: 'list', svg: `<rect x="9" y="16" width="39" height="26" rx="3" fill="#fff"/><path d="M10 18 L28.5 32 L47 18" fill="none" stroke="#9fb3c8" stroke-width="2"/>` },
+  { k: 'web', label: 'Web', bg: ['#7ad8ff', '#1670dc'], body: 'list', svg: `<circle cx="28.5" cy="28.5" r="18" fill="#fff"/><circle cx="28.5" cy="28.5" r="15" fill="#e9f4ff" stroke="#9cc3e8" stroke-width="1"/><path d="M38 19 L31 31 L19 38 L26 26z" fill="#e8412f"/><path d="M31 31 L19 38 L26 26z" fill="#c9d3dc"/>` },
+  { k: 'music', label: 'Music', bg: ['#ffb44a', '#ea5a14'], body: 'list', svg: `<path d="M23 15l17-4v24.5a5.2 4.4 0 1 1-3.2-4V18.2l-10.6 2.5v18.6a5.2 4.4 0 1 1-3.2-4z" fill="#fff"/>` },
+];
+const GRID = APPS.slice(0, 12), DOCK = APPS.slice(12);
+const days = Array.from({ length: 30 }, (_, i) => i + 1); // november 2026 starts on a sunday
+---
+<div class="er-scene ip" data-scene="iphone" data-active id={uid} data-state="locked">
+  <div class="ip-phone">
+    <div class="ip-band" aria-hidden="true"></div>
+    <div class="ip-slab">
+      <span class="ip-ear" aria-hidden="true"></span>
+      <div class="ip-screen">
+        <div class="ip-ui">
+          <div class="ip-wall" aria-hidden="true"><span class="ip-aur"></span><span class="ip-bokeh"></span></div>
+
+          <!-- home screen -->
+          <div class="ip-home" inert>
+            <ul class="ip-grid" role="list" aria-label="home screen">
+              {GRID.map((a, i) => (
+                <li style={`--dx:${(i % 4 - 1.5) * 46};--dy:${(Math.floor(i / 4) - 1.4) * 52};--d:${i}`}>
+                  <button type="button" class="ip-ic" data-k={a.k} data-body={a.body} data-label={a.label}>
+                    <span class="ip-ic-art" style={`--a:${a.bg[0]};--b:${a.bg[1]}`} aria-hidden="true"><svg viewBox="0 0 57 57" set:html={a.svg} /></span>
+                    <span class="ip-ic-l">{a.label}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <ul class="ip-dock" role="list" aria-label="dock">
+              {DOCK.map((a, i) => (
+                <li style={`--dx:${(i - 1.5) * 46};--dy:150;--d:${12 + i}`}>
+                  <button type="button" class="ip-ic" data-k={a.k} data-body={a.body} data-label={a.label}>
+                    <span class="ip-ic-art" style={`--a:${a.bg[0]};--b:${a.bg[1]}`} aria-hidden="true"><svg viewBox="0 0 57 57" set:html={a.svg} /></span>
+                    <span class="ip-ic-l">{a.label}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <!-- an opened app -->
+          <div class="ip-app" data-body="list" inert>
+            <div class="ip-nav"><span class="ip-nav-t" tabindex="-1">Notes</span></div>
+            <div class="ip-body ip-b-list">
+              <div class="ip-shell"><span class="ip-shell-ic"></span><p>Only the shell. Press home to go back.</p></div>
+            </div>
+            <div class="ip-body ip-b-clock"><p class="ip-big">11:39</p><p class="ip-sub">AM · Tuesday</p></div>
+            <div class="ip-body ip-b-cal">
+              <p class="ip-cal-m">November 2026</p>
+              <div class="ip-cal-h" aria-hidden="true"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
+              <div class="ip-cal-g">{days.map((d) => <span data-today={d === 17 ? '' : undefined}>{d}</span>)}</div>
+            </div>
+            <div class="ip-body ip-b-notes"><p>Kengeri to Pattanagere</p><p>2 stops, Purple Line</p><p>Leave 15 min early</p></div>
+          </div>
+
+          <!-- lock screen -->
+          <div class="ip-lock">
+            <div class="ip-top" aria-hidden="true">
+              <p class="ip-clock">11:39</p>
+              <p class="ip-date">Tuesday, November 17</p>
+            </div>
+            <div class="ip-bottom">
+              <div class="ip-track">
+                <span class="ip-shim" aria-hidden="true">slide to unlock</span>
+                <div class="ip-knob" role="slider" tabindex="0" aria-label="slide to unlock" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="locked">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.2h10.2V6.5L21 12l-6.8 5.5v-3.7H4z" /></svg>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- status bar, over everything -->
+          <div class="ip-status" aria-hidden="true">
+            <span class="ip-sig"><i></i><i></i><i></i><i></i><i></i></span>
+            <span class="ip-car">carrier</span>
+            <span class="ip-mid">
+              <svg class="ip-padlock" viewBox="0 0 12 14"><path d="M3 6V4.3a3 3 0 0 1 6 0V6" fill="none" stroke="#fff" stroke-width="1.6"/><rect x="1.2" y="6" width="9.6" height="7.2" rx="1.2" fill="#fff"/></svg>
+              <span class="ip-st-time">11:39</span>
+            </span>
+            <span class="ip-batt"><i></i></span>
+          </div>
+        </div>
+        <span class="ip-lcd" aria-hidden="true"></span>
+      </div>
+      <button type="button" class="ip-homebtn" aria-label="home button"><span aria-hidden="true"></span></button>
+      <span class="ip-glare" aria-hidden="true"></span>
+      <span class="ip-sweep" aria-hidden="true"></span>
+    </div>
+  </div>
+  <button type="button" class="ip-alt btn">Unlock without sliding</button>
+  <p class="ip-sr sr" aria-live="polite"></p>
+</div>
+
+<style>
+  .ip {
+    --spring: linear(0, 0.0286, 0.1013, 0.2013, 0.3153, 0.4331, 0.5472, 0.6524, 0.7458, 0.8257, 0.8917, 0.9443, 0.9846, 1.014, 1.034, 1.0464, 1.0527, 1.0543, 1.0525, 1.0484, 1.0428, 1.0366, 1.0302, 1.0241, 1.0184, 1.0134, 1.0091, 1.0056, 1.0028, 1.0007, 0.9991, 0.9981, 0.9974, 0.9971, 0.9971, 0.9972, 1);
+    --helv: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --ph: min(78svh, 660px, (100vw - 48px) * 115 / 61);
+    position: relative; display: grid; justify-items: center;
+  }
+
+  /* the body: a chrome band around one black glass slab, 61 x 115 */
+  .ip-phone { position: relative; container: ip / inline-size; height: var(--ph); width: calc(var(--ph) * 61 / 115); border-radius: calc(var(--ph) * 61 / 115 * .16);
+    box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .55), 0 12px 24px -8px rgba(0, 0, 0, .35); }
+  .ip-band { position: absolute; inset: 0; border-radius: inherit;
+    background:
+      radial-gradient(60% 18% at 30% 0%, rgba(255, 255, 255, .95), transparent 70%),
+      linear-gradient(90deg, #7d838c 0%, #f6f7f9 4%, #aeb4bc 11%, #e7eaee 32%, #c9ced4 50%, #eef0f3 70%, #a9afb7 89%, #f7f8fa 96%, #737982 100%);
+    box-shadow: inset 0 0 0 .6px rgba(0, 0, 0, .55), inset 0 1.2cqw 1cqw -.6cqw rgba(255, 255, 255, .9), inset 0 -1cqw 1.2cqw -.6cqw rgba(0, 0, 0, .35); }
+  .ip-slab { position: absolute; inset: 2.4cqw; border-radius: 13.6cqw; overflow: hidden;
+    background: radial-gradient(120% 40% at 50% 0%, #26282d, #0b0c0e 60%), #060607;
+    box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .22), inset 0 .5cqw .6cqw rgba(255, 255, 255, .14), 0 0 0 .5px rgba(0, 0, 0, .9); }
+  .ip-ear { position: absolute; left: 50%; top: 12.6cqw; width: 16cqw; height: 2.1cqw; translate: -50% 0; border-radius: 9px;
+    background: repeating-linear-gradient(90deg, #2a2c30 0 .5cqw, #121315 .5cqw 1cqw); box-shadow: inset 0 .4cqw .5cqw rgba(0, 0, 0, .9), 0 .3cqw 0 rgba(255, 255, 255, .08); }
+  .ip-screen { position: absolute; left: 6.7cqw; top: 26.5cqw; width: 82cqw; aspect-ratio: 2 / 3; container: ips / inline-size; overflow: hidden; background: #000;
+    box-shadow: 0 0 0 .7cqw #020203, 0 0 0 .9cqw rgba(255, 255, 255, .05); }
+  .ip-lcd { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 6px rgba(0, 0, 0, .6); }
+  .ip-glare { position: absolute; inset: 0; pointer-events: none; z-index: 3;
+    background: linear-gradient(116deg, rgba(255, 255, 255, .15) 0%, rgba(255, 255, 255, .06) 40%, transparent 40.4%), linear-gradient(180deg, rgba(255, 255, 255, .05), transparent 30%); }
+  .ip-sweep { position: absolute; inset: -20% -60%; pointer-events: none; z-index: 3; opacity: 0;
+    background: linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, .22) 49%, rgba(255, 255, 255, .05) 53%, transparent 58%); }
+  .ip.is-sweep .ip-sweep { animation: ip-sweep 1.5s cubic-bezier(.3, .1, .2, 1) both; }
+  @keyframes ip-sweep { from { opacity: 1; transform: translateX(-40%); } to { opacity: 1; transform: translateX(45%); } }
+
+  /* the home button: a concave disc with the rounded square */
+  .ip-homebtn { position: absolute; left: 50%; bottom: 6.9cqw; width: 17cqw; height: 17cqw; translate: -50% 0; padding: 0; border: 0; border-radius: 50%; cursor: pointer; z-index: 4;
+    background: radial-gradient(circle at 50% 30%, #1d1e21, #050506 72%); box-shadow: inset 0 .7cqw 1cqw rgba(0, 0, 0, .95), inset 0 -.3cqw .4cqw rgba(255, 255, 255, .1), 0 0 0 .35cqw #0c0d0f, 0 0 0 .55cqw rgba(255, 255, 255, .1);
+    transition: scale .12s ease, filter .12s ease; }
+  .ip-homebtn::before { content: ""; position: absolute; inset: -6cqw; border-radius: 50%; }
+  .ip-homebtn span { position: absolute; inset: 0; margin: auto; width: 5.6cqw; height: 5.6cqw; border: .6cqw solid rgba(255, 255, 255, .55); border-radius: 1.5cqw; transition: border-color .15s ease; }
+  @media (hover: hover) and (pointer: fine) { .ip-homebtn:hover span { border-color: rgba(255, 255, 255, .95); } }
+  .ip-homebtn:active { scale: .95; filter: brightness(.8); }
+  .ip-homebtn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+  /* screen ui in points: 320 x 480 */
+  .ip-ui { --pt: calc(100cqw / 320); position: absolute; inset: 0; font-family: var(--helv); color: #fff; -webkit-font-smoothing: antialiased; }
+  .ip-ui p { margin: 0; }
+  .ip-wall { position: absolute; inset: 0; overflow: hidden; transition: filter .6s ease, transform .9s cubic-bezier(.2, .8, .2, 1);
+    background:
+      radial-gradient(45% 28% at 28% 34%, rgba(90, 255, 205, .6), transparent 70%),
+      radial-gradient(48% 30% at 74% 46%, rgba(128, 96, 255, .55), transparent 72%),
+      radial-gradient(70% 40% at 50% 88%, rgba(16, 170, 205, .5), transparent 70%),
+      linear-gradient(180deg, #030b18 0%, #0a2340 46%, #08304a 72%, #052118 100%); }
+  .ip-aur { position: absolute; inset: -10% -30%; filter: blur(calc(var(--pt) * 10)); opacity: .9;
+    background:
+      linear-gradient(100deg, transparent 30%, rgba(110, 255, 190, .55) 40%, transparent 52%),
+      linear-gradient(80deg, transparent 48%, rgba(170, 120, 255, .45) 58%, transparent 68%);
+    transform: skewY(-12deg) translateY(-8%); }
+  .ip-bokeh { position: absolute; inset: 0;
+    background:
+      radial-gradient(circle at 18% 62%, rgba(200, 255, 245, .42) 0 4.2%, rgba(200, 255, 245, .12) 4.6%, transparent 5%),
+      radial-gradient(circle at 76% 70%, rgba(220, 200, 255, .36) 0 6.4%, rgba(220, 200, 255, .1) 6.9%, transparent 7.4%),
+      radial-gradient(circle at 60% 84%, rgba(160, 240, 255, .3) 0 3.2%, transparent 3.7%),
+      radial-gradient(circle at 34% 80%, rgba(255, 255, 255, .22) 0 7.8%, transparent 8.4%),
+      radial-gradient(circle at 86% 40%, rgba(255, 255, 255, .26) 0 2.6%, transparent 3%),
+      radial-gradient(circle at 10% 30%, rgba(160, 255, 220, .2) 0 5.5%, transparent 6%),
+      radial-gradient(circle at 50% 58%, rgba(255, 255, 255, .16) 0 2.2%, transparent 2.6%),
+      radial-gradient(1px 1px at 22% 12%, #fff, transparent), radial-gradient(1px 1px at 64% 8%, #fff, transparent), radial-gradient(1px 1px at 82% 20%, #fff, transparent),
+      radial-gradient(1px 1px at 40% 22%, rgba(255, 255, 255, .7), transparent), radial-gradient(1px 1px at 8% 50%, rgba(255, 255, 255, .6), transparent);
+    filter: blur(.4px); }
+  .ip:not([data-state='locked']) .ip-wall { filter: brightness(.32) saturate(.7); transform: scale(1.06); }
+
+  /* status bar */
+  .ip-status { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--pt) * 20); z-index: 5; display: flex; align-items: center; gap: calc(var(--pt) * 4); padding: 0 calc(var(--pt) * 5);
+    background: linear-gradient(180deg, rgba(0, 0, 0, .75), rgba(0, 0, 0, .55)); font: 700 calc(var(--pt) * 12)/1 var(--helv); }
+  .ip-sig { display: flex; align-items: flex-end; gap: calc(var(--pt) * 1); height: calc(var(--pt) * 10); }
+  .ip-sig i { width: calc(var(--pt) * 2.4); background: #fff; border-radius: .5px; }
+  .ip-sig i:nth-child(1) { height: 30%; } .ip-sig i:nth-child(2) { height: 45%; } .ip-sig i:nth-child(3) { height: 60%; } .ip-sig i:nth-child(4) { height: 80%; } .ip-sig i:nth-child(5) { height: 100%; }
+  .ip-car { font-weight: 700; letter-spacing: -.01em; }
+  .ip-mid { position: absolute; left: 50%; top: 0; bottom: 0; translate: -50% 0; display: grid; place-items: center; }
+  .ip-mid > * { grid-area: 1 / 1; transition: opacity .35s ease; }
+  .ip-padlock { width: calc(var(--pt) * 9); height: calc(var(--pt) * 11); }
+  .ip-st-time { opacity: 0; font-size: calc(var(--pt) * 13); }
+  .ip:not([data-state='locked']) .ip-padlock { opacity: 0; }
+  .ip:not([data-state='locked']) .ip-st-time { opacity: 1; }
+  .ip-batt { margin-left: auto; position: relative; width: calc(var(--pt) * 22); height: calc(var(--pt) * 10); border: calc(var(--pt) * 1.2) solid #fff; border-radius: calc(var(--pt) * 2); }
+  .ip-batt::after { content: ""; position: absolute; right: calc(var(--pt) * -3.6); top: 25%; height: 50%; width: calc(var(--pt) * 2); background: #fff; border-radius: 0 1px 1px 0; }
+  .ip-batt i { position: absolute; inset: calc(var(--pt) * 1.2); right: 20%; background: linear-gradient(180deg, #fff, #d5d5d5); border-radius: 1px; }
+
+  /* lock screen: glossy translucent bars top and bottom */
+  .ip-lock { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+  .ip-top, .ip-bottom { position: absolute; left: 0; right: 0; pointer-events: auto; transition: transform .5s cubic-bezier(.5, 0, .2, 1);
+    background: linear-gradient(180deg, rgba(60, 60, 60, .55) 0%, rgba(20, 20, 20, .62) 50%, rgba(0, 0, 0, .72) 51%, rgba(0, 0, 0, .78) 100%); }
+  .ip-top { top: calc(var(--pt) * 20); height: calc(var(--pt) * 96); display: grid; place-content: center; justify-items: center; gap: calc(var(--pt) * 2);
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .16), inset 0 1px 0 rgba(255, 255, 255, .1); }
+  .ip-clock { font: 200 calc(var(--pt) * 64)/1 var(--helv); letter-spacing: -.01em; font-variant-numeric: tabular-nums; margin-top: calc(var(--pt) * -2); }
+  .ip-date { font: 400 calc(var(--pt) * 16.5)/1 var(--helv); }
+  .ip-bottom { bottom: 0; height: calc(var(--pt) * 96); display: grid; place-items: center; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2); }
+  .ip:not([data-state='locked']) .ip-top { transform: translateY(-104%); }
+  .ip:not([data-state='locked']) .ip-bottom { transform: translateY(104%); }
+  .ip:not([data-state='locked']) .ip-lock { visibility: hidden; transition: visibility 0s .5s; }
+
+  .ip-track { position: relative; width: calc(var(--pt) * 278); height: calc(var(--pt) * 52); border-radius: calc(var(--pt) * 12);
+    background: linear-gradient(180deg, #040404 0%, #141414 50%, #222 100%);
+    box-shadow: inset 0 calc(var(--pt) * 1.5) calc(var(--pt) * 3) rgba(0, 0, 0, .95), inset 0 0 0 1px rgba(0, 0, 0, .9), 0 1px 0 rgba(255, 255, 255, .22); }
+  .ip-shim { position: absolute; left: calc(var(--pt) * 86); right: 0; top: 0; bottom: 0; display: grid; place-items: center; white-space: nowrap;
+    font: 400 calc(var(--pt) * 21)/1.3 var(--helv); letter-spacing: -.01em; color: #727272; transition: opacity .25s ease;
+    background: linear-gradient(90deg, #6c6c6c 0%, #6c6c6c 38%, #fff 50%, #6c6c6c 62%, #6c6c6c 100%) 120% 0 / 260% 100% no-repeat; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .ip.is-live[data-state='locked'] .ip-shim { animation: ip-shim 2.6s linear 6; }
+  @keyframes ip-shim { from { background-position: 120% 0; } to { background-position: -20% 0; } }
+  .ip-knob { position: absolute; left: calc(var(--pt) * 4); top: calc(var(--pt) * 4); width: calc(var(--pt) * 80); height: calc(var(--pt) * 44); border-radius: calc(var(--pt) * 9);
+    display: grid; place-items: center; cursor: grab; touch-action: none; translate: 0 0;
+    background: linear-gradient(180deg, #ffffff 0%, #f1f1f1 48%, #d9d9d9 52%, #c6c6c6 100%);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .7), inset 0 -1px 0 rgba(0, 0, 0, .12), inset 0 1px 0 #fff; }
+  .ip-knob::before { content: ""; position: absolute; inset: -14px -10px; }
+  .ip-knob svg { width: calc(var(--pt) * 30); height: calc(var(--pt) * 30); fill: #8a8a8a; filter: drop-shadow(0 1px 0 #fff); }
+  .ip-knob.is-back { transition: translate .55s var(--spring); }
+  .ip-knob.is-held { cursor: grabbing; }
+  .ip-knob:focus-visible { outline: 2px solid #ffd04a; outline-offset: 2px; }
+
+  /* home screen */
+  .ip-home { position: absolute; inset: calc(var(--pt) * 20) 0 0; z-index: 2; display: flex; flex-direction: column; pointer-events: none; }
+  .ip[data-state='home'] .ip-home { pointer-events: auto; }
+  .ip-grid, .ip-dock { list-style: none; margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); }
+  .ip-grid { padding: calc(var(--pt) * 10) calc(var(--pt) * 4) 0; row-gap: calc(var(--pt) * 13); }
+  .ip-dock { margin-top: auto; height: calc(var(--pt) * 92); padding: calc(var(--pt) * 9) calc(var(--pt) * 4) 0; align-items: start;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .34) 0%, rgba(255, 255, 255, .14) 50%, rgba(255, 255, 255, .06) 51%, rgba(0, 0, 0, .1) 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 -1px 0 rgba(0, 0, 0, .4); }
+  .ip-grid li, .ip-dock li { display: grid; justify-items: center; opacity: 0;
+    transform: translate(calc(var(--dx) * var(--pt)), calc(var(--dy) * var(--pt))) scale(1.7);
+    transition: transform .22s ease-in, opacity .18s ease-in; }
+  .ip[data-state='home'] .ip-grid li, .ip[data-state='home'] .ip-dock li,
+  .ip[data-state='app'] .ip-grid li, .ip[data-state='app'] .ip-dock li { opacity: 1; transform: none;
+    transition: transform .8s var(--spring) calc(var(--d) * 22ms + 200ms), opacity .3s ease calc(var(--d) * 22ms + 200ms); }
+  .ip[data-state='app'] .ip-home { transform: scale(1.5); opacity: 0; }
+  .ip-home { transition: transform .45s cubic-bezier(.3, .7, .2, 1), opacity .35s ease; }
+  .ip-ic { position: relative; display: grid; justify-items: center; gap: calc(var(--pt) * 3); padding: 0; border: 0; background: none; cursor: pointer; border-radius: calc(var(--pt) * 10); }
+  /* the whole grid cell answers a tap, not just the 57pt art */
+  .ip-ic::before { content: ""; position: absolute; inset: calc(var(--pt) * -6) calc(var(--pt) * -10); }
+  .ip-ic-art { position: relative; display: block; width: calc(var(--pt) * 57); height: calc(var(--pt) * 57); border-radius: calc(var(--pt) * 10); overflow: hidden;
+    background: linear-gradient(180deg, var(--a), var(--b)); box-shadow: 0 calc(var(--pt) * 2) calc(var(--pt) * 3) rgba(0, 0, 0, .55); }
+  .ip-ic-art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .ip-ic-art::after { content: ""; position: absolute; inset: 0; clip-path: ellipse(96% 50% at 50% 0%);
+    background: linear-gradient(180deg, rgba(255, 255, 255, .62), rgba(255, 255, 255, .14)); }
+  .ip-ic-l { font: 700 calc(var(--pt) * 11)/1 var(--helv); color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, .9); white-space: nowrap; }
+  .ip-ic:active .ip-ic-art { filter: brightness(.6); }
+  .ip-ic:focus-visible { outline: 2px solid #ffd04a; outline-offset: 1px; }
+
+  /* an opened app: 2007 nav bar, pinstripes */
+  .ip-app { position: absolute; inset: calc(var(--pt) * 20) 0 0; z-index: 4; display: flex; flex-direction: column; overflow: hidden; background: #c5ccd4;
+    opacity: 0; transform: scale(.1); visibility: hidden; transition: transform .5s var(--spring), opacity .2s ease, visibility 0s .5s; }
+  .ip[data-state='app'] .ip-app { opacity: 1; transform: none; visibility: visible; transition: transform .6s var(--spring), opacity .18s ease, visibility 0s; }
+  .ip-nav { flex: none; height: calc(var(--pt) * 44); display: grid; place-items: center; border-bottom: 1px solid #2d3642;
+    background: linear-gradient(180deg, #b4c0cf 0%, #8b9db4 50%, #7a8ea8 51%, #6d84a1 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); }
+  .ip-nav-t { font: 700 calc(var(--pt) * 20)/1 var(--helv); text-shadow: 0 -1px 0 rgba(0, 0, 0, .45); outline: none; }
+  .ip-body { display: none; flex: 1; }
+  .ip-app[data-body='list'] .ip-b-list, .ip-app[data-body='clock'] .ip-b-clock, .ip-app[data-body='cal'] .ip-b-cal, .ip-app[data-body='notes'] .ip-b-notes { display: block; }
+  .ip-b-list { background: repeating-linear-gradient(90deg, #c5ccd4 0 calc(var(--pt) * 5), #cbd2d8 calc(var(--pt) * 5) calc(var(--pt) * 7)); display: none; place-items: center; }
+  .ip-app[data-body='list'] .ip-b-list { display: grid; }
+  .ip-shell { display: grid; justify-items: center; gap: calc(var(--pt) * 14); width: calc(var(--pt) * 260); padding: calc(var(--pt) * 26) calc(var(--pt) * 16); border-radius: calc(var(--pt) * 10); background: #fff; border: 1px solid #a9b0b8; color: #4c566a; }
+  .ip-shell-ic { width: calc(var(--pt) * 57); height: calc(var(--pt) * 57); border-radius: calc(var(--pt) * 10); background: var(--icon, #888); box-shadow: 0 calc(var(--pt) * 2) calc(var(--pt) * 3) rgba(0, 0, 0, .3); }
+  .ip-shell p { font: 400 calc(var(--pt) * 15)/1.3 var(--helv); text-align: center; }
+  .ip-b-clock { background: radial-gradient(80% 50% at 50% 30%, #2a2a2a, #000); text-align: center; padding-top: calc(var(--pt) * 110); }
+  .ip-big { font: 200 calc(var(--pt) * 88)/1 var(--helv); letter-spacing: -.02em; }
+  .ip-sub { margin-top: calc(var(--pt) * 10) !important; font: 400 calc(var(--pt) * 17)/1 var(--helv); color: #aaa; }
+  .ip-b-cal { background: #fff; color: #222; padding: calc(var(--pt) * 12) calc(var(--pt) * 8); }
+  .ip-cal-m { font: 700 calc(var(--pt) * 20)/1 var(--helv); text-align: center; margin-bottom: calc(var(--pt) * 12) !important; }
+  .ip-cal-h, .ip-cal-g { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+  .ip-cal-h { font: 700 calc(var(--pt) * 11)/1 var(--helv); color: #666; margin-bottom: calc(var(--pt) * 6); }
+  .ip-cal-g span { display: grid; place-items: center; height: calc(var(--pt) * 44); font: 700 calc(var(--pt) * 18)/1 var(--helv); color: #3a4350; border: .5px solid #d8dde3; background: linear-gradient(180deg, #f6f7f9, #e4e7eb); }
+  .ip-cal-g span[data-today] { color: #fff; background: linear-gradient(180deg, #7aa3dc, #3f6db3); text-shadow: 0 -1px 0 rgba(0, 0, 0, .3); }
+  .ip-b-notes { padding: calc(var(--pt) * 7) calc(var(--pt) * 18) 0 calc(var(--pt) * 40); color: #3b2a12; font: 400 calc(var(--pt) * 21)/calc(var(--pt) * 32) "Marker Felt", "Chalkboard SE", "Comic Sans MS", var(--helv);
+    background: linear-gradient(90deg, transparent calc(var(--pt) * 30), #e9a08e calc(var(--pt) * 30) calc(var(--pt) * 31.5), transparent calc(var(--pt) * 31.5)),
+      repeating-linear-gradient(180deg, #fff59a 0 calc(var(--pt) * 31), #c9b46a calc(var(--pt) * 31) calc(var(--pt) * 32)), #fff59a; }
+
+  /* the visible alternative to the slide */
+  .ip-alt { margin-top: 34px; }
+
+
+  .ip.is-instant, .ip.is-instant * { transition: none !important; }
+  @media (prefers-reduced-motion: reduce) {
+    .ip *, .ip *::before, .ip *::after { transition-duration: .01s !important; transition-delay: 0s !important; animation: none !important; }
+    .ip-shim { background: none; -webkit-text-fill-color: #8a8a8a; }
+  }
+</style>
+
+<script>
+  // one phone per scene instance. state: locked -> home -> app; the home button steps back
+  function init(root: HTMLElement) {
+    if (root.dataset.ready) return;
+    root.dataset.ready = '1';
+    const q = <T extends Element>(s: string) => root.querySelector<T>(s)!;
+    const knob = q<HTMLElement>('.ip-knob');
+    const track = q<HTMLElement>('.ip-track');
+    const shim = q<HTMLElement>('.ip-shim');
+    const home = q<HTMLElement>('.ip-home');
+    const app = q<HTMLElement>('.ip-app');
+    const lock = q<HTMLElement>('.ip-lock');
+    const title = q<HTMLElement>('.ip-nav-t');
+    const screen = q<HTMLElement>('.ip-screen');
+    const homeBtn = q<HTMLButtonElement>('.ip-homebtn');
+    const alt = q<HTMLButtonElement>('.ip-alt');
+    const sr = q<HTMLElement>('.ip-sr');
+    const icons = [...root.querySelectorAll<HTMLButtonElement>('.ip-ic')];
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    let state: 'locked' | 'home' | 'app' = 'locked';
+
+    function set(s: typeof state, say?: string) {
+      state = s;
+      root.dataset.state = s;
+      lock.inert = s !== 'locked';
+      home.inert = s !== 'home';
+      app.inert = s !== 'app';
+      alt.textContent = s === 'locked' ? 'Unlock without sliding' : 'Lock it again';
+      homeBtn.setAttribute('aria-label', s === 'app' ? 'home button, closes the app' : s === 'home' ? 'home button, locks the phone' : 'home button');
+      if (say) sr.textContent = say;
+    }
+
+    // the knob: dragged with the pointer, springs back unless it reaches the end
+    let x = 0, max = 0, held = false, grab = 0;
+    const measure = () => { max = track.clientWidth - knob.offsetWidth - knob.offsetLeft * 2; };
+    function place(nx: number) {
+      x = nx;
+      knob.style.translate = `${x}px 0`;
+      const f = max > 0 ? Math.max(0, x) / max : 0;
+      shim.style.opacity = String(Math.max(0, 1 - f * 2.2));
+      knob.setAttribute('aria-valuenow', String(Math.round(f * 100)));
+    }
+    function springBack() {
+      knob.classList.add('is-back');
+      place(0);
+      shim.style.opacity = '';
+      knob.setAttribute('aria-valuetext', 'locked');
+    }
+    function unlock(fromKey = false) {
+      if (state !== 'locked') return;
+      measure();
+      knob.classList.add('is-back');
+      place(max);
+      knob.setAttribute('aria-valuetext', 'unlocked');
+      setTimeout(() => {
+        set('home', 'unlocked. home screen, 16 apps.');
+        if (fromKey) icons[0].focus({ preventScroll: true });
+        // reset the knob behind the bar once it has slid away
+        setTimeout(() => { if (state !== 'locked') { knob.classList.remove('is-back'); place(0); shim.style.opacity = ''; } }, 600);
+      }, reduce.matches ? 0 : 140);
+    }
+    function relock() {
+      knob.classList.remove('is-back');
+      place(0);
+      shim.style.opacity = '';
+      knob.setAttribute('aria-valuetext', 'locked');
+      set('locked', 'locked.');
+    }
+
+    knob.addEventListener('pointerdown', (e) => {
+      if (state !== 'locked' || e.button !== 0) return;
+      e.preventDefault();
+      measure();
+      held = true;
+      knob.setPointerCapture(e.pointerId);
+      knob.classList.remove('is-back');
+      knob.classList.add('is-held');
+      knob.getAnimations().forEach((a) => a.cancel());
+      grab = e.clientX - x;
+    });
+    knob.addEventListener('pointermove', (e) => {
+      if (!held) return;
+      let nx = e.clientX - grab;
+      if (nx < 0) nx = -Math.pow(-nx, .55);
+      if (nx >= max * .985) { held = false; knob.classList.remove('is-held'); if (knob.hasPointerCapture(e.pointerId)) knob.releasePointerCapture(e.pointerId); unlock(); return; }
+      place(Math.min(nx, max));
+    });
+    const up = (e: PointerEvent) => {
+      if (!held) return;
+      held = false;
+      knob.classList.remove('is-held');
+      if (knob.hasPointerCapture(e.pointerId)) knob.releasePointerCapture(e.pointerId);
+      springBack();
+    };
+    knob.addEventListener('pointerup', up);
+    knob.addEventListener('pointercancel', up);
+    knob.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'End' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); unlock(true); }
+    });
+
+    alt.addEventListener('click', () => { if (state === 'locked') unlock(); else relock(); });
+
+    // icons zoom open from where they sit
+    icons.forEach((ic) => ic.addEventListener('click', () => {
+      if (state !== 'home') return;
+      const s = screen.getBoundingClientRect(), r = ic.querySelector('.ip-ic-art')!.getBoundingClientRect();
+      const ox = ((r.left + r.width / 2 - s.left) / s.width) * 100;
+      const oy = ((r.top + r.height / 2 - s.top) / s.height) * 100;
+      app.style.transformOrigin = `${ox}% ${oy}%`;
+      home.style.transformOrigin = `${ox}% ${oy}%`;
+      app.dataset.body = ic.dataset.body || 'list';
+      title.textContent = ic.dataset.label || '';
+      const art = ic.querySelector<HTMLElement>('.ip-ic-art')!;
+      app.style.setProperty('--icon', `linear-gradient(180deg, ${art.style.getPropertyValue('--a')}, ${art.style.getPropertyValue('--b')})`);
+      set('app', `opened ${ic.dataset.label}. press the home button to go back.`);
+      title.focus({ preventScroll: true });
+    }));
+
+    homeBtn.addEventListener('click', () => {
+      if (state === 'app') { set('home', 'home screen.'); const k = title.textContent; icons.find((i) => i.dataset.label === k)?.focus({ preventScroll: true }); }
+      else if (state === 'home') relock();
+      else if (!reduce.matches) nudge();
+    });
+
+    // the hint: the knob leans right and springs back, once per visit
+    function nudge() {
+      if (reduce.matches || held || state !== 'locked') return;
+      const w = track.clientWidth * .07;
+      knob.animate([{ transform: 'none' }, { transform: `translateX(${w}px)`, offset: .35 }, { transform: 'none' }], { duration: 900, easing: 'cubic-bezier(.3, .7, .3, 1)' });
+    }
+
+    // run only while this scene is the active era and on screen
+    let active = root.hasAttribute('data-active'), seen = false, live = false, reset = 0;
+    function update() {
+      const on = active && seen && (root.checkVisibility ? root.checkVisibility() : true);
+      if (on === live) return;
+      live = on;
+      root.classList.toggle('is-live', on);
+      if (on && !reduce.matches) {
+        root.classList.remove('is-sweep'); void root.offsetWidth; root.classList.add('is-sweep');
+        setTimeout(nudge, 1100);
+      }
+    }
+    new MutationObserver(() => {
+      active = root.hasAttribute('data-active');
+      clearTimeout(reset);
+      // leaving the era puts the phone back to sleep once it has slid out of view
+      if (!active && state !== 'locked') reset = window.setTimeout(() => { root.classList.add('is-instant'); relock(); sr.textContent = ''; void root.offsetWidth; root.classList.remove('is-instant'); }, 950);
+      update();
+    }).observe(root, { attributes: true, attributeFilter: ['data-active'] });
+    new IntersectionObserver(([e]) => { seen = e.isIntersecting; update(); }, { threshold: .25 }).observe(root);
+    set('locked');
+  }
+  document.querySelectorAll<HTMLElement>('.er-scene[data-scene="iphone"]').forEach(init);
+</script>
