@@ -50,7 +50,7 @@ function paint() {
 const move = () => { ms.style.transform = `translate3d(${mx}px,${my}px,0)`; draw(); };
 const X = spring((v) => { mx = v; move(); }, 260, 28), Y = spring((v) => { my = v; move(); }, 260, 28);
 const LX = spring((v) => { lx = v; draw(); }, 120, 9), LY = spring((v) => { ly = v; draw(); }, 120, 9);
-const room = () => ({ l: -Math.min(120, u * 4), r: Math.max(0, innerWidth - tt.getBoundingClientRect().left - x0 - u * 11.6), t: -u * 3, b: u * 4 });
+const room = () => ({ l: -Math.max(0, x0 - u * 1.2), r: Math.max(0, tt.clientWidth - x0 - u * 11.6), t: -u * 3, b: u * 4 });
 const hold = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 if (matchMedia('(hover: hover) and (pointer: fine)').matches) ms.addEventListener('pointerenter', () => { if (!on && stir()) { X.set(mx); Y.set(my); X.to(mx, 90); Y.to(my, -70); } });

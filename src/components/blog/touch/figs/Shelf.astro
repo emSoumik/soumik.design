@@ -15,6 +15,7 @@ const BOOKS = [
 ];
 ---
 <figure class="tf bk" data-shelf>
+  <figcaption><slot /></figcaption>
   <div class="bk-two">
     <div class="bk-pile" role="tablist" aria-orientation="vertical" aria-label="The reading list">
       {BOOKS.map((b, i) => (
@@ -34,12 +35,11 @@ const BOOKS = [
       ))}
     </div>
   </div>
-  <figcaption><slot /></figcaption>
 </figure>
 
 <style is:global>
   /* 30px to the renderer's unit. the shadows all lie on the sheet, under every book */
-  .bk figcaption { margin-top: 56px; }
+  .bk figcaption { margin: 0 auto 34px; }
   .bk { --sx: 1; }
   .bk-two { display: grid; grid-template-columns: 448px 1fr; column-gap: 68px; align-items: start; }
   .bk-pile { position: relative; isolation: isolate; display: grid; }

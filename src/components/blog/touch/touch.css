@@ -1,4 +1,4 @@
-/* one white sheet, one window at the top left, one red thing. everything hangs off a single left edge: title, text, figures.
+/* one white sheet, one red thing. everything stands on the page's middle line: title, text, figures; notes sit in the right margin.
    four sizes of type; space does the work a rule or a label would */
 :root { --dot: #e2432b; --metro: #7d3f97; --metro-ink: #74398d; --k: 1; --col: 600px; --side: 220px; --gap: 48px; --fig: calc(var(--col) + var(--gap) + var(--side));
   --t-b: calc(19px * var(--k)); --t-s: calc(15px * var(--k)); --hair: rgba(0, 0, 0, .16);
@@ -12,21 +12,24 @@
 html { scroll-padding-top: 20vh; overflow-x: clip; }
 .page:has(.tc) { max-width: none; padding-bottom: 26vh; }
 
-.tc { position: relative; width: var(--fig); margin-left: max(220px, calc(50vw - var(--gut) - var(--fig) / 2 + 24px)); font: 400 var(--t-b)/1.6 var(--allo); color: var(--body); }
+.tc { --tl: calc(50vw - var(--gut) - var(--col) / 2); position: relative; width: var(--fig); margin-left: var(--tl); font: 400 var(--t-b)/1.6 var(--allo); color: var(--body); }
 .tc > p, .pn > p { max-width: var(--col); text-wrap: wrap; hanging-punctuation: first; }
 .tc > p + p, .tc > .pn + p, .tc > p + .pn, .tc > .pn + .pn { margin-top: 1.05em; }
-.tc h2 { max-width: var(--col); font: 540 calc(30px * var(--k))/1.14 var(--allo-head); font-variation-settings: "ROND" 0; letter-spacing: -.018em; color: var(--ink); text-wrap: balance; margin: 136px 0 14px; }
+.tc h2 { max-width: var(--col); text-align: center; font: 540 calc(42px * var(--k))/1.06 var(--allo-head) !important; font-variation-settings: "ROND" 0; letter-spacing: -.028em !important; color: var(--ink); text-wrap: balance; margin: 152px 0 22px; }
 .tc i { font-style: italic; }
 .nb { white-space: nowrap; }
 .tc picture, .cap picture { display: contents; } picture > source { display: none; } .tc img { display: block; max-width: none; }
 
-.tt { position: relative; margin: clamp(0px, 4vh, 40px) 0 clamp(44px, 8vh, 72px); }
-.tt h1 { position: relative; width: max-content; max-width: calc(100vw - 2 * var(--gut)); font: 540 clamp(64px, 6.4vw, 96px)/.98 var(--allo-head); font-variation-settings: "ROND" 0; letter-spacing: -.036em; color: var(--ink); margin-left: -.045em; }
-.tt h1 > span { display: block; width: max-content; }
+/* the cover: everything on the middle line, the wooden mouse under the words with its cord up to the full stop */
+.tt { --u: clamp(22px, 2.3vw, 34px); position: relative; width: 100vw; margin: clamp(0px, 3vh, 32px) 0 calc(var(--u) * 7.5 + clamp(96px, 15vh, 148px)) calc(-1 * (var(--tl) + var(--gut))); }
+.tt h1 { position: relative; width: max-content; max-width: calc(100vw - 2 * var(--gut)); margin-inline: auto; text-align: center; font: 620 clamp(64px, 7.4vw, 124px)/.96 var(--allo-head); font-variation-settings: "ROND" 0; letter-spacing: -.042em; color: var(--ink); } .tt-br { display: none; }
+.tt h1 > span { display: block; width: max-content; margin-inline: auto; }
 .tt-last { position: relative; white-space: nowrap; }
 .tt-last .stop { margin-left: .07em; }
-.tt-pen { position: absolute; left: 100%; top: 91%; margin-left: -.23em; letter-spacing: 0; font-variation-settings: normal; transition: opacity .2s; } .was-pulled .tt-pen { opacity: 0; }
-.tt-by { margin-top: 30px; font: 400 var(--t-s)/1.4 var(--allo); color: var(--ink-2); }
+.tt-pen { position: absolute; left: 100%; top: 91%; margin-left: -.155em; letter-spacing: 0; font-variation-settings: normal; transition: opacity .2s; } .was-pulled .tt-pen { opacity: 0; }
+.tt-by { display: flex; align-items: center; justify-content: center; gap: 13px; margin-top: 34px; font: 400 calc(16px * var(--k))/1.35 var(--allo); color: var(--ink-2); }
+.tt-by img { flex: none; width: 46px; height: 46px; border-radius: 50%; } .tt-by b { display: block; font-weight: 540; color: var(--ink); } .tt-by span > span { display: flex; flex-wrap: wrap; } .tt-by i { font-style: normal; } .tt-by i::before { content: ","; margin-right: .3em; }
+.tc > .tt + p { font-size: calc(25px * var(--k)); line-height: 1.42; letter-spacing: -.012em; color: var(--ink); text-wrap: pretty; } .tc > .tt + p + * { margin-top: 1.3em; }
 /* where a full stop goes. the real one is the button, laid on top; without js the plain character shows */
 .stop { color: var(--dot); }
 .js-dot .stop { color: transparent; }
@@ -34,7 +37,7 @@ html { scroll-padding-top: 20vh; overflow-x: clip; }
 .tc-last .stop { margin-left: .07em; }
 
 /* the wooden mouse, its button borrowed by the title */
-.ms { position: absolute; z-index: 3; left: calc(var(--col) + 40px); top: 100%; --u: clamp(22px, 2.2vw, 32px); width: calc(var(--u) * 10.4); height: calc(var(--u) * 7.5); margin-top: 6px; border: 0; padding: 0; background: none; cursor: grab; touch-action: none; border-radius: 8px; -webkit-tap-highlight-color: transparent; }
+.ms { position: absolute; z-index: 3; left: calc(50% - var(--u) * 5.2); top: 100%; width: calc(var(--u) * 10.4); height: calc(var(--u) * 7.5); margin-top: clamp(36px, 6.5vh, 64px); border: 0; padding: 0; background: none; cursor: grab; touch-action: none; border-radius: 8px; -webkit-tap-highlight-color: transparent; }
 .ms img { position: absolute; left: calc(var(--u) * -2.4); top: calc(var(--u) * -2.25); width: calc(var(--u) * 18); height: auto; pointer-events: none; }
 .ms picture { display: block; position: absolute; inset: 0; transition: scale .4s var(--spring), translate .4s var(--spring); } @media (hover: hover) and (pointer: fine) { .ms:not(.is-held):hover picture { scale: 1.018; translate: 0 -2px; } }
 .ms.is-held { cursor: grabbing; } :root[data-theme=dark] .ms { clip-path: inset(0 -12px 0 0 round 8px); }
@@ -50,8 +53,9 @@ html { scroll-padding-top: 20vh; overflow-x: clip; }
 :root[data-theme=dark] .btn:active { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2); }
 
 /* figures: no boxes. the thing itself on the same sheet, then a line about it */
-.tf { position: relative; width: 100%; margin: 72px 0 80px; }
-.tf figcaption { max-width: var(--col); margin-top: 28px; font: 400 var(--t-s)/1.5 var(--allo); color: var(--ink-2); text-wrap: pretty; }
+.tf { position: relative; width: 100%; margin: 72px 0 80px calc((var(--col) - var(--fig)) / 2); }
+.tf figcaption { margin-inline: auto; text-align: center; }
+.tf figcaption { max-width: var(--col); margin-top: 28px; font: 400 var(--t-s)/1.5 var(--allo); color: var(--ink-2); text-wrap: balance; }
 
 .cap { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
 .cap img { position: absolute; width: calc(var(--d) * 1.7143); height: calc(var(--d) * 1.7143); left: calc(var(--d) * -.710); top: calc(var(--d) * -.7145); max-width: none; }
@@ -124,8 +128,9 @@ html { scroll-padding-top: 20vh; overflow-x: clip; }
   :root { --pad: 30px; --col: min(620px, 100vw - 2 * var(--pad)); --fig: calc(100vw - 2 * var(--pad)); }
   .page:has(.tc) { padding-inline: var(--pad); }
   .tc { width: 100%; max-width: 760px; margin-inline: auto; }
-  .ms { --u: 24px; left: auto; right: 60px; top: calc(100% + 40px); }
-  .tt { margin-bottom: 280px; }
+  .tt { --u: 25px; margin-left: calc(50% - 50vw); } .tt h1 { font-size: min(10.4vw, 112px); }
+  .tf { margin-left: 0; }
+  .tc > :is(p, h2, .pn) { max-width: var(--col); margin-inline: auto; }
   /* the thread moves to the thumb's edge, only as a line; pressing the button says where you are */
   .th { left: auto; right: 13px; width: 1px; top: 20svh; height: 48svh; pointer-events: none; }
   .th::before { left: 0; } .th a { padding: 0; width: 0; }
@@ -133,6 +138,7 @@ html { scroll-padding-top: 20vh; overflow-x: clip; }
   /* the thread and the reading settings come with the dock and leave with it, so nothing but the text is there while you read down */
   .dot { transition: opacity .2s, visibility 0s; }
   .rd-tuck[data-dot=thread]:not(:has(.dot.is-held)) :is(.th, .dot) { opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s; }
+  .rd-tuck .rdock { opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s; }
   .aa { opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s; left: auto; right: 14px; top: calc(env(safe-area-inset-top) + 12px); bottom: auto; }
   .aa-p { left: auto; right: 0; bottom: auto; top: 56px; transform-origin: calc(100% - 22px) 0; }
   :root:not(.rd-tuck) .aa, .aa:has([aria-expanded=true]) { opacity: 1; visibility: visible; transition: opacity .2s; }
@@ -140,11 +146,10 @@ html { scroll-padding-top: 20vh; overflow-x: clip; }
 }
 @media (max-width: 700px) {
   :root { --pad: 24px; --t-b: calc(18px * var(--k)); }
-  .tc { line-height: 1.56; } .tt-c { display: none; } .tt-by time { display: block; } .by-hand { display: none; } .by-tap { display: inline; }
-  .tt { margin-top: 20px; } .pen-up .pen-t { margin-bottom: -8px; } .tt h1 { font-size: min(11.8vw, 66px); }
-  .ms { --u: 20px; right: 40px; } .tt { margin-bottom: 236px; }
-  .tc h2 { margin-top: 96px; }
-  .tc h2 { font-size: calc(27px * var(--k)); } .tc .tc-last { font-size: calc(32px * var(--k)); }
+  .tc { line-height: 1.56; } .tt-c { display: none; } .by-hand { display: none; } .by-tap { display: inline; }
+  .tt { margin-top: 20px; } .pen-up .pen-t { margin-bottom: -8px; } .tt h1 { font-size: min(17.8vw, 92px); line-height: .94; } .tt-br { display: inline; }
+  .tt { --u: 21px; margin-bottom: calc(var(--u) * 7.5 + 100px); } .ms { margin-top: 40px; }
+  .tc h2 { margin: 108px 0 18px; font-size: calc(33px * var(--k)) !important; } .tc > .tt + p { font-size: calc(22px * var(--k)); line-height: 1.4; } .tc .tc-last { font-size: calc(32px * var(--k)); }
   .tf { margin-block: 54px 60px; }
 }
 @media (prefers-reduced-motion: reduce) {
