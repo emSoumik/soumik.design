@@ -2,14 +2,16 @@
 // the blog's sky: one smooth gradient from black down to a last band of light, a few stars, and now and then one falling. nothing else.
 // all css, so it costs nothing while you read. inspired by how calm vldklsnkv.me is
 let s = 11; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-const stars = Array.from({ length: 54 }, (_, i) => ({ x: (r() * 100).toFixed(2), y: (r() ** 1.35 * 62).toFixed(2), d: i % 9 === 0 ? 2.4 : i % 3 === 0 ? 1.7 : 1.2, o: (.28 + r() * .5).toFixed(2), t: i % 6 === 0 ? (5 + r() * 5).toFixed(1) : 0 }));
+const stars = Array.from({ length: 70 }, (_, i) => ({ x: (r() * 100).toFixed(2), y: (r() ** 1.35 * 62).toFixed(2), d: i % 9 === 0 ? 2.4 : i % 3 === 0 ? 1.7 : 1.2, o: (.28 + r() * .5).toFixed(2), t: i % 6 === 0 ? (5 + r() * 5).toFixed(1) : 0 }))
+  // none behind the headline, where they'd read as dots in it
+  .filter((k) => +k.y < 27 || +k.y > 56 || +k.x < 9 || +k.x > 91);
 ---
 <div class="sk" aria-hidden="true">
   {stars.map((k) => <i class={k.t ? 'tw' : undefined} style={`left:${k.x}%;top:${k.y}%;width:${k.d}px;height:${k.d}px;--o:${k.o}${k.t ? `;--t:${k.t}s` : ''}`}></i>)}
   <b></b>
 </div>
 <style is:global>
-  .sk { --hz: 90svh; position: absolute; inset: 0 0 auto; height: calc(var(--hz) + 60px); overflow: hidden; background: linear-gradient(#030509 0%, #04050b 4%, #04060d 8%, #050710 12%, #060913 16%, #080c17 20%, #0a0e1b 24%, #0c1221 28%, #0f1526 32%, #12192c 36%, #161e32 40%, #1a2238 44%, #1f283e 48%, #252d45 52%, #2c344b 56%, #363b51 60%, #424355 64%, #504b59 68%, #625459 72%, #755b58 76%, #886153 80%, #a36245 84%, #b3633d 86%, #b45f38 88%, #ab5833 89%, #9d4c2c 90%, #883e24 91%, #672e1d 92%, #452016 93%, #2e1712 94%, #1e100e 95.5%, #120c0c 97%, #0b090b 98.5%, #08080a 100%); }
+  .sk { --hz: 82svh; position: absolute; inset: 0 0 auto; height: calc(var(--hz) + 11svh); overflow: hidden; background: linear-gradient(#030509 0%, #04050b 4%, #04060d 8%, #050710 12%, #060913 16%, #080c17 20%, #0a0e1b 24%, #0c1221 28%, #0f1526 32%, #12192c 36%, #161e32 40%, #1a2238 44%, #1f283e 48%, #252d45 52%, #2c344b 56%, #363b50 60%, #434355 64%, #544c57 68%, #675559 72%, #866055 76%, #ac6242 80%, #ac5a36 84%, #9a4c2d 86%, #894027 87.5%, #813c25 88%, #6f3420 89%, #5e2c1c 90%, #4e2519 91%, #411f16 92%, #341a13 93%, #291511 94%, #1c100e 95.5%, #130c0c 97%, #0c0a0b 98.5%, #08080a 100%); }
   .sk::after { content: ""; position: absolute; inset: 0; opacity: .13; mix-blend-mode: overlay; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 1.6 0 0 0 -.3'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E"); }
   .sk i { position: absolute; border-radius: 50%; background: #fff; opacity: var(--o); } .sk .tw { animation: sk-tw var(--t) ease-in-out infinite; } @keyframes sk-tw { 50% { opacity: .12; } }
   /* one falling star at a time, twice in 26 s, each across its own bit of sky */

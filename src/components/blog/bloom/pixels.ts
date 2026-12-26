@@ -36,8 +36,10 @@ void main(){
       if(on<.5)continue;
       col=q*(1.+(h(g+3.3)-.5)*.13);break;}
   }
-  if(col.r<0.)col=pick(p,0.);
+  if(col.r<0.){col=textureLod(A,uv(p),0.).rgb;if(wave>=0.)col=mix(textureLod(B,uv(p),0.).rgb,col,smoothstep(wave-res.y*.3,wave,length(p-at)));}
   if(split>=0.&&abs(p.x-split)<.75)col=mix(col,vec3(1),.9);
+  // the figure's flower stands in the page's own dark, not on a sheet
+  if(split>=0.){vec2 u=uv(p);vec3 bg=mix(textureLod(A,vec2(.03,u.y),6.).rgb,textureLod(A,vec2(.97,u.y),6.).rgb,smoothstep(.3,.7,u.x));if(abs(p.x-split)>=.75)col=max(col-bg*1.12,0.)+vec3(7.,8.,11.)/255.;}
   // a little grain, so the backdrop never bands
   o=vec4(col+(h(floor(gl_FragCoord.xy)+.5)-.5)*.018,1);
 }`;
@@ -47,24 +49,26 @@ export const BLOOMS: Bloom[] = [{ name: 'iris', heart: [.5, 0.56], low: 0.662 },
 
 export class Pixels {
   g: WebGL2RenderingContext; u: Record<string, WebGLUniformLocation | null> = {}; tex = new Map<string, Promise<WebGLTexture>>(); a!: WebGLTexture; b: WebGLTexture | null = null;
-  w = 0; hh = 0; dpr = 1; trail: { x: number; y: number; r: number; t: number }[] = []; wave = -1; at = [0, 0]; rest = 0; split = -1; heart: [number, number] = [.5, .55]; phone = false; raf = 0; t0 = 0; ready = false; done: (() => void) | null = null; seen = true;
+  w = 0; hh = 0; dpr = 1; trail: { x: number; y: number; r: number; t: number }[] = []; wave = -1; at = [0, 0]; rest = 0; split = -1; heart: [number, number] = [.5, .55]; phone = false; raf = 0; t0 = 0; ready = false; done: (() => void) | null = null; now: Bloom | null = null; sheet = 2; want = 0;
   constructor(public cv: HTMLCanvasElement, public ext: 'avif' | 'webp') {
     const g = cv.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power' }); if (!g) throw 0; this.g = g;
     const sh = (t: number, s: string) => { const x = g.createShader(t)!; g.shaderSource(x, s); g.compileShader(x); return x; }, P = g.createProgram()!; g.attachShader(P, sh(g.VERTEX_SHADER, VS)); g.attachShader(P, sh(g.FRAGMENT_SHADER, FS)); g.linkProgram(P);
     if (!g.getProgramParameter(P, g.LINK_STATUS)) throw new Error(g.getProgramInfoLog(P) ?? 'link'); g.useProgram(P); g.bindVertexArray(g.createVertexArray());
     for (const k of ['A', 'B', 'res', 'dpr', 'cell', 'sheet', 'wave', 'rest', 'split', 'seed', 'at', 'heart', 'trail']) this.u[k] = g.getUniformLocation(P, k); g.uniform1i(this.u.A, 0); g.uniform1i(this.u.B, 1);
-    new ResizeObserver(() => { this.size(); this.wake(); }).observe(cv); this.size(); cv.addEventListener('webglcontextlost', () => { this.ready = false; cv.style.opacity = '0'; });
+    new ResizeObserver(() => { const was = this.phone; this.size(); if (this.now && was !== this.phone && this.wave < 0) void this.show(this.now).catch(() => {}); else this.wake(); }).observe(cv); this.size(); cv.addEventListener('webglcontextlost', () => { this.ready = false; cv.style.opacity = '0'; });
   }
   size() { const w = this.cv.clientWidth, h = this.cv.clientHeight; if (!w || !h) return; this.w = w; this.hh = h; this.dpr = Math.min(devicePixelRatio || 1, 2); this.cv.width = Math.round(w * this.dpr); this.cv.height = Math.round(h * this.dpr); this.phone = w / h < .66; }
   mid(b: Bloom): [number, number] { return [b.heart[0], this.phone ? b.low : b.heart[1]]; }
+  async pic(key: string, ext: string) { const r = await fetch(`/assets/blog/bloom/${key}.${ext}`); if (!r.ok) throw new Error(key); return createImageBitmap(await r.blob()); }
   load(name: string) {
     const key = name + (this.phone ? '-p' : ''); let t = this.tex.get(key); if (t) return t;
-    t = (async () => { const i = await createImageBitmap(await fetch(`/assets/blog/bloom/${key}.${this.ext}`).then((r) => { if (!r.ok) throw new Error(key); return r.blob(); })); const { g } = this, x = g.createTexture()!; g.activeTexture(g.TEXTURE2); g.bindTexture(g.TEXTURE_2D, x); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA8, g.RGBA, g.UNSIGNED_BYTE, i); g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE); return x; })();
+    t = (async () => { const i = await this.pic(key, this.ext).catch(() => this.pic(key, 'webp')); const { g } = this, x = g.createTexture()!; g.activeTexture(g.TEXTURE2); g.bindTexture(g.TEXTURE_2D, x); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA8, g.RGBA, g.UNSIGNED_BYTE, i); g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE); return x; })();
     this.tex.set(key, t); t.catch(() => this.tex.delete(key)); return t;
   }
-  async show(b: Bloom) { this.a = await this.load(b.name); this.heart = this.mid(b); this.ready = true; this.draw(performance.now()); }
+  async show(b: Bloom) { const k = ++this.want, t = await this.load(b.name); if (k !== this.want) return; this.a = t; this.now = b; this.fit(b); this.ready = true; this.draw(performance.now()); }
+  fit(b: Bloom) { this.heart = this.mid(b); this.sheet = this.phone ? .5 : 2; }
   // a ring of pixels goes out from where you touched, and what it leaves behind is the next flower
-  async turn(b: Bloom, x: number, y: number) { const t = await this.load(b.name); if (still) { this.a = t; this.heart = this.mid(b); this.draw(0); return; } this.b = t; this.at = [x, y]; this.t0 = performance.now(); this.wave = 0; await new Promise<void>((r) => { this.done = () => { this.heart = this.mid(b); r(); }; this.wake(); }); }
+  async turn(b: Bloom, x: number, y: number) { if (still) return this.show(b); const shape = this.phone, t = await this.load(b.name); if (shape !== this.phone) return this.show(b);  this.b = t; this.at = [x, y]; this.t0 = performance.now(); this.wave = 0; await new Promise<void>((r) => { this.done = () => { this.now = b; if (shape !== this.phone) void this.show(b).then(r, () => r()); else { this.fit(b); r(); } }; this.wake(); }); }
   touch(x: number, y: number, r = 90) { if (still) return; const l = this.trail[this.trail.length - 1], t = performance.now(); if (l && Math.hypot(l.x - x, l.y - y) < 16 && t - l.t < 260) { l.t = Math.max(l.t, t - 90); this.wake(); return; } this.trail.push({ x, y, r, t }); if (this.trail.length > 14) this.trail.shift(); this.wake(); }
   wake() { if (!this.raf) this.raf = requestAnimationFrame((t) => this.tick(t)); }
   tick(t: number) {
@@ -74,7 +78,7 @@ export class Pixels {
   }
   draw(t: number) {
     if (!this.ready || !this.w) return; const { g, u } = this; g.viewport(0, 0, this.cv.width, this.cv.height); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, this.a); g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, this.b ?? this.a);
-    const sheet = this.phone ? 900 / 1800 : 2, s = Math.max(this.hh, this.w / sheet), k = new Float32Array(56); this.trail.forEach((q, i) => { const a = (t - q.t) / 1300, up = Math.min(1, a * 9); k.set([q.x, q.y, q.r * (.75 + .5 * a), Math.max(0, up * (1 - a) ** 1.4)], i * 4); });
+    const sheet = this.sheet, s = Math.max(this.hh, this.w / sheet), k = new Float32Array(56); this.trail.forEach((q, i) => { const a = (t - q.t) / 1300, up = Math.min(1, a * 9); k.set([q.x, q.y, q.r * (.75 + .5 * a), Math.max(0, up * (1 - a) ** 1.4)], i * 4); });
     g.uniform2f(u.res, this.w, this.hh); g.uniform1f(u.dpr, this.dpr); g.uniform1f(u.cell, this.w < 760 ? 4 : 5); g.uniform1f(u.sheet, sheet); g.uniform1f(u.wave, this.wave); g.uniform2f(u.at, this.at[0], this.at[1]); g.uniform1f(u.rest, this.rest); g.uniform1f(u.split, this.split); g.uniform1f(u.seed, 2.7);
     g.uniform2f(u.heart, this.w / 2 + (this.heart[0] - .5) * s * sheet, this.hh - (1 - this.heart[1]) * s); g.uniform4fv(u.trail, k); g.drawArrays(g.TRIANGLES, 0, 3);
   }
