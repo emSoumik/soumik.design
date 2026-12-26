@@ -4,7 +4,7 @@
 // same row its case study opens on), then two on one stage shape: Vayu (the phone app looping in a device, the watch
 // beside it) and Font Preview (its Quick Look demo looping). The page's closing is the site footer (src/components/SiteFoot.astro), not part of this section. Mochi (js/mochi.js) narrates from the corner; nothing here knows about her.
 // Night mode sets data-theme="dark" on <html>; the section turns pitch black from the same tokens.
-import { WHYCLUB, VAYU, FONTPREVIEW } from '../content.js';
+import { WHYCLUB, VAYU, FONTPREVIEW, READER } from '../content.js';
 import { icon } from '../icons.js';
 import { mountVayuFilm } from './vayu-film.js';
 import { ship } from './ship.js';
@@ -14,7 +14,10 @@ const A = (n) => `/assets/work/whyclub/${n}`;
 const V = (n) => `/assets/work/vayu/${n}`;
 // the vayu cover is the phone alone on the page, no card: one cut on white, one on the night's black
 const VY_ALT = 'Vayu on a phone: the hour dial is swiped, the Routes tab compares the walk, and the city changes so the sky and the air number turn from yellow to orange to purple.';
+const R = (n) => `/assets/work/reader/${n}`;
+const RD_ALT = 'Reader on a phone: a crowded row of tabs files into one list, a post opens as its author made it, a cluttered page becomes a quiet one, and it reads aloud with each sentence highlighted.';
 const F = (n) => `/assets/work/font-preview/${n}`;
+const FP_ALT = 'Font Preview: a Mac opens on a folder of identical font files, then each press of Space brings one out at poster size, with every weight, size and glyph.';
 
 function injectCSS() {
   if (document.getElementById('wk-css')) return;
@@ -33,7 +36,7 @@ const pic = (src, alt, w = 392, h = 848, sizes = '') => {
 // the poster is the video's background too: ios safari paints a starting clip blank until its first frame decodes
 // phones get the clips that have one (MOBILE) as a "-m" cut sized for a phone's stage, mp4 first: h.264 is decoded in
 // hardware on every phone, vp9 on cheap ones often isn't, and a software decode fights the night's canvases for the cpu
-const MOBILE = new Set([A('p-hero'), V('vy-cover-phone'), V('vy-cover-phone-night'), F('fp-demo')]);
+const MOBILE = new Set([R('reader-film'), R('reader-film-night'), A('p-hero'), V('vy-cover-phone'), V('vy-cover-phone-night'), F('fp-film'), F('fp-film-night')]);
 const PHONE = '(max-width: 640px)';
 const clip = (src, alt, poster = src, w = '', h = '') =>
   `<video muted loop playsinline disablepictureinpicture preload="none" poster="${poster}.webp" style="background:url(${poster}.webp) top / cover no-repeat"${w ? ` width="${w}" height="${h}"` : ''} aria-label="${alt}">${MOBILE.has(src) ? `<source media="${PHONE}" type="video/mp4" src="${src}-m.v2.mp4"><source media="${PHONE}" type="video/webm" src="${src}-m.v2.webm">` : ''}<source type="video/webm" src="${src}.v2.webm"><source type="video/mp4" src="${src}.v2.mp4"></video>`;
@@ -114,19 +117,35 @@ export function mountWork(section, { standalone = false } = {}) {
         </figure>
       </article>
 
+      <article class="wk-p" id="work-reader">
+        <header class="wk-head">
+          <${itemTag} class="wk-title" data-wk-r>Reader</${itemTag}>
+          <p class="wk-idx" data-wk-r>A reading app for web and Android</p>
+          <p class="wk-line" data-wk-r>I kept up with design engineers’ blogs across far too many tabs. Reader keeps them in one place, shows each post the way its author made it, and reads it aloud when you’d rather listen.</p>
+          <p class="wk-acts" data-wk-r>
+            <a class="wk-read" href="/projects/reader/">See how it works ${arrow}</a>
+            <a class="wk-link wk-gh" href="${READER.href}" target="_blank" rel="noopener">Open Reader ${out}</a>
+          </p>
+        </header>
+        <figure class="wk-fig" data-wk-r style="--d:.08s">
+          <div class="wk-stage wk-st-fp wk-st-flat">${clip(R('reader-film'), RD_ALT, R('reader-film-poster'), 1440, 900).replace('<video ', '<video class="wk-day" ')}${clip(R('reader-film-night'), '', R('reader-film-night-poster'), 1440, 900).replace('<video ', '<video class="wk-night" aria-hidden="true" ')}</div>
+          <figcaption class="wk-cap"><span>One quiet place to read.</span>Follow a blog once, and read or listen to what’s new.</figcaption>
+        </figure>
+      </article>
+
       <article class="wk-p" id="work-fontpreview">
         <header class="wk-head">
           <${itemTag} class="wk-title" data-wk-r>Font Preview</${itemTag}>
           <p class="wk-idx" data-wk-r>A macOS app, open source</p>
-          <p class="wk-line" data-wk-r>Quick Look for fonts on macOS. Select a font file in Finder, press Space, and see the whole font without installing it, WOFF2 included. I kept running into this myself, so I built it.</p>
+          <p class="wk-line" data-wk-r>Every font file looks the same, until you press Space. Quick Look for fonts on macOS shows the whole family without installing it, WOFF2 included. I kept running into this myself, so I built it.</p>
           <p class="wk-acts" data-wk-r>
             ${read('font-preview', 'Try it here')}
             <a class="wk-link wk-gh" href="${FONTPREVIEW.href}" target="_blank" rel="noopener">${GH}GitHub ${out}</a>
           </p>
         </header>
         <figure class="wk-fig" data-wk-r style="--d:.08s">
-          <div class="wk-stage wk-st-fp" data-pt-src="font-preview">${clip(F('fp-demo'), 'Font Preview running: a Finder window, a font selected, Space opening Quick Look on its sizes and glyphs, then dark mode and the next fonts.', F('fp-demo-poster'), 1440, 900)}</div>
-          <figcaption class="wk-cap"><span>Press Space on a font file.</span>The family set in itself, every size, then every glyph. Day or night, from a switch in the corner.</figcaption>
+          <div class="wk-stage wk-st-fp wk-st-flat" data-pt-src="font-preview">${clip(F('fp-film'), FP_ALT, F('fp-film-poster'), 1440, 900).replace('<video ', '<video class="wk-day" ')}${clip(F('fp-film-night'), '', F('fp-film-night-poster'), 1440, 900).replace('<video ', '<video class="wk-night" aria-hidden="true" ')}</div>
+          <figcaption class="wk-cap"><span>Look before you install.</span>The family set in itself: every weight, every size, every glyph, Devanagari too.</figcaption>
         </figure>
       </article>
 
@@ -391,7 +410,7 @@ const STYLE = `
 .wk-lineup li.is-main { width: 17.5cqw; }
 /* a name is only as wide as its word, like the case study's, so the page transition carries it across unstretched */
 .wk-lineup .wk-cap span { width: fit-content; margin-inline: auto; }
-/* the lineup's entrance: played once when the row is in view — home settles, then the four spring out from behind it.
+/* the lineup's entrance: played once when the row is in view:home settles, then the four spring out from behind it.
    the observer above adds .is-out; the stagger comes from --t, the spring from the linear() curve.
    every phone rests at transform none, because the page transition carries them on into the case study.
    --x: how far its slot sits from home's middle, so it can start stacked behind home. */
@@ -420,7 +439,7 @@ const STYLE = `
 .wk-st-flat .wk-night { display: none; }
 :root[data-theme="dark"] .wk-st-flat .wk-day { display: none; }
 :root[data-theme="dark"] .wk-st-flat .wk-night { display: block; }
-/* font preview: the demo fills the stage; its desktop carries its own colour */
+/* font preview: the film fills the stage, flat on the page like vayu */
 .wk-st-fp video { position: absolute; inset: 0; }
 
 /* phones: one column, composed on its own */

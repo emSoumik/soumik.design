@@ -29,18 +29,18 @@ const items = [
   {
     id: 'loading', title: 'Waiting looks like where you’re going', line: 'A wireframe of the page you tapped, not a spinner.',
     paras: [
-      'Tap a link and WhyClub works out what kind of page you asked for from its address: the shop, a product, a policy, your account. If it isn’t ready in 350ms, a wireframe of that page fades in, with the product’s name already there if you tapped a card.',
-      'The wireframe is drawn in the page’s own layout, so the real photos have somewhere to land. If a page hangs for ten seconds, the browser’s own load takes over instead of leaving you on a stuck screen.',
+      'Tap a link and WhyClub works out what kind of page you asked for from its address: the shop, a product, a policy, or your account. Prefetched pages skip the loader; if a cold navigation is still pending after 120 ms, a wireframe of that page fades in with the product name already there if you tapped a card.',
+      'The wireframe matches the page’s own layout so real photos have somewhere to land. If a navigation stalls past 30 seconds, the loading view offers a retry.',
     ],
-    specs: [['Wireframe after', '350ms'], ['Fade in', '120ms'], ['Gives up after', '10 seconds'], ['Page kinds', 'home, shop, product, policy, contact, story, account, track order, other']],
+    specs: [['Wireframe after', '120 ms'], ['Fade in', '180 ms'], ['Retry offered after', '30 seconds'], ['Page kinds', 'home, shop, product, doc, contact, story, account, track, page']],
   },
   {
-    id: 'entrance', title: 'The entrance', line: 'Black, the wordmark, then the hero comes up.',
+    id: 'entrance', title: 'The entrance', line: 'Black, the wordmark, then the hero opens along its italic.',
     paras: [
-      'The first visit opens on black with the wordmark, then the hero comes up behind it. It plays once per visit, never on every page.',
-      'It waits for the hero image to decode before it opens, and a safety timer clears it after 8 seconds either way, so a slow connection never leaves you behind black.',
+      'The first visit opens on black with the wordmark, then dissolves along the wordmark’s italic as soon as the hero image finishes decoding. There is no artificial hold, and it plays once per session.',
+      'A 15 second safety fallback clears the overlay if a connection stalls, so a visitor never gets stuck behind black.',
     ],
-    specs: [['Opening', '1.55 seconds'], ['Plays', 'once per browser session'], ['Clears itself after', '8 seconds at most']],
+    specs: [['Finish transition', '140 ms once hero decodes'], ['Plays', 'once per browser session'], ['Safety fallback', '15 seconds']],
   },
   {
     id: 'footer', title: 'A footer with an index', line: 'Point at a link and its number slides in.',
@@ -66,7 +66,7 @@ const passSections = [
   ['One shader, four scenes', 'The colour band at the top is one fragment shader, written by hand in WebGL, that draws a different scene for each stage. It’s live light, not a video. It pauses when it’s off screen and draws a single still frame for reduced motion.'],
   ['What moves it', 'Courier updates from Shiprocket and payments from Razorpay arrive by webhook, and each one moves the order to its next stage. The pass only says what has happened: the progress fill ends at the stop your order is on, never ahead of it, and eases on to the next one instead of jumping.'],
   ['The rest of the card', 'Up next is written in the future tense, so the pass never says packed before it is. With nothing left to come, it says Complete. The barcode is just for looks: it’s drawn from the pass number, so every pass gets its own.'],
-  ['Around the store', 'The same hand-written shaders turn up elsewhere: riso-style badges for the beta pass, a dithered asterisk, and a 404 page where a prism splits the light.'],
+  ['Around the store', 'That same playful layer turns up in the beta drop pass shader and the 404 page, which was rebuilt into Stack the Drop, an isometric brick-stacking game using the store’s tees.'],
 ];
 const passSpecs = [
   ['Stages', 'Confirmed, Packed, Shipped, Delivered'],

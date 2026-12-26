@@ -19,12 +19,12 @@ const phones = [
   { src: A + 'm-02', name: 'Shop', does: 'Two to a row. The + on each card is quick add.', alt: 'The shop on a phone: a two-column grid of tees with prices.' },
   { src: A + 'm-04', name: 'Quick add', does: 'Photos, price and size, without leaving the shop.', alt: 'Quick add open over the shop: Inner Child photos, the price, sizes with M picked, and Add to bag.' },
   { src: A + 'p-hero', video: true, name: 'Home', does: 'One drop per screen. Swipe for the next.', alt: 'The home page on a phone, swiping between drops.', tile: 1 },
-  { src: A + 'm-03', name: 'Product', does: 'Pick a size, or open the size guide.', alt: 'The product page on a phone for the Please, I’m a Star tee.' },
+  { src: A + 'm-03', name: 'Product', does: 'Model photo up top, one buy bar below.', alt: 'The product page on a phone for the Please, I’m a Star tee: model photo pinned at the top, size picker and tabbed details rising as a sheet, and one solid buy bar at the bottom.' },
   { src: A + 'm-cart', name: 'Bag', does: 'A free pair of socks, one tap to add.', alt: 'The bag with one Please, I’m a Star tee, a free socks offer and the order summary.' },
 ];
 // each tile is a neutral surface with its screen standing in it; a faint blur of colour behind (t1..t3)
 const tiles = [
-  { title: 'The details rise over the tee', desc: 'On a product page the details come up as a sheet over the photo, so the tee stays on screen while you read.', screen: { src: A + 'm-03', alt: 'The product page on a phone for the Please, I’m a Star tee.' } },
+  { title: 'Quick add, grown up', desc: 'The 4:5 photo pins at the top, details rise over it as a sheet, and one solid buy bar replaces the site dock.', screen: { src: A + 'm-03', alt: 'The product page on a phone for the Please, I’m a Star tee.' } },
   { title: 'Every drop gets the whole screen', desc: 'A campaign photo per drop, with the tee’s name across it.' },
   { title: 'The bag, kept short', desc: 'Each piece on one line, the total under it, then checkout.', screen: { src: A + 'm-cart', alt: 'The bag with one Please, I’m a Star tee, a free socks offer and the order summary.' } },
 ];
@@ -32,13 +32,13 @@ const tiles = [
 <section class="open" aria-label="Overview" data-pt-lineup="whyclub">
   <div class="stage">
     <header class="hero">
-      <p class="eyebrow"><a href="/projects/">case study</a><span aria-hidden="true">·</span>{year}</p>
+      <p class="eyebrow"><a href="/projects/">Case study</a><span aria-hidden="true">·</span><span>{year}</span></p>
       <h1>{title}</h1>
       <p class="lede">{summary}</p>
       <dl class="facts">
         <div><dt>Role</dt><dd>{role}</dd></div>
         {tags.length > 0 && <div class="scope"><dt>Scope</dt><dd>{tags.join(', ')}</dd></div>}
-        {link && <div><dt>Live</dt><dd><a href={link} target="_blank" rel="noopener">{domain} <span aria-hidden="true">↗</span></a></dd></div>}
+        {link && <div class="live"><dt>Live</dt><dd><a href={link} target="_blank" rel="noopener">{domain} <span aria-hidden="true">↗</span></a></dd></div>}
       </dl>
     </header>
 
@@ -87,22 +87,23 @@ const tiles = [
 <style>
   .open { position: relative; width: 100vw; margin: calc(clamp(48px, 9vw, 112px) * -.5) 0 0 calc(50% - 50vw); }
   .stage { position: relative; }
-  .hero { max-width: 760px; margin: 0 auto; padding: 0 var(--gut); text-align: center; }
-  .hero h1 { font: 500 clamp(40px, 6.4vw, 72px)/1 var(--display); letter-spacing: -.03em; margin-top: 18px; text-wrap: balance; }
-  .hero .lede { font: 400 clamp(17px, 1.9vw, 20px)/1.5 var(--display); color: var(--ink-2); margin: 16px auto 0; max-width: 34em; text-wrap: balance; }
-  /* the facts a case study opens with: role, scope, the live site */
-  .facts { display: flex; justify-content: center; gap: 12px 32px; margin: 22px 0 0; font: 400 13px/1.45 var(--display); text-align: left; }
-  .facts dt { color: var(--ink-3); font-size: 12px; }
-  .facts dd { margin: 2px 0 0; color: var(--ink-2); }
-  .facts .scope dd { max-width: 22em; text-wrap: pretty; }
-  .hero .facts a { color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
-  .eyebrow { justify-content: center; }
-  .eyebrow a, .hero .facts a { position: relative; z-index: 1; display: inline-block; padding-block: 15px; margin-block: -15px; }
-  /* the live link: its underline darkens and its arrow leans the way it goes, like the home page's */
-  .hero .facts a { transition: text-decoration-color .2s; }
+  .hero { max-width: 780px; margin: 0 auto; padding: 0 var(--gut); text-align: center; }
+  .eyebrow { justify-content: center; gap: 6px; font: 500 12.5px/1.3 var(--display); letter-spacing: .01em; text-transform: none; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .hero h1 { font: 500 clamp(44px, 6.2vw, 76px)/.98 var(--display); letter-spacing: -.036em; margin-top: 14px; text-wrap: balance; }
+  .hero .lede { font: 400 clamp(16px, 1.5vw, 18.5px)/1.52 var(--display); color: var(--ink-2); margin: 14px auto 0; max-width: 38em; text-wrap: balance; }
+  /* refined centered metadata strip under a hairline rule */
+  .facts { display: grid; grid-template-columns: minmax(136px, auto) minmax(0, 1.8fr) minmax(108px, auto); gap: 12px 36px; max-width: 680px; margin: 22px auto 0; padding-top: 16px; border-top: 1px solid var(--line); font: 400 13.5px/1.45 var(--display); text-align: left; }
+  .facts dt { color: var(--ink-3); font: 500 10.5px/1 var(--display); letter-spacing: .08em; text-transform: uppercase; }
+  .facts dd { margin: 6px 0 0; color: var(--ink); }
+  .facts .scope dd { color: var(--ink-2); max-width: 32em; text-wrap: pretty; }
+  .hero .facts a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  .eyebrow a, .hero .facts a { position: relative; z-index: 1; display: inline-block; padding-block: 14px; margin-block: -14px; }
+  .eyebrow a { transition: color .2s var(--ease); }
+  @media (hover: hover) and (pointer: fine) { .eyebrow a:hover { color: var(--ink); } }
+  .hero .facts a { transition: text-decoration-color .2s var(--ease); }
   .hero .facts a > span { display: inline-block; transition: transform .4s cubic-bezier(.3, 1.4, .5, 1); }
   @media (hover: hover) and (pointer: fine) { .hero .facts a:hover { text-decoration-color: currentColor; } .hero .facts a:hover > span { transform: translate(2px, -2px); } }
-  @media (prefers-reduced-motion: reduce) { .hero .facts a > span { transition: none; } .hero .facts a:hover > span { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .hero .facts a > span, .eyebrow a { transition: none; } .hero .facts a:hover > span { transform: none; } }
 
   /* the line under a screen: its name, then what you do there, small and quiet */
   .cap { font: 400 12px/1.45 var(--display); color: var(--ink-3); text-align: center; text-wrap: balance; }
@@ -141,16 +142,9 @@ const tiles = [
   .still li.main { width: min(16.5vw, 240px); }
   .still .cap { margin-top: 18px; }
 
-  /* wide screens: the title and summary on the left, the facts beside them, so the five and their names fit under
-     them in the first screen at the home page's size */
-  @media (min-width: 900px) {
-    .hero { max-width: calc(880px + var(--gut) * 2); display: grid; grid-template-columns: minmax(0, 1fr) 240px; column-gap: 56px; text-align: left; }
-    .hero > :not(.facts) { grid-column: 1; }
-    .eyebrow { justify-content: flex-start; }
-    .hero h1 { font-size: clamp(48px, 5.4vw, 64px); margin-top: 16px; }
-    .hero .lede { font-size: 18px; margin: 14px 0 0; text-wrap: pretty; }
-    .facts { grid-column: 2; grid-row: 1 / span 3; align-self: end; display: grid; gap: 12px; margin: 0; }
-    .facts .scope dd { max-width: none; }
+  /* keep the hero centered across tablet and desktop so the five phones sit cleanly beneath it */
+  @media (min-width: 641px) and (max-width: 899px) {
+    .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 24px; }
   }
   @media (max-width: 760px) {
     .ghead { display: block; } .ghead p { margin-top: 10px; }
@@ -163,7 +157,7 @@ const tiles = [
   .open.scene { height: 320vh; }
   .open.scene.reel { height: 440vh; height: 440svh; }
   .scene .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; overflow: clip; }
-  .scene .hero { position: absolute; left: 0; right: 0; top: clamp(24px, 7vh, 72px); }
+  .scene .hero { position: absolute; left: 0; right: 0; top: clamp(18px, 4.5vh, 48px); }
   .scene .still { display: none; }
   .scene .grid { position: absolute; left: 50%; translate: -50% 0; top: clamp(32px, 9vh, 96px); margin: 0; }
   .scene .floats { display: block; position: absolute; inset: 0; pointer-events: none; }
@@ -222,7 +216,7 @@ const tiles = [
     .eyebrow { justify-content: flex-start; }
     .hero h1 { font-size: 46px; margin-top: 14px; }
     .hero .lede { font-size: 17px; margin: 12px 0 0; text-wrap: pretty; }
-    .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; margin-top: 20px; }
+    .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; margin-top: 18px; padding-top: 14px; }
     .facts .scope { grid-column: 1 / -1; grid-row: 2; }
     .open:not(.scene) .stage { display: flex; flex-direction: column; }
     .open:not(.scene) .grid { order: 1; width: 100%; margin-top: 56px; padding: 0 16px; }

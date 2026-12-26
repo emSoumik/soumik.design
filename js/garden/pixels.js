@@ -312,7 +312,7 @@ export function createGarden(canvas, opts = {}) {
   let raf = 0, visible = true, destroyed = false, breeze = null, breezeT = 0, sparkT = 0, dirty = true, growing = false;
   const cap = () => cssW <= 640 ? FULL.phone : FULL.desk;
   const api = { onChange: opts.onChange, plant, patches: () => live.map(pub), flowerAt: (x, y, slop) => { const f = hit(x, y, slop); return f && pub(f); },
-    press, release, hover, peek, clear, destroy, count: () => live.length, cap, _stats: { frames: 0 } };
+    press, release, hover, peek, clear, destroy, count: () => live.length, cap, unit: () => cell, _stats: { frames: 0 } };
   const pub = f => ({ id: f.id, kind: f.kind, form: f.form, x: f.x, y: f.y, flowers: [{ x: f.x, y: f.y, r: f.r * f.u + 2 }] });
   const unit = () => cell;
   const changed = () => api.onChange?.(api.patches());

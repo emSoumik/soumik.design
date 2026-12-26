@@ -1,14 +1,13 @@
 ---
-// the dock's six springs as a table you can pick from, with the picked one's curve drawn above it. the live dock's own
-// moves pick their row as they happen (vault.ts), so the curve follows the demo. durations are what springEasing
-// computes for each spec: the last moment the spring is more than 0.001 from rest
-const SPRINGS: [string, number, number, string][] = [
-  ['open', 0.4, 0.82, 'Bar or pill to a panel'],
-  ['switch', 0.34, 0.9, 'One panel to another'],
-  ['close', 0.28, 1, 'A panel back to the bar'],
-  ['collapse', 0.42, 1, 'Bar to pill'],
-  ['expand', 0.38, 1, 'Pill to bar'],
-  ['resize', 0.3, 1, 'Labels dropping or coming back'],
+// the dock's six springs as one compact interactive instrument. the live dock's moves select their preset as they run
+// (vault.ts). durations are what springEasing computes: the last moment the spring is more than 0.001 from rest
+const SPRINGS: [string, number, number, string, string][] = [
+  ['open', 0.4, 0.82, 'Bar or pill to a panel', 'Overshoots 1.1%'],
+  ['switch', 0.34, 0.9, 'One panel to another', 'Barely overshoots'],
+  ['close', 0.28, 1, 'Panel back to the bar', 'Fastest, no overshoot'],
+  ['collapse', 0.42, 1, 'Bar to pill', 'Critically damped'],
+  ['expand', 0.38, 1, 'Pill to bar', 'Critically damped'],
+  ['resize', 0.3, 1, 'Labels dropping or returning', 'Critically damped'],
 ];
 const ms = (r: number, z: number) => {
   const o = (2 * Math.PI) / r;
@@ -21,24 +20,46 @@ const ms = (r: number, z: number) => {
   for (let t = 0; t <= 3; t += 0.001) if (Math.abs(1 - p(t)) > 0.001) last = t;
   return Math.round((last + 0.001) * 1000);
 };
+const init = SPRINGS[0];
+const initMs = ms(init[1], init[2]);
 ---
 <figure class="dsp" data-springs>
-  <svg class="dsp-plot" viewBox="0 0 320 132" aria-hidden="true">
-    <line class="dsp-rest" x1="0" x2="320" y1="24" y2="24" />
-    <line class="dsp-rest" x1="0" x2="320" y1="120" y2="120" />
-    <path class="dsp-curve" d="" />
-    <circle class="dsp-dot" r="4" cx="0" cy="120" />
-  </svg>
-  <table class="dsp-t">
-    <thead><tr><th scope="col">Spring</th><th scope="col">Response</th><th scope="col">Damping</th><th scope="col">Settles</th></tr></thead>
-    <tbody>
-      {SPRINGS.map(([name, r, z, use], i) => (
-        <tr data-spring={name} data-r={r} data-z={z} data-ms={ms(r, z)} data-on={i === 0 ? '' : undefined}>
-          <th scope="row"><button type="button" aria-pressed={String(i === 0)}>{name[0].toUpperCase() + name.slice(1)}</button><span>{use}</span></th>
-          <td>{r} s</td><td>{z}</td><td>{ms(r, z)} ms</td>
-        </tr>
+  <div class="dsp-top">
+    <span class="dsp-k">Spring curve</span>
+    <div class="dsp-pills" role="radiogroup" aria-label="Spring preset">
+      {SPRINGS.map(([name, r, z, use, note], i) => (
+        <button
+          type="button"
+          role="radio"
+          aria-checked={String(i === 0)}
+          tabindex={i === 0 ? 0 : -1}
+          data-spring={name}
+          data-r={r}
+          data-z={z}
+          data-ms={ms(r, z)}
+          data-use={use}
+          data-note={note}
+          data-on={i === 0 ? '' : undefined}
+        >{name[0].toUpperCase() + name.slice(1)}</button>
       ))}
-    </tbody>
-  </table>
-  <figcaption>Pick a spring to draw it. The dock's own moves pick theirs as they happen.</figcaption>
+    </div>
+  </div>
+  <div class="dsp-canvas">
+    <svg class="dsp-plot" viewBox="0 0 480 132" aria-hidden="true">
+      <line class="dsp-rest" x1="28" x2="468" y1="28" y2="28" />
+      <line class="dsp-zero" x1="28" x2="468" y1="112" y2="112" />
+      <text class="dsp-ax" x="20" y="31.5" text-anchor="end">1.0</text>
+      <text class="dsp-ax" x="20" y="115.5" text-anchor="end">0</text>
+      <text class="dsp-ax" x="28" y="128" text-anchor="start">0</text>
+      <text class="dsp-ax" data-dsp-mid x="248" y="128" text-anchor="middle">{Math.round(initMs / 2)} ms</text>
+      <text class="dsp-ax" data-dsp-end x="468" y="128" text-anchor="end">{initMs} ms</text>
+      <path class="dsp-area" d="" />
+      <path class="dsp-curve" d="" />
+      <circle class="dsp-dot" r="4" cx="28" cy="112" />
+    </svg>
+  </div>
+  <div class="dsp-foot">
+    <span class="dsp-use" data-dsp-use>{init[3]} · {init[4]}</span>
+    <span class="dsp-spec" data-dsp-spec><b>{init[1].toFixed(2)} s</b> response · <b>{init[2].toFixed(2)}</b> damping · <b>{initMs} ms</b></span>
+  </div>
 </figure>

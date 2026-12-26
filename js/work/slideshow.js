@@ -15,13 +15,11 @@ export const SCREENS = {
     { src: asset('d-01.avif'), alt: 'WhyClub home page: a full-bleed campaign hero with the new drop', label: 'Home', path: '', tint: ['#7f9bc9', '#b9c9e6'] },
     { src: asset('d-02.avif'), alt: 'WhyClub shop page: a clean grid of tees with prices', label: 'Shop', path: '/shop', tint: ['#a88f82', '#ddd3c9'] },
     { src: asset('d-03.avif'), alt: 'WhyClub product page for the Please, I’m a Star tee', label: 'Product', path: '/products/please-im-a-star', tint: ['#7a70c4', '#b392c0'] },
-    { src: asset('d-05.avif'), alt: 'WhyClub 404 page: a prism splitting light through a 4-triangle-4', label: '404', path: '/nope', tint: ['#5b8c68', '#7a5ea8'] },
   ],
   phone: [
     { src: asset('m-01.avif'), alt: 'WhyClub home on a phone: the campaign hero with the new drop', label: 'Home', path: '', tint: ['#7f9bc9', '#c9d8f0'] },
     { src: asset('m-02.avif'), alt: 'WhyClub shop on a phone: a two-column grid of tees', label: 'Shop', path: '/shop', tint: ['#a88f82', '#ddd3c9'] },
     { src: asset('m-03.avif'), alt: 'WhyClub product page on a phone with the Please, I’m a Star tee', label: 'Product', path: '/products/please-im-a-star', tint: ['#7a70c4', '#b392c0'] },
-    { src: asset('m-05.avif'), alt: 'WhyClub 404 on a phone: a prism splitting light', label: '404', path: '/nope', tint: ['#5b8c68', '#7a5ea8'] },
   ],
 };
 

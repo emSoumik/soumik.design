@@ -115,7 +115,7 @@ const faces = here.startsWith('/blog/')
 <SiteFoot />
 {import.meta.env.DEV && (
   <script>
-    // local-only Agentation toolbar — same path as the home page, never ships
+    // local-only Agentation toolbar,same path as the home page, never ships
     import('../../js/agentation-dev.js').catch((err) => console.warn('[dev]', err));
   </script>
 )}

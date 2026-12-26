@@ -4,14 +4,14 @@
 import Base from '../../layouts/Base.astro';
 import { published } from '../../lib/content';
 import { cardFor } from '../../lib/og';
-import { WHYCLUB, VAYU, FONTPREVIEW } from '../../../js/content.js';
+import { WHYCLUB, VAYU, FONTPREVIEW, READER } from '../../../js/content.js';
 import { icon } from '../../../js/icons.js';
 
 const work = await published('work');
 const cases = work.map((e) => e.id);
 const card = await cardFor('projects');
 ---
-<Base noindex={!work.some((p) => !p.data.draft)} image={card} title="Projects" description="Projects by Soumik Halder, a design engineer: WhyClub, Vayu and Font Preview, each designed and then built.">
+<Base noindex={!work.some((p) => !p.data.draft)} image={card} title="Projects" description="Projects by Soumik Halder, a design engineer: WhyClub, Vayu, Reader and Font Preview, each designed and then built.">
   <section id="projects" aria-label="Projects" data-cases={cases.join(' ') || undefined}>
     <div class="wk-ssr">
       <a class="wk-back" href="/"><Fragment set:html={icon('left')} /><span>Back to home</span></a>
@@ -35,6 +35,15 @@ const card = await cardFor('projects');
         <p class="wk-acts">
           {cases.includes('vayu') && <a href="/projects/vayu/">Read the case study</a>}
           <a href={VAYU.href} target="_blank" rel="noopener">Devpost</a>
+        </p>
+      </article>
+      <article class="wk-p">
+        <h2 class="wk-title">Reader</h2>
+        <p class="wk-idx">A reading app for web and Android</p>
+        <p class="wk-line">I kept up with design engineers’ blogs across far too many tabs. Reader keeps them in one place, shows each post the way its author made it, and reads it aloud when you’d rather listen.</p>
+        <p class="wk-acts">
+          <a href="/projects/reader/">See how it works</a>
+          <a href={READER.href} target="_blank" rel="noopener">Open Reader</a>
         </p>
       </article>
       <article class="wk-p">

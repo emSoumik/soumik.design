@@ -1,0 +1,194 @@
+---
+// PROTOTYPE (about lab) take 5 · telescope: the whole story as a letter, skimmed by default. each paragraph keeps
+// only its SKIM phrases; the words in between fold into small "…" buttons that open in place. one control switches
+// between "Skim" and "Read it all". the same text, never swapped. plan: ./ROUND2.md
+import '../../../components/about/marks.css';
+import './v5.css';
+import Tags from '../../../components/about/Tags.astro';
+import { BRIEF, FULL, MARKS, ME, PEEKS, SKIM, WHYCLUB } from '../../../components/about/copy';
+
+const RAIL = [
+  { id: 'start', label: 'About me' },
+  { id: 'whyclub', label: 'Building' },
+  { id: 'fontpreview', label: 'Small problems' },
+  { id: 'interests', label: 'Interests' },
+];
+
+// ---- the splitter: cut a paragraph's html into skim runs (kept), folded runs and plain punctuation, only at
+// top-level text so a tag is never cut. a phrase inside an element keeps that whole element as its skim run
+type Run = { k: 'k' | 'f' | 't'; html: string };
+const VOID = /^<(?:img|br|wbr|hr|source|input)\b/i;
+const TAG = /<[^>]*>/g;
+
+const balanced = (h: string) => {
+  let d = 0;
+  for (const t of h.match(TAG) || []) {
+    if (t[1] === '/') d--;
+    else if (!VOID.test(t) && !t.endsWith('/>')) d++;
+    if (d < 0) return false;
+  }
+  return d === 0;
+};
+
+function split(html: string): Run[] {
+  const texts: { s: number; e: number; d: number; el: number }[] = [];
+  const els = new Map<number, number>();
+  let d = 0, at = 0, open = -1;
+  for (const t of html.match(/<[^>]*>|[^<]+/g) || []) {
+    const s = at;
+    at += t.length;
+    if (t[0] !== '<') { texts.push({ s, e: at, d, el: open }); continue; }
+    if (t[1] === '/') { d--; if (d === 0) els.set(open, at); }
+    else if (!VOID.test(t) && !t.endsWith('/>')) { if (d === 0) open = s; d++; }
+  }
+  const ranges: [number, number][] = [];
+  for (const ph of SKIM) {
+    for (const t of texts) {
+      const i = html.slice(t.s, t.e).indexOf(ph);
+      if (i < 0) continue;
+      if (t.d === 0) ranges.push([t.s + i, t.s + i + ph.length]);
+      else if (els.has(t.el)) ranges.push([t.el, els.get(t.el)!]);
+      break;
+    }
+  }
+  ranges.sort((a, b) => a[0] - b[0]);
+  const merged: [number, number][] = [];
+  for (const r of ranges) {
+    const last = merged[merged.length - 1];
+    if (last && r[0] <= last[1]) last[1] = Math.max(last[1], r[1]);
+    else merged.push([...r]);
+  }
+  const runs: Run[] = [];
+  const gap = (h: string) => {
+    if (!h) return;
+    // punctuation and spaces stay visible; anything with words or a link folds
+    const fold = /[\p{L}\p{N}]/u.test(h.replace(TAG, '')) || /<(?:a|img|button)\b/.test(h);
+    const prev = runs[runs.length - 1];
+    if (fold && prev?.k === 'f') prev.html += h;
+    else runs.push({ k: fold ? 'f' : 't', html: h });
+  };
+  let pos = 0;
+  for (const [s, e] of merged) {
+    gap(html.slice(pos, s));
+    runs.push({ k: 'k', html: html.slice(s, e) });
+    pos = e;
+  }
+  gap(html.slice(pos));
+  // never ship a cut tag: if anything is off, the paragraph folds whole
+  if (runs.map((r) => r.html).join('') !== html || !runs.every((r) => balanced(r.html))) return [{ k: 'f', html }];
+  return runs;
+}
+
+let n = 0;
+const fold = (inner: string) => {
+  const id = `t5-r-${n++}`;
+  return `<button type="button" class="t5-f" aria-expanded="false" aria-controls="${id}" aria-label="Show the words in between"><span class="t5-dots" aria-hidden="true">…</span></button><span class="t5-r" id="${id}" hidden>${inner}</span>`;
+};
+const render = (runs: Run[]) =>
+  runs.map((r) => (r.k === 'k' ? `<span class="t5-k">${r.html}</span>` : r.k === 'f' ? fold(r.html) : r.html)).join('');
+
+// the brief's phrase, with its footnote number right after it
+const PHRASE = 'the problem statement itself';
+const phrase = (html: string) =>
+  html.replace(PHRASE, `<span class="ph" data-ph>${PHRASE}</span><button type="button" class="fn" data-fn aria-expanded="false" aria-controls="t5-brief" aria-label="Footnote 1, the problem statement">1</button>`);
+
+type Item =
+  | { t: 'h'; id: string; text: string }
+  | { t: 'p'; html: string }
+  | { t: 'brief' }
+  | { t: 'proof'; id: string }
+  | { t: 'go'; key: string; text: string };
+
+const items: Item[] = [];
+FULL.sections.forEach((s, si) => {
+  const title = si === 0 ? FULL.title : s.title;
+  if (title) items.push({ t: 'h', id: s.id, text: title });
+  for (const b of s.blocks) {
+    if (b.t === 'p') items.push({ t: 'p', html: render(split(phrase(b.html))) });
+    else if (b.t === 'proof') items.push({ t: 'proof', id: `t5-r-${n++}` });
+    else items.push(b);
+  }
+});
+
+const o = WHYCLUB.order;
+---
+<div class="t5" data-mode="skim">
+  <div class="t5-main">
+    <nav class="t5-rail" aria-label="On this page">
+      <ol>
+        {RAIL.map((r) => <li><a href={`#t5-s-${r.id}`} data-rail={r.id}>{r.label}</a></li>)}
+      </ol>
+    </nav>
+
+    <header class="t5-head">
+      <h1>Hi, I’m {ME.name},</h1>
+      <p class="t5-role">{ME.role}, {ME.place}</p>
+      <Tags class="t5-tags" label={false} />
+      <div class="t5-me" data-live data-pt-me>
+        <picture>
+          <source srcset={`${ME.live.poster}.avif`} type="image/avif" />
+          <img src={`${ME.live.poster}.webp`} width={ME.live.w} height={ME.live.h} alt={ME.live.alt} fetchpriority="high" decoding="async" />
+        </picture>
+        <video muted playsinline preload="none" aria-hidden="true" tabindex="-1">
+          <source src={`${ME.live.src}.webm`} type="video/webm" />
+          <source src={`${ME.live.src}.mp4`} type="video/mp4" />
+        </video>
+      </div>
+      <div class="t5-seg" role="group" aria-label="How much to read">
+        <button type="button" data-set="skim" aria-pressed="true">Skim</button>
+        <button type="button" data-set="all" aria-pressed="false">Read it all</button>
+        <span class="t5-seg-u" aria-hidden="true"></span>
+      </div>
+    </header>
+
+    <div class="t5-letter">
+      {items.map((it) => {
+        if (it.t === 'h') return <h2 id={`t5-s-${it.id}`} data-b tabindex="-1">{it.text}</h2>;
+        if (it.t === 'p') return <p data-b set:html={it.html} />;
+        if (it.t === 'go') return (
+          <p class="t5-go" data-b><a class="lk" href={PEEKS[it.key].href} data-peek={it.key}><Fragment set:html={MARKS[it.key] || ''} /><span class="lt">{it.text}</span></a></p>
+        );
+        if (it.t === 'brief') return (
+          <aside class="t5-brief" id="t5-brief" data-b aria-label="Footnote 1" inert>
+            <div class="t5-brief-in">
+              <div class="t5-brief-pad">
+                <span class="t5-brief-n" aria-hidden="true">1</span>
+                <p class="t5-bl">{BRIEF.label}</p>
+                <p class="t5-bq">“{BRIEF.text}”</p>
+                <p class="t5-bs">{BRIEF.source}</p>
+              </div>
+            </div>
+          </aside>
+        );
+        return (
+          <div class="t5-pf" data-b>
+            <button type="button" class="t5-f t5-f-b" aria-expanded="false" aria-controls={it.id} aria-label="Show the words in between"><span class="t5-dots" aria-hidden="true">…</span></button>
+            <div class="t5-r t5-proof" id={it.id} hidden>
+              <p class="t5-trk-head">Order {o.id} · {o.item}, {o.size}</p>
+              <ol class="t5-trk" aria-label="One order through what I built">
+                {WHYCLUB.system.map((st) => (
+                  <li>
+                    <span class="t5-dot" aria-hidden="true"></span>
+                    <span class="t5-st">
+                      <span class="t5-st-row"><b>{st.label}</b>{st.by && <span class="t5-by">{PEEKS[st.by].title}</span>}</span>
+                      <span class="t5-st-line">{st.line}</span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        );
+      })}
+      <p class="t5-sign" data-b>{ME.name}</p>
+      <div class="t5-notes" data-b>
+        <p data-fnote><span class="t5-fn-n">1.</span> {BRIEF.label}: “{BRIEF.text}” {BRIEF.source}.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { mountT5 } from './v5';
+  mountT5();
+</script>

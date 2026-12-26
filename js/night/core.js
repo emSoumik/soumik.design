@@ -154,6 +154,9 @@ export function whoosh(ms, { up = true, gain = .05, from = 280, to = 2200, q = 1
 }
 
 // ---- the toggle: a pixel sun that turns into a moon ----------------------------------------------------------------
+// the night's face is drawn smooth, mirrored about its 45° line: a cream crescent (a disc of 8.5 with a bite of 7)
+// and one small four-point star on that line, in the hollow, that blinks
+const MOON = '<svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path class="mn" fill="#f6efd2" stroke="#f6efd2" stroke-width="1.4" stroke-linejoin="round" d="M10.7 3.6A7 7 0 0 0 20.4 13.3A8.5 8.5 0 1 1 10.7 3.6z"/><path class="tw" fill="#fffaf0" d="M17.1 4.2c.63 1.45 1.25 2.07 2.7 2.7-1.45.63-2.07 1.25-2.7 2.7-.63-1.45-1.25-2.07-2.7-2.7 1.45-.63 2.07-1.25 2.7-2.7z"/></svg>';
 const TG = 11, C0 = 5;
 function toggleFrames() {
   const disc = (r, col, rim) => { const out = []; for (let y = 0; y < TG; y++) for (let x = 0; x < TG; x++) { const d = Math.hypot(x - C0, y - C0); if (d <= r) out.push([x, y, d > r - 1 ? rim : col]); } return out; };
@@ -165,24 +168,19 @@ function toggleFrames() {
     if (n > 1) for (const [dx, dy] of diag) f.push([C0 + dx * 3, C0 + dy * 3, '#f5ae1f']);
     return f;
   };
-  const moon = (bx, by) => {
-    const f = [], R = 4.3, B = 3.9, lit = (x, y) => Math.hypot(x - C0, y - C0) <= R && Math.hypot(x - bx, y - by) > B;
-    for (let y = 0; y < TG; y++) for (let x = 0; x < TG; x++) {
-      if (!lit(x, y)) continue;
-      // the rim is any cell with an open side; the lower-left edge stays bright, the moon's lit limb
-      const edge = !lit(x + 1, y) || !lit(x, y - 1);
-      f.push([x, y, edge ? '#a89a6c' : '#f6efd2']);
-    }
-    return f;
-  };
-  return [sun(2), sun(1), sun(0), disc(3.1, '#fde9a6', '#d9b45a'), moon(C0 + 10, C0 - 8), moon(C0 + 5, C0 - 4.2), moon(C0 + 3.3, C0 - 3), moon(C0 + 2.2, C0 - 2.2)];
+  return [sun(2), sun(1), sun(0), disc(3.1, '#fde9a6', '#d9b45a'), MOON];
 }
 const FRAMES = toggleFrames();
-const svgOf = f => `<svg viewBox="0 0 ${TG} ${TG}" shape-rendering="crispEdges" aria-hidden="true">${f.map(([x, y, c]) => `<rect x="${x}" y="${y}" width="1" height="1" fill="${c}"/>`).join('')}</svg>`;
+const svgOf = f => typeof f === 'string' ? f : `<svg viewBox="0 0 ${TG} ${TG}" shape-rendering="crispEdges" aria-hidden="true">${f.map(([x, y, c, k]) => `<rect${k ? ` class="${k}"` : ''} x="${x}" y="${y}" width="1" height="1" fill="${c}"/>`).join('')}</svg>`;
 
 // ---- styles --------------------------------------------------------------------------------------------------------
 const CSS = `
 .nt-tog svg { width: 22px; height: 22px; display: block; }
+.nt-tog .mn { transform-origin: 12px 12px; animation: nt-mn .7s cubic-bezier(.3, 1.5, .5, 1) both; }
+@keyframes nt-mn { from { transform: rotate(-60deg) scale(.7); } }
+.nt-tog .tw { transform-box: fill-box; transform-origin: center; animation: nt-tw 3.6s ease-in-out infinite; }
+@keyframes nt-tw { 0%, 66%, 94%, 100% { opacity: 1; transform: none; } 80% { opacity: .25; transform: scale(.5); } }
+@media (prefers-reduced-motion: reduce) { .nt-tog .mn, .nt-tog .tw { animation: none; } }
 .nt-tog.pop { animation: nt-pop .42s cubic-bezier(.3, 1.4, .5, 1); }
 @keyframes nt-pop { 40% { transform: scale(.82) rotate(-12deg); } }
 .nt-layer { position: fixed; left: 0; top: 0; image-rendering: pixelated; pointer-events: none; display: none; }
@@ -205,9 +203,8 @@ const CSS = `
 :root.nt-on .hero .mark, :root.nt-on .hero .cw, :root.nt-on .hero .top .snd, :root.nt-on .hero .top .clear { transition: color .7s steps(5), background-color .7s steps(5); }
 /* the day hint steps out once night begins; the unified clear button stays under scene.js's control */
 :root.nt-dark .hero .hint { opacity: 0 !important; visibility: hidden; transition: opacity .35s, visibility 0s .35s !important; }
-:root.nt-dark .hint .fl span:nth-child(3n+1) { color: #ffd84d; } :root.nt-dark .hint .fl span:nth-child(3n+2) { color: #f594b8; } :root.nt-dark .hint .fl span:nth-child(3n) { color: #8fd3ff; }
 @media (hover: hover) and (pointer: fine) {
-  :root.nt-dark .icons a:hover, :root.nt-dark .snd:hover { background: rgba(246, 239, 210, .08); }
+  :root.nt-dark .icons a:hover { background: rgba(246, 239, 210, .08); }
 }
 `;
 
@@ -260,6 +257,8 @@ export function createNight(button) {
   function fit(L) {
     L.canvas.width = N.cols; L.canvas.height = N.rows;
     L.canvas.style.width = N.cols * N.cell + 'px'; L.canvas.style.height = N.rows * N.cell + 'px';
+    // whole cells run up to one cell past the hero: clip that sliver, or it shows as a line over the seam
+    const b = N.box; if (b) L.canvas.style.clipPath = `inset(0 ${Math.max(0, N.cols * N.cell - b.w)}px ${Math.max(0, N.rows * N.cell - b.h)}px 0)`;
     L.ctx.imageSmoothingEnabled = false;
   }
   N.layer = (z = 40) => {

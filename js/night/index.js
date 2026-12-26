@@ -13,7 +13,7 @@ const breathe = () => new Promise(r => requestAnimationFrame(() => setTimeout(r,
 // press. prefetch: fetch the night's pictures now. drift: whether planting may drift the day into evening.
 // lazy: built ahead on a phone; its programs only compile now if the driver can do it off the main thread
 // (KHR_parallel_shader_compile), otherwise on the press (scene.warm). onProgress(0 … 1): how ready it is, for the cue
-export async function mountNight(button, { rearm, prefetch = false, drift = true, clear = null, onLoading = null, onProgress = null, lazy = false } = {}) {
+export async function mountNight(button, { rearm, prefetch = false, drift = true, clear = null, onLoading = null, onProgress = null, lazy = false, fallen = null, hold = null, waiting = null, sunFrom = null, sunTaken = null } = {}) {
   // what the night adds to the page, so a night that never showed can be taken out whole. the build yields between
   // its pieces, so only what each piece added counts (the page may add its own nodes meanwhile)
   const nodes = () => [...document.head.children, ...document.body.children, ...(document.querySelector('.seam')?.children || [])];
@@ -23,7 +23,7 @@ export async function mountNight(button, { rearm, prefetch = false, drift = true
   onProgress?.(.3);
   await breathe();
   const sound = createSound();
-  const scene = piece(() => createScene(N, { sound, seed: 5, guests: 'glass', drift, clear, onLoading }));
+  const scene = piece(() => createScene(N, { sound, seed: 5, guests: 'glass', drift, clear, onLoading, fallen, hold, waiting, sunFrom, sunTaken }));
   onProgress?.(.42);
   await breathe();
   piece(() => nightSeam());
@@ -61,7 +61,9 @@ export async function mountNight(button, { rearm, prefetch = false, drift = true
       setTimeout(tick, 100);
     };
     tick();
-    return world.settle().then(() => {
+    // dev: ?nthold=ms keeps the night 'not ready' that long, to watch the wait with the page free
+    const hold = import.meta.env.DEV ? +new URLSearchParams(location.search).get('nthold') || 0 : 0;
+    return world.settle().then(() => hold && new Promise(r => setTimeout(r, hold))).then(() => {
       onProgress?.(1);
       scene.ready();
       light.settle().then(() => scene.lightReady(), lost);
@@ -77,6 +79,7 @@ export async function mountNight(button, { rearm, prefetch = false, drift = true
 // dev only: "n" plays the toggle, "m" the music, "t" sends a train; __night for the console
 function dev(N, scene, sound) {
   window.__night = { N, scene, sound };
+  import('./flower-bar.js').then(m => m.mountFlowerBar(scene));
   addEventListener('keydown', e => {
     if (e.target.closest?.('input, textarea, [contenteditable]') || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === 'n') scene.toggle();

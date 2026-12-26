@@ -1,6 +1,6 @@
 ---
 // the vault as a wall of cards; a piece opens as a card over it (quick.ts). markup and css here, the behaviour in vault.ts.
-import { fixedHeight } from '../../projects/_prototype-whyclub/dock';
+import { fixedHeight, mobNotes, mobRow, mobLi, SEED } from '../../projects/_prototype-whyclub/dock';
 import { SCENES } from '../../../../js/work/reel.js';
 import { PIECES } from './pieces';
 import { WRITEUPS } from './pieces';
@@ -21,6 +21,14 @@ interface Props { read?: string }
 const { read } = Astro.props;
 if (read && !WRITEUPS.includes(read)) throw new Error(`no write-up for ${read}`);
 
+// the dock's write-up: the views its controls walk to, and each view's parts as the built dock measures them
+const DVIEWS = [['pill', 'Pill'], ['bar', 'Bar'], ['panel-shop', 'Shop'], ['panel-account', 'Account'], ['panel-more', 'More']];
+// a shader's layers, as switches under its demo: [index into u_layers, name]
+const LAYERS: [string, string, [number, string][]][] = [
+  ['order-pass', 'Light layers', [[1, 'Thin-film edge'], [2, 'Light leak'], [3, 'Fringe'], [0, 'Grain']]],
+  ['riso-glyphs', 'Print layers', [[1, 'Paper tooth'], [2, 'Ink band'], [0, 'Grain']]],
+  ['dithered-asterisk', 'Halo layers', [[1, 'Dither'], [0, 'Grain']]],
+];
 const FILTERS = [['all', 'All'], ['Garden', 'Garden'], ['Shader', 'Shaders'], ['Component', 'Components']];
 // stills are captured at this many px wide (see public/assets/vault/stills)
 const STILL_W = (r: number) => (r >= 1.3 ? 1280 : 640);
@@ -85,11 +93,99 @@ const STILL_W = (r: number) => (r >= 1.3 ? 1280 : 640);
     <div class="vqv-bg" aria-hidden="true"></div>
     <section class="vqv-panel" tabindex="-1">
       <span class="vqv-grab" aria-hidden="true"></span>
-      <button type="button" class="vqv-ib vqv-back" data-q="unread" aria-label="Back to the card" data-tip="back"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M6.5 2.5v4h-4m7-4v4h4m-7 7v-4h-4m7 4v-4h4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <header class="vqv-rbar">
+        <div class="vqv-rbar-in">
+          <button type="button" class="vqv-rback" data-q="unread" aria-label="Back to Vault">
+            <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Vault</span>
+          </button>
+          <span class="vqv-rbar-t" aria-hidden="true"></span>
+          <button type="button" class="vqv-rcopy" data-q="copy" aria-label="Copy link to this page">
+            <span class="vqv-ic-swap" aria-hidden="true">
+              <svg class="i-link" viewBox="0 0 16 16" width="14" height="14"><path d="M6.8 9.2a2.9 2.9 0 0 0 4.1 0l2.3-2.3a2.9 2.9 0 0 0-4.1-4.1l-.9.9M9.2 6.8a2.9 2.9 0 0 0-4.1 0L2.8 9.1a2.9 2.9 0 0 0 4.1 4.1l.9-.9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <svg class="i-check" viewBox="0 0 16 16" width="14" height="14"><path d="M3.2 8.4l3.1 3.1 6.5-6.9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span class="vqv-cp-lbl"><span class="l-idle">Copy link</span><span class="l-done">Copied</span></span>
+          </button>
+        </div>
+      </header>
+      <p class="vlt-sr" role="status" aria-live="polite" data-copy-live></p>
+      <div class="vqv-rhead">
+        <p class="vqv-rmetabar"><span class="vqv-rkind"></span><span class="vqv-rmeta"></span></p>
+        <div class="vqv-rtitle">
+          <h2 class="vqv-rt" id="vqv-rt"></h2>
+          <a class="vqv-rext" href="#"></a>
+        </div>
+        <p class="vqv-rlede"></p>
+      </div>
       <div class="vqv-media">
         <div class="vqv-slot"></div>
         <button type="button" class="vqv-ib vqv-fs" data-q="fs" aria-label="Fullscreen" data-tip="fullscreen"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2.5 6V2.5H6m4 0h3.5V6m0 4v3.5H10M6 13.5H2.5V10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <div class="vlt-dock" data-qdock hidden><div class="vlt-dockwrap"><div class="win" style={`height:${fixedHeight(14)}`}></div></div></div>
+        <div class="vlt-dock" data-qdock data-pane="pill" data-ink="notes" hidden>
+          <div class="vqd-head" aria-hidden="true">
+            <span class="vqd-h-l"><b data-stage-shape>Pill</b><em data-stage-size>60 × 56</em></span>
+            <span class="vqd-h-r"><i class="vqd-dot"></i><span data-stage-state>Tour</span></span>
+          </div>
+          {/* the write-up's notes on the dock: rows above and below on a phone, columns either side on a laptop. every
+              view's rows are laid out at build, stacked in one cell, so a row is always as tall as its tallest view */}
+          <div class="vqd-mrow t" aria-hidden="true">{DVIEWS.map(([k]) => <ol class="mk" data-for={k} set:html={mobLi(mobRow(mobNotes(SEED[k]), SEED[k].parts, 't'))} />)}</div>
+          <div class="vqd-side l" aria-hidden="true"></div>
+          <div class="vlt-dockwrap">
+            <div class="vqd-load" aria-hidden="true"><span></span></div>
+            <div class="vqd-above" aria-hidden="true">
+              <div class="vqd-mrow a">{DVIEWS.map(([k]) => <ol class="mk" data-for={k} set:html={mobLi(mobRow(mobNotes(SEED[k]), SEED[k].parts, 'a'))} />)}</div>
+            </div>
+            <div class="win" style={`height:${fixedHeight(14)}`}></div>
+          </div>
+          <div class="vqd-side r" aria-hidden="true"></div>
+          <div class="vqd-mrow b" aria-hidden="true">{DVIEWS.map(([k]) => <ol class="mk" data-for={k} set:html={mobLi(mobRow(mobNotes(SEED[k]), SEED[k].parts, 'b'))} />)}</div>
+          <svg class="vqd-ink" aria-hidden="true"></svg>
+        </div>
+        <div class="vqd" data-bar="dock" data-qdbar data-view="pill" data-mode="tour" hidden>
+          <div class="vqd-strip">
+            <span class="vqd-lbl">View</span>
+            <div class="vqd-pills" role="radiogroup" aria-label="Dock view">
+              {DVIEWS.map(([k, label], i) => <button type="button" role="radio" aria-checked={String(i === 0)} tabindex={i === 0 ? 0 : -1} data-dv={k}>{label}</button>)}
+            </div>
+          </div>
+          <div class="vqd-strip vqd-strip-split">
+            <div class="vqd-grp">
+              <span class="vqd-lbl">Overlay</span>
+              <div class="vqd-pills" role="radiogroup" aria-label="Show on the dock">
+                <button type="button" role="radio" aria-checked="true" tabindex="0" data-di="notes">Notes</button>
+                <button type="button" role="radio" aria-checked="false" tabindex="-1" data-di="sizes">Sizes</button>
+              </div>
+            </div>
+            <div class="vqd-grp">
+              <span class="vqd-lbl">Glass</span>
+              <div class="vqd-pills" role="radiogroup" aria-label="Glass">
+                <button type="button" role="radio" aria-checked="true" tabindex="0" data-dg="light">Light</button>
+                <button type="button" role="radio" aria-checked="false" tabindex="-1" data-dg="dark">Dark</button>
+              </div>
+            </div>
+          </div>
+          <div class="vqd-strip vqd-strip-foot">
+            <p class="vqd-spring" aria-hidden="true"><span class="sp-lbl">Last move</span> <b data-sp-name>Waiting…</b> <span data-sp-v></span></p>
+            <p class="vqd-say">
+              <span class="vqd-live" aria-hidden="true"><span data-m="tour">Auto-playing</span><span data-m="you">Tap dock to explore</span><span data-m="free">Interactive</span></span>
+              <button type="button" class="vqd-tbtn vqd-pause">Pause</button>
+              <button type="button" class="vqd-tbtn vqd-replay">Replay tour</button>
+            </p>
+          </div>
+        </div>
+        {LAYERS.map(([slug, label, items]) => (
+          <div class="vqd" data-bar={slug} hidden>
+            <div class="vqd-strip">
+              <span class="vqd-lbl">{label}</span>
+              <div class="vqd-pills vqd-tog" role="group" aria-label={label}>
+                {items.map(([i, name]) => <button type="button" data-layer={i} aria-pressed="true">{name}</button>)}
+              </div>
+            </div>
+            <div class="vqd-strip vqd-strip-foot">
+              <p class="vqd-say"><span>Turn a layer off to see what it adds.</span></p>
+            </div>
+          </div>
+        ))}
       </div>
       <div class="vqv-body">
         <div class="vqv-top">
@@ -115,6 +211,22 @@ const STILL_W = (r: number) => (r >= 1.3 ? 1280 : 640);
             <div><dt>Part of</dt><dd><a class="vqv-part" href="/"></a></dd></div>
             <div><dt>Links</dt><dd class="vqv-links"></dd></div>
           </dl>
+          <footer class="vqv-rfoot">
+            <div class="vqv-rfoot-l">
+              <button type="button" class="vqv-rback" data-q="unread" aria-label="Back to Vault">
+                <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>Back to Vault</span>
+              </button>
+              <span class="vqv-rfoot-links"></span>
+            </div>
+            <button type="button" class="vqv-rcopy" data-q="copy" aria-label="Copy link to this page">
+              <span class="vqv-ic-swap" aria-hidden="true">
+                <svg class="i-link" viewBox="0 0 16 16" width="14" height="14"><path d="M6.8 9.2a2.9 2.9 0 0 0 4.1 0l2.3-2.3a2.9 2.9 0 0 0-4.1-4.1l-.9.9M9.2 6.8a2.9 2.9 0 0 0-4.1 0L2.8 9.1a2.9 2.9 0 0 0 4.1 4.1l.9-.9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <svg class="i-check" viewBox="0 0 16 16" width="14" height="14"><path d="M3.2 8.4l3.1 3.1 6.5-6.9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <span class="vqv-cp-lbl"><span class="l-idle">Copy link</span><span class="l-done">Copied</span></span>
+            </button>
+          </footer>
         </div>
       </div>
     </section>
@@ -348,29 +460,33 @@ const STILL_W = (r: number) => (r >= 1.3 ? 1280 : 640);
   .vqv-doc tbody th { font-weight: 400; color: var(--ink); }
   .vqv-doc td:last-child, .vqv-doc th:last-child { padding-right: 0; }
   .vqv-doc strong { font-weight: 500; color: var(--ink); }
-  /* switches: words in a hairline box, filled while on */
-  .vqv-doc .dl { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
-  .vqv-doc .dl button { position: relative; min-height: 34px; padding: 0 12px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line);
-    font: 500 13px/1 var(--display); color: var(--ink-2); transition: background-color .2s, color .2s, box-shadow .2s, transform .16s var(--ease); }
-  .vqv-doc .dl button::after { content: ''; position: absolute; inset: -5px -3px; }
-  .vqv-doc .dl button:active { transform: scale(.97); }
-  .vqv-doc .dl button[aria-pressed="true"] { background: var(--ink); color: #fff; box-shadow: none; }
-  @media (hover: hover) and (pointer: fine) { .vqv-doc .dl button[aria-pressed="false"]:hover, .vqv-doc .dl button:not([aria-pressed]):hover { color: var(--ink); box-shadow: inset 0 0 0 1px rgba(31, 29, 27, .3); } }
-  /* the springs: the picked one's curve over its settle time, then the table to pick from */
-  .vqv-doc .dsp { margin: 16px 0 0; }
-  .dsp-plot { display: block; width: 100%; height: auto; overflow: visible; }
-  .dsp-rest { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; }
-  .dsp-curve { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-  .dsp-dot { fill: var(--ink); }
-  .vqv-doc .dsp-t { margin-top: 10px; }
-  .dsp-t tbody th { display: flex; flex-direction: column; gap: 1px; }
-  .dsp-t button { align-self: flex-start; position: relative; font: 500 13px/1.45 var(--display); color: var(--ink-2); text-align: left; }
-  .dsp-t button::after { content: ''; position: absolute; inset: -12px -10px; }
-  .dsp-t th span { font-size: 12px; color: var(--ink-3); }
-  .dsp-t tr[data-on] button { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-  .dsp-t tr[data-on] td { color: var(--ink); }
-  .dsp-t td { color: var(--ink-3); white-space: nowrap; transition: color .2s; }
-  .vqv-doc .dsp figcaption { margin-top: 8px; font: 400 12.5px/1.5 var(--display); color: var(--ink-3); }
+  /* ---- springs: one compact interactive instrument card */
+  .vqv-doc .dsp { margin: 20px 0; border-radius: 16px; background: #fafaf9; border: 1px solid transparent; box-shadow: inset 0 0 0 1px rgba(31, 29, 27, .07); overflow: hidden; }
+  .dsp-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px; border-bottom: 1px solid rgba(31, 29, 27, .06); }
+  .dsp-k { font: 500 12px/1 var(--display); color: var(--ink-3); padding-left: 2px; }
+  .dsp-pills { display: flex; flex-wrap: wrap; gap: 2px; padding: 2px; border-radius: 10px; background: rgba(31, 29, 27, .045); }
+  .dsp-pills button { position: relative; min-height: 28px; padding: 0 9px; border-radius: 8px; font: 500 12px/1 var(--display); color: var(--ink-3);
+    transition: background-color .15s, color .15s, box-shadow .15s, transform .14s var(--ease); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .dsp-pills button::after { content: ''; position: absolute; inset: -8px -1px; }
+  .dsp-pills button:active { transform: scale(.96); }
+  .dsp-pills button[aria-checked="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(31, 29, 27, .08), 0 0 0 1px rgba(31, 29, 27, .05); }
+  @media (hover: hover) and (pointer: fine) { .dsp-pills button:not([aria-checked="true"]):hover { color: var(--ink); } }
+  .dsp-canvas { padding: 12px 14px 8px; background: #fff; }
+  .dsp-plot { display: block; width: 100%; max-height: 140px; height: auto; overflow: visible; }
+  .dsp-rest { stroke: rgba(31, 29, 27, .16); stroke-width: 1; stroke-dasharray: 3 4; }
+  .dsp-zero { stroke: rgba(31, 29, 27, .08); stroke-width: 1; }
+  .dsp-ax { font: 400 10px/1 var(--display); fill: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .dsp-area { fill: rgba(31, 29, 27, .045); }
+  .dsp-curve { fill: none; stroke: var(--ink); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  .dsp-dot { fill: var(--ink); stroke: #fff; stroke-width: 2; paint-order: stroke; }
+  .dsp-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 9px 14px; border-top: 1px solid rgba(31, 29, 27, .06); font: 400 12.5px/1.4 var(--display); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .dsp-use { color: var(--ink-2); }
+  .dsp-spec b { font-weight: 500; color: var(--ink); }
+  @media (max-width: 520px) {
+    .dsp-top { flex-direction: column; align-items: stretch; gap: 8px; }
+    .dsp-pills { justify-content: space-between; }
+    .dsp-pills button { flex: 1 1 auto; padding: 0 6px; font-size: 11.5px; }
+  }
   .vqv-defs { margin: 8px 0 0; border-top: 1px solid var(--line); }
   .vqv-defs > div { display: grid; grid-template-columns: 92px 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
   .vqv-defs dt { font: 400 13px/1.5 var(--display); color: var(--ink-3); }
@@ -452,55 +568,226 @@ const STILL_W = (r: number) => (r >= 1.3 ? 1280 : 640);
   .vqv-read:active { opacity: .7; }
   @media (hover: hover) and (pointer: fine) { .vqv-read:hover i { transform: scale(1.06); } }
   .vqv[data-doc] .vqv-read + .vqv-more { margin-top: 0; }
-  .vqv-meta, .vqv-back { display: none; }
+  .vqv-meta, .vqv-rbar, .vqv-rhead, .vqv-rfoot, .vqd-head, .vqd-load, .vqd-above { display: none; }
   .vqv:not([data-read]) .vqv-doc { display: none; }
 
-  /* ---- reading: the card is the whole screen and scrolls as a page. a laptop keeps the live demo on a narrow stage
-     beside the words, the words taking most of the width; a phone opens on the demo and lets it go as you read, so
-     the page is all words once you're in them */
+  /* ---- reading: dedicated editorial page layout over the isolated wall */
+  .vlt:has(.vqv[data-read]) .vlt-under { visibility: hidden; pointer-events: none; }
+  .vqv[data-read] { --col: min(100% - 36px, 640px); }
   .vqv[data-kind="float"][data-read] .vqv-panel { position: fixed; inset: 0; z-index: 3; display: block; width: auto; height: auto; max-width: none; max-height: none;
-    margin: 0; padding: 0; border-radius: 0; box-shadow: none; transform: none; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+    margin: 0; padding: 0; border-radius: 0; box-shadow: none; transform: none; background: #fff; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scroll-padding-block-start: 68px; }
   .vqv[data-read] .vqv-out { opacity: 0; pointer-events: none; transition: opacity .12s; }
-  .vqv[data-read] :is(.vqv-grab, .vqv-nav, .vqv-more, .vqv-read, .vqv-steps, .vqv-media > [data-q="x"]) { display: none !important; }
-  .vqv[data-read] .vqv-back { display: grid; position: fixed; top: max(18px, env(safe-area-inset-top)); right: 18px; z-index: 7; width: 44px; height: 44px; border-radius: 14px;
-    background: #fff; color: var(--ink); box-shadow: 0 0 0 1px rgba(31, 29, 27, .08), 0 4px 16px rgba(0, 0, 0, .12); }
-  .vqv[data-read] .vqv-back:active { transform: scale(.94); }
-  .vqv[data-read][data-kind="float"] .vqv-media { position: relative; z-index: 4; width: 100%; height: min(48dvh, calc((100vw - 16px) / var(--ar) + 16px)); margin: 0;
-    padding: 8px; aspect-ratio: auto; background: #fff; }
-  /* the demo sinks and fades as it scrolls off the top, so the words take over without a hard edge */
-  @supports (animation-timeline: view()) {
-    @media (max-width: 899px) and (prefers-reduced-motion: no-preference) {
-      .vqv[data-read][data-kind="float"] .vqv-media { animation: vqv-leave linear both; animation-timeline: view(); animation-range: exit 0% exit 100%; }
-    }
+  .vqv[data-read] :is(.vqv-grab, .vqv-top, .vqv-t, .vqv-line, .vqv-meta, .vqv-nav, .vqv-more, .vqv-read, .vqv-steps, .vqv-defs, .vqv-media > [data-q="x"]) { display: none !important; }
+
+  /* sticky top bar: back to vault + scrolled title + copy link */
+  .vqv[data-read] .vqv-rbar { display: block; position: sticky; top: 0; z-index: 10; padding-top: env(safe-area-inset-top);
+    background: rgba(255, 255, 255, .88); -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4);
+    transition: box-shadow .2s var(--ease); }
+  .vqv[data-read] .vqv-panel[data-scrolled] .vqv-rbar { box-shadow: inset 0 -1px 0 rgba(31, 29, 27, .08); }
+  .vqv-rbar-in { width: var(--col); min-height: 52px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .vqv-rback, .vqv-rcopy { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 10px; border-radius: 9px;
+    font: 500 13.5px/1 var(--display); color: var(--ink-2); white-space: nowrap; transition: background-color .15s, color .15s, box-shadow .15s, transform .14s var(--ease); }
+  .vqv-rback { margin-left: -10px; }
+  .vqv-rback::after, .vqv-rcopy::after { content: ''; position: absolute; inset: -5px -2px; }
+  .vqv-rback:active, .vqv-rcopy:active { transform: scale(.96); }
+  .vqv-rcopy { border: 1px solid transparent; box-shadow: inset 0 0 0 1px rgba(31, 29, 27, .1); color: var(--ink); background: #fff; }
+  .vqv-rcopy.done { box-shadow: inset 0 0 0 1px rgba(31, 29, 27, .22); color: var(--ink); }
+  @media (hover: hover) and (pointer: fine) {
+    .vqv-rback:hover { background: rgba(31, 29, 27, .05); color: var(--ink); }
+    .vqv-rcopy:hover { background: #fafaf9; box-shadow: inset 0 0 0 1px rgba(31, 29, 27, .18); }
   }
-  @keyframes vqv-leave { to { opacity: 0; transform: translateY(24%) scale(.94); } }
-  .vqv[data-read][data-tone="ink"] .vqv-media { background: #fff; }
-  .vqv[data-read] .vqv-media > .vqv-fs { --in: 12px; }
-  .vqv[data-read][data-kind="float"] .vqv-body { display: block; padding: 24px 20px calc(64px + env(safe-area-inset-bottom)); overflow: visible; }
+  .vqv-rbar-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 13.5px/1 var(--display); color: var(--ink);
+    opacity: 0; translate: 0 4px; transition: opacity .2s var(--ease), translate .2s var(--ease); pointer-events: none; }
+  .vqv[data-read] .vqv-panel[data-past-head] .vqv-rbar-t { opacity: 1; translate: 0 0; }
+  /* contextual icon + label swap */
+  .vqv-ic-swap { display: grid; place-items: center; }
+  .vqv-ic-swap svg { grid-area: 1 / 1; transform-origin: center; transition: opacity .2s cubic-bezier(.2, 0, 0, 1), transform .2s cubic-bezier(.2, 0, 0, 1), filter .2s cubic-bezier(.2, 0, 0, 1); }
+  .vqv-ic-swap .i-check, .done .vqv-ic-swap .i-link { opacity: 0; transform: scale(.25); filter: blur(4px); }
+  .done .vqv-ic-swap .i-check { opacity: 1; transform: scale(1); filter: blur(0); }
+  .vqv-cp-lbl { display: grid; }
+  .vqv-cp-lbl span { grid-area: 1 / 1; text-align: left; }
+  .vqv-cp-lbl .l-done, .done .vqv-cp-lbl .l-idle { opacity: 0; }
+  .done .vqv-cp-lbl .l-done { opacity: 1; }
+
+  /* article header above the interactive stage */
+  .vqv[data-read] .vqv-rhead { display: block; width: var(--col); margin: clamp(20px, 4vw, 44px) auto 0; }
+  .vqv-rmetabar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; font: 400 13px/1.4 var(--display); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .vqv-rmeta:not(:empty)::before { content: '·'; margin-right: 10px; }
+  .vqv-rtitle { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; margin-top: 6px; }
+  .vqv-rt { margin: 0; font: 500 clamp(24px, 3vw, 28px)/1.18 var(--display); letter-spacing: -.022em; color: var(--ink); font-variation-settings: "ROND" 0; text-wrap: balance; }
+  .vqv-rext { position: relative; font: 400 13.5px/1.4 var(--display); color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; white-space: nowrap; transition: color .15s, text-decoration-color .15s; }
+  .vqv-rext::after { content: ''; position: absolute; inset: -10px -4px; }
+  .vqv-rext:empty { display: none; }
+  @media (hover: hover) and (pointer: fine) { .vqv-rext:hover { color: var(--ink); text-decoration-color: currentColor; } }
+  .vqv-rlede { margin: 12px 0 0; font: 400 16px/1.64 var(--display); color: rgba(31, 29, 27, .78); text-wrap: pretty; }
+
+  /* the demo: centered under the header, bordered stage card */
+  .vqv[data-read][data-kind="float"] .vqv-media { position: relative; z-index: 4; width: var(--col); height: auto; aspect-ratio: auto; margin: 28px auto 0; padding: 0;
+    background: none; box-shadow: none; border-radius: 0; overflow: visible; container-type: inline-size; animation: none; }
+  .vqv[data-read][data-kind="float"] .vqv-slot { position: relative; inset: auto; margin: 0 auto; width: min(100%, calc(64dvh * var(--ar))); height: auto; aspect-ratio: var(--ar); border-radius: 20px; }
+  .vqv[data-read] .vqv-slot:empty { display: none; }
+  .vqv[data-read] .vqv-media > .vqv-fs { --in: 12px; left: calc((100cqw - min(100cqw, 64dvh * var(--ar))) / 2 + var(--in)); top: var(--in); }
+  .vqv[data-read][data-kind="float"] .vqv-media > .vlt-dock { position: relative; inset: auto; margin: 0; width: 100%; height: auto; border-radius: 20px; background: #fff;
+    border: 1px solid transparent; box-shadow: 0 0 0 1px rgba(31, 29, 27, .08), 0 2px 10px -4px rgba(31, 29, 27, .06); }
+  .vqv[data-read] .vqv-media .vlt-dockwrap { width: min(100%, 392px); }
+
+  /* dock stage: live top bar, desktop margin notes, mobile .vqd-above row, loading pill */
+  .vqd-side, .vqd-mrow, .vqd-ink { display: none; }
+  .vqv[data-read][data-piece="dock"][data-kind="float"] .vqv-media { width: min(100% - 32px, 980px); }
+  .vqv[data-read][data-piece="dock"] .vqd { width: min(100%, 640px); margin-inline: auto; }
+  .vqv[data-read][data-kind="float"] .vqv-media > .vlt-dock { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 392px) minmax(0, 1fr); column-gap: 28px;
+    align-items: end; padding: 14px 28px 28px; container: vqdock / inline-size; }
+  .vqv[data-read] .vqd-head { grid-area: 1 / 1 / 2 / 4; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-bottom: 10px; font: 400 12px/1 var(--display); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .vqd-h-l { display: inline-flex; align-items: baseline; gap: 8px; }
+  .vqd-h-l b { font-weight: 500; color: var(--ink); }
+  .vqd-h-l em { font-style: normal; color: var(--ink-3); }
+  .vqd-h-r { display: inline-flex; align-items: center; gap: 6px; }
+  .vqd-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--ink-3); }
+  .vlt-dock[data-mode="tour"] .vqd-dot, .vlt-dock[data-mode="you"] .vqd-dot { background: #16a34a; animation: vqd-pulse 1.8s ease-in-out infinite; }
+  @keyframes vqd-pulse { 50% { opacity: .3; } }
+  .vqv[data-read] .vqd-load { position: absolute; inset: 0; display: grid; place-items: end center; padding-bottom: 24px; pointer-events: none; transition: opacity .25s var(--ease); }
+  .vqd-load span { width: 64px; height: 52px; border-radius: 99px; background: rgba(31, 29, 27, .05); }
+  .vlt-dock[data-ready="true"] .vqd-load { opacity: 0; }
+  .vqv[data-read] .vlt-dock .vlt-dockwrap { grid-area: 3 / 2; justify-self: center; }
+  .vqv[data-read] .vlt-dock :is(.vqd-side, .vqd-ink) { display: block; }
+  .vqd-side { position: relative; align-self: stretch; }
+  .vqd-side.l { grid-area: 3 / 1; }
+  .vqd-side.r { grid-area: 3 / 3; }
+  .vqd-side .note { position: absolute; left: 0; width: min(100%, 15rem); }
+  .vqd-side.l .note { left: auto; right: 0; text-align: right; }
+  .vlt-dock .note { display: grid; font: 400 12.5px/19px var(--display); color: var(--ink-2); text-wrap: pretty; }
+  .vlt-dock .note b { font-weight: 500; color: var(--ink); }
+  .vlt-dock .note em { margin-left: 6px; font-style: normal; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .vqd-ink { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .vqd-ink .halo { fill: none; stroke: #fff; stroke-width: 3; }
+  .vqd-ink .ln { fill: none; stroke: rgba(31, 29, 27, .26); stroke-width: 1; }
+  .vqd-ink circle { fill: var(--ink); stroke: #fff; stroke-width: 1.5; paint-order: stroke; }
+  .vqd-ink .ext { fill: none; stroke: rgba(31, 29, 27, .16); stroke-width: 1; }
+  .vqd-ink .dl { fill: none; stroke: var(--ink); stroke-width: 1; }
+  .vqd-ink text { font: 500 11.5px/1 var(--display); fill: var(--ink); font-variant-numeric: tabular-nums; paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
+  .vlt-dock :is(.vqd-side, .vqd-mrow, .vqd-ink) { transition: opacity .2s var(--ease); }
+  .vlt-dock[data-moving="true"] :is(.vqd-side, .vqd-mrow, .vqd-ink) { opacity: 0; transition-duration: .1s; }
+  .vlt-dock[data-ink="sizes"] :is(.vqd-side, .vqd-mrow) { opacity: 0; pointer-events: none; }
+  .vqd-mrow { grid-column: 1 / -1; }
+  .vqd-mrow.t { grid-row: 2; margin-bottom: 16px; }
+  .vqd-mrow.b { grid-row: 4; margin-top: 16px; }
+  .vqd-mrow .mk { grid-area: 1 / 1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin: 0; padding: 0; list-style: none; visibility: hidden; opacity: 0; transition: opacity .2s var(--ease), visibility 0s .2s; }
+  .vqd-mrow.t .mk, .vqd-mrow.a .mk { align-items: end; }
+  .vqd-mrow .note.r { grid-column: 2; }
+  :is(.vlt-dock[data-pane="pill"] .mk[data-for="pill"], .vlt-dock[data-pane="bar"] .mk[data-for="bar"], .vlt-dock[data-pane="panel-shop"] .mk[data-for="panel-shop"],
+    .vlt-dock[data-pane="panel-account"] .mk[data-for="panel-account"], .vlt-dock[data-pane="panel-more"] .mk[data-for="panel-more"]) { visibility: visible; opacity: 1; transition-delay: 0s; }
+  /* mobile notes: panel top notes above, pill/bar notes nested inside the stage above the dock */
+  @container vqdock (max-width: 760px) {
+    .vqv[data-read] .vlt-dock :is(.vqd-side) { display: none; }
+    .vqv[data-read] .vlt-dock .vqd-mrow { display: grid; }
+    .vqv[data-read] .vlt-dock .vqd-above { display: flex; flex-direction: column; justify-content: flex-end; position: absolute; left: 0; right: 0; top: 0; bottom: calc(76 * 100cqw / 392 + 12px); z-index: 2; pointer-events: none; padding-bottom: 12px; }
+    .vqv[data-read] .vlt-dock .vqd-mrow.a .mk { display: none; }
+    .vlt-dock[data-pane="pill"] .vqd-mrow.a .mk[data-for="pill"], .vlt-dock[data-pane="bar"] .vqd-mrow.a .mk[data-for="bar"] { display: grid; }
+    .vqv[data-read] .vlt-dock .vqd-mrow.t { min-height: 0; margin-bottom: 8px; }
+    .vqv[data-read] .vlt-dock .vqd-mrow.t .mk { display: none; }
+    .vlt-dock[data-pane^="panel-"] .vqd-mrow.t .mk { display: grid; }
+    .vqv[data-read] .vlt-dock .vlt-dockwrap { width: min(100% - 48px, 392px); }
+    .vqv[data-read] .vlt-dock .vqd-mrow.a .note.r { text-align: right; }
+  }
+  @media (max-width: 600px) {
+    .vqv[data-read][data-piece="dock"][data-kind="float"] .vqv-media { width: calc(100% - 32px); }
+    .vqv[data-read][data-kind="float"] .vqv-media > .vlt-dock { padding: 14px 16px 20px; column-gap: 0; }
+  }
+
+  /* structured control strip card under the stage */
+  .vqd { display: none; }
+  .vqv[data-read] .vqd:not([hidden]) { display: block; margin-top: 12px; border-radius: 16px; background: #fafaf9;
+    border: 1px solid transparent; box-shadow: inset 0 0 0 1px rgba(31, 29, 27, .07); overflow: hidden; }
+  .vqd-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 9px 14px; }
+  .vqd-strip + .vqd-strip { border-top: 1px solid rgba(31, 29, 27, .06); }
+  .vqd-grp { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+  .vqd-lbl { font: 400 12.5px/1 var(--display); color: var(--ink-3); }
+  .vqd-pills { display: flex; flex-wrap: wrap; gap: 2px; padding: 2px; border-radius: 10px; background: rgba(31, 29, 27, .045); }
+  .vqd-pills button { position: relative; min-height: 29px; padding: 0 11px; border-radius: 8px; font: 500 12.5px/1 var(--display); color: var(--ink-3);
+    transition: background-color .15s, color .15s, box-shadow .15s, transform .14s var(--ease); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .vqd-pills button::after { content: ''; position: absolute; inset: -7px -1px; }
+  .vqd-pills button:active { transform: scale(.96); }
+  .vqd-pills :is([aria-checked="true"], [aria-pressed="true"]) { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(31, 29, 27, .08), 0 0 0 1px rgba(31, 29, 27, .05); }
+  .vqd-pills button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  @media (hover: hover) and (pointer: fine) { .vqd-pills button:not([aria-checked="true"]):not([aria-pressed="true"]):hover { color: var(--ink); } }
+  .vqd-tog [aria-pressed="false"] { text-decoration: line-through; text-decoration-color: rgba(31, 29, 27, .35); }
+  .vqd-strip-foot { padding-block: 8px; }
+  .vqd-spring { margin: 0; font: 400 12.5px/1.4 var(--display); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .vqd-spring .sp-lbl { margin-right: 4px; }
+  .vqd-spring b { font-weight: 500; color: var(--ink); }
+  .vqd-say { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; font: 400 12.5px/1.4 var(--display); color: var(--ink-3); }
+  .vqd-say [data-m] { display: none; }
+  :is(.vqd[data-mode="tour"] [data-m="tour"], .vqd[data-mode="you"] [data-m="you"], .vqd[data-mode="free"] [data-m="free"]) { display: inline; }
+  .vqd-tbtn { position: relative; display: none; font: 500 12.5px/1.4 var(--display); color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+  .vqd-tbtn::after { content: ''; position: absolute; inset: -11px -6px; }
+  :is(.vqd[data-mode="tour"], .vqd[data-mode="you"]) .vqd-pause { display: inline; }
+  .vqd[data-mode="free"] .vqd-replay { display: inline; }
+  @media (hover: hover) and (pointer: fine) { .vqd-tbtn:hover { text-decoration-color: currentColor; } }
+  @media (max-width: 520px) {
+    .vqd-strip:first-child { flex-direction: column; align-items: stretch; gap: 6px; }
+    .vqd-strip:first-child .vqd-pills { justify-content: space-between; }
+    .vqd-strip:first-child .vqd-pills button { flex: 1 1 auto; padding: 0 7px; font-size: 12px; }
+    .vqd-strip-split { gap: 10px 14px; }
+  }
+
+  /* the essay words */
+  .vqv[data-read][data-kind="float"] .vqv-body { display: block; width: var(--col); margin: 0 auto; padding: 28px 0 calc(84px + env(safe-area-inset-bottom)); overflow: visible; }
   .vqv[data-read] .vqv-deep { display: block; padding: 0; margin: 0; }
-  .vqv[data-read] .vqv-top { min-height: 0; }
-  .vqv[data-read] .vqv-kind { font-size: 14px; }
-  .vqv[data-read] .vqv-t { margin-top: 8px; font: 500 clamp(32px, 4.4vw, 48px)/1.04 var(--display); letter-spacing: -.03em; }
-  .vqv[data-read] .vqv-line { display: block; min-height: 0; margin-top: 14px; font: 400 clamp(17px, 1.6vw, 20px)/1.5 var(--display); color: var(--ink-2); -webkit-line-clamp: none; }
-  .vqv[data-read] .vqv-meta { display: block; margin: 16px 0 0; padding-bottom: 28px; border-bottom: 1px solid var(--line); font: 400 13px/1.5 var(--display); color: var(--ink-3); }
-  .vqv[data-read] .vqv-doc { padding-top: 12px; font-size: 16.5px; line-height: 1.7; }
-  .vqv[data-read] .vqv-doc > * + * { margin-top: 16px; }
-  .vqv[data-read] .vqv-doc h3 { margin-top: 44px; font-size: clamp(20px, 2vw, 23px); line-height: 1.25; letter-spacing: -.015em; }
+  .vqv[data-read] .vqv-doc { padding: 0; font: 400 1rem/1.68 var(--display); color: rgba(31, 29, 27, .84); }
+  .vqv[data-read] .vqv-doc > * + * { margin-top: 14px; }
+  .vqv[data-read] .vqv-doc h3 { position: relative; display: flex; align-items: center; gap: 14px; margin-top: 44px; font: 500 15.5px/1.35 var(--display); letter-spacing: -.01em; color: var(--ink); scroll-margin-top: 68px; }
+  .vqv[data-read] .vqv-doc h3::after { content: ''; flex: 1; height: 1px; background: var(--line); }
   .vqv[data-read] .vqv-doc h3 + * { margin-top: 10px; }
-  .vqv[data-read] .vqv-doc pre { padding: 16px 18px; font-size: 13px; border-radius: 14px; }
-  .vqv[data-read] .vqv-doc table { font-size: 14px; }
-  .vqv[data-read] .vqv-doc .dl button { min-height: 38px; padding: 0 14px; font-size: 14px; }
-  .vqv[data-read] .vqv-doc .dl { scroll-margin-top: 50dvh; }
-  .vqv[data-read] .dsp-t button { font-size: 14px; }
-  .vqv[data-read] .vqv-defs { margin-top: 48px; }
-  @media (min-width: 900px) {
-    /* words on the left at a reading measure, the stage on the right, held in view while the words scroll */
-    .vqv[data-kind="float"][data-read] .vqv-panel { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); align-items: start; }
-    .vqv[data-read][data-kind="float"] .vqv-body { grid-area: 1 / 1; justify-self: center; width: min(100%, 800px); padding: 96px clamp(32px, 5vw, 88px) 120px; }
-    .vqv[data-read][data-kind="float"] .vqv-media { grid-area: 1 / 2; position: sticky; top: 0; height: 100dvh; padding: 24px 24px 24px 0; animation: none; }
-    .vqv[data-read] .vqv-doc { font-size: 17.5px; }
-    .vqv[data-read] .vqv-doc pre { font-size: 13.5px; }
-    .vqv[data-read] .vqv-back { top: 16px; right: auto; left: 16px; }
+  /* hover anchor copy button on desktop section headings */
+  .vqv-hx { display: none; }
+  @media (min-width: 820px) and (hover: hover) and (pointer: fine) {
+    .vqv-hx { position: absolute; left: -34px; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 7px;
+      color: var(--ink-3); opacity: 0; transition: opacity .15s, color .15s, background-color .15s, transform .14s var(--ease); }
+    .vqv-hx::before { content: ''; position: absolute; inset: -6px -10px -6px -6px; }
+    .vqv-doc h3:hover .vqv-hx, .vqv-hx:focus-visible, .vqv-hx.done { opacity: 1; }
+    .vqv-hx:hover { color: var(--ink); background: rgba(31, 29, 27, .05); }
+    .vqv-hx:active { transform: scale(.94); }
+    .vqv-hx svg { grid-area: 1 / 1; transform-origin: center; transition: opacity .18s cubic-bezier(.2, 0, 0, 1), transform .18s cubic-bezier(.2, 0, 0, 1); }
+    .vqv-hx .i-check, .vqv-hx.done .i-link { opacity: 0; transform: scale(.25); }
+    .vqv-hx.done .i-check { opacity: 1; transform: scale(1); }
+  }
+  /* inline code pills + framed code cards */
+  .vqv[data-read] .vqv-doc :not(pre) > code { padding: 1.5px 5.5px; border-radius: 6px; background: rgba(31, 29, 27, .035);
+    box-shadow: inset 0 0 0 1px rgba(31, 29, 27, .09); font: 400 .85em/1 var(--code); color: var(--ink); }
+  .vqv-code { margin-block: 18px; border-radius: 14px; background: #fafaf9; border: 1px solid transparent;
+    box-shadow: inset 0 0 0 1px rgba(31, 29, 27, .08); overflow: hidden; }
+  .vqv-code-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 8px 6px 14px;
+    border-bottom: 1px solid rgba(31, 29, 27, .06); font: 500 11.5px/1 var(--code); color: var(--ink-3); }
+  .vqv-code-cp { position: relative; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 7px; color: var(--ink-3);
+    transition: background-color .15s, color .15s, transform .14s var(--ease); }
+  .vqv-code-cp::after { content: ''; position: absolute; inset: -8px; }
+  .vqv-code-cp:active { transform: scale(.94); }
+  .vqv-code-cp svg { grid-area: 1 / 1; transform-origin: center; transition: opacity .18s cubic-bezier(.2, 0, 0, 1), transform .18s cubic-bezier(.2, 0, 0, 1), filter .18s cubic-bezier(.2, 0, 0, 1); }
+  .vqv-code-cp .i-check, .vqv-code-cp.done .i-copy { opacity: 0; transform: scale(.25); filter: blur(4px); }
+  .vqv-code-cp.done .i-check { opacity: 1; transform: scale(1); filter: blur(0); color: var(--ink); }
+  @media (hover: hover) and (pointer: fine) { .vqv-code-cp:hover { background: rgba(31, 29, 27, .06); color: var(--ink); } }
+  .vqv[data-read] .vqv-doc .vqv-code pre { margin: 0; padding: 14px 16px; border-radius: 0; background: transparent !important; font-size: 12.5px; line-height: 1.6; }
+  .vqv[data-read] .vqv-doc pre { margin-block: 16px; padding: 14px 16px; font-size: 12.5px; line-height: 1.6; border-radius: 12px; }
+  .vqv[data-read] .vqv-doc table { margin-block: 16px; font-size: 14px; }
+  .vqv[data-read] .vqv-doc thead th { font-size: 13px; }
+  /* 2x2 craft details grid */
+  .vqd-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-block: 14px; }
+  @media (min-width: 560px) { .vqd-grid { grid-template-columns: 1fr 1fr; } }
+  .vqd-gcard { padding: 14px 16px; border-radius: 12px; background: #fafaf9; border: 1px solid transparent; box-shadow: inset 0 0 0 1px rgba(31, 29, 27, .07); }
+  .vqd-gcard h4 { margin: 0 0 6px; font: 500 13.5px/1.3 var(--display); color: var(--ink); }
+  .vqd-gcard p { margin: 0; font: 400 13.5px/1.55 var(--display); color: var(--ink-2); text-wrap: pretty; }
+  .vqd-gcard code { font-size: .84em !important; }
+  /* compact bottom footer */
+  .vqv[data-read] .vqv-rfoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line); }
+  .vqv-rfoot-l { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+  .vqv-rfoot-links { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font: 400 13.5px/1.4 var(--display); color: var(--ink-2); }
+  .vqv-rfoot-links a { position: relative; color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; transition: color .15s, text-decoration-color .15s; }
+  .vqv-rfoot-links a::after { content: ''; position: absolute; inset: -10px -4px; }
+  @media (hover: hover) and (pointer: fine) { .vqv-rfoot-links a:hover { color: var(--ink); text-decoration-color: currentColor; } }
+  @media (max-width: 639px) {
+    .vqv[data-read] .vqv-doc { font-size: .96875rem; line-height: 1.64; }
+    .vqv-rlede { font-size: 15.5px; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -510,5 +797,9 @@ const STILL_W = (r: number) => (r >= 1.3 ? 1280 : 640);
     .vlt-sound .on, .vlt-sound .off, .vlt-sound[aria-pressed="true"] .on, .vlt-sound[aria-pressed="true"] .off { transform: none; transition: opacity .12s; }
     .vqv-ib[data-tip]::before, .vqv-ib[data-tip]:hover::before { translate: -50% 0; transition-property: opacity; }
     .vqv-ib[data-tip]::before { translate: -50% 0; }
+    .vqd-dot { animation: none !important; }
+    .vqv-ic-swap svg, .vqv-hx svg, .vqv-code-cp svg { transform: none !important; filter: none !important; transition: opacity .12s !important; }
+    .vqv-rbar-t { translate: none; transition: opacity .12s; }
+    .vqv-rback:active, .vqv-rcopy:active, .vqd-pills button:active, .dsp-pills button:active, .vqv-code-cp:active { transform: none; }
   }
 </style>

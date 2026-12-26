@@ -47,6 +47,8 @@ export const BEE_CSS = `
 .bee.talk .say { opacity: 1; transform: none; }
 /* near the right edge the bubble opens to the left, so it never runs off a phone screen */
 .bee.edge .say { left: auto; right: 70%; border-radius: 10px 10px 2px 10px; transform-origin: 100% 100%; }
+/* standing on the night wait's sun or train: over the wait (z 41) and the hero's type */
+.bee.nw-guest { z-index: 60; }
 @media (max-width: 640px) { .bee { width: 32px; height: 21px; } }
 @media (prefers-reduced-motion: reduce) { .bee .wa, .bee .wd, .bee.rest .wa, .bee.rest .wd, .bee.hit .jig { animation: none; } .bee .wd { opacity: 0; } }
 `;

@@ -33,7 +33,9 @@ export interface Opts {
   onSpring?: (sp: Spring) => void;
   /** which panel a move to the panel opens: 'shop', 'account' or 'more' (shop when not given) */
   panel?: () => string;
-  onMode?: (m: Mode) => void;
+  onMode?: (m: Mode, fromFrame?: boolean) => void;
+  /** escape pressed inside the iframe while no dock panel is open */
+  onEscape?: () => void;
   /** every frame the window's height (or, when fixed, the dock's top edge) changes */
   onFit?: () => void;
   /** how much of the root must be on screen before the tour moves (default 0.4) */
@@ -58,6 +60,7 @@ export function liveDock(root: HTMLElement, o: Opts) {
   let booting = true; // walking to the pill out of sight before the first frame is shown
   let panelTop = PANEL_TOP;
   let rest: Shape | null = null; // the last shape the dock settled in
+  let pick: string | null = null; // the panel a person asked for; the tour always opens the shop
   let said: string | null = null;
   let top = FH - 64 - 12; // the dock's top edge in frame px, read from the frame itself
   let raf = 0;
@@ -67,7 +70,7 @@ export function liveDock(root: HTMLElement, o: Opts) {
   sr.style.cssText = 'position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
   root.append(sr);
 
-  const mode = (m: Mode) => { root.dataset.mode = m; o.onMode?.(m); };
+  const mode = (m: Mode, fromFrame = false) => { root.dataset.mode = m; o.onMode?.(m, fromFrame); };
   const send = (msg: object) => { lastSent = Date.now(); frame?.contentWindow?.postMessage({ wc: 'dock', ...msg }, '*'); };
   // the host's width, kept by the ResizeObserver so the per-frame tracking reads no layout
   let hostW = host.clientWidth, lastT = '';
@@ -119,7 +122,11 @@ export function liveDock(root: HTMLElement, o: Opts) {
     frame.style.cssText = `position:absolute;bottom:0;width:${FW}px;height:${FH}px;border:0;transform-origin:0 100%;background:#fff;color-scheme:light;opacity:0;transition:opacity .3s cubic-bezier(.23,1,.32,1)`;
     // the frame is same-origin, so a press inside it is heard directly; the blur check below is the fallback
     frame.addEventListener('load', () => {
-      try { for (const ev of ['pointerdown', 'keydown']) frame!.contentDocument!.addEventListener(ev, (e) => { if (e.isTrusted) takeOver(); }, true); } catch { /* cross-origin: blur covers it */ }
+      try {
+        const d = frame!.contentDocument!;
+        for (const ev of ['pointerdown', 'keydown']) d.addEventListener(ev, (e) => { if (e.isTrusted) takeOver(true); }, true);
+        d.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !d.querySelector('[aria-expanded="true"]')) o.onEscape?.(); });
+      } catch { /* cross-origin: blur covers it */ }
       // a swipe over the frame scrolls this page, not the store inside it: its own scrolling is locked (the tour still
       // moves it with scrollTo) and its overscroll lock lifted, so the gesture chains out. taps still reach the dock
       try { frame!.contentDocument!.head.insertAdjacentHTML('beforeend', '<style>html, body { overflow: hidden !important; overscroll-behavior: auto !important; }</style>'); } catch { /* cross-origin */ }
@@ -146,16 +153,29 @@ export function liveDock(root: HTMLElement, o: Opts) {
     } catch { /* cross-origin: just ask */ }
     send({ scroll: 'down' });
   }
-  function go(target: Shape) { want = target; step(); }
+  // a new ask cancels what the last one left running (the fold's queued scroll, a smooth scroll still under way), so
+  // the last pick always wins
+  let foldT = 0;
+  function halt() {
+    clearTimeout(foldT); foldT = 0;
+    try { const w = frame!.contentWindow!; w.scrollTo({ top: w.scrollY, behavior: 'instant' }); } catch { /* not loaded */ }
+  }
+  function go(target: Shape) { if (want !== target) halt(); want = target; step(); }
   // each call takes the next move toward `want`; reports call it again as the dock settles
   function step() {
     if (!want || !last || last.moving) return;
     const now = last.shape;
+    if (now === 'panel' && want === 'panel') {
+      const goal = pick ?? o.panel?.() ?? 'shop';
+      if (last.panel !== goal) { send({ open: goal }); want = null; track(); return; }
+      want = null;
+      return;
+    }
     if (now === want) { want = null; return; }
     if (want === 'bar') now === 'panel' ? send({ close: true }) : expand();
-    else if (want === 'panel') { if (now === 'bar') { send({ open: o.panel?.() ?? 'shop' }); want = null; } else expand(); }
+    else if (want === 'panel') { if (now === 'bar') { send({ open: pick ?? o.panel?.() ?? 'shop' }); want = null; } else expand(); }
     // the panel folds into the bar and the bar into the pill in one move: the scroll starts while the panel is still closing
-    else if (now === 'panel') { send({ close: true }); window.setTimeout(collapse, 220); }
+    else if (now === 'panel') { send({ close: true }); foldT = window.setTimeout(collapse, 220); }
     else collapse();
     track();
   }
@@ -171,16 +191,24 @@ export function liveDock(root: HTMLElement, o: Opts) {
       timer = 0;
       if (root.dataset.mode === 'free') return;
       const i = ORDER.indexOf((last?.shape ?? 'pill') as Shape);
+      pick = null;
       go(ORDER[(i + 1) % ORDER.length]);
     }, wait);
   }
   // the person has touched something: stop the tour and say it's theirs
-  function takeOver() {
+  function takeOver(fromFrame = false) {
     if (root.dataset.mode === 'free') return;
     clearTimeout(timer); timer = 0; root.style.setProperty('--run', 'paused');
-    mode('free');
+    // a walk the tour had started stops where it is, so it never undoes what the person just did
+    want = null; halt();
+    mode('free', fromFrame);
   }
-  function replay() { want = null; mode('tour'); go('pill'); }
+  function replay() {
+    pick = null; laps = 0; want = null; halt();
+    mode('tour');
+    if (last?.shape === 'pill' && !last.moving) queue(700);
+    else go('pill');
+  }
   const seen = o.seen ?? 0.4;
   new IntersectionObserver((e) => {
     visible = e[0].isIntersecting && e[0].intersectionRatio >= seen - 0.01;
@@ -188,7 +216,7 @@ export function liveDock(root: HTMLElement, o: Opts) {
     queue();
   }, { threshold: [0, seen] }).observe(root);
   // a tap inside the frame takes focus from this window (closing a panel moves focus inside on its own, so not right after a command)
-  addEventListener('blur', () => { if (document.activeElement === frame && Date.now() - lastSent > 1200) takeOver(); });
+  addEventListener('blur', () => { if (document.activeElement === frame && Date.now() - lastSent > 1200) takeOver(true); });
   // a few shapes in, the prompt rewords itself so the ask is made before the dock is left alone
   let laps = 0;
   const asked = () => { if (++laps === 4 && root.dataset.mode === 'tour') mode('you'); };
@@ -201,7 +229,7 @@ export function liveDock(root: HTMLElement, o: Opts) {
     last = d;
     root.dataset.moving = String(d.moving || !d.shape);
     // a move we didn't ask for is the person's own (the dock settling as it first loads doesn't count)
-    if (d.moving && settled && !booting && Date.now() - lastSent > 1500 && root.dataset.mode !== 'free') takeOver();
+    if (d.moving && settled && !booting && Date.now() - lastSent > 1500 && root.dataset.mode !== 'free') takeOver(true);
     if (d.shape) root.dataset.shape = d.shape;
     if (d.spring && d.spring.seq !== shownSeq) { shownSeq = d.spring.seq; o.onSpring?.(d.spring); }
     if (d.moving) { track(); o.onMove?.(d); return; }
@@ -265,8 +293,17 @@ export function liveDock(root: HTMLElement, o: Opts) {
   // reduced motion: no tour, just the ask
   if (reduced.matches) mode('you'); else mode('tour');
 
+  // a panel by name: from another panel it switches in place (the switch spring), from anywhere else it walks there
+  function open(p: string) {
+    pick = p;
+    halt();
+    if (last?.shape === 'panel' && !last.moving) { want = null; if (last.panel !== p) { send({ open: p }); track(); } return; }
+    go('panel');
+  }
+
   return {
-    go, takeOver, replay, scale, reduced,
+    go, open, takeOver, replay, scale, reduced,
+    glass: (v: 'light' | 'dark') => send({ glass: v }),
     get last() { return last; },
     // a point on a part, in px relative to `to`'s box. fx/fy are fractions of the part's rect
     at(rect: Rect, fx: number, fy: number, to: Element) {
@@ -290,6 +327,26 @@ export function markShape(root: HTMLElement, sh: string | null) {
 export const springName = (sp: Spring) => sp.name[0].toUpperCase() + sp.name.slice(1);
 
 // what each part is, in a sentence, from its measured rect
+// each view as the built dock measures it, so a page can lay out every view's notes before the frame loads
+const SP = {
+  pill: { x: 16, y: 692, w: 60, h: 56 }, shell: { x: 32, y: 684, w: 328, h: 64 }, cell: { x: 40, y: 698, w: 64, h: 46 },
+  panel: { x: 16, y: 356, w: 360, h: 392 }, header: { x: 24, y: 354, w: 344, h: 48 }, tile: { x: 24, y: 402, w: 168, h: 184 }, row: { x: 24, y: 594, w: 344, h: 68 },
+  // account and more: four rows, each led by a line icon
+  list: { x: 16, y: 460, w: 360, h: 288 }, lhead: { x: 24, y: 468, w: 344, h: 48 }, lrow: { x: 24, y: 516, w: 344, h: 56 }, icon: { x: 40, y: 534, w: 20, h: 20 },
+};
+const seed = (shape: Shape, panel: string | null, parts: Report['parts']): Report => ({ wc: 'dock', shape, panel, labeled: true, moving: false, spring: null, parts });
+const slist = { shell: SP.list, panel: SP.list, header: SP.lhead, row: SP.lrow, icon: SP.icon };
+/** one measured report per view: each shape, and each panel the bar can open */
+export const SEED: Record<string, Report> = {
+  pill: seed('pill', null, { pill: SP.pill }),
+  bar: seed('bar', null, { shell: SP.shell, cell: SP.cell }),
+  'panel-shop': seed('panel', 'shop', { shell: SP.panel, panel: SP.panel, header: SP.header, tile: SP.tile, row: SP.row }),
+  'panel-account': seed('panel', 'account', slist),
+  'panel-more': seed('panel', 'more', slist),
+};
+/** a report's view key, as SEED names them */
+export const viewOf = (r: Report) => (r.shape === 'panel' ? `panel-${r.panel ?? 'shop'}` : r.shape ?? 'pill');
+
 export interface Note { part: string; title: string; text: string; size: string }
 export function notesFor(r: Report): Note[] {
   const p = r.parts;

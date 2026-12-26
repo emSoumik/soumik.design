@@ -1,8 +1,7 @@
-import Layers from './Layers.astro';
 
 Every WhyClub order gets a pass, and the pass changes as the order moves: a bloom opens when it's confirmed, a box bobs once it's packed, a comet runs the route when it ships, and a bouquet sits in soft focus when it's home. A status label says "shipped". The pass shows it.
 
-All four are one fragment shader, hand-written GLSL running in WebGL. The code in the demo is the store's own, ported with one added uniform so the switches below can turn layers off; the JavaScript feeding it was adapted for this page. Move your pointer over the demo and the light follows you.
+All four are one fragment shader, hand-written GLSL running in WebGL. The demo runs the store's own shader with one addition, a switch for each layer of light, under the demo, so you can turn them off and see what each does. Move your pointer over it and the light follows you.
 
 ### One program, four stages
 
@@ -27,7 +26,7 @@ Each stage brings one accent colour, and everything else on the pass is derived 
 
 ### The field
 
-Under every scene is a field of light in the stage's colour. It's value noise in three low octaves, so it makes big airbrushed blobs with no fine detail; the grain supplies that later. Then it's warped by two more samples of itself, which makes it drift and fold like ink in water:
+Under every scene is a field of light in the stage's colour. It's smooth random noise, three layers of it, all large, so it makes big airbrushed blobs with no fine detail. The grain adds the detail later. Then it's warped by two more samples of itself, which makes it drift and fold like ink in water:
 
 ```glsl
 vec2 w = vec2(field(q * 0.55 + t * 2.0),
@@ -51,17 +50,15 @@ vec3 spectrum(float t) {
 
 It's smooth everywhere, so there's no seam where one hue hands over to the next the way a hue wheel stitched from stops can show. Two layers use it.
 
-The thin-film edge is a faint band of colour where the field crosses 0.55, the line between light and shadow, at 10% strength. The light leak is a gaussian stripe running across the pass at a slant. Its position is `0.16 + tilt.x * 0.4`, so tilting the pass slides the leak across it like light across a foil card.
+The thin-film edge is a faint band of colour where the field crosses 0.55, the line between light and shadow, at 10% strength. The light leak is a soft stripe running across the pass at a slant. Its position is `0.16 + tilt.x * 0.4`, so tilting the pass slides the leak across it like light across a foil card.
 
-<Layers label="Light layers" items={[[1, 'Thin-film edge'], [2, 'Light leak'], [3, 'Fringe'], [0, 'Grain']]} />
-
-Switch them off one at a time to see what each one adds.
+Turn them off one at a time with the switches under the demo to see what each one adds.
 
 ### Fringe and grain
 
 The stage's scene is drawn three times per pixel, with red sampled 0.035 to one side and blue 0.035 to the other. That gives every edge a soft chromatic fringe, like a cheap lens.
 
-Film grain goes on last, white noise at ±0.05 with a new seed every frame. It gives the flat field a surface and breaks up the 8-bit steps a slow gradient falls into. Turn it off and the field goes smooth and flat.
+Film grain goes on last, white noise at ±0.05 with a new seed every frame. It gives the flat field a surface and breaks up the 8-bit steps a slow gradient falls into. Turn Grain off and the field goes smooth and flat, with faint bands in the slow gradients.
 
 ```glsl
 col += (hash(gl_FragCoord.xy
@@ -70,7 +67,7 @@ col += (hash(gl_FragCoord.xy
 
 ### The four scenes
 
-All four are distance functions, drawn without a single texture.
+All four are distance functions: maths that says how far each pixel is from the shape, so none of them needs an image.
 
 The bloom is a circle whose radius changes with the angle. `0.6 + 0.4 * pow(abs(cos(a * 2.5)), 0.7)` gives five petals, and two sharp cosine powers at 9 and 13 times around make the starburst at its heart.
 

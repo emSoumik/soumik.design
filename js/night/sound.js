@@ -16,6 +16,8 @@ import { createPad } from './pad.js';
 import { createTrain, TAKE, TAKES } from './train.js';
 
 const NAT = 1.35, CHIME = .62;
+// the least gap between two chimes of a kind (ms), so quick tapping never stacks into noise
+const GAP = { tap: 70, seeds: 170, land: 130, break: 500, full: 1600, glow: 400 };
 export const MIX = { music: 1, nature: 1, train: 1 };
 
 const PENTA = [0, 3, 5, 7, 10], DETUNE = 2 ** (50 / 1200);
@@ -40,7 +42,7 @@ export function createSound({ music: wantMusic = true } = {}) {
   let scrollTarget = 1, scrollZeroT = 0;
   let nextBird = 0, nextFrog = 0, nextOwl = 0, nextWind = 0, nextLap = 0, nightAt = 0, fullNightAt = 0, preloaded = false, prevT = 0, dusked = false;
   let crickets = [], train = null, trainDog = 0, trainHeard = false, chimeLvl = 1;
-  const notes = [], recent = [], lastGuest = { flutter: 0, dart: 0, land: 0 };
+  const lastChime = {}, notes = [], recent = [], lastGuest = { flutter: 0, dart: 0, land: 0 };
   const lv = { bird: 0, cricket: 0, frog: 0, rustle: 0, owl: 0, wind: 0, water: 0, train: 0 };
 
   function wake() {
@@ -220,15 +222,6 @@ export function createSound({ music: wantMusic = true } = {}) {
     later(when + .5, own);
   }
 
-  function gliss(d0, d1, { gain = .013, when = 0, dur = .32, x = .5, wet = .65 } = {}) {
-    const t = ac.currentTime + when, g = ac.createGain(), o = ends(ac.createOscillator());
-    const pk = Math.max(.0002, gain * chimeLvl);
-    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(pk, t + .035); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-    o.type = 'sine'; o.frequency.setValueAtTime(hz(d0), t); o.frequency.exponentialRampToValueAtTime(hz(d1), t + dur * .82);
-    o.connect(g); o.start(t); o.stop(t + dur + .05);
-    later(when + dur + .35, [g, ...place(g, x, wet)]);
-  }
-
   // filtered noise with smooth rise and exponential decay (never linear-to-zero)
   function airy(ms, { gain = .018, from = 1400, to = 1400, q = .8, x = .5, x1 = null, type = 'bandpass', rise = .32, when = 0, wet = .9, n = false, dryK = 1 } = {}) {
     const t = ac.currentTime + when, d = ms / 1000, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
@@ -246,17 +239,12 @@ export function createSound({ music: wantMusic = true } = {}) {
     return f;
   }
 
-  function star(x, hi) {
-    const dir = x < .5 ? 1 : -1;
-    [hi + 3, hi + 1, hi].forEach((d, i) => tone(d, { gain: .0065 - i * .0013, dur: 1.45, x: clamp(x + dir * i * .07), wet: 1, bend: -2, when: i * .075, lp: 4200 }));
-    airy(720, { gain: .0045, from: 4400, to: 1700, q: .9, x, x1: clamp(x + dir * .22), rise: .18, wet: .9 });
-  }
-
-  // once-a-night comet: a quiet celestial fifth drifting across the high sky
-  function cometChime(x) {
-    const dir = x < .5 ? 1 : -1;
-    swell(2, { gain: .022, attack: .9, dur: 4.8, from: 480, to: 2100, sweep: 1.8, fifth: .42, trem: .04, wet: 1.1, x, spread: .22 });
-    [7, 9, 6].forEach((d, i) => tone(d, { gain: .0055 - i * .001, dur: 2.2, x: clamp(x + dir * i * .1), wet: 1.1, when: .45 + i * .38, lp: 3600 }));
+  // a great falling star (far.js calls this as it starts to brighten): silent while it hangs, a long soft breath
+  // falling in pitch as it runs, panned the way it travels, and one small high bell as it goes out
+  function star(x, hang = .9, dur = 3.4) {
+    const x1 = clamp(x - .3);
+    airy(dur * 1000, { gain: .0036, from: 3400, to: 800, q: .9, x, x1, rise: .34, wet: 1, when: hang });
+    tone(10, { gain: .0046, dur: 1.8, x: x1, wet: 1.1, when: hang + dur - .5, lp: 5200 });
   }
 
   // sunset on the left ridge: a wide Dm(add11) afterglow chord handing off into blue hour
@@ -457,19 +445,41 @@ export function createSound({ music: wantMusic = true } = {}) {
         if (own) a.close().catch(() => {});
       }, 450);
     },
-    chime(kind, { x = .5, size = .5 } = {}) {
+    chime(kind, { x = .5, size = .5, hang, dur, i = 1, n: of = 0 } = {}) {
+      // too soon after its own kind: dropped before it can use up the others' room
+      const at = performance.now(); if (at - (lastChime[kind] ?? -1e9) < (GAP[kind] || 0)) return;
       if (!live() || !allow()) return;
+      lastChime[kind] = at;
       const hi = 9 - Math.round(clamp(size) * 4);
-      if (kind !== 'fall' && kind !== 'sink') duck();
+      if (kind !== 'fall' && kind !== 'sink' && kind !== 'star') duck();
       if (kind === 'grow') {
         swell(hi - 5, { gain: .068, attack: .07, dur: 2.8, from: 520, to: 2900, sweep: .42, fifth: .28, trem: .06, wet: 1, x, spread: .16 });
         tone(hi + 2, { gain: .011, dur: 1.05, x, part: 2.76, wet: 1, when: .82, lp: 4800 });
       } else if (kind === 'seeds') {
-        airy(480, { gain: .012, from: 950, to: 2450, q: 1.1, x, wet: .85 });
-        [1, 3, 5].forEach((s, i) => tone(hi + s, { gain: .0075 - i * .0015, dur: .55, x: clamp(x + (i - 1) * .08), wet: .95, when: .11 + i * .12, lp: 4500 }));
+        // a flower lets go: a soft round give, a breath of air that goes on as long as the petals do, and a few glassy grains
+        tone(-1, { gain: .06, dur: .2, x, wet: .45, bend: -7, lp: 1500 });
+        airy(1500, { gain: .026, from: 620, to: 2300, q: .7, x, rise: .16, wet: .8 });
+        [7, 10, 8, 11, 9].forEach((d, i) => tone(d, { gain: .0155 - i * .0021, dur: .6 + i * .08, x: clamp(x + (i % 2 ? .05 : -.05) * i), wet: 1, part: 2.76, when: .12 + i * .13 + i * i * .02, lp: 5600 }));
+      } else if (kind === 'break') {
+        // one butterfly into many: quick notes climbing and spreading apart on a lift of air
+        airy(640, { gain: .013, from: 600, to: 3400, q: 1, x, rise: .62, wet: .8 });
+        [2, 3, 5, 6, 8, 10].forEach((d, i) => tone(d, { gain: .018 - i * .0016, dur: .55, x: clamp(x + (i % 2 ? .045 : -.045) * i), wet: .9, bend: .35, when: i * .072, lp: 5000 }));
+      } else if (kind === 'home') {
+        // one of the little ones back: a note each, a step up every time; the last one settles on d
+        airy(190, { gain: .006, from: 1700, to: 2600, q: 1.2, x, wet: .6 });
+        tone(4 + i, { gain: .015, dur: .8, x: clamp(x + (i % 2 ? .06 : -.06)), wet: .95, part: 2.76, when: .3, lp: 4800 });
+        if (i === of) swell(5, { gain: .03, attack: .09, dur: 2.2, from: 640, to: 2100, fifth: .32, spread: .08, x, when: .62 });
+      } else if (kind === 'full') {
+        // no more room: two low, muffled notes stepping down
+        tone(-3, { type: 'triangle', gain: .024, dur: .45, x, wet: .5, lp: 900 });
+        tone(-5, { type: 'triangle', gain: .024, dur: .85, x, wet: .6, when: .2, lp: 800 });
+      } else if (kind === 'glow') {
+        // a butterfly of light, touched: one warm breath
+        swell(3, { gain: .03, attack: .12, dur: 1.5, from: 480, to: 1900, fifth: .3, wet: .9, x });
       } else if (kind === 'land') {
-        pulse(-5, { gain: .046, x }); pulse(-5, { gain: .03, x, when: .2 });
-        gliss(hi - 3, hi, { gain: .013, when: .48, x });
+        // a seed touching down: one small knock of soil, and a quiet note over it
+        pulse(-5, { gain: .034, x });
+        tone(hi - 2, { gain: .011, dur: .5, x, wet: .85, part: 2.76, when: .07, lp: 3800 });
       } else if (kind === 'turn') {
         swell(hi - 7, { gain: .038, dur: 1.6, x, fifth: .2 }); swell(hi - 4, { gain: .032, dur: 1.8, x, when: .1, fifth: 0 });
       } else if (kind === 'sink') {
@@ -477,9 +487,7 @@ export function createSound({ music: wantMusic = true } = {}) {
       } else if (kind === 'fall') {
         swell(3 - Math.round(clamp(size) * 6) + (Math.random() * 2 | 0), { rev: true, gain: .018, dur: .52, from: 1350, to: 300, fifth: .15, wet: .55, x });
       } else if (kind === 'star') {
-        star(x, hi);
-      } else if (kind === 'comet') {
-        cometChime(x);
+        star(x, hang, dur);
       } else if (kind === 'tap') {
         // crisp tactile spark as a seed of light leaves the hand; soil weight waits for 'land'
         airy(22, { gain: .014, from: 2600, to: 1800, q: 1.8, x, rise: .12, wet: .2 });
@@ -558,9 +566,10 @@ export function createSound({ music: wantMusic = true } = {}) {
       s.start(t, Math.random() * .9); s.stop(t + d + .03);
       s.onended = () => { try { s.disconnect(); bp.disconnect(); lp.disconnect(); g.disconnect(); placed.forEach(nd => nd.disconnect()); } catch {} };
     },
-    haptic(pattern) {
+    // direct: it answers a touch, so it isn't held back by one the garden made on its own a moment before
+    haptic(pattern, direct = false) {
       if (feel.muted || typeof navigator.vibrate !== 'function' || navigator.userActivation?.hasBeenActive === false) return;
-      const n = performance.now(); if (n - lastBuzz < 120) return;
+      const n = performance.now(); if (n - lastBuzz < (direct ? 30 : 120)) return;
       lastBuzz = n;
       try { navigator.vibrate(pattern); } catch {}
     },

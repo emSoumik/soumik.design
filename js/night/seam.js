@@ -99,7 +99,9 @@ export function nightSeam() {
   });
   let baking = false;
   const sync = () => {
-    // the night has started: bake ahead, when the page has a moment
+    // a cold press is waiting anyway (its wait moves on the compositor): bake now, so the evening never stops for it.
+    // otherwise the night has started: bake ahead, when the page has a moment
+    if (!baked && !baking && root.classList.contains('nt-loading')) { baking = true; setTimeout(bake, 0); }
     if (!baked && !baking && root.classList.contains('nt5-on')) {
       baking = true;
       (window.requestIdleCallback || (f => setTimeout(f, 600)))(bake, { timeout: 2400 });

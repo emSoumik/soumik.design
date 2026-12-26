@@ -75,7 +75,8 @@ export function createGL(canvas, { bloom = false, ...opts } = {}) {
     for (const P of progs) for (const [t, b] of P.ways) {
       if (t === 'canvas' && !hidden) continue;
       G.bind(T[t]);
-      if (b) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, b === 'add' ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA); } else gl.disable(gl.BLEND);
+      if (b === 'light') { gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE); }
+      else if (b) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, b === 'add' ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA); } else gl.disable(gl.BLEND);
       gl.useProgram(P.p); (P.draw || G.fullscreen)();
     }
     gl.disable(gl.BLEND); gl.useProgram(null); G.bind(null);

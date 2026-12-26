@@ -23,17 +23,8 @@ export const WHYCLUB ={ href: 'https://whyclub.in', domain: 'whyclub.in', design
 
 export const VAYU = { href: 'https://devpost.com/software/vayu-ro0jfd', domain: 'devpost.com' };
 
-export const FONTPREVIEW = { href: 'https://github.com/emSoumik/font-preview', domain: 'github.com' };
+export const READER = { href: 'https://reader.soumik.design', domain: 'reader.soumik.design' };
 
-// what the bee tells you while the about card is open, one at a time. short: they sit in the bee's little bubble
-export const FACTS = [
-  'he designs it, then codes it',
-  'whyclub? he built all of it',
-  'vayu is sanskrit for air',
-  'he sweats the tiny details',
-  'every flower here is pixels',
-  'he reads every email',
-  'go on, say hi!',
-];
+export const FONTPREVIEW = { href: 'https://github.com/emSoumik/font-preview', domain: 'github.com' };
 
 export const css = (text) => document.head.insertAdjacentHTML('beforeend', `<style>${text}</style>`);

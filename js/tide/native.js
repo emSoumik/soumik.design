@@ -1,5 +1,5 @@
 // zero-dependency ground for tide h (production): CSS scroll-driven animations, lightweight Range-based line splitting,
-// the opener poster and lifecycle — no GSAP, ScrollTrigger, ScrollToPlugin or SplitText on the home page.
+// the opener poster and lifecycle,no GSAP, ScrollTrigger, ScrollToPlugin or SplitText on the home page.
 export const CSS = `
 .tk-card.wk-root { position: absolute; z-index: 3; margin: 0; padding: 0; background: none; pointer-events: none; display: grid; justify-items: start; align-content: start; }
 .tk-card .wk-label, .tk-card .wk-h2 { margin: 0; max-width: none; transform-origin: 0 0; }

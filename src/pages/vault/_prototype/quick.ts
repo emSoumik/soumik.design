@@ -56,8 +56,13 @@ export function mountQuick(root: HTMLElement, ctx: Ctx) {
     qv.dataset.tone = p.tone;
     qv.style.setProperty('--ar', String(p.r));
     $('.vqv-kind').textContent = `${p.kind.toLowerCase()} · ${p.partOf[0]}`;
+    $('.vqv-rkind').textContent = `${p.kind.toLowerCase()} · ${p.partOf[0]}`;
     $('.vqv-t').textContent = p.title;
+    $('.vqv-rt').textContent = p.title;
+    $('.vqv-rbar-t').textContent = p.title;
+    qv.dataset.piece = p.slug;
     $('.vqv-line').textContent = p.gist;
+    $('.vqv-rlede').textContent = p.line;
     const i = ctx.pieces.indexOf(p);
     $('.vqv-count').textContent = `${i + 1} / ${ctx.pieces.length}`;
     $('.vqv-steps').replaceChildren(...p.steps.map(([h, t]) => {
@@ -73,6 +78,23 @@ export function mountQuick(root: HTMLElement, ctx: Ctx) {
     const min = (doc as HTMLElement | null)?.dataset.min;
     $('.vqv-min').textContent = min ? `${min} min` : '';
     $('.vqv-meta').textContent = min ? `${min} min read · ${p.madeWith}` : '';
+    $('.vqv-rmeta').textContent = min ? `${min} min read` : '';
+    const rext = $('.vqv-rext') as HTMLAnchorElement;
+    if (p.links.length) {
+      const [label, href] = p.links[0];
+      const ext = href.startsWith('http');
+      rext.href = href;
+      rext.textContent = `${label} ${ext ? '↗' : '→'}`;
+      if (ext) { rext.target = '_blank'; rext.rel = 'noopener'; } else { rext.removeAttribute('target'); rext.removeAttribute('rel'); }
+    } else {
+      rext.textContent = '';
+    }
+    const rfootLinks = $('.vqv-rfoot-links');
+    rfootLinks.replaceChildren(...p.links.map(([label, href]) => {
+      const a = Object.assign(document.createElement('a'), { href, textContent: `${label} ${href.startsWith('http') ? '↗' : '→'}` });
+      if (href.startsWith('http')) { a.target = '_blank'; a.rel = 'noopener'; }
+      return a;
+    }));
     qv.dispatchEvent(new CustomEvent('vqv:fill', { detail: p.slug }));
     $('.vqv-made').textContent = p.madeWith;
     const part = $('.vqv-part') as HTMLAnchorElement;
@@ -221,7 +243,7 @@ export function mountQuick(root: HTMLElement, ctx: Ctx) {
     if (!cur) return;
     const slug = cur;
     busy = true;
-    if (reading) { reading = false; readPushed = false; delete qv.dataset.read; panel.scrollTop = 0; }
+    if (reading) { reading = false; readPushed = false; delete qv.dataset.read; qv.setAttribute('aria-labelledby', 'vqv-t'); delete panel.dataset.scrolled; delete panel.dataset.pastHead; panel.scrollTop = 0; }
     try {
       if (!o.instant && !reduced.matches) {
         const art = ctx.artOf(slug);
@@ -285,19 +307,14 @@ export function mountQuick(root: HTMLElement, ctx: Ctx) {
   let readPushed = false;
   const hasDoc = (slug: string | null) => !!slug && !!qv.querySelector(`.vqv-doc[data-doc="${slug}"]`);
   const whole = 'inset(0px 0px 0px 0px round 0px)';
-  // the dock's frame keeps its own keys: escape there closes the store's panel first, then folds the page
-  let heard: Document | null = null;
-  const hearFrame = () => {
-    try {
-      const d = qdock.querySelector('iframe')?.contentDocument;
-      if (!d || d === heard) return;
-      heard = d;
-      d.addEventListener('keydown', (e) => { if (e.key === 'Escape' && reading && !d.querySelector('[aria-expanded="true"]')) void read(false); });
-    } catch { /* cross-origin: the page's own escape still works */ }
+  const syncScroll = () => {
+    if (!reading) { delete panel.dataset.scrolled; delete panel.dataset.pastHead; return; }
+    panel.toggleAttribute('data-scrolled', panel.scrollTop > 20);
+    panel.toggleAttribute('data-past-head', panel.scrollTop > 120);
   };
+  panel.addEventListener('scroll', syncScroll, { passive: true });
   async function read(on: boolean, o: { push?: boolean; instant?: boolean } = {}) {
     if (busy || !cur || on === reading || (on && !hasDoc(cur))) return;
-    hearFrame();
     busy = true;
     const slug = cur, m = mover();
     try {
@@ -305,21 +322,28 @@ export function mountQuick(root: HTMLElement, ctx: Ctx) {
         const r0 = box(panel), m0 = box(m), rad = getComputedStyle(panel).borderRadius;
         reading = true;
         qv.dataset.read = '';
+        qv.setAttribute('aria-labelledby', 'vqv-rt');
         panel.scrollTop = 0; body.scrollTop = 0;
+        syncScroll();
         if (o.push !== false) { history.pushState({ ...(history.state ?? {}), qv: slug, read: true }, '', `/vault/${slug}/`); readPushed = true; }
         panel.focus({ preventScroll: true });
-        if (o.instant || reduced.matches) return;
+        const jumpHash = () => {
+          const id = location.hash.slice(1);
+          if (!id) return;
+          const target = qv.querySelector<HTMLElement>(`.vqv-doc[data-doc="${slug}"] #${CSS.escape(id)}`);
+          target?.scrollIntoView({ behavior: reduced.matches ? 'instant' : 'smooth', block: 'start' });
+        };
+        if (o.instant || reduced.matches) { jumpHash(); return; }
         const r1 = box(panel), m1 = box(m);
         const a = panel.animate([{ clipPath: hole(r0, r1, rad) }, { clipPath: whole }], { duration: 600, easing: IOS });
         m.animate([{ transform: flip(m0, m1) }, { transform: 'none' }], { duration: 600, easing: IOS });
-        body.animate([{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }], { duration: 440, delay: 220, easing: EASE, fill: 'backwards' });
-        $('.vqv-back').animate([{ opacity: 0, scale: '.9' }, { opacity: 1, scale: '1' }], { duration: 220, delay: 380, easing: EASE, fill: 'backwards' });
+        $('.vqv-rhead').animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 360, delay: 140, easing: EASE, fill: 'backwards' });
+        body.animate([{ opacity: 0, transform: 'translateY(20px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 200, easing: EASE, fill: 'backwards' });
         await done(a, 760);
+        jumpHash();
         return;
       }
-      // measure the card it folds into, then fold the page down onto it. a phone has let the demo scroll away, so the
-      // page goes back to its top first, behind the words fading out
-      if (!wide.matches && panel.scrollTop > 0) {
+      if (panel.scrollTop > 0) {
         if (!o.instant && !reduced.matches) await done(body.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: 'ease-out', fill: 'forwards' }), 160);
         panel.scrollTop = 0;
       }
@@ -329,14 +353,17 @@ export function mountQuick(root: HTMLElement, ctx: Ctx) {
       qv.dataset.read = '';
       if (!o.instant && !reduced.matches) {
         body.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: 'ease-out', fill: 'forwards' });
-        $('.vqv-back').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 90, fill: 'forwards' });
+        $('.vqv-rbar').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 90, fill: 'forwards' });
+        $('.vqv-rhead').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 90, fill: 'forwards' });
         const a = panel.animate([{ clipPath: whole }, { clipPath: hole(r0, r1, rad) }], { duration: 480, easing: IOS, fill: 'forwards' });
         m.animate([{ transform: 'none' }, { transform: flip(m0, m1) }], { duration: 480, easing: IOS, fill: 'forwards' });
         await done(a, 620);
       }
       reading = false;
       delete qv.dataset.read;
-      [panel, m, body, $('.vqv-back')].forEach((el) => el.getAnimations().forEach((x) => x.cancel()));
+      qv.setAttribute('aria-labelledby', 'vqv-t');
+      syncScroll();
+      [panel, m, body, $('.vqv-rbar'), $('.vqv-rhead')].forEach((el) => el.getAnimations().forEach((x) => x.cancel()));
       panel.scrollTop = 0; body.scrollTop = 0;
       if (!reduced.matches && !o.instant) body.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: EASE });
       panel.focus({ preventScroll: true });

@@ -5,7 +5,10 @@
 // screens and the full one on sharper; the zoom row scales its phones with a transform, so it never sets this. the full
 // file is on data-full for the viewer, which would otherwise open the small one
 // every one opens in the viewer: its caption is the title there, desc (or the alt) the line under it
-import type { Shot } from './copy';
+interface Shot {
+  src: string; alt: string; caption?: string; video?: boolean; dark?: boolean;
+  solo?: boolean; art?: boolean; desc?: string; live?: 'dock';
+}
 interface Props extends Shot { crop?: boolean; class?: string; 'data-at'?: number; view?: boolean; title?: string; small?: boolean; eager?: boolean }
 const { src, alt, caption, desc, video = false, crop = false, art = false, class: cls, 'data-at': at, view = true, title, small = false, eager = false } = Astro.props;
 ---

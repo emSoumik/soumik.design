@@ -34,7 +34,7 @@ export function mountTags(root: HTMLElement, scope: HTMLElement = root, opts: { 
   tags.forEach((t) => t.addEventListener('click', () => {
     const key = t.dataset.tag!;
     const on = root.dataset.focus !== key;
-    tags.forEach((b) => b.setAttribute('aria-pressed', String(on && b === t)));
+    tags.forEach((b) => b.setAttribute('aria-pressed', String(on && b.dataset.tag === key)));
     if (on) root.dataset.focus = key; else delete root.dataset.focus;
     if (!on) return;
     const marks = [...scope.querySelectorAll<HTMLElement>(`mark.fp[data-fp="${key}"]`)].filter(visible);

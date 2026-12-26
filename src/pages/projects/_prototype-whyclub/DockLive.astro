@@ -10,7 +10,7 @@
 // every block that changes with the shape is a stack of all three versions in one grid cell, so it is always as tall as
 // its tallest version and never grows or shrinks. a tour walks pill, bar, panel, pill… while it's on screen; the first tap
 // on the dock or a control hands it over
-import { fixedHeight, mobNotes, mobRow, mobLi, underStep, type Report } from './dock';
+import { fixedHeight, mobNotes, mobRow, mobLi, underStep, SEED } from './dock';
 const shapes = [['pill', 'Pill'], ['bar', 'Bar'], ['panel', 'Panel']];
 // the step: the shape's name, its size (measured once the dock reports) and one line on when the dock takes it. what the
 // parts do is the notes' job, so the step never repeats them
@@ -23,23 +23,7 @@ const cards = [
 ];
 interface Props { caption?: string }
 const { caption } = Astro.props;
-// each shape's notes as the built dock measures them, so every stack is sized by its real text before the dock loads
-const P = {
-  pill: { x: 16, y: 692, w: 60, h: 56 }, shell: { x: 32, y: 684, w: 328, h: 64 }, cell: { x: 40, y: 698, w: 64, h: 46 },
-  panel: { x: 16, y: 356, w: 360, h: 392 }, header: { x: 24, y: 354, w: 344, h: 48 }, tile: { x: 24, y: 402, w: 168, h: 184 }, row: { x: 24, y: 594, w: 344, h: 68 },
-  // account and more: four rows, each led by a line icon
-  list: { x: 16, y: 460, w: 360, h: 288 }, lhead: { x: 24, y: 468, w: 344, h: 48 }, lrow: { x: 24, y: 516, w: 344, h: 56 }, icon: { x: 40, y: 534, w: 20, h: 20 },
-};
-const r = (shape: string, panel: string | null, parts: object) => ({ wc: 'dock', shape, panel, labeled: true, moving: false, spring: null, parts }) as Report;
-const list = { shell: P.list, panel: P.list, header: P.lhead, row: P.lrow, icon: P.icon };
-// one entry per view: each shape, and each panel the bar can open
-const reports: Record<string, Report> = {
-  pill: r('pill', null, { pill: P.pill }),
-  bar: r('bar', null, { shell: P.shell, cell: P.cell }),
-  'panel-shop': r('panel', 'shop', { shell: P.panel, panel: P.panel, header: P.header, tile: P.tile, row: P.row }),
-  'panel-account': r('panel', 'account', list),
-  'panel-more': r('panel', 'more', list),
-};
+const reports = SEED;
 const views = Object.keys(reports);
 const mrow = (k: string, row: 't' | 'b' | 'a') => mobRow(underStep(mobNotes(reports[k])), reports[k].parts, row);
 const HEAD = 14;

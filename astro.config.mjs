@@ -15,6 +15,18 @@ export default defineConfig({
   build: { inlineStylesheets: 'auto' },
   // its pill sits right on top of the garden's hint and clear button
   devToolbar: { enabled: false },
+  // /projects/reader/ is a plain page in public/. the host serves its index.html for the folder; astro dev doesn't
+  vite: {
+    plugins: [{
+      name: 'reader-page-in-dev',
+      configureServer(server) {
+        server.middlewares.use((req, _res, next) => {
+          if (/^\/projects\/reader\/(\?|$)/.test(req.url)) req.url = req.url.replace('/reader/', '/reader/index.html');
+          next();
+        });
+      },
+    }],
+  },
   // code blocks sit on the same warm paper as everything else
   markdown: { shikiConfig: { theme: 'github-light' } },
 });

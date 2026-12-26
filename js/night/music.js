@@ -175,7 +175,7 @@ export function createMusic() {
   }
 
   // play name from offset seconds; whatever was playing fades under it. prefers decoded AudioBufferSourceNode
-  // (runs wholly on the real-time audio render thread — avoids Chromium MediaElementSource scroll screeching/drift)
+  // (runs wholly on the real-time audio render thread,avoids Chromium MediaElementSource scroll screeching/drift)
   M.play = async (name, { offset = 0, fade = 1.2 } = {}) => {
     M.track = name;
     if (!name) { M.stop(900); return true; }

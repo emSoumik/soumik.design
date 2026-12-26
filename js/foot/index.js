@@ -148,7 +148,8 @@ export function mountFoot(root = document.querySelector('[data-sf]')) {
     const fit = () => {
       const W = m.offsetWidth, H = m.offsetHeight, open = !!m.dataset.open;
       const f = faces[open ? 'b' : 'a'];
-      bg.style.setProperty('--cut', `${Math.max(0, (W - f.offsetWidth) / 2)}px`);
+      bg.style.setProperty('--cl', `${Math.max(0, f.offsetLeft)}px`);
+      bg.style.setProperty('--cr', `${Math.max(0, W - f.offsetLeft - f.offsetWidth)}px`);
       if (!ink) return;
       const r = open
         ? { x: f.offsetLeft - 1, y: -1, w: f.offsetWidth + 2, h: H + 2 }
@@ -177,6 +178,7 @@ export function mountFoot(root = document.querySelector('[data-sf]')) {
     ro.observe(faces.a);
     ro.observe(faces.b);
     offs.push(() => ro.disconnect());
+    on(m, 'foot:fit', fit); // it moved or its faces line up another way, at the same size
     document.fonts?.ready.then(fit);
     fit();
     return { m, set, fit };
@@ -286,4 +288,9 @@ export function mountFoot(root = document.querySelector('[data-sf]')) {
     ios.forEach((io) => io.disconnect());
     offs.forEach((f) => f());
   };
+}
+
+// dev only: footer takes, picked from the Dev panel (js/foot/takes/). a glob, so a build without the folder still passes
+if (import.meta.env.DEV) {
+  for (const load of Object.values(import.meta.glob('./takes/index.js'))) load().then((m) => m.mountTakes());
 }

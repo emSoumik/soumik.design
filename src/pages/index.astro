@@ -19,12 +19,11 @@ const ld = { ...profile, '@graph': [WEBSITE, ...profile['@graph']] };
 
 // the work section links a project to its case study only once that case study is published (a draft would 404 on soumik.design)
 const cases = (await published('work')).map((e) => e.id);
-// the top bar's links out: every social but the email, which the contact popover (phones) and the footer carry
+// the top bar carries every social; the email is the footer's
 const soc = SOCIALS.filter((s) => !s.href.startsWith('mailto:'));
-// split the garden hint into bobbing letter spans at build time so it paints immediately (LCP) without JS DOM churn
-const hintChars = (text: string) => [...text].map((ch, i) => (ch === ' ' ? ' ' : `<span style="--i:${i}">${ch}</span>`)).join('');
-const HINT_CLICK = hintChars('click anywhere to grow a flower');
-const HINT_TAP = hintChars('tap anywhere to grow a flower');
+// the garden's first line of help (js/main.js moves it on); in the page, so it paints at once
+const HINT_CLICK = 'click anywhere to grow a flower';
+const HINT_TAP = 'tap anywhere to grow a flower';
 ---
 <!doctype html>
 <html lang="en">
@@ -32,7 +31,7 @@ const HINT_TAP = hintChars('tap anywhere to grow a flower');
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Soumik Halder - Design Engineer Portfolio</title>
-<meta name="description" content="Soumik Halder (soumik.design) — Design Engineer in Bengaluru working in UX, UI, product and interaction design. Interfaces designed, then built.">
+<meta name="description" content="Soumik Halder (soumik.design):Design Engineer in Bengaluru working in UX, UI, product and interaction design. Interfaces designed, then built.">
 <meta name="author" content="Soumik Halder">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://soumik.design/">
@@ -104,47 +103,66 @@ const HINT_TAP = hintChars('tap anywhere to grow a flower');
   .tr-l { position: relative; display: flex; align-items: center; }
   .tr-r { display: flex; align-items: center; }
   @media (pointer: coarse) { .hint { min-height: 44px; } }
-  .snd { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 10px; color: var(--ink-2); transition: color .2s, background .2s, transform .16s var(--ease); position: relative; }
-    .snd:active { transform: scale(.96); }
-  .snd svg { width: 18px; height: 18px; } .snd .x { display: none; }
-  /* socials in the top bar: line icons at the speaker's size in 44px targets, a tooltip under each on a fine pointer */
-  .soc { display: flex; align-items: center; }
-  .tr-sep { width: 1px; height: 16px; margin: 0 6px; background: var(--line); }
-  .soc-more { display: none; }
-  .soc-a::after { content: attr(data-tip); position: absolute; top: 100%; left: 50%; translate: -50% 0; padding: 6px 8px; border-radius: 7px; white-space: nowrap;
-    font: 500 12px/1 var(--ui); color: var(--paper); background: var(--ink); opacity: 0; pointer-events: none; transition: opacity .12s, translate .12s var(--ease); }
-  @media (hover: hover) and (pointer: fine) { .soc-a:hover::after { opacity: 1; translate: -50% 4px; transition-delay: .35s; } }
-  @media (prefers-reduced-motion: reduce) { .soc-a::after { transition-property: opacity; translate: -50% 4px; } }
-  /* phones: one contact button; the popover lists every way to reach me */
-  .soc-pop { position: fixed; inset: auto; top: calc(max(var(--gut), env(safe-area-inset-top)) + 44px); right: calc(var(--gut) - 6px); margin: 0; padding: 6px; border: 0; border-radius: 18px;
-    min-width: 232px; max-width: calc(100vw - 2 * var(--gut)); color: var(--ink); background: var(--paper); pointer-events: auto; transform-origin: 100% 0;
-    box-shadow: 0 0 0 1px var(--line), 0 18px 40px -18px rgba(31, 29, 27, .35); }
-  .soc-pop ul { list-style: none; margin: 0; padding: 0; }
-  .soc-pop a { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 12px; font: 500 15px/1 var(--ui); }
-  .soc-pop a:active { background: rgba(31, 29, 27, .05); }
-  .soc-pop svg { width: 18px; height: 18px; flex: none; color: var(--ink-2); }
-  .soc-pop small { margin-left: auto; padding-left: 12px; font: 400 13px/1 var(--ui); color: var(--ink-2); white-space: nowrap; }
-  @media (prefers-reduced-motion: no-preference) {
-    .soc-pop { transition: opacity .18s var(--ease), transform .18s var(--ease), overlay .18s allow-discrete, display .18s allow-discrete; }
-    .soc-pop:not(:popover-open) { opacity: 0; transform: translateY(-4px) scale(.97); }
-    @starting-style { .soc-pop:popover-open { opacity: 0; transform: translateY(-4px) scale(.97); } }
-  }
-  @media (max-width: 640px) { .soc { display: none; } .soc-more { display: grid; } .tr-sep { margin: 0 2px; } }
-  .snd[aria-pressed=false] .w1, .snd[aria-pressed=false] .w2 { display: none; } .snd[aria-pressed=false] .x { display: inline; }
-  /* the speaker: waves ripple out one after the other, the x pops in. #snd only (.snd is shared with the night and social buttons).
+  .snd { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 10px; color: var(--ink-2); transition: color .2s; position: relative; }
+  .snd svg { width: 18px; height: 18px; }
+  /* where else to find me: the top bar's main thing. four fixed slots; whatever they do on hover is drawn over the
+     page by js/social/, so nothing beside them ever moves. phones get the four in one pill that opens */
+  .so { position: relative; display: flex; }
+  .so-a { position: relative; display: grid; place-items: center; width: 46px; height: 44px; color: var(--ink); -webkit-tap-highlight-color: transparent; }
+  .so-a svg { width: 21px; height: 21px; }
+  .so-a:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; border-radius: 14px; }
+  .so-btn { position: relative; display: none; align-items: center; gap: 9px; height: 44px; padding: 0 11px; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .16s var(--ease); }
+  .so-btn svg { width: 18px; height: 18px; }
+  :root[data-theme="dark"] :is(.so-a, .so-btn) { color: #f6efd2; }
+  @media (max-width: 640px) { .so { display: none; } .so-btn { display: flex; } }
+  /* the speaker: on, its two waves; off, they fold into it and a cross draws itself where they were.
      the transitions wait for .live, added by main.js a frame after the saved mute paints, so a reload never animates */
-  #snd .x, #snd[aria-pressed=false] :is(.w1, .w2) { display: inline; }
-  #snd :is(.w1, .w2, .x) { transform-box: fill-box; }
-  #snd :is(.w1, .w2) { transform-origin: 0 50%; }
-  #snd .x { transform-origin: 50% 50%; opacity: 0; transform: scale(.25); }
+  .tog #snd svg { width: 20px; height: 20px; }
+  #snd :is(.w1, .w2) { transform-origin: 13px 12px; }
+  #snd .x path { stroke-dasharray: 1 2; stroke-dashoffset: 1.02; }
+  #snd .x { opacity: 0; }
   #snd[aria-pressed=false] :is(.w1, .w2) { opacity: 0; transform: scale(.5); }
-  #snd[aria-pressed=false] .x { opacity: 1; transform: none; }
-  #snd.live :is(.w1, .w2, .x) { transition: opacity .2s cubic-bezier(.2, 0, 0, 1), transform .2s cubic-bezier(.2, 0, 0, 1); }
+  #snd[aria-pressed=false] .x { opacity: 1; }
+  #snd[aria-pressed=false] .x path { stroke-dashoffset: 0; }
+  #snd.live :is(.w1, .w2) { transition: opacity .2s, transform .34s cubic-bezier(.3, 1.5, .5, 1); }
   #snd.live .w2 { transition-delay: .05s; }
-  #snd.live[aria-pressed=false] :is(.w1, .w2) { transition-duration: .15s; transition-delay: 0s; }
+  #snd.live[aria-pressed=false] :is(.w1, .w2) { transition-duration: .14s; transition-delay: 0s; }
+  #snd.live .x { transition: opacity .1s; }
+  #snd.live[aria-pressed=false] .x path { transition: stroke-dashoffset .2s var(--ease) .08s; }
+  #snd.live[aria-pressed=false] .x path + path { transition-delay: .17s; }
+  /* the two pills up here (the switches, and the socials' on a phone) are small cousins of the dock: the same white,
+     hairline and soft lift, 36px tall and fully round */
+  .tog { position: relative; display: flex; margin-left: 10px; }
+  .tog::before, .so-btn::before { content: ''; position: absolute; z-index: -1; inset: 4px 0; border-radius: 18px; background: rgba(255, 255, 255, .94);
+    box-shadow: 0 0 0 1px rgba(31, 29, 27, .09), 0 10px 22px -14px rgba(31, 29, 27, .42), 0 2px 5px -3px rgba(31, 29, 27, .16);
+    transition: background-color .5s, box-shadow .5s; }
+  :root[data-theme="dark"] :is(.tog, .so-btn)::before { background: rgba(16, 17, 22, .48);
+    box-shadow: 0 0 0 1px rgba(246, 239, 210, .13), inset 0 1px 0 rgba(246, 239, 210, .07), 0 10px 22px -14px rgba(0, 0, 0, .8); }
+  .tog, .so-btn { isolation: isolate; }
+  .tog .snd { width: 44px; color: var(--ink); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .tog #snd svg { width: 19px; height: 19px; }
+  .tog #snd[aria-pressed=false] svg { opacity: .6; }
+  .tog .nt-tog svg.moon { width: 21px; height: 21px; }
+  @media (max-width: 640px) { .tog { margin-left: 6px; } }
+  /* the press: a thumb nested in the pill, 3px in all round so its curve runs with the pill's end. it lands at once,
+     the icon gives, and both ease back on release */
+  .tog .snd::after { content: ''; position: absolute; z-index: -1; inset: 7px 3px; border-radius: 15px; background: currentColor; opacity: 0; scale: .9; pointer-events: none; transition: opacity .3s ease-out, scale .3s var(--ease); }
+  .so-a { isolation: isolate; }
+  .so-a::after { content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: 32px; height: 32px; margin: -16px 0 0 -16px; border-radius: 50%; background: currentColor; opacity: 0; scale: .9; pointer-events: none; transition: opacity .3s ease-out, scale .3s var(--ease); }
+  .tog .snd svg, .so-a svg { transition: transform .4s var(--spring), opacity .2s; }
+  .so-btn::before { transition: background-color .3s, box-shadow .3s; }
+  @media (hover: hover) and (pointer: fine) { .tog .snd:hover::after { opacity: .06; scale: 1; } }
+  .tog .snd:active::after, .so-a:active::after { opacity: .11; scale: 1; transition-duration: .05s; }
+  .tog .snd:active svg, .so-a:active svg { transform: scale(.86); transition: transform .06s ease-out; }
+  .so-btn:active { transform: scale(.97); }
+  /* a keyboard's ring follows the same curves */
+  .tog .snd:focus-visible, .so-btn:focus-visible { outline: none; }
+  .tog .snd:focus-visible::after { opacity: 1; scale: 1; background: none; box-shadow: inset 0 0 0 1.5px currentColor; }
+  .so-btn:focus-visible::before { box-shadow: 0 0 0 1.5px currentColor; }
   @media (prefers-reduced-motion: reduce) {
-    #snd :is(.w1, .w2, .x) { transform: none !important; }
-    #snd.live :is(.w1, .w2, .x), #snd.live[aria-pressed=false] :is(.w1, .w2) { transition: opacity .12s; }
+    #snd.live :is(.w1, .w2, .x), #snd.live[aria-pressed=false] :is(.w1, .w2, .x path) { transition: none; }
+    .tog .snd::after, .so-a::after { scale: 1; transition: none; }
+    .tog .snd:active svg, .so-a:active svg, .so-btn:active { transform: none; }
   }
 
   .mark { position: absolute; left: 50%; top: 25svh; translate: -50% 0; }
@@ -215,21 +233,17 @@ const HINT_TAP = hintChars('tap anywhere to grow a flower');
     .nav .arr { display: none; }
   }
   @media (max-width: 360px) { .nav { font-size: 12.5px; } .nav .seg { padding: 0 8px; } .nav .me { padding-right: 10px; } }
-  .hint { position: absolute; left: 50%; bottom: calc(var(--dock) + 68px); translate: -50% 0; font: 400 12px/1 var(--mono); color: var(--ink-2); white-space: nowrap;
+  .hint { position: absolute; left: 50%; bottom: calc(var(--dock) + 64px); translate: -50% 0; font: 400 16px/1.2 var(--allo); color: var(--ink); white-space: nowrap;
     padding: 8px 12px; border-radius: 99px; transition: color .2s, transform .16s var(--ease); }
   .hint .fl-t { display: none; }
   @media (hover: none) { .hint .fl-c { display: none; } .hint .fl-t { display: inline; } }
   .hint:active { transform: scale(.96); }
-  /* the whole line bobs letter by letter in the garden's colours, like a breeze running along it */
-  .hint .fl span { display: inline-block; animation: bob 2.8s var(--ease) infinite; animation-delay: calc(var(--i) * .05s); }
-  .hint .fl span:nth-child(3n+1) { color: #3e4f9c; } .hint .fl span:nth-child(3n+2) { color: #c25a7c; } .hint .fl span:nth-child(3n) { color: #4b8bbf; }
-  @keyframes bob { 0%, 70%, 100% { transform: none; } 80% { transform: translateY(-3px); } }
-  /* main.js marks the hero .off once it has scrolled away, so the breeze stops with nobody to see it */
-  .hero.off .hint .fl span { animation-play-state: paused; }
   /* 24px down: once this line leaves the top, the page counts as moved (an observer watches it, so scrolling reads nothing) */
   .moved-at { position: absolute; left: 0; top: 24px; width: 1px; height: 1px; pointer-events: none; }
-  .hint .swap { display: inline-block; transition: opacity .3s, filter .3s; }
-  .hint .swap.out { opacity: 0; filter: blur(4px); }
+  /* one line leaves before the next comes up into its place */
+  .hint .swap { display: inline-block; transition: opacity .7s cubic-bezier(.22, 1, .36, 1), filter .7s cubic-bezier(.22, 1, .36, 1), transform .7s cubic-bezier(.22, 1, .36, 1); }
+  .hint.gone { pointer-events: none; }
+  .hint.gone .swap { opacity: 0; filter: blur(4px); transform: translateY(6px); transition-duration: .36s; transition-timing-function: ease; }
 
   /* the waiting sprout: where the hint will be, shown only if the garden is still not built 1.2s in (a fast load never sees it).
      it stitches up cell by cell, the bud breathes, and when main.js adds .ready it opens and hands over to the hint */
@@ -298,7 +312,6 @@ const HINT_TAP = hintChars('tap anywhere to grow a flower');
   :root[data-theme="dark"] .clear-tip::before { box-shadow: -1px -1px 0 0 rgba(246, 239, 210, .14); }
 
   @media (hover: hover) and (pointer: fine) {
-    .snd:hover { color: var(--ink); background: rgba(31, 29, 27, .05); }
     .nav .me:hover::before { background: #ffcc1f; }
     .nav .me:hover .ic img { transform: rotate(-8deg) scale(1.08); }
     .nav .seg:hover { background: rgba(128, 128, 128, .14); color: var(--ink); }
@@ -380,25 +393,7 @@ const HINT_TAP = hintChars('tap anywhere to grow a flower');
   :root[data-theme="dark"] .nav .more .seg + .seg::before { background: rgba(246, 239, 210, .16); }
   :root[data-theme="dark"] .nav .me::after { box-shadow: inset 0 0 0 1px rgba(246, 239, 210, .2); }
   :root[data-theme="dark"] .nav :is(.me, .seg):focus-visible { outline-color: #f6efd2; }
-  @media (hover: hover) and (pointer: fine) { :root[data-theme="dark"] .nav .seg:hover { background: rgba(246, 239, 210, .1); } :root[data-theme="dark"] .snd:hover { background: rgba(246, 239, 210, .08); } }
-  /* the contact popover at night: the about card's dark glass (the night's tokens would make it flat black) */
-  :root[data-theme="dark"] .soc-pop { background: rgba(18, 19, 24, .96);
-    box-shadow: 0 0 0 1px rgba(246, 239, 210, .12), inset 0 1px 0 rgba(255, 255, 255, .06), 0 24px 50px -20px rgba(0, 0, 0, .8); }
-  :root[data-theme="dark"] .soc-pop a:active { background: rgba(246, 239, 210, .08); }
-  /* the about card at night: the dock's dark glass and cream type, a dark veil, and the avatar on the dock's yellow */
-  :root[data-theme="dark"] .ab-veil { background: rgba(0, 0, 0, .55); }
-  :root[data-theme="dark"] .ab { color: #f2f2f0; background: rgba(18, 19, 24, .96);
-    box-shadow: 0 0 0 1px rgba(246, 239, 210, .12), inset 0 1px 0 rgba(255, 255, 255, .06), 0 24px 50px -20px rgba(0, 0, 0, .8); }
-  @media (hover: hover) and (pointer: fine) { :root[data-theme="dark"] .ab { background: rgba(18, 19, 24, .82); } }
-  :root[data-theme="dark"] .ab-top img { background: #ffd84d; border-radius: 50%; }
-  :root[data-theme="dark"] .ab-top h2, :root[data-theme="dark"] .ab dt { color: rgba(242, 242, 240, .5); }
-  :root[data-theme="dark"] .ab-top h2 i, :root[data-theme="dark"] .ab p a { color: #f2f2f0; }
-  :root[data-theme="dark"] .ab p { color: rgba(242, 242, 240, .74); }
-  :root[data-theme="dark"] .ab p a { text-decoration-color: rgba(242, 242, 240, .3); }
-  :root[data-theme="dark"] .ab dl { border-top-color: rgba(242, 242, 240, .12); }
-  :root[data-theme="dark"] .ab dd .sep { color: rgba(242, 242, 240, .3); }
-  :root[data-theme="dark"] .ab-x { background: rgba(242, 242, 240, .08); }
-  @media (hover: hover) and (pointer: fine) { :root[data-theme="dark"] .ab-x:hover { background: rgba(242, 242, 240, .14); } }
+  @media (hover: hover) and (pointer: fine) { :root[data-theme="dark"] .nav .seg:hover { background: rgba(246, 239, 210, .1); } }
 
   .in { opacity: 0; animation: in 1.1s var(--ease) forwards; animation-delay: var(--d, .2s); }
   @keyframes in { from { opacity: 0; translate: var(--tx, 0) 10px; filter: blur(6px); } to { opacity: 1; translate: var(--tx, 0) 0; filter: none; } }
@@ -411,13 +406,13 @@ const HINT_TAP = hintChars('tap anywhere to grow a flower');
     .wm { width: min(84vw, 360px); }
     .cw { font-size: 10.5px; }
     .top { right: calc(var(--gut) - 10px); }
-    .hint { bottom: calc(var(--dock) + 60px); font-size: 11.5px; min-height: 44px; }
+    .hint { bottom: calc(var(--dock) + 54px); min-height: 44px; }
     .clear { font-size: 12.5px; }
   }
   @media (max-height: 640px) and (min-width: 641px) { .mark { top: 20svh; } }
   @media (prefers-reduced-motion: reduce) {
     .in { animation: none; opacity: 1; }
-    .hint .fl span { animation: none; }
+    .hint .swap, .hint.gone .swap { filter: none; transform: none; }
     .wait { animation: wait-in 0s 1.2s forwards; }
     .wait-s rect, .wait-bud, html.ready .wait-bud { animation: none; }
     html.ready .wait-b rect { animation: none; opacity: 1; }
@@ -477,27 +472,21 @@ if (location.hash === '#projects') { document.documentElement.classList.add('lan
       <div class="top in" style="--d:.1s">
         <div class="tr-l">
           <button class="clear" id="clear" type="button" aria-label="Clear the garden" tabindex="-1"><svg viewBox="0 0 5 12" aria-hidden="true"><path fill="#6e3f12" d="M1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1z"/><path fill="#b8742a" d="M2 2h1v1h-1zM2 3h1v1h-1zM2 4h1v1h-1zM2 5h1v1h-1z"/><path fill="#3d4249" d="M1 6h1v1h-1zM3 6h1v1h-1zM0 7h1v1h-1zM4 7h1v1h-1zM0 8h1v1h-1zM4 8h1v1h-1zM0 9h1v1h-1zM4 9h1v1h-1zM1 10h1v1h-1zM3 10h1v1h-1zM2 11h1v1h-1z"/><path fill="#6b7280" d="M2 6h1v1h-1z"/><path fill="#e3e8ef" d="M1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM1 8h1v1h-1zM1 9h1v1h-1z"/><path fill="#a7b0bd" d="M2 8h1v1h-1zM3 8h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM2 10h1v1h-1z"/></svg><span>clear garden</span></button>
-          <div class="clear-tip" id="clear-tip" role="status" aria-live="polite" aria-hidden="true">garden’s full — clear for fresh soil</div>
+          <div class="clear-tip" id="clear-tip" role="status" aria-live="polite" aria-hidden="true">garden’s full:clear for fresh soil</div>
         </div>
         <div class="tr-r">
-          {/* where else to find me: four line icons on wide screens, one contact button with a popover on phones */}
-          <nav class="soc" aria-label="Find me elsewhere">
-            {soc.map((s) => <a class="snd soc-a" href={s.href} target="_blank" rel="noopener me" aria-label={`${s.label} (opens in a new tab)`} data-tip={s.label.toLowerCase()} set:html={icon(s.label)} />)}
+          {/* the socials: icons on wide screens, one pill of the four on phones. js/social/ gives both their life (the take
+              is picked in index.js). the email has no icon here: it's beside Connect on the linkedin card, and the footer's */}
+          <nav class="so" data-so aria-label="Find me elsewhere">
+            {soc.map((s) => <a class="so-a" href={s.href} target="_blank" rel="noopener me" aria-label={`${s.label}, ${s.handle} (opens in a new tab)`} set:html={icon(s.label)} />)}
           </nav>
-          <button class="snd soc-more" type="button" popovertarget="soc-pop" aria-label="Contact" set:html={icon('Email')} />
-          <div class="soc-pop" id="soc-pop" popover>
-            <ul>
-              {SOCIALS.map((s) => (
-                <li><a href={s.href} {...(s.href.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {})}><Fragment set:html={icon(s.label)} /><span>{s.label.toLowerCase()}</span><small>{s.handle}</small></a></li>
-              ))}
-            </ul>
-          </div>
-          <i class="tr-sep" aria-hidden="true"></i>
+          <button class="so-btn" id="so-btn" type="button" aria-label="Social profiles" aria-expanded="false" aria-controls="so-panel">{soc.map((s) => <Fragment set:html={icon(s.label)} />)}</button>
+          <div class="tog">
           {/* night mode: main.js shows it where webgl2 is there, and fetches the night (js/night/) on idle so a press starts at once */}
           <button class="snd nt-tog" id="night" type="button" aria-pressed="false" aria-label="Night mode" hidden><svg viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#f5ae1f" d="M4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM3 4h1v1h-1zM7 4h1v1h-1zM3 5h1v1h-1zM7 5h1v1h-1zM3 6h1v1h-1zM7 6h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1z"/><path fill="#ffc93c" d="M4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1z"/><g class="ry"><path fill="#ffc93c" d="M5 0h1v1h-1z"/><path fill="#f5ae1f" d="M5 1h1v1h-1z"/></g><g class="ry"><path fill="#f5ae1f" d="M8 2h1v1h-1z"/></g><g class="ry"><path fill="#f5ae1f" d="M9 5h1v1h-1z"/><path fill="#ffc93c" d="M10 5h1v1h-1z"/></g><g class="ry"><path fill="#f5ae1f" d="M8 8h1v1h-1z"/></g><g class="ry"><path fill="#f5ae1f" d="M5 9h1v1h-1z"/><path fill="#ffc93c" d="M5 10h1v1h-1z"/></g><g class="ry"><path fill="#f5ae1f" d="M2 8h1v1h-1z"/></g><g class="ry"><path fill="#f5ae1f" d="M1 5h1v1h-1z"/><path fill="#ffc93c" d="M0 5h1v1h-1z"/></g><g class="ry"><path fill="#f5ae1f" d="M2 2h1v1h-1z"/></g></svg></button>
           {/* shown before the first paint where it can work, so the icons beside it never slide over when the script lands */}
           <script is:inline>if ('WebGL2RenderingContext' in window) document.getElementById('night').hidden = false;</script>
-          <button class="snd" id="snd" type="button" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/><path class="w1" d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path class="w2" d="M18.2 6.8a7.4 7.4 0 0 1 0 10.4"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button></div>
+          <button class="snd" id="snd" type="button" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" d="M3.6 9.2h3.3l5.3-4.4v14.4l-5.3-4.4H3.6z"/><path class="w1" d="M15.6 9.2a4 4 0 0 1 0 5.6"/><path class="w2" d="M18.4 6.6a7.6 7.6 0 0 1 0 10.8"/><g class="x"><path pathLength="1" d="M15.8 9.6l4.8 4.8"/><path pathLength="1" d="M20.6 9.6l-4.8 4.8"/></g></svg></button></div></div>
       </div>
 
       <div class="mark in" style="--d:.25s">
@@ -523,7 +512,7 @@ if (location.hash === '#projects') { document.documentElement.classList.add('lan
         <span class="w-a">planting the garden…</span><span class="w-b">there it is.</span>
       </div>
       <div class="nt-wait" id="nt-wait" role="status" aria-live="polite" aria-hidden="true"><span class="nw-a">gathering the evening…</span><span class="nw-b">dusk is here.</span></div>
-      <button class="hint in" id="hint" style="--d:0s"><span class="swap"><span class="fl fl-c" set:html={HINT_CLICK} /><span class="fl fl-t" set:html={HINT_TAP} /></span></button>
+      <button class="hint in" id="hint" aria-label="Plant a flower" style="--d:0s"><span class="swap"><span class="fl-c">{HINT_CLICK}</span><span class="fl-t">{HINT_TAP}</span></span></button>
     </div>
   </section>
   <div class="seam" aria-hidden="true"></div>
@@ -548,10 +537,16 @@ if (location.hash === '#projects') { document.documentElement.classList.add('lan
         <div class="sk-fig"><div class="sk-vywrap"><div class="sk-phone" skullet-block></div></div><div class="sk-seg" skullet-block></div><p class="sk-cap"><span>Swipe the hour, change the city, and the sky takes the colour of the air.</span>The app on live air data, in the order you’d use it: today, then the walk.</p></div>
       </div>
       <div class="sk-p">
+        <div class="sk-head"><p class="sk-title">Reader</p><p class="sk-idx">A reading app for web and Android</p>
+          <p class="sk-line">I kept up with design engineers’ blogs across far too many tabs. Reader keeps them in one place, shows each post the way its author made it, and reads it aloud when you’d rather listen.</p>
+          <p class="sk-acts"><a class="sk-read" href="/projects/reader/" skullet-block>See how it works <span>→</span></a><span class="sk-out" skullet-block><i></i>Open Reader <span>↗</span></span></p></div>
+        <div class="sk-fig"><div class="sk-stage" skullet-block></div><p class="sk-cap"><span>One quiet place to read.</span>Follow a blog once, and read or listen to what’s new.</p></div>
+      </div>
+      <div class="sk-p">
         <div class="sk-head"><p class="sk-title">Font Preview</p><p class="sk-idx">A macOS app, open source</p>
-          <p class="sk-line">Quick Look for fonts on macOS. Select a font file in Finder, press Space, and see the whole font without installing it, WOFF2 included. I kept running into this myself, so I built it.</p>
+          <p class="sk-line">Every font file looks the same, until you press Space. Quick Look for fonts on macOS shows the whole family without installing it, WOFF2 included. I kept running into this myself, so I built it.</p>
           <p class="sk-acts">{cases.includes('font-preview') && <a class="sk-read" href="/projects/font-preview/" skullet-block>Try it here <span>→</span></a>}<span class="sk-out" skullet-block><i></i>GitHub <span>↗</span></span></p></div>
-        <div class="sk-fig"><div class="sk-stage" skullet-block></div><p class="sk-cap"><span>Press Space on a font file.</span>The family set in itself, every size, then every glyph. Day or night, from a switch in the corner.</p></div>
+        <div class="sk-fig"><div class="sk-stage" skullet-block></div><p class="sk-cap"><span>Look before you install.</span>The family set in itself: every weight, every size, every glyph, Devanagari too.</p></div>
       </div>
     </div></skullet-reveal>
     <noscript>
@@ -561,6 +556,8 @@ if (location.hash === '#projects') { document.documentElement.classList.add('lan
     <p>A streetwear label from India that sells oversized graphic tees in small drops. The name came from its founder. Everything else is mine: the design, the graphics, the store and the backend.{cases.includes('whyclub') && <> <a href="/projects/whyclub/">Read the case study</a>.</>}</p>
     <h3><a href="https://devpost.com/software/vayu-ro0jfd">Vayu</a></h3>
     <p>A mobile app and a watch that show the air around you and the cleanest way through it. It began as a concept for FigBuild 2026, with Shardul N.{cases.includes('vayu') && <> <a href="/projects/vayu/">Read the case study</a>.</>}</p>
+    <h3><a href="/projects/reader/">Reader</a></h3>
+    <p>A free reading app for web and Android that keeps design engineers’ blogs in one place and reads them aloud.</p>
     <h3><a href="https://github.com/emSoumik/font-preview">Font Preview</a></h3>
     <p>A free, open-source Quick Look extension for macOS. Press Space on a font file in Finder and see the whole font, WOFF2 included, without installing it.</p>
     <p><a href="/about/">About</a> · <a href="/projects/">Projects</a> · <a href="/blog/">Blog</a> · <a href="/vault/">Vault</a></p>
