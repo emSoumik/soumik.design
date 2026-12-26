@@ -36,7 +36,7 @@ float fb(vec2 p){ return n2(p)*.5+n2(p*2.1+3.7)*.27+n2(p*4.3+1.3)*.15+n2(p*8.7)*
 vec3 SUN=normalize(vec3(-.5,.085,1.));
 vec3 sky(vec3 d){ float y=max(d.y,0.), g=max(dot(normalize(vec3(d.x,0.,d.z)),normalize(vec3(-.22,0.,1.))),0.); vec3 c=mix(vec3(.56,.078,.022),vec3(.2,.088,.045),smoothstep(.0,.055,y)); c=mix(c,vec3(.085,.09,.105),smoothstep(.03,.135,y)); c=mix(c,vec3(.026,.036,.078),smoothstep(.1,.27,y)); c=mix(c,vec3(.0045,.006,.014),smoothstep(.2,.62,y)); return c*mix(.62,1.12,pow(g,3.)); }
 float shd(vec3 p){ float r=1.,t=.12; for(int i=0;i<26;i++){ float h=map(p+SUN*t).x; r=min(r,9.*h/t); t+=clamp(h,.12,3.); if(r<.01||t>46.) break; } return smoothstep(0.,1.,r); }
-void main(){ vec2 uv=((gl_FragCoord.xy+J)*2.-R)/R.y; float ridge=0., over=1.; vec3 d=normalize(X*uv.x+Y*uv.y+Z*F), p; float t=1.5, m=0.; 
+void main(){ vec2 uv=((gl_FragCoord.xy+J)*2.-R)/R.y; float ridge=0.; vec3 d=normalize(X*uv.x+Y*uv.y+Z*F), p; float t=1.5, m=0.; 
   for(int i=0;i<150;i++){ p=E+d*t; vec2 h=map(p); float w=h.x*.93; if(h.x<.0009*t){ m=h.y; break; } t+=max(w,.004*t*.2); if(t>460.||(p.y<-26.&&d.y<0.)||(p.y>14.&&d.y>0.)) break; }
   float glow=0.;
   vec3 far=sky(vec3(d.x,max(d.y,.0),d.z)), c=sky(d);
@@ -65,13 +65,13 @@ void main(){ vec2 uv=((gl_FragCoord.xy+J)*2.-R)/R.y; float ridge=0., over=1.; ve
     float hz=1.-exp(-pow(t*.0031,2.)); c=mix(c,vec3(.03,.013,.012),hz); }
   // the mist lies in the valley, thinner where the sun gets in
   float tt=m>.5?t:460.; float y0=E.y+9., k=.3, dy=d.y*k; float den=.03*exp(-y0*k*.55)*(abs(dy)>1e-4?(1.-exp(-tt*dy*.55))/(dy*.55):tt); float low=m>.5?smoothstep(-3.,-15.,p.y):smoothstep(.012,-.03,d.y); float gm=max(dot(normalize(vec3(d.x,0.,d.z)),normalize(vec3(-.22,0.,1.))),0.); vec3 mc=vec3(.0035,.0042,.0075);
-  if(m<.5){ float az=atan(d.x,d.z), rh=.006+.03*(fb(vec2(az*3.4+4.,2.))-.36); ridge=smoothstep(.0022,-.0022,d.y-rh); over=max(d.y-rh,0.); c=mix(c,vec3(.006,.006,.009),ridge); // one low ridge
+  if(m<.5){ float az=atan(d.x,d.z), rh=.006+.03*(fb(vec2(az*3.4+4.,2.))-.36); ridge=smoothstep(.0022,-.0022,d.y-rh); c=mix(c,vec3(.006,.006,.009),ridge); // one low ridge
     if(d.y>.1){ vec2 sp=vec2(az,d.y)*62., si=floor(sp), sf=fract(sp)-.5; float r=h1(si); vec2 so=(vec2(h1(si+5.),h1(si+9.))-.5)*.7; c+=step(.955,r)*vec3(.8,.86,1.)*smoothstep(1.5,.4,length((sf-so)/62.)*R.y*F*.5)*(.05+.42*pow(h1(si+2.),3.))*smoothstep(.1,.34,d.y); }
     if(d.y<rh){ vec3 h=E+d*((-24.-E.y)/min(d.y,-.0006)); vec2 lp=h.xz/vec2(17.,23.), li=floor(lp), lf=(fract(lp)-.5-(vec2(h1(li+1.),h1(li+4.))-.5)*.5)*vec2(17.,23.); float dd=length(h-E), px=dd/R.y*2./F; float on=step(.8,h1(li))*smoothstep(1250.,420.,dd)*smoothstep(60.,150.,dd); vec2 rd=normalize(h.xz-E.xz); lf=vec2(dot(lf,vec2(rd.y,-rd.x)),dot(lf,rd)*max(abs(d.y),.012)); c+=on*mix(vec3(1.,.5,.2),vec3(.8,.78,.7),step(.8,h1(li+8.)))*exp(-dot(lf,lf)/(px*px*1.6+.04))*.55; c+=on*vec3(1.,.42,.14)*exp(-dot(lf,lf)/(px*px*40.+3.))*.035; } }
   else c=mix(c,mc,low);
   // light hanging in the wet air round each roof, and behind the ball
   for(int i=0;i<4;i++){ float z=float(i)*80.; vec3 l=vec3(cx(z)+6.8,3.6,z)-E; float k2=max(dot(l,d),0.), di=length(l-d*k2); c+=vec3(1.,.56,.26)*.085*smoothstep(-24.,24.,tt-k2)*exp(-di*di*.012)*exp(-k2*.006); }
-  c*=1.04; c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); c=pow(clamp(c,0.,1.),vec3(1./2.2)); c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.16); if(KO>.5&&m<.5){ vec4 k4=texture(K,vec2(gl_FragCoord.x/R.x,1.-gl_FragCoord.y/R.y)); k4*=1.-ridge; k4.rgb+=k4.a*vec3(.16,.045,.01)*exp(-over*26.); c=c*(1.-k4.a)+k4.rgb; } vec2 vv=gl_FragCoord.xy/R-.5; c*=1.-.3*dot(vv,vv); vec2 v=gl_FragCoord.xy/R; c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.; o=vec4(c,1.); }`;
+  c*=1.04; c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); c=pow(clamp(c,0.,1.),vec3(1./2.2)); c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.16); vec2 vv=gl_FragCoord.xy/R-.5; c*=1.-.3*dot(vv,vv); vec2 v=gl_FragCoord.xy/R; c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.; o=vec4(c,1.); }`;
 
 export function lineGL(cv: HTMLCanvasElement) {
   const gl = cv.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }); if (!gl) return null;
@@ -80,17 +80,12 @@ export function lineGL(cv: HTMLCanvasElement) {
   const par = gl.getExtension('KHR_parallel_shader_compile'); let u: Record<string, WebGLUniformLocation | null> | null = null, bad = false;
   cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); bad = true; });
   const sub = (a: number[], b: number[]) => a.map((v, i) => v - b[i]), dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], norm = (a: number[]) => { const l = Math.hypot(...a); return a.map((v) => v / l); }, cross = (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  let tex: WebGLTexture | null = null; let W = 1, H = 1, E = [0, 0, 0], X = E, Y = E, Z = E, F = 1.7;
+  let W = 1, H = 1, E = [0, 0, 0], X = E, Y = E, Z = E, F = 1.7;
   return {
     get dead() { return bad; },
-    ready() { if (u) return true; if (bad) return false; if (par && !gl.getProgramParameter(pr, par.COMPLETION_STATUS_KHR)) return false; if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { bad = true; console.error(gl.getShaderInfoLog(fs)); return false; } gl.useProgram(pr); u = Object.fromEntries(['R', 'E', 'X', 'Y', 'Z', 'F', 'S', 'T', 'B', 'L', 'K', 'KO', 'J'].map((k) => [k, gl.getUniformLocation(pr, k)])); return true; },
+    ready() { if (u) return true; if (bad) return false; if (par && !gl.getProgramParameter(pr, par.COMPLETION_STATUS_KHR)) return false; if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { bad = true; console.error(gl.getShaderInfoLog(fs)); return false; } gl.useProgram(pr); u = Object.fromEntries(['R', 'E', 'X', 'Y', 'Z', 'F', 'S', 'T', 'B', 'L', 'J'].map((k) => [k, gl.getUniformLocation(pr, k)])); return true; },
     size(w: number, h: number, q: number) { W = w; H = h; const a = Math.round(w * q), b = Math.round(h * q); if (cv.width !== a || cv.height !== b) { cv.width = a; cv.height = b; } },
     aim(cam: number, away = 0) { const tall = H > W, back = (tall ? 25 : 19) + away * 13, a = cam - back; E = [cx(a) + RAIL - (tall ? .6 : 2.4), (tall ? 13 : 8.6) + away * 7, a]; const l = cam + (tall ? 13 : 22), to = [cx(l) + RAIL + (tall ? 1.2 : 2.6), tall ? .6 : 1.4, l]; Z = norm(sub(to, E)); X = norm(cross([0, 1, 0], Z)); Y = cross(Z, X); F = tall ? 1.75 : 1.85; },
-    // any other way of looking at it: from here, at there
-    look(from: number[], to: number[], f: number) { E = from; Z = norm(sub(to, E)); X = norm(cross([0, 1, 0], Z)); Y = cross(Z, X); F = f; },
-    horizon() { const l = Math.hypot(Z[0], Z[2]), v = [Z[0] / l, .006, Z[2] / l]; return H / 2 - dot(v, Y) / dot(v, Z) * F * H / 2; },
-    // something drawn on another canvas, standing behind the line and in front of the sky
-    behind(c: HTMLCanvasElement) { if (!u || bad) return; if (!tex) { tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.uniform1i(u.K, 0); gl.uniform1f(u.KO, 1); } gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); },
     // where a point on the line lands on the stage, in css px, and how big a metre is there
     at(z: number, y = 1.4, x = RAIL): [number, number, number] { const v = sub([cx(z) + x, y, z], E), d = dot(v, Z); return [W / 2 + dot(v, X) / d * F * H / 2, H / 2 - dot(v, Y) / d * F * H / 2, d > 1 ? F * H / 2 / d : 0]; },
     // n: the nth look at the same picture, a fraction of a pixel over and averaged in. six of them and every edge is clean

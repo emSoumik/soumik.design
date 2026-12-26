@@ -1,50 +1,22 @@
 ---
-// the top of the blog: one evening over the whole page. the metro line from the essay crosses in front, a row of flowers from the
-// garden stands behind it on the horizon, so every post is something in the same place. the words are under it, in the dark ground.
-// pointing at a post wakes its own thing: the ball runs up the line, or the light comes back into the flowers
-import wideA from './sky.avif?url'; import wideW from './sky.webp?url'; import tallA from './sky-p.avif?url'; import tallW from './sky-p.webp?url';
+// the blog's sky: one smooth gradient from black down to a last band of light, a few stars, and now and then one falling. nothing else.
+// all css, so it costs nothing while you read. inspired by how calm vldklsnkv.me is
+let s = 11; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+const stars = Array.from({ length: 54 }, (_, i) => ({ x: (r() * 100).toFixed(2), y: (r() ** 1.35 * 62).toFixed(2), d: i % 9 === 0 ? 2.4 : i % 3 === 0 ? 1.7 : 1.2, o: (.28 + r() * .5).toFixed(2), t: i % 6 === 0 ? (5 + r() * 5).toFixed(1) : 0 }));
 ---
-<div class="sk" aria-hidden="true"><canvas></canvas><picture><source media="(max-aspect-ratio: 1/1)" type="image/avif" srcset={tallA} /><source media="(max-aspect-ratio: 1/1)" srcset={tallW} /><source type="image/avif" srcset={wideA} /><img src={wideW} alt="" loading="lazy" /></picture></div>
-<script>
-  import { lineGL, LOOKS } from '../touch/figs/line-gl';
-  import { Cloth, still } from '../garden/cloth';
-  import { Row, SEVEN } from '../garden/row';
-  const box = document.querySelector<HTMLElement>('.sk')!, cv = box.querySelector('canvas')!, bed = document.createElement('canvas'), gl = lineGL(cv);
-  
-  if (!gl) box.classList.add('no-gl');
-  else {
-    let W = 0, H = 0, raf = 0, last = 0, polish = 0, seen = true, sewn = still ? 1 : 0;
-    const s = { v: still ? 96 : 0, d: 0, to: 96 }, tone = { v: 1.25, to: 1.25 };
-    // the bed is an offscreen cloth: laid whole, then copied behind the line as far as it's been sewn
-    const cloth = new Cloth(bed); let row: Row | null = null;
-    const lay = () => {
-      const tall = H > W; tall ? gl.look([-26, 17, -40], [14, 10.5, 80], 1.75) : gl.look([-60, 14, -14], [60, -4.5, 120], 1.7);
-      const d = Math.min(2, devicePixelRatio || 1); cloth.w = W; cloth.h = H; cloth.dpr = d; bed.width = Math.round(W * d); bed.height = Math.round(H * d);
-      const spots = tall ? SEVEN.slice(1, 6) : SEVEN, px = cloth.snap(Math.min(tall ? 8 : Math.min(8, W / 232), H / 118, W / (spots.length + .4) / 15.5)), slot = px * (tall ? 15.5 : 20); row ??= new Row(cloth);
-      row.lay({ places: spots.length, px, slot, left: W / 2 - slot * spots.length / 2, foot: Math.round(gl.horizon() + px * 4), tall: (i) => 24 + [1, 4, 0, 3, 5, 1, 3][i % 7], spots, tone: tone.v }, true); cloth.pieces.shift();
-      row.at.forEach((p, i) => { p.n = p.to * Math.max(0, Math.min(1, sewn * 1.7 - Math.abs(i - (spots.length - 1) / 2) * .7 / spots.length * 2)); }); cloth.redraw(); gl.behind(bed);
-    };
-    const paint = (fine: boolean, nth = 0) => { if (!gl.ready() || gl.dead || !W) return; const d = devicePixelRatio || 1; gl.size(W, H, fine ? Math.min(d < 1.5 ? 1.5 : d, 2, Math.sqrt(4.4e6 / (W * H))) : Math.min(d, 2, Math.sqrt((W > 760 ? 1.4e6 : .8e6) / (W * H)))); gl.draw({ s: s.v, cam: 0, train: -260, ball: 1, lift: 0 }, nth); box.classList.add('is-lit'); };
-    const sit = (i = 0) => { paint(true, i); if (i + 1 < LOOKS) polish = requestAnimationFrame(() => sit(i + 1)); };
-    const tick = (t: number) => {
-      const dt = Math.min(.034, (t - last) / 1000); last = t; let busy = false; s.d += ((s.to - s.v) * 5 - s.d * 4.4) * dt; s.v += s.d * dt; if (Math.abs(s.to - s.v) > .03 || Math.abs(s.d) > .05) busy = true;
-      if (sewn < 1) { sewn = Math.min(1, sewn + dt / 1.5); lay(); busy = true; } if (Math.abs(tone.to - tone.v) > .004) { tone.v += (tone.to - tone.v) * Math.min(1, dt * 7); lay(); busy = true; }
-      if (busy && seen) { paint(false); raf = requestAnimationFrame(tick); } else { raf = 0; sit(); }
-    };
-    const wake = () => { cancelAnimationFrame(polish); if (raf || !seen) return; if (still) { s.v = s.to; tone.v = tone.to; lay(); return sit(); } last = performance.now(); raf = requestAnimationFrame(tick); };
-    const go = () => { if (gl.dead) return void box.classList.add('no-gl'); if (!gl.ready()) return void setTimeout(go, 50); new ResizeObserver(() => { const w = box.clientWidth, h = box.clientHeight; if (w === W && h === H) return; W = w; H = h; lay(); paint(true); wake(); }).observe(box); };
-    import('../stitch').then((m) => m.thread()).then(go);
-    new IntersectionObserver((e) => { seen = e[0].isIntersecting; if (seen) wake(); }).observe(box);
-    cv.addEventListener('webglcontextlost', () => box.classList.add('no-gl'));
-    // point at a post, its own thing answers
-    document.querySelectorAll<HTMLElement>('[data-post]').forEach((a) => { const mine = a.dataset.post === 'garden', on = () => { mine ? tone.to = .3 : s.to = 196; wake(); }, off = () => { mine ? tone.to = 1.25 : s.to = 96; wake(); }; a.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && on()); a.addEventListener('pointerleave', off); a.addEventListener('focus', () => a.matches(':focus-visible') && on()); a.addEventListener('blur', off); });
-  }
-</script>
+<div class="sk" aria-hidden="true">
+  {stars.map((k) => <i class={k.t ? 'tw' : undefined} style={`left:${k.x}%;top:${k.y}%;width:${k.d}px;height:${k.d}px;--o:${k.o}${k.t ? `;--t:${k.t}s` : ''}`}></i>)}
+  <b></b>
+</div>
 <style is:global>
-  .sk { position: absolute; inset: 0 0 auto; height: 100svh; -webkit-mask: linear-gradient(#000 50%, transparent 73%); mask: linear-gradient(#000 50%, transparent 73%); }
-  @media (max-aspect-ratio: 1/1) { .sk { height: 84svh; } }
- .sk canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .7s; } .sk.is-lit canvas { opacity: 1; }
-  /* no webgl, or no script: the same view as a still */
-  .sk picture { display: none; } .sk img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .sk.no-gl canvas { display: none; } .sk.no-gl picture { display: block; } @media (scripting: none) { .sk picture { display: block; } }
-  @media (prefers-reduced-motion: reduce) { .sk canvas { transition: none; } }
+  .sk { --hz: 90svh; position: absolute; inset: 0 0 auto; height: calc(var(--hz) + 60px); overflow: hidden; background: linear-gradient(#030509 0%, #04050b 4%, #04060d 8%, #050710 12%, #060913 16%, #080c17 20%, #0a0e1b 24%, #0c1221 28%, #0f1526 32%, #12192c 36%, #161e32 40%, #1a2238 44%, #1f283e 48%, #252d45 52%, #2c344b 56%, #363b51 60%, #424355 64%, #504b59 68%, #625459 72%, #755b58 76%, #886153 80%, #a36245 84%, #b3633d 86%, #b45f38 88%, #ab5833 89%, #9d4c2c 90%, #883e24 91%, #672e1d 92%, #452016 93%, #2e1712 94%, #1e100e 95.5%, #120c0c 97%, #0b090b 98.5%, #08080a 100%); }
+  .sk::after { content: ""; position: absolute; inset: 0; opacity: .13; mix-blend-mode: overlay; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 1.6 0 0 0 -.3'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .sk i { position: absolute; border-radius: 50%; background: #fff; opacity: var(--o); } .sk .tw { animation: sk-tw var(--t) ease-in-out infinite; } @keyframes sk-tw { 50% { opacity: .12; } }
+  /* one falling star at a time, twice in 26 s, each across its own bit of sky */
+  .sk b { position: absolute; left: 0; top: 0; width: clamp(110px, 12vw, 190px); height: 1.5px; border-radius: 2px; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .5) 70%, #fff); opacity: 0; animation: sk-fall 26s linear infinite; }
+  @keyframes sk-fall {
+    0%, 9% { opacity: 0; transform: translate(62vw, 6svh) rotate(158deg); } 9.800% { opacity: .95; } 12% { opacity: .7; } 13.600%, 14% { opacity: 0; transform: translate(30vw, 24svh) rotate(158deg); }
+    14.010%, 57% { opacity: 0; transform: translate(12vw, 9svh) rotate(24deg); } 57.700% { opacity: .75; } 59.500% { opacity: .5; } 61%, 100% { opacity: 0; transform: translate(38vw, 27svh) rotate(24deg); }
+  }
+  @media (prefers-reduced-motion: reduce) { .sk .tw { animation: none; } .sk b { display: none; } }
 </style>

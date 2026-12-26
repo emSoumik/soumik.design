@@ -1,13 +1,12 @@
 ---
-// this post is a page of its own (components/blog/garden): it starts white and it's night by the bottom
+// this post is a page of its own (components/blog/bloom)
 import { getEntry, render } from 'astro:content';
-import Post from '../../components/blog/garden/Post.astro';
-import Scene from '../../components/blog/garden/Scene.astro';
-import Note from '../../components/blog/garden/Note.astro';
+import Post from '../../components/blog/bloom/Post.astro';
+import Scene from '../../components/blog/bloom/Scene.astro';
 import { cardFor, readMinutes } from '../../lib/og';
 const entry = (await getEntry('blog', 'why-my-portfolio-is-a-garden'))!;
 const { Content } = await render(entry);
 ---
 <Post data={entry.data} minutes={readMinutes(entry.body)} card={await cardFor(`blog/${entry.id}`)}>
-  <Content components={{ Scene, Note }} />
+  <Content components={{ Scene }} />
 </Post>
