@@ -104,9 +104,10 @@ const HINT_TAP = 'tap anywhere to grow a flower';
   .ui { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
   .ui a, .ui button { pointer-events: auto; }
 
-  .top { position: absolute; left: var(--gut); right: calc(var(--gut) - 12px); top: calc(max(var(--gut), env(safe-area-inset-top)) - 3px); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  /* the right edge is set by the speaker's glyph, not its 44px box: its outer wave ends on the gutter, as the spade starts on the left one */
+  .top { position: absolute; left: var(--gut); right: calc(var(--gut) - 13px); top: calc(max(var(--gut), env(safe-area-inset-top)) - 3px); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   .tr-l { position: relative; display: flex; align-items: center; }
-  .tr-r { display: flex; align-items: center; }
+  .tr-r { display: flex; flex: none; align-items: center; margin-left: auto; }
   @media (pointer: coarse) { .hint { min-height: 44px; } }
   .snd { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 10px; color: var(--ink-2); transition: color .2s; position: relative; }
   .snd svg { width: 18px; height: 18px; }
@@ -195,11 +196,17 @@ const HINT_TAP = 'tap anywhere to grow a flower';
     transition: transform .42s var(--ios), clip-path .42s var(--ios); }
   /* the pill's white and lift fade on opacity alone; frosted glass only under a mouse (and on the dock itself: a clip makes it a backdrop root) */
   .nav::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background: rgba(255, 255, 255, .94);
-    box-shadow: 0 0 0 1px rgba(31, 29, 27, .1), 0 16px 36px -18px rgba(31, 29, 27, .5), 0 2px 6px -3px rgba(31, 29, 27, .18); transition: opacity .3s var(--ease); }
+    box-shadow: 0 0 0 1px rgba(31, 29, 27, .1), 0 16px 36px -18px rgba(31, 29, 27, .5), 0 2px 6px -3px rgba(31, 29, 27, .18); transition: opacity .2s var(--ease) .08s; }
   @media (hover: hover) and (pointer: fine) {
     .nav { -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4); }
     .nav::before { background: rgba(255, 255, 255, .86); }
   }
+  @media (hover: none) { .nav::before { background: #fff; } }
+  /* one highlight for the whole dock (js/dock.js): it slides to the stop under the pointer or the focus */
+  .dk-hl { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: rgba(31, 29, 27, .065); opacity: 0; clip-path: inset(50% round 99px);
+    transition: clip-path .24s var(--ease), opacity .16s var(--ease), background-color .16s var(--ease); }
+  .dk-hl.on { opacity: 1; }
+  .dk-hl.down { background: rgba(31, 29, 27, .11); }
   .nav :is(.me, .seg) { position: relative; white-space: nowrap; display: inline-flex; align-items: center; min-height: 44px; border-radius: 99px; color: var(--ink);
     transition: background-color .3s var(--ease), color .3s var(--ease), transform .16s var(--ease); }
   .nav :is(.me, .seg):active { transform: scale(.96); }
@@ -213,12 +220,17 @@ const HINT_TAP = 'tap anywhere to grow a flower';
   .nav .ic { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; }
   .nav .ic picture { display: contents; }
   .nav .ic img { width: 30px; height: 30px; object-fit: contain; transition: transform .5s var(--spring); }
-  .nav .seg { padding: 0 16px; }
-  .nav .more .seg + .seg::before { content: ""; position: absolute; left: -2px; top: 13px; bottom: 13px; width: 1px; background: rgba(31, 29, 27, .12); }
-  .nav .arr { display: inline-block; margin-left: 6px; transition: transform .4s var(--spring), opacity .2s; }
-  .nav [data-work]::after { content: ""; position: absolute; left: 50%; bottom: 7px; width: 4px; height: 4px; margin-left: -2px; background: currentColor; opacity: 0; transition: opacity .2s; }
-  html.at-work .nav [data-work]::after { opacity: 1; }
-  html.at-work .nav [data-work] .arr { opacity: .35; }
+  /* the stops are quiet; the one you're on, or pointing at, is ink */
+  .nav .seg { justify-content: center; min-width: 44px; padding: 0 16px; color: var(--ink-2); }
+  .nav .seg:is(.lit, :focus-visible), html.at-work .nav [data-work] { color: var(--ink); }
+  .nav .more .seg + .seg::before { content: ""; position: absolute; left: -2px; top: 13px; bottom: 13px; width: 1px; background: rgba(31, 29, 27, .12); transition: opacity .16s var(--ease); }
+  .nav .more :is(.seg.lit, .seg.lit + .seg)::before { opacity: 0; }
+  /* a pixel arrow to go with the pixel words. once you're in the section it points back up to its start */
+  .nav .arr { width: 10.5px; height: 10.5px; margin-left: 6px; fill: currentColor; shape-rendering: crispEdges; transition: transform .25s var(--ease); }
+  html.at-work .nav .arr { transform: rotate(180deg); }
+  /* where you are: the same square as the reading pages', centred under the word (not the word and its arrow) */
+  .nav .rd-dot { position: absolute; left: calc(50% - 8.25px); bottom: 6px; width: 4px; height: 4px; margin-left: -2px; background: currentColor; visibility: hidden; }
+  html.at-work .nav .rd-dot { visibility: visible; }
   /* the words come back once the pill has opened, and go first when it closes */
   .nav .more, .nav .lb { display: inline-flex; transition: opacity .2s var(--ease) .12s; }
   .nav .more { gap: 2px; margin-left: 2px; }
@@ -226,16 +238,20 @@ const HINT_TAP = 'tap anywhere to grow a flower';
   /* tucked: only the yellow bud */
   html.tuck .nav { transform: translateX(var(--dk-dx, 0px)); clip-path: inset(var(--dk-t, 4px) var(--dk-r, 0px) var(--dk-b, 4px) var(--dk-l, 4px) round 99px); }
   html.tuck .nav :is(.more, .lb) { opacity: 0; transition: opacity .15s ease-out; }
+  html.tuck .nav .dk-hl { opacity: 0; }
+  html.tuck .nav .rd-dot { visibility: hidden; }
+  /* the white pane goes ahead of the clip, so its edge and shadow are never seen cut; it comes back once the pill has opened a little */
+  html.tuck .nav::before { opacity: 0; transition: opacity .09s ease-out; }
   /* quiet: at the top, before any planting or opening */
-  html:not(.moved):not(.open):not(.tuck) .nav { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html:not(.moved):not(.open):not(.tuck) .nav, html.tuck .nav { -webkit-backdrop-filter: none; backdrop-filter: none; }
   html:not(.moved):not(.open):not(.tuck) .nav::before, html:not(.moved):not(.open):not(.tuck) .nav .me::before { opacity: 0; }
-  html:not(.moved):not(.open):not(.tuck) .nav .seg { color: var(--ink-2); }
   @media (max-width: 640px) {
     .nav { font-size: 13.5px; }
     .nav .seg { padding: 0 11px; }
     .nav .me { padding: 0 13px 0 4px; }
     .nav .lb { padding-left: 6px; }
     .nav .arr { display: none; }
+    .nav .rd-dot { left: 50%; }
   }
   @media (max-width: 360px) { .nav { font-size: 12.5px; } .nav .seg { padding: 0 8px; } .nav .me { padding-right: 10px; } }
   .hint { position: absolute; left: 50%; bottom: calc(var(--dock) + 64px); translate: -50% 0; font: 400 16px/1.2 var(--allo); color: var(--ink); white-space: nowrap;
@@ -291,12 +307,12 @@ const HINT_TAP = 'tap anywhere to grow a flower';
   @keyframes nt-ray { 50% { opacity: .62; } }
 
   /* clear the garden: unified top-left control in both day and night, revealed after planting */
-  .clear { position: relative; display: inline-flex; align-items: center; gap: 8px;
+  .clear { position: relative; isolation: isolate; display: inline-flex; align-items: center; gap: 8px;
     min-height: 44px; padding: 0 12px; margin-left: -12px; border-radius: 10px; font: 500 13px/1 var(--pixel); letter-spacing: .01em; color: var(--ink-2); white-space: nowrap;
     opacity: 0; translate: 0 -4px; visibility: hidden; pointer-events: none;
-    transition: opacity .35s var(--ease), translate .45s var(--spring), visibility 0s .45s, color .2s, background-color .2s, transform .16s var(--ease); }
+    transition: opacity .35s var(--ease), translate .45s var(--spring), visibility 0s .45s, color .2s, transform .16s var(--ease); }
   .clear.on { opacity: 1; translate: 0 0; visibility: visible; pointer-events: auto;
-    transition: opacity .35s var(--ease), translate .45s var(--spring), visibility 0s, color .2s, background-color .2s, transform .16s var(--ease); }
+    transition: opacity .35s var(--ease), translate .45s var(--spring), visibility 0s, color .2s, transform .16s var(--ease); }
   .clear svg { width: 9px; height: 21px; flex: none; transform-origin: 50% 100%; shape-rendering: crispEdges; overflow: visible; transition: transform .3s var(--spring); }
   :root.nt-dark .clear svg path:nth-child(1) { fill: #b98a52; }
   :root.nt-dark .clear svg path:nth-child(2) { fill: #e0b072; }
@@ -316,14 +332,23 @@ const HINT_TAP = 'tap anywhere to grow a flower';
     box-shadow: 0 0 0 1px rgba(246, 239, 210, .14), 0 14px 32px -14px rgba(0, 0, 0, .85); }
   :root[data-theme="dark"] .clear-tip::before { box-shadow: -1px -1px 0 0 rgba(246, 239, 210, .14); }
 
+  /* the words run under the dock: once the garden is behind you, a short fade of the page keeps scraps of text out from under it */
+  @media (max-width: 640px) {
+    body::after { content: ""; position: fixed; z-index: 29; left: 0; right: 0; bottom: 0; height: calc(var(--dock-f) + 28px); pointer-events: none;
+      background: linear-gradient(to top, #fff 30%, rgba(255, 255, 255, 0)); opacity: 0; transition: opacity .2s var(--ease); }
+    html.past body::after { opacity: 1; }
+    :root[data-theme="dark"] body::after { background: linear-gradient(to top, #000 30%, rgba(0, 0, 0, 0)); }
+  }
   @media (hover: hover) and (pointer: fine) {
     .nav .me:hover::before { background: #ffcc1f; }
+    /* quiet at the top, about me still answers the pointer with its yellow */
+    html:not(.moved):not(.open):not(.tuck) .nav .me:hover::before { opacity: 1; }
+    :root[data-theme="dark"]:not(.moved):not(.open):not(.tuck) .nav .me:hover { color: #1f1d1b; }
     .nav .me:hover .ic img { transform: rotate(-8deg) scale(1.08); }
-    .nav .seg:hover { background: rgba(128, 128, 128, .14); color: var(--ink); }
-    .nav [data-work]:hover .arr { transform: translateY(3px); }
+    .nav [data-work]:hover .arr { transform: translateY(2px); }
+    html.at-work .nav [data-work]:hover .arr { transform: translateY(-2px) rotate(180deg); }
     .hint:hover { color: var(--ink); }
-    .clear:hover { color: var(--ink); background: rgba(31, 29, 27, .05); }
-    :root.nt-dark .clear:hover { background: rgba(246, 239, 210, .08); }
+    .clear:hover { color: var(--ink); }
     .clear:hover svg { transform: rotate(-14deg) translateY(-1px); }
   }
 
@@ -392,9 +417,17 @@ const HINT_TAP = 'tap anywhere to grow a flower';
   /* the dock at night: the same pill in dark glass with cream type, the yellow about-me and its avatar as they are by day */
   :root[data-theme="dark"] .nav::before { background: rgba(16, 17, 22, .9);
     box-shadow: 0 0 0 1px rgba(246, 239, 210, .14), 0 16px 36px -18px rgba(0, 0, 0, .8); }
+  @media (hover: none) { :root[data-theme="dark"] .nav::before { background: rgba(16, 17, 22, .96); } }
   @media (hover: hover) and (pointer: fine) { :root[data-theme="dark"] .nav::before { background: rgba(16, 17, 22, .72); } }
+  /* the night's top isn't a blank page: a faint pane keeps the words readable over the grass */
+  :root[data-theme="dark"]:not(.moved):not(.open):not(.tuck) .nav::before { opacity: .88; }
+  :root[data-theme="dark"] .dk-hl { background: rgba(246, 239, 210, .11); }
+  :root[data-theme="dark"] .dk-hl.down { background: rgba(246, 239, 210, .17); }
   /* at the top the pill is clear, so about me is read on the night itself */
   :root[data-theme="dark"]:not(.moved):not(.open):not(.tuck) .nav .me { color: var(--ink); }
+  /* black hair on a black page: the avatar keeps its yellow disc there (inside the pill it's the same yellow, so nothing shows) */
+  :root[data-theme="dark"] .nav .ic { background: #ffd84d; }
+  @media (hover: hover) and (pointer: fine) { :root[data-theme="dark"] .nav .me:hover .ic { background: #ffcc1f; } }
   :root[data-theme="dark"] .nav .more .seg + .seg::before { background: rgba(246, 239, 210, .16); }
   :root[data-theme="dark"] .nav .me::after { box-shadow: inset 0 0 0 1px rgba(246, 239, 210, .2); }
   :root[data-theme="dark"] .nav :is(.me, .seg):focus-visible { outline-color: #f6efd2; }
@@ -427,7 +460,7 @@ const HINT_TAP = 'tap anywhere to grow a flower';
     .clear, .clear.on { translate: none; transition: opacity .2s, visibility 0s; } .clear.dig svg { animation: none; }
     .clear-tip, .clear-tip.on { translate: none; scale: 1; transition: opacity .15s, visibility 0s; }
     .load .wm-l path, .load .wm-f rect { animation: none; }
-    .nav, .nav :is(.me, .seg, .more, .lb), .nav::before, .nav .me::before, .nav .me::after { transition: opacity .15s !important; }
+    .nav, .nav :is(.me, .seg, .more, .lb, .arr), .nav::before, .nav .me::before, .nav .me::after, .dk-hl { transition: opacity .15s !important; }
   }
 
   /* ---- from the garden to the work: scrubbed by the scroll itself, off the main thread. no js, nothing to load */
@@ -578,7 +611,7 @@ if (location.hash === '#projects') { document.documentElement.classList.add('lan
 <nav class="nav in" id="pt-dock" style="--d:.9s" aria-label="Main">
   <a class="me" href="/about/" data-about><span class="ic"><picture><source srcset="/assets/brand/avatar.avif" type="image/avif"><img src="/assets/brand/avatar.webp" alt="" width="28" height="28" decoding="async"></picture></span><span class="lb">about me</span></a>
   <span class="more">
-    <a class="seg" href="/projects/" data-work>projects<span class="arr" aria-hidden="true">↓</span></a>
+    <a class="seg" href="/projects/" data-work>projects<svg class="arr" viewBox="0 0 7 7" aria-hidden="true"><path d="M3 0h1v7H3zM0 3h1v1H0zM1 4h1v1H1zM2 5h1v1H2zM4 5h1v1H4zM5 4h1v1H5zM6 3h1v1H6z"/></svg><i class="rd-dot" aria-hidden="true"></i></a>
     <a class="seg" href="/blog/">blog</a>
     <a class="seg" href="/vault/">vault</a>
   </span>
@@ -605,5 +638,8 @@ if (location.hash === '#projects') { document.documentElement.classList.add('lan
 })();
 </script>
 <script src="../../js/main.js"></script>
+<script>
+  if (import.meta.env.DEV) import('../../js/dev-pages.js');
+</script>
 </body>
 </html>

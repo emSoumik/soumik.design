@@ -290,7 +290,11 @@ export function mountFoot(root = document.querySelector('[data-sf]')) {
   };
 }
 
-// dev only: footer takes, picked from the Dev panel (js/foot/takes/). a glob, so a build without the folder still passes
-if (import.meta.env.DEV) {
-  for (const load of Object.values(import.meta.glob('./takes/index.js'))) load().then((m) => m.mountTakes());
+// the lower half of the footer on the home page: the map (js/foot/takes/). it comes down as the footer nears, and the plain
+// footer stays if it can't. in dev it's there at once, on every page, with Meadow and Orbit to switch to
+const takes = () => import('./takes/index.js').then((m) => m.mountTakes()).catch((e) => console.warn('[foot]', e));
+if (import.meta.env.DEV) takes();
+else {
+  const foot = document.querySelector('.nav') && document.querySelector('[data-sf]');
+  if (foot && 'IntersectionObserver' in window) new IntersectionObserver((es, io) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); takes(); } }, { rootMargin: '1200px 0px' }).observe(foot);
 }

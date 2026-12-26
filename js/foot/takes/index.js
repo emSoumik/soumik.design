@@ -1,7 +1,5 @@
-// PROTOTYPE, dev only: a take on the footer's lower half (the time and the visitors, with the capsule moved down beside them).
-// picked in the Dev panel's Footer tab or with ?foot=0|1|2|3 (0 is the shipped footer), remembered in this browser.
-// plan and verdicts: ./README.md. once one is picked it moves into the footer and this folder goes
-import { devDock } from '../../devdock.js';
+// the footer's lower half: the time and the visitors, with the ways to reach me under them. the map ships (home only);
+// Meadow and Orbit are dev only, picked in the Dev panel or with ?foot=1|2|3, remembered in this browser. verdicts: ./README.md
 import { getVisits } from '../visits.js';
 import { getPlaces } from '../counter/places-data.js';
 import { useCss, fmt, plural, sinceText } from '../counter/shared.js';
@@ -11,10 +9,12 @@ import { TOPS, topNow, setTop } from './tops.js';
 
 const KEY = 'foot-take';
 const TAKES = [
-  { n: '0', name: 'Shipped' },
-  { n: '1', name: 'Meadow', load: () => import('./horizon.js'), skin: 'meadow' },
   { n: '2', name: 'Map', load: () => import('./map.js') },
-  { n: '3', name: 'Orbit', load: () => import('./horizon.js'), skin: 'orbit' },
+  // built away from production: neither ships yet
+  ...(import.meta.env.DEV ? [
+    { n: '1', name: 'Meadow', load: () => import('./horizon.js'), skin: 'meadow' },
+    { n: '3', name: 'Orbit', load: () => import('./horizon.js'), skin: 'orbit' },
+  ] : []),
 ];
 
 const CSS = `
@@ -41,11 +41,11 @@ async function show(root, n) {
   const id = ++run, take = TAKES.find((t) => t.n === n) || TAKES[0];
   stop(); stop = () => {};
   root.querySelector('.ft')?.remove();
-  root.toggleAttribute('data-foot-take', !!take.load);
-  if (!take.load) return;
   const [mod, seen, places, you] = await Promise.all([take.load(), getVisits(), getPlaces(), whereYouAre()]);
-  const d = seen && { ...seen, now: 3 }; // SAMPLE: the site can't count who's here now yet. it needs its own query in worker/index.ts before this ships
+  // "here now" isn't counted anywhere yet (it needs its own query in worker/index.ts), so nothing claims it: no d.now, no line
+  const d = seen;
   if (id !== run) return;
+  root.setAttribute('data-foot-take', ''); // only once there's something to put in its place
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const small = matchMedia('(max-width: 560px)');
   const build = () => {
@@ -75,10 +75,10 @@ async function show(root, n) {
 export function mountTakes(root = document.querySelector('[data-sf]')) {
   if (!root || bar) return;
   useCss('ft-css', CSS);
-  const q = new URLSearchParams(location.search).get('foot');
-  let now = '0';
-  try { now = q ?? localStorage.getItem(KEY) ?? '0'; } catch { now = q ?? '0'; }
-  if (!TAKES.some((t) => t.n === now)) now = '1'; // a dropped take: show what replaced it
+  if (!import.meta.env.DEV) { bar = true; show(root, '2'); return; }
+  let now = '2';
+  try { now = new URLSearchParams(location.search).get('foot') ?? localStorage.getItem(KEY) ?? '2'; } catch {}
+  if (!TAKES.some((t) => t.n === now)) now = '2';
   bar = document.createElement('div');
   bar.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:4px';
   const paint = () => bar.querySelectorAll('[data-n]').forEach((b) => { const on = b.dataset.n === now; b.setAttribute('aria-pressed', on); b.style.background = on ? '#f2f2f4' : 'rgba(255,255,255,.09)'; b.style.color = on ? '#17171b' : '#f2f2f4'; });
@@ -95,6 +95,6 @@ export function mountTakes(root = document.querySelector('[data-sf]')) {
   const hours = document.createElement('div'); hours.style.cssText = 'grid-column:1/-1;display:flex;gap:4px;margin-top:4px';
   const tint = () => hours.querySelectorAll('button').forEach((b) => { const on = b.dataset.h === hour; b.setAttribute('aria-pressed', on); b.style.background = on ? '#f2f2f4' : 'rgba(255,255,255,.09)'; b.style.color = on ? '#17171b' : '#f2f2f4'; });
   HOURS.forEach((h) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.h = h; b.textContent = h[0].toUpperCase() + h.slice(1); b.style.flex = '1'; b.addEventListener('click', () => { setHour(h); tint(); }); hours.append(b); });
-  tint(); bar.append(hours); paint(); devDock(bar, 'Footer');
-  if (now !== '0') show(root, now);
+  tint(); bar.append(hours); paint(); import('../../devdock.js').then(({ devDock }) => devDock(bar, 'Footer'));
+  show(root, now);
 }

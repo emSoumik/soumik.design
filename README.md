@@ -102,6 +102,9 @@ js/                     the home page's scripts, bundled by Astro as they are
   feel.js               sound design and haptics
   night/                night mode: index.js mounts it, scene.js tells the story, takes.js how the day turns, world.js draws the valley, sound.js and pad.js are its sound
   foot/                 the footer's behaviour (index.js), and the visit counter and its map card (counter/)
+  dock.js, dock/        the home dock: its highlight, the place you're in, the ride to the top
+  social/               the profile cards: a window on wide screens, the finder on phones
+  night-wait.js         what a slow night shows while it loads: the sundown, sometimes the last train (pick())
   icons.js              the line icons (socials, copy, arrows)
   garden/
     pixels.js           the pixel garden: planting, growing, the self-clearing loop

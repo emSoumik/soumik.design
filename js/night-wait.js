@@ -24,24 +24,21 @@ const T = { sun, train };
 const TAKES = Object.keys(T);
 const NAMES = { sun: 'sundown', train: 'last train' };
 // which take a press plays. the sundown is the signature: it is the first thing anyone sees, and the usual one. the last
-// train is a late-evening visit on a slow line: only after the visitor has seen the sundown once (a flag in this
-// browser, nothing sent anywhere), when it is after 8 pm or before 5 am where they are, and the wait is a long one (a
-// slow or data-saving connection, or a phone with little memory or few cores). a quiet failure of any of it is the sundown
-const SEEN = 'nw-seen-sun';
-const store = { get: () => { try { return localStorage.getItem(SEEN); } catch { return '1'; } }, set: () => { try { localStorage.setItem(SEEN, '1'); } catch {} } };
+// train is a late evening's treat. all of it has to hold: they've seen the sundown, it's after 8 pm or before 5 am where
+// they are, their last wait really took over 4 s (the train only comes in at 2.4, so a quick wait would cut it short), and
+// the train didn't play last time. the wait is measured, not guessed from the device: safari says nothing about the network
+// or memory. three small notes in this browser, nothing sent anywhere; where they can't be kept it's always the sundown
+const LONG = 4000, SEEN = 'nw-seen-sun', WAIT = 'nw-last-wait', LAST = 'nw-last-take';
+const get = k => { try { return localStorage.getItem(k); } catch { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const late = h => h >= 20 || h < 5;
-const slow = () => {
-  const c = navigator.connection || {};
-  return !!c.saveData || /^(slow-2g|2g|3g)$/.test(c.effectiveType || '') || (c.rtt || 0) > 400 || (navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4;
-};
 export function pick() {
-  let h = new Date().getHours(), s = slow();
+  let h = new Date().getHours(), ms = +get(WAIT) || 0;
   if (import.meta.env.DEV) { // ?nthour=22 and ?ntslow=1 play the rule's other branches
     const q = new URLSearchParams(location.search);
     if (q.has('nthour')) h = +q.get('nthour');
-    if (q.get('ntslow') === '1') s = true;
+    if (q.get('ntslow') === '1') ms = LONG + 1;
   }
-  return store.get() && late(h) && s ? 'train' : 'sun';
+  return get(SEEN) && late(h) && ms > LONG && get(LAST) !== 'train' ? 'train' : 'sun';
 }
 
 css(`
@@ -158,7 +155,7 @@ export function nightWait({ hero, canvas, unit, button, reduced, demo }) {
     if (live) return;
     fell = '';
     if (!forced) take = pick();
-    if (!forced && take === 'sun') store.set();
+    if (!forced) { put(LAST, take); if (take === 'sun') put(SEEN, '1'); }
     const hr = hero.getBoundingClientRect(), cell = unit?.() || 0;
     const st = { W: hr.width, H: hr.height, mob: hr.width <= 640, cell: cell || 4, box: mk('div', 'nw'), plants: [], take };
     canvas.after(st.box);
@@ -177,6 +174,7 @@ export function nightWait({ hero, canvas, unit, button, reduced, demo }) {
   async function done() {
     const st = live; if (!st) return;
     live = null;
+    if (!forced) put(WAIT, Math.round(performance.now() - st.t0)); // how long it really took, for the next pick()
     // the night starts as soon as the take has played out; on a quick load the flowers are still falling, and they
     // finish falling over the night's own turn (the box goes once they've landed)
     const fall = Promise.all(st.box.getAnimations({ subtree: true }).filter(a => a.effect.getComputedTiming().endTime !== Infinity).map(a => a.finished.catch(() => {})));
@@ -217,24 +215,20 @@ export function nightWait({ hero, canvas, unit, button, reduced, demo }) {
 // nothing's focused
 function bar(api, set, demo) {
   import('./devdock.js').then(({ devDock }) => {
-    const PILL = 'height:24px;padding:0 8px;border:0;border-radius:6px;background:rgba(12,12,16,.88);color:#eee;font:11px/1 ui-monospace,monospace;cursor:pointer';
     const el = document.createElement('div');
-    el.style.cssText = 'display:flex;gap:4px';
-    const b = (t, f) => { const x = Object.assign(document.createElement('button'), { type: 'button', textContent: t }); x.style.cssText = PILL; x.onclick = f; el.append(x); return x; };
-    let i = TAKES.indexOf(api.take);
-    const go = d => {
-      i = (i + d + TAKES.length) % TAKES.length; set(TAKES[i]); label.textContent = `night wait: ${NAMES[TAKES[i]]}`;
-      const u = new URL(location.href); u.searchParams.set('ntload', TAKES[i]); history.replaceState(history.state, '', u);
-    };
-    b('‹', () => go(-1));
-    const label = b(`night wait: ${NAMES[TAKES[i]]}`, () => go(1));
-    b('›', () => go(1));
-    b('▶', () => demo?.());
-    addEventListener('keydown', e => {
-      if (document.activeElement && document.activeElement !== document.body) return;
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === 'ArrowLeft') go(-1); else if (e.key === 'ArrowRight') go(1);
-    });
+    const paint = () => [...el.children].forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === api.take)));
+    for (const k of TAKES) {
+      const b = Object.assign(document.createElement('button'), { type: 'button', textContent: NAMES[k] });
+      b.dataset.k = k;
+      // picking one plays it
+      b.onclick = () => {
+        set(k); paint();
+        const u = new URL(location.href); u.searchParams.set('ntload', k); history.replaceState(history.state, '', u);
+        demo?.();
+      };
+      el.append(b);
+    }
+    paint();
     devDock(el, 'night wait');
   });
 }

@@ -125,5 +125,8 @@ const faces = here.startsWith('/blog/')
   </script>
 )}
 <ReadDock back={back} />
+<script>
+  if (import.meta.env.DEV) import('../../js/dev-pages.js');
+</script>
 </body>
 </html>

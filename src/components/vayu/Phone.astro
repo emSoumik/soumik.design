@@ -18,8 +18,9 @@ const pts = (a: [number, number][]) => a.map(([h, v]) => `${X(h).toFixed(1)} ${Y
 const pastLine = 'M' + pts(past).join(' L');
 const pastArea = `${pastLine} L${X(12)} ${Y(0)} L${X(0)} ${Y(0)}Z`;
 const aheadLine = 'M' + pts(ahead).join(' L');
+const { still = false } = Astro.props as { still?: boolean };
 ---
-<div class="ph" data-phone data-tab="summary" role="img" aria-label="The Vayu phone app, recreated for this page: a Summary, a Routes and a Trends screen.">
+<div class="ph" data-phone={still ? undefined : ''} data-tab="summary" role="img" aria-label="The Vayu phone app, recreated for this page: a Summary, a Routes and a Trends screen.">
   <div class="ph-fit">
     <div class="ph-screen" aria-hidden="true">
       <span class="ph-island"></span>
@@ -173,9 +174,9 @@ const aheadLine = 'M' + pts(ahead).join(' L');
 <style>
   /* the device: a dark bezel round a screen drawn at the app's own 402 x 874 and scaled to fit by --k */
   .ph { --k: .8; --ink: #14123A; --mute: rgba(20, 18, 58, .58); --line: rgba(20, 18, 58, .08); --sona: #C9971C;
-    position: relative; flex: none; width: calc(402px * var(--k) + 20px); padding: 10px; border-radius: calc(50px * var(--k) + 10px); background: #14123A;
-    box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .14), 0 0 0 1px rgba(20, 18, 58, .5), 0 28px 50px -24px rgba(20, 18, 58, .45), 0 8px 18px -8px rgba(20, 18, 58, .25); }
-  .ph-fit { position: relative; width: calc(402px * var(--k)); height: calc(874px * var(--k)); overflow: hidden; border-radius: calc(50px * var(--k)); background: #F6F3FA; isolation: isolate; }
+    position: relative; flex: none; width: calc(402px * var(--k)); border-radius: calc(54px * var(--k));
+    box-shadow: 0 0 0 1px rgba(20, 18, 58, .16), 0 22px 36px -24px rgba(20, 18, 58, .4); }
+  .ph-fit { position: relative; width: calc(402px * var(--k)); height: calc(874px * var(--k)); overflow: hidden; border-radius: calc(54px * var(--k)); background: #F6F3FA; isolation: isolate; }
   .ph-screen { position: absolute; left: 0; top: 0; width: 402px; height: 874px; transform: scale(var(--k)); transform-origin: 0 0; overflow: hidden; background: #F6F3FA;
     font: 400 15px/1.3 var(--display); color: var(--ink); text-align: left; -webkit-font-smoothing: antialiased; }
   .ph-screen :is(p, h4, h5, h6, ul) { margin: 0; padding: 0; }

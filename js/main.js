@@ -7,6 +7,8 @@ import { createCursor } from './garden/cursor.js';
 import { feel } from './feel.js';
 import { mountTide } from './tide/index.js';
 import { nightWait } from './night-wait.js';
+import { dockGlide } from './dock.js';
+import { mountDock } from './dock/index.js';
 
 // mochi, the cat in the corner, is switched off for now. flip this to bring her back; her code is in companions/mochi.js
 const MOCHI = false;
@@ -20,7 +22,7 @@ setTimeout(() => document.querySelector('.mark h1').classList.remove('load'), 34
 
 // ---- sound: on by default, remembered; every press clicks softly
 const snd = document.getElementById('snd');
-const paintSnd = () => { snd.setAttribute('aria-pressed', String(!feel.muted)); snd.setAttribute('aria-label', feel.muted ? 'Sound off' : 'Sound on'); };
+const paintSnd = () => snd.setAttribute('aria-pressed', String(!feel.muted)); // the name stays "Sound": pressed already says on or off
 paintSnd(); feel.onMute(paintSnd);
 // the icon animates only after the saved state has painted, never on load
 requestAnimationFrame(() => requestAnimationFrame(() => snd.classList.add('live')));
@@ -117,6 +119,7 @@ const root = document.documentElement;
 // ---- the dock tucks into its yellow bud while you garden; a tap on the bud opens it again. its layout never changes:
 // the pill clips shut round the avatar and carries it to the middle (index.astro), from offsets measured whenever its size does
 const nav = document.querySelector('.nav'), navMe = nav.querySelector('.me'), navMore = nav.querySelector('.more');
+dockGlide(nav, '.seg', '.me');
 new ResizeObserver(() => {
   const n = nav.getBoundingClientRect(), m = navMe.getBoundingClientRect(), d = m.height, s = nav.style;
   s.setProperty('--dk-t', `${m.top - n.top}px`); s.setProperty('--dk-b', `${n.bottom - m.bottom}px`);
@@ -279,8 +282,12 @@ new IntersectionObserver(es => { const m = !es[es.length - 1].isIntersecting; ro
   .observe(document.querySelector('.moved-at'));
 // the hint's breeze stops while the hero is out of sight
 const hero = document.querySelector('.hero');
-new IntersectionObserver(es => hero.classList.toggle('off', !es[es.length - 1].isIntersecting)).observe(hero);
-if ('IntersectionObserver' in window) new IntersectionObserver(es => root.classList.toggle('at-work', es[es.length - 1].isIntersecting), { rootMargin: '-40% 0px -40% 0px' }).observe(work);
+new IntersectionObserver(es => { const off = !es[es.length - 1].isIntersecting; hero.classList.toggle('off', off); root.classList.toggle('past', off); }).observe(hero);
+if ('IntersectionObserver' in window) new IntersectionObserver(es => {
+  const at = es[es.length - 1].isIntersecting, a = nav.querySelector('[data-work]');
+  root.classList.toggle('at-work', at);
+  if (at) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+}, { rootMargin: '-40% 0px -40% 0px' }).observe(work);
 let mounted = false;
 async function mountWork() {
   if (mounted) return; mounted = true;
@@ -507,6 +514,9 @@ setTimeout(() => {
 // /#projects: the browser has already jumped there (index.astro's head); once the real section is in, land on it again,
 // at once: a smooth scroll here would be cut short by the tide's first refresh. the tide then lands at the move's end
 if (location.hash === '#projects') mountWork().then(() => requestAnimationFrame(() => { work.scrollIntoView({ behavior: 'instant' }); root.classList.remove('landing'); }));
+
+// the dock names the place you're in, and rides up to the top at the foot of the page (js/dock/)
+mountDock(nav);
 
 // dev only, never on the live site: the Agentation annotation toolbar when its untracked file is there. glob finds
 // nothing for a missing file, so the build never breaks over it
