@@ -98,7 +98,7 @@ const CLIPS = [
       doors.forEach((d, i) => {
         const o = Math.max(0, 1 - Math.abs(x - i)), sz = slice + (full - slice) * o, a = Math.max(0, Math.min(full - sz, look[i][up ? 1 : 0] * full - sz / 2)) * (1 - o), z = Math.max(0, full - sz - a), r = up ? 0 : 4;
         d.style.transform = up ? `translate3d(0,${p - a}px,0)` : `translate3d(${p - a}px,0,0)`; d.style.clipPath = up ? `inset(${a}px 0 ${z}px)` : `inset(0 ${z}px 0 ${a}px round ${r}px)`;
-        edges[i].style.setProperty('--o', o.toFixed(3)); edges[i].style.inset = up ? `${a}px 0 ${z}px 0` : `0 ${z}px 0 ${a}px`;
+        edges[i].parentElement!.style.setProperty('--o', o.toFixed(3)); edges[i].style.inset = up ? `${a}px 0 ${z}px 0` : `0 ${z}px 0 ${a}px`;
         start[i] = p; wide[i] = sz; p += sz + GAP;
       });
       if (!held) place();
