@@ -92,7 +92,7 @@ src/
     vault/              a vault item (Item) and the shader canvas (Shader)
     project/            what the hand-built project pages share: the stage styles and the film player with chapters
     vayu/               the Vayu page: the watch rebuilt in HTML, the walk map, the body chart
-    fontpreview/        the Font Preview page and its Finder and Quick Look demo
+    fontpreview/        the Font Preview page: desktop/ (MacBook demo), phone/ (small self-playing Mac that expands), Specs + Install (shared), data.ts for its files and copy
   layouts/Base.astro    the head, masthead and footer of every page but home
   components/SiteFoot.astro  the footer of every page, home included (behaviour in js/foot/)
   styles/site.css       the reading pages' styles
@@ -162,7 +162,7 @@ Markdown images (`![alt](./shot.png)`) are optimised automatically. For more, th
 |---|---|
 | Email, socials, project links | `js/content.js` |
 | Projects section copy | `js/work/work.js` |
-| The Vayu and Font Preview pages | `src/components/vayu/Vayu.astro`, `src/components/fontpreview/FontPreview.astro` (the fonts in the demo are in `fonts.ts`) |
+| The Vayu and Font Preview pages | `src/components/vayu/Vayu.astro`, `src/components/fontpreview/FontPreview.astro` (the demo's files, fonts and facts are in `fontpreview/data.ts`) |
 | A film's chapters | the `chapters` passed to `Player` (seconds and a name) |
 | What's in the vault, and what each item says | `src/pages/vault/index.astro` |
 | How full the garden gets before old flowers make room | `FULL` in `js/garden/pixels.js` |
@@ -181,7 +181,7 @@ Markdown images (`![alt](./shot.png)`) are optimised automatically. For more, th
 | Which train the night plays | `TAKE` in `js/night/train.js` (`crossing`, `tatan` or `glide`; the dev mixer switches them live) |
 | The visit counter | `js/foot/counter/days.js` (the line and its day bars) and `places.js` (the map card it opens). Data from `/api/visits` and `/api/visits/places` in `worker/index.ts`; it shows only while `/api/visits` answers. Dev mock: `?visits=views,visitors`. |
 | The night's music credit | `MUSIC_CREDIT` in `js/content.js`; the footer shows it only at night. |
-| The link preview | Home and 404: `public/assets/brand/og-card-v3.png` (`CARD` in `src/lib/og.ts`), 1200×630 PNG under 300KB; use a new file name when it changes, apps cache by URL. Every post, project, `/blog`, `/projects` and `/vault` gets its own card drawn at build time from its title (`src/lib/og-card/render.ts`, served at `/og/…-<hash>.png`): the blog as a plain journal page (number, date and read time in a narrow column, the title in the blog's Allo Display with a pixel flower for its first i, the description under it), projects and the vault as one big stitched word with flowers planted on its letters (a project can give three of its own screens to climb the card instead, a flower on each: `ART` in `src/lib/og.ts`); a new post gets one with no extra step. What each card says is in `cards()` in `src/lib/og.ts`; bump `VERSION` there after changing the drawing. A blog post with a `cover` previews with that cover instead |
+| The link preview | Home and 404: `CARD` in `src/lib/og.ts`. `og-card-v3.png` (1200×630, under 300KB) is what most apps show; `og-card-v4.mp4` plays in iMessage (`og:video`) and `og-card-v4.gif` (under 47 frames) replaces the PNG for LinkedIn, Slack and Discord (`worker/preview.ts`). Use new file names when they change, apps cache by URL. Every post, project, `/blog`, `/projects` and `/vault` gets its own card drawn at build time from its title (`src/lib/og-card/render.ts`, served at `/og/…-<hash>.png`): the blog as a plain journal page (number, date and read time in a narrow column, the title in the blog's Allo Display with a pixel flower for its first i, the description under it), projects and the vault as one big stitched word with flowers planted on its letters (a project can give three of its own screens to climb the card instead, a flower on each: `ART` in `src/lib/og.ts`); a new post gets one with no extra step. What each card says is in `cards()` in `src/lib/og.ts`; bump `VERSION` there after changing the drawing. A blog post with a `cover` previews with that cover instead |
 
 </details>
 

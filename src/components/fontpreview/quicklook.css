@@ -1,0 +1,44 @@
+/* the preview's insides. the frame around it (window on desktop, sheet on phone) belongs to each demo */
+.ql { overflow: auto; overscroll-behavior: contain; background: #fff; color: #1f1d1b; padding: 0 24px 24px; line-height: 1.35; scrollbar-width: thin; }
+.ql[data-look="dark"] { background: #1e1e20; color: #f4f4f5; }
+.ql p { margin: 0; }
+.ql-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 20px 0 16px; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+.ql-id { min-width: 0; flex: 1 1 200px; }
+.ql p.ql-fam { font-size: 44px; line-height: 1.05; }
+.ql p.ql-face { margin-top: 4px; font-size: 18px; }
+.ql p.ql-meta { margin-top: 6px; font: 400 12px/1.4 var(--mac); opacity: .65; }
+.ql-tools { display: flex; align-items: center; gap: 8px; font: 500 13px/1 var(--mac); }
+.ql-tools select { font: 500 13px/1 var(--mac); height: 32px; padding: 0 8px; border-radius: 7px; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); background: transparent; color: inherit; cursor: pointer; }
+.ql-theme { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 7px; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); background: transparent; color: inherit; cursor: pointer; }
+.ql-theme svg { width: 15px; height: 15px; grid-area: 1 / 1; }
+.ql-theme .sun, .ql-theme[aria-pressed="true"] .moon { display: none; }
+.ql-theme[aria-pressed="true"] .sun { display: block; }
+.ql p.ql-k { margin: 20px 0 8px; font: 600 12px/1 var(--mac); opacity: .6; }
+.ql p.ql-size { display: flex; align-items: baseline; gap: 12px; white-space: nowrap; overflow: hidden; }
+.ql-size small { flex: none; width: 18px; font: 400 11px/1 var(--mac); font-variant-numeric: tabular-nums; opacity: .5; }
+.ql-size span { font-size: calc(var(--s) * 1px); line-height: 1.25; }
+.ql p.ql-set { font-size: 20px; line-height: 1.5; overflow-wrap: anywhere; }
+.ql-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); gap: 4px; }
+.ql-grid span { display: grid; place-items: center; aspect-ratio: 1; border-radius: 6px; background: color-mix(in srgb, currentColor 6%, transparent); font-size: 18px; }
+.ql-plain, .ql-oneline, .ql-img { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 100%; min-height: 240px; text-align: center; padding-top: 24px; box-sizing: border-box; }
+.ql-bigic { display: grid; place-items: center; width: 96px; height: 112px; }
+.ql-bigic svg, .ql-bigic img { max-width: 100%; max-height: 100%; width: 96px; height: auto; }
+.ql-plain p { font: 600 15px/1.3 var(--mac); overflow-wrap: anywhere; }
+.ql-plain small, .ql-oneline small { font: 400 13px/1.45 var(--mac); opacity: .65; white-space: pre-line; }
+.ql-oneline p { font-size: 22px; line-height: 1.4; }
+.ql-oneline small { margin-top: 16px; }
+.ql-img picture { display: contents; }
+.ql-img img { max-width: 100%; max-height: calc(100% - 8px); width: auto; height: auto; min-height: 0; object-fit: contain; border-radius: 8px; }
+.ql pre.ql-text { margin: 0; padding-top: 24px; font: 400 14px/1.7 var(--code, ui-monospace, monospace); white-space: pre-wrap; text-wrap: pretty; overflow-wrap: break-word; }
+
+.fx-hud { position: absolute; z-index: 9999; left: 0; right: 0; margin: 0 auto; width: max-content; min-width: var(--hud-w, 120px); height: var(--hud-h, 40px); padding: 0 .9em; display: flex; align-items: center; justify-content: center; box-sizing: border-box; bottom: var(--hud-b, 24px); border-radius: .5em; background: rgba(24, 24, 27, .92); color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), 0 .25em 0 rgba(0, 0, 0, .55), 0 .7em 1.6em rgba(8, 16, 48, .4); font: 600 var(--hud-f, 16px)/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; opacity: 0; pointer-events: none; }
+
+/* the read me: a set page, fraunces over geist */
+.ql-doc { max-width: 31em; margin: 0 auto; padding: 28px 8px 12px; font: 400 16px/1.62 'Geist', var(--mac, system-ui), sans-serif; color: #2b2927; text-align: left; text-wrap: pretty; -webkit-font-smoothing: antialiased; }
+.ql-doc h1 { margin: 0 !important; font: 600 40px/1.05 'Fraunces', ui-serif, Georgia, serif !important; letter-spacing: -.02em; color: #1f1d1b; }
+.ql .ql-doc p { margin: 12px 0 0; }
+.ql .ql-doc p.lead { font-size: 19px; line-height: 1.5; color: #1f1d1b; }
+.ql-doc h2 { margin: 26px 0 0 !important; font: 600 21px/1.25 'Fraunces', ui-serif, Georgia, serif !important; color: #1f1d1b; }
+.ql-doc ul { margin: 10px 0 0 !important; padding: 0 0 0 1.1em !important; list-style: disc !important; }
+.ql-doc li { margin-top: 4px; }
+.ql .ql-doc p.facts { margin-top: 24px; padding-top: 14px; border-top: 1px solid rgba(31, 29, 27, .14); font-size: 13px; color: rgba(31, 29, 27, .65); }

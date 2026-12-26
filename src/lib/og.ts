@@ -1,17 +1,21 @@
 // link previews. the home page (and anything without its own) shows the brand card, a png made by hand:
-// rebuild with node _drafts/og/export.mjs (1200×630, under 300KB for WhatsApp).
+// rebuild with node _drafts/og/export.mjs (1200×630, under 300KB for WhatsApp). it also moves, ending on
+// that png: an mp4 for iMessage (og:video) and a gif for the apps that animate one (worker/preview.ts).
+// keep the gif under 5MB and under 36M pixels across all frames (47 at 1200×630) for LinkedIn.
 // every post, project and section gets its own card, drawn at build time from its title (og-card/render.ts,
 // served by pages/og/[...path].png.ts), so a new post has one the moment it's written.
 // apps cache previews by url, so each card's file name carries a hash of what's on it: change a title, get a new url.
 import { createHash } from 'node:crypto';
 import { published, day } from './content';
 import { PIECES } from '../pages/vault/_prototype/pieces';
-import type { Spec, Art } from './og-card/render';
+import type { Spec, Art, Shot } from './og-card/render';
 
-export interface Card { src: string; width: number; height: number; type: string; alt: string }
+export interface Card { src: string; width: number; height: number; type: string; alt: string; gif?: string; video?: string }
 
 export const CARD: Card = {
   src: '/assets/brand/og-card-v3.png',
+  gif: '/assets/brand/og-card-v4.gif',
+  video: '/assets/brand/og-card-v4.mp4',
   width: 1200,
   height: 630,
   type: 'image/png',
@@ -35,6 +39,14 @@ const ART: Record<string, Art> = {
   },
 };
 
+// a product with a page of its own gets a launch card instead (see launch() in og-card/render.ts)
+const SHOTS: Record<string, Shot> = {
+  'font-preview': {
+    mac: 'src/lib/og-card/art/font-preview-mac.webp',
+    icon: 'public/assets/work/font-preview/icon-light.webp',
+  },
+};
+
 // every generated card: its page key, the file it lands in, and what it says
 export async function cards() {
   const [blog, work] = await Promise.all([published('blog'), published('work')]);
@@ -45,7 +57,7 @@ export async function cards() {
       meta: [day(e.data.date).toLowerCase(), `${readMinutes(e.body)} min read`], issue: `no. ${blog.length - i}`, seed: e.id,
     }]),
     ...work.map((e): [string, string, Spec] => [`projects/${e.id}`, `projects/${e.id}`, {
-      label: 'projects', section: 'projects', title: e.data.title, meta: [e.data.kind, year(e.data.date)], seed: e.id, art: ART[e.id],
+      label: 'projects', section: 'projects', title: e.data.title, meta: [e.data.kind, year(e.data.date)], seed: e.id, art: ART[e.id], shot: SHOTS[e.id],
     }]),
     ['blog', 'blog', {
       label: 'blog', section: 'blog', title: 'Designing, then building',

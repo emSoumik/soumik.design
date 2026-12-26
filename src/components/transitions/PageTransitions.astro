@@ -6,7 +6,7 @@
 //   lineup  window's take when both pages show the same row of screens (data-pt-lineup="<slug>", each screen data-at,
 //           each name data-pt-nm): the screens and their names slide across as themselves, the rest rises in under them
 //   wake    a watch taps twice, its black screen grows to fill the view, then the page wakes out of it
-//   type    the page zooms out of a quick look window like pressing space, its title flicking through typefaces
+//   type    the page zooms out of a quick look window like pressing space
 //   quiet   everything else: the page fades and rises 8px
 // on every trip but the wake the dock carries across: it moves and crossfades between the two pages' docks (the tucked bud
 // opens into the pill), stays above the seam, and its current-page dot slides to the new segment
@@ -47,9 +47,6 @@ const expect = slug && kinds[slug] === 'window';
     root.classList.add('pt-held');
     document.addEventListener('prerenderingchange', function () { root.classList.remove('pt-held'); }, { once: true });
   }
-  // the faces a title flicks through on its way in, the way font preview steps through a folder
-  var FACES = [['"Pixelify Sans", monospace', 'normal', '500'], ['"Allo", system-ui, sans-serif', 'italic', '400'], ['ui-monospace, "SF Mono", Menlo, monospace', 'normal', '400'], ['Georgia, "Times New Roman", serif', 'normal', '700']];
-
   function path(url) {
     try { var p = new URL(url, location.href).pathname; return p.slice(-1) === '/' ? p : p + '/'; } catch (e) { return null; }
   }
@@ -377,7 +374,6 @@ const expect = slug && kinds[slug] === 'window';
         if (note.main) { frame.style.viewTransitionName = note.main; frame.style.viewTransitionClass = 'pt-main'; }
       }
       if (t.kind === 'wake') add('pt-veil');
-      if (t.kind === 'type') flick(document.querySelector('main h1'));
     } else {
       var src = source(t.slug);
       var b = src ? src.rect : middle();
@@ -434,21 +430,5 @@ const expect = slug && kinds[slug] === 'window';
     });
   }
 
-  function flick(h1) {
-    if (!h1) return;
-    var r = h1.getBoundingClientRect(), cs = getComputedStyle(h1);
-    var box = document.createElement('div');
-    box.className = 'pt-flick'; box.setAttribute('aria-hidden', 'true');
-    box.style.cssText = 'left:' + (r.left + scrollX) + 'px;top:' + (r.top + scrollY) + 'px;font-size:' + cs.fontSize + ';line-height:' + cs.lineHeight + ';letter-spacing:' + cs.letterSpacing + ';color:' + cs.color;
-    FACES.forEach(function (f, i) {
-      var s = document.createElement('span');
-      s.textContent = h1.textContent.trim();
-      s.style.cssText = 'font-family:' + f[0] + ';font-style:' + f[1] + ';font-weight:' + f[2] + ';--i:' + i;
-      box.appendChild(s);
-    });
-    document.body.appendChild(box);
-    h1.classList.add('pt-flicking');
-    setTimeout(function () { box.remove(); h1.classList.remove('pt-flicking'); }, 700);
-  }
 })();
 </script>

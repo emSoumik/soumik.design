@@ -1,0 +1,222 @@
+---
+// the six screens of the install walkthrough, drawn on a 640x400 mac. the pointer, the camera and the states
+// (data-state) are the player's job; see steps.ts for the names
+import './scenes.css';
+import { icon } from '../icons';
+import { FILES, type Item } from '../data';
+
+const APP = '/assets/work/font-preview/icon-light.webp';
+const APPLE = 'M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701';
+
+// the same wallpaper as the page's mac
+const back = 'M0 474C150 380 318 392 486 462S842 572 1120 404V700H0z';
+const mid = 'M0 566c150-62 292-30 430 18s360 62 690-40V700H0z';
+const near = 'M0 676c180-60 330-52 470-18s420 34 650-30v72H0z';
+const wall = `<path fill="#2a5bd7" d="M0 0h1120v700H0z"/><path d="${back}" fill="#1d46b3"/><path d="${mid}" fill="#122f80" transform="translate(12 -5)"/><path d="${mid}" fill="#f7a8c4"/><path d="${near}" fill="#1f1d1b" transform="translate(12 -5)"/><path d="${near}" fill="#e8412f"/>`;
+
+const menu = (app: string) => `<svg class="go-wall" viewBox="0 0 1120 700" preserveAspectRatio="xMidYMid slice">${wall}</svg><div class="go-menu"><svg viewBox="0 0 24 24"><path fill="currentColor" d="${APPLE}"/></svg><b>${app}</b><span>File</span><span>Edit</span><span>View</span><span>Window</span><span>Help</span><time>Tue 9:41 AM</time></div>`;
+
+const folder = icon({ id: 'f', name: 'Applications', type: 'folder', kind: 'Folder' });
+
+// finder's sidebar
+const places = ['Recents', 'Applications', 'Desktop', 'Downloads'];
+const fonts = ['Fonts'];
+
+// system settings' sidebar: name, tile colour, glyph
+const PANES = [
+  ['Wi-Fi', '#1a84ff', '<path d="M3 8a10 10 0 0 1 14 0M5.800 11a6 6 0 0 1 8.400 0M10 14.500h.01"/>'],
+  ['Bluetooth', '#1a84ff', '<path d="m6 7 8 6-4 3V4l4 3-8 6"/>'],
+  ['Network', '#1a84ff', '<circle cx="10" cy="10" r="6.500"/><path d="M3.500 10h13M10 3.500c3 3.500 3 9.500 0 13M10 3.500c-3 3.500-3 9.500 0 13"/>'],
+  ['General', '#8e8e93', '<circle cx="10" cy="10" r="3"/><path d="M10 3v2M10 15v2M3 10h2M15 10h2M5 5l1.500 1.500M13.500 13.500 15 15M5 15l1.500-1.500M13.500 6.500 15 5"/>'],
+  ['Appearance', '#1f1d1b', '<circle cx="10" cy="10" r="6"/><path d="M10 4a6 6 0 0 1 0 12z" fill="#fff"/>'],
+  ['Accessibility', '#1a84ff', '<circle cx="10" cy="5" r="1.500"/><path d="M4.500 8c4 1.500 7 1.500 11 0M10 9.500v3l-2.500 4.500M10 12.500l2.500 4.500"/>'],
+  ['Control Center', '#8e8e93', '<path d="M4 7h12M4 13h12"/><circle cx="7" cy="7" r="1.800" fill="#fff"/><circle cx="13" cy="13" r="1.800" fill="#fff"/>'],
+  ['Desktop & Dock', '#1f1d1b', '<path d="M4 5h12v10H4zM6 12.500h8"/>'],
+  ['Displays', '#1a84ff', '<path d="M3 5h14v9H3zM8 17h4"/>'],
+  ['Privacy & Security', '#1a84ff', '<path d="M7 10V6.500a1.500 1.500 0 0 1 3 0V9M10 9V5.500a1.500 1.500 0 0 1 3 0V10M13 8a1.500 1.500 0 0 1 3 0v3a6 6 0 0 1-10.500 4L3.500 11.500c1-1 2-.8 3.5 1"/>'],
+];
+const side = (on: string) => `<div class="go-side"><span class="go-lights"><i></i><i></i><i></i></span><div class="go-search">Search</div>${PANES.map(([n, c, p]) =>
+  `<div class="go-item${n === on ? ' is-on' : ''}"${n === 'Privacy & Security' ? ' data-t="privacy"' : ''} data-n="${n.split(' ')[0]}"><i style="background:${c}"><svg viewBox="0 0 20 20">${p}</svg></i>${n}</div>`).join('')}</div>`;
+
+const PRIVACY = ['Location Services', 'Contacts', 'Calendars', 'Photos', 'Camera', 'Microphone', 'Screen & System Audio Recording', 'Full Disk Access'];
+const EXTS = ['Actions', 'Finder', 'Quick Look', 'Sharing', 'Spotlight'];
+
+const allo: Item = { id: 'allo', name: 'Allo[ROND].ttf', type: 'font', ext: 'ttf', kind: 'TrueType font', font: { family: 'Allo', format: 'TrueType', by: '', faces: [] } };
+const pick = (id: string) => FILES.find((f) => f.id === id)!;
+const rows = [pick('fraunces'), pick('geist'), allo, pick('instrument'), pick('tiro'), pick('spacemono')];
+---
+<div class="go-scene" data-scene="drag" aria-hidden="true">
+  <Fragment set:html={menu('Finder')} />
+  <div class="go-win go-dmg">
+    <div class="go-title"><span class="go-lights"><i></i><i></i><i></i></span><b>Font Preview</b></div>
+    <div class="go-body">
+      <div class="go-app" data-t="app"><img src={APP} alt="" draggable="false" /></div>
+      <span class="go-label go-l1">Font Preview</span>
+      <svg class="go-arrow" viewBox="0 0 70 24"><path d="M4 12h60M52 3l12 9-12 9" /></svg>
+      <div class="go-folder" data-t="apps" set:html={folder} />
+      <span class="go-label go-l2">Applications</span>
+      <div class="go-ghost"><img src={APP} alt="" draggable="false" /></div>
+    </div>
+  </div>
+</div>
+
+<div class="go-scene" data-scene="open" aria-hidden="true">
+  <Fragment set:html={menu('Finder')} />
+  <div class="go-win go-apps">
+    <div class="go-side">
+      <span class="go-lights"><i></i><i></i><i></i></span>
+      <div class="go-head">Favourites</div>
+      {places.map((p) => <div class:list={['go-item', { 'is-on': p === 'Applications' }]}>{p}</div>)}
+      {fonts.map((p) => <div class="go-item">{p}</div>)}
+    </div>
+    <div class="go-main">
+      <div class="go-title"><b>Applications</b></div>
+      <div class="go-grid">
+        <div class="go-file"><span class="go-ic"><i class="go-glyph is-cal"><small>DEC</small>22</i></span><span>Calendar</span></div>
+        <div class="go-file"><span class="go-ic"><i class="go-glyph is-book">F</i></span><span>Font Book</span></div>
+        <div class="go-file go-mine"><span class="go-ic" data-t="appicon"><img src={APP} alt="" draggable="false" /></span><span>Font Preview</span></div>
+        <div class="go-file"><span class="go-ic"><i class="go-glyph is-notes"></i></span><span>Notes</span></div>
+        <div class="go-file"><span class="go-ic"><i class="go-glyph is-photos"></i></span><span>Photos</span></div>
+        <div class="go-file"><span class="go-ic"><i class="go-glyph is-safari"></i></span><span>Safari</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="go-alert go-gate">
+    <img src={APP} alt="" />
+    <b>“Font Preview” Not Opened</b>
+    <p>Apple could not verify “Font Preview” is free of malware that may harm your Mac or compromise your privacy.</p>
+    <span class="go-btn is-main" data-t="done">Done</span>
+    <span class="go-btn">Move to Trash</span>
+  </div>
+</div>
+
+<div class="go-scene" data-scene="allow" aria-hidden="true">
+  <Fragment set:html={menu('System Settings')} />
+  <div class="go-win go-settings">
+    <Fragment set:html={side('Appearance')} />
+    <div class="go-pane">
+      <div class="go-look">
+        <div class="go-title"><b>Appearance</b></div>
+        <div class="go-card go-themes"><span class="go-k">Appearance</span><span class="go-theme is-on"><i></i>Auto</span><span class="go-theme"><i></i>Light</span><span class="go-theme"><i></i>Dark</span></div>
+        <div class="go-card"><div class="go-row">Accent colour<span class="go-dots"><i></i><i></i><i></i><i></i><i></i></span></div><div class="go-row">Sidebar icon size<span class="go-val">Medium</span></div></div>
+      </div>
+      <div class="go-priv">
+        <div class="go-view">
+          <div class="go-scroll">
+            <div class="go-card">{PRIVACY.map((p) => <div class="go-row">{p}<span class="go-chev"></span></div>)}</div>
+            <div class="go-h">Security</div>
+            <div class="go-card">
+              <div class="go-row">Allow applications from<span class="go-val">App Store &amp; Known Developers</span></div>
+              <div class="go-row go-blocked"><span>“Font Preview” was blocked to protect your Mac.</span><span class="go-btn" data-t="anyway">Open Anyway</span></div>
+            </div>
+            <div class="go-card"><div class="go-row">FileVault<span class="go-val">On</span></div><div class="go-row">Lockdown Mode<span class="go-val">Off</span></div></div>
+          </div>
+        </div>
+        <div class="go-title"><b>Privacy &amp; Security</b></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="go-scene" data-scene="confirm" aria-hidden="true">
+  <Fragment set:html={menu('System Settings')} />
+  <div class="go-win go-settings">
+    <Fragment set:html={side('Privacy & Security')} />
+    <div class="go-pane">
+      <div class="go-title"><b>Privacy &amp; Security</b></div>
+      <div class="go-h">Security</div>
+      <div class="go-card">
+        <div class="go-row">Allow applications from<span class="go-val">App Store &amp; Known Developers</span></div>
+        <div class="go-row go-blocked"><span>“Font Preview” was blocked to protect your Mac.</span><span class="go-btn">Open Anyway</span></div>
+      </div>
+      <div class="go-card"><div class="go-row">FileVault<span class="go-val">On</span></div><div class="go-row">Lockdown Mode<span class="go-val">Off</span></div></div>
+    </div>
+  </div>
+  <div class="go-dim"></div>
+  <div class="go-alert go-auth">
+    <span class="go-touch" data-t="touchid">
+      <svg class="go-print" viewBox="0 0 48 48"><path d="M10 15c3-5 8-8 14-8s11 3 14 8M7 27c0-9 7-15 17-15s17 6 17 15c0 3-1 5-3 5-5 0-4-10-14-10-7 0-9 6-8 11 1 4 3 7 6 9M13 36c-2-4-2-7-2-9 0-7 6-10 13-10M19 41c-4-5-6-13-2-18 4-6 15-4 15 4M24 28c0 7 5 12 12 11M29 42c-5-2-9-7-10-12" /></svg>
+      <svg class="go-tick" viewBox="0 0 48 48"><circle cx="24" cy="24" r="18" /><path d="m15 25 6 6 12-13" /></svg>
+    </span>
+    <b>Privacy &amp; Security</b>
+    <p>Privacy &amp; Security is trying to modify your settings. Touch ID or enter your password to allow this.</p>
+    <span class="go-btn">Use Password…</span>
+    <span class="go-btn">Cancel</span>
+  </div>
+  <div class="go-alert go-ask">
+    <img src={APP} alt="" />
+    <b>Open “Font Preview”?</b>
+    <p>Apple could not verify it is free of malware. Open it only if you trust where it came from.</p>
+    <span class="go-btn is-main" data-t="confirm">Open Anyway</span>
+    <span class="go-btn">Done</span>
+  </div>
+  <div class="go-win go-on">
+    <span class="go-lights"><i></i><i></i><i></i></span>
+    <img src={APP} alt="" />
+    <b>Font Preview is on</b>
+    <p>Select a font in Finder and press Space.</p>
+    <span class="go-btn">Quick Look Extensions…</span>
+  </div>
+  <div class="go-note">
+    <img src={APP} alt="" />
+    <div><b>Background Items Added</b><p>“Font Preview” added items that can run in the background. You can manage this in Login Items Settings.</p></div>
+  </div>
+</div>
+
+<div class="go-scene" data-scene="switch" aria-hidden="true">
+  <Fragment set:html={menu('System Settings')} />
+  <div class="go-win go-settings">
+    <Fragment set:html={side('General')} />
+    <div class="go-pane">
+      <div class="go-title"><i class="go-chev is-back"></i><b>Login Items &amp; Extensions</b></div>
+      <div class="go-h">Open at Login</div>
+      <div class="go-card"><div class="go-row is-none">No Items</div></div>
+      <div class="go-h">Extensions<span class="go-seg"><span>By App</span><span class="is-on">By Category</span></span></div>
+      <div class="go-card">
+        {EXTS.map((e) => <div class="go-row">{e}<span class="go-i" data-t={e === 'Quick Look' ? 'info' : undefined}>i</span></div>)}
+      </div>
+    </div>
+  </div>
+  <div class="go-dim"></div>
+  <div class="go-sheet" data-t="panel">
+    <b>Quick Look</b>
+    <p>Extensions that preview files in Finder.</p>
+    <div class="go-card">
+      <div class="go-row go-ext"><img src={APP} alt="" /><span>Font Preview</span><span class="go-switch" data-t="toggle"><i></i></span></div>
+    </div>
+    <span class="go-btn is-main" data-t="done">Done</span>
+  </div>
+</div>
+
+<div class="go-scene" data-scene="space" aria-hidden="true">
+  <Fragment set:html={menu('Finder')} />
+  <div class="go-win go-fonts">
+    <div class="go-side">
+      <span class="go-lights"><i></i><i></i><i></i></span>
+      <div class="go-head">Favourites</div>
+      {places.map((p) => <div class="go-item">{p}</div>)}
+      {fonts.map((p) => <div class="go-item is-on">{p}</div>)}
+    </div>
+    <div class="go-main">
+      <div class="go-title"><b>Fonts</b></div>
+      <div class="go-cols"><span>Name</span><span>Kind</span></div>
+      {rows.map((f) => (
+        <div class:list={['go-line', { 'go-pick': f === allo }]} data-t={f === allo ? 'file' : undefined}>
+          <span class="go-ic" set:html={icon(f)} /><span>{f.name}</span><span class="go-kind">{f.kind}</span>
+        </div>
+      ))}
+    </div>
+  </div>
+  <div class="go-win go-ql">
+    <div class="go-title"><span class="go-x"></span><b>Allo[ROND].ttf</b></div>
+    <div class="go-spec">
+      <div class="go-fam">Allo</div>
+      <div class="go-meta">TrueType font</div>
+      <div class="go-aa">Aa</div>
+      <div class="go-p1">Sphinx of black quartz, judge my vow.</div>
+      <div class="go-p2">The quick brown fox jumps over the lazy dog.</div>
+      <div class="go-p3">Pack my box with five dozen liquor jugs. 0123456789</div>
+    </div>
+  </div>
+  <div class="go-key">space</div>
+</div>
