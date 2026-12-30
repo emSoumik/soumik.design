@@ -33,7 +33,8 @@ function hold(p, t) {
 export function createSound({ music: wantMusic = true } = {}) {
   const mus = createMusic();
   const P = (import.meta.env.DEV || import.meta.env.PUBLIC_PREVIEW) ? new URLSearchParams(location.search) : null, q = P?.get('music');
-  let src = q === 'synth' ? 'synth' : 'track';
+  // data saver: the synthesized pad, not an 800 kb track
+  let src = q === 'synth' || navigator.connection?.saveData ? 'synth' : 'track';
   let take = TAKES[P?.get('train')] ? P.get('train') : TAKE;
   let ac = null, ownAc = false, built = false, alive = false, dir = false, pending = false;
   let master = null, out = null, scrollGain = null, musicBus = null, chimeBus = null, verb = null, graphNodes = [];

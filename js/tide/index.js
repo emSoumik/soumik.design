@@ -45,12 +45,13 @@ export function mountTide({ work, reduced, ready }) {
   const key = import.meta.env.DEV && TAKES[q] ? q : PICK;
   const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
 
+  // the section's html is there from the start (js/work/markup.js), so what's waited for is work.js: it listens to the tide
   const whenWork = () => new Promise(res => {
-    const ok = () => work.querySelector('.wk-open .wk-h2');
+    const ok = () => work.classList.contains('wk-mounted');
     if (ok()) return res(work);
     ready?.();
     const mo = new MutationObserver(() => { if (ok()) { mo.disconnect(); res(work); } });
-    mo.observe(work, { childList: true, subtree: true });
+    mo.observe(work, { attributes: true, attributeFilter: ['class'] });
   });
   const ctx = {
     work, root, reduced,
@@ -59,35 +60,21 @@ export function mountTide({ work, reduced, ready }) {
     onTheme: fn => new MutationObserver(() => fn(root.dataset.theme === 'dark')).observe(root, { attributes: true, attributeFilter: ['data-theme'] }),
     whenWork,
   };
-  // wait until the visitor heads down (or deep idle past hero bloom) so initial load & first scroll stay unblocked
-  let live = null, started = false, io = null, idleT = 0;
+  // main.js starts it while the garden is being played with; heading down starts it at once. on a slow network that can
+  // be too late: if the projects are already on screen when it arrives, it waits until you're back up at the garden
+  // rather than move what you're reading
+  let live = null, started = false;
+  const clearOf = () => new Promise(res => {
+    if (location.hash === '#projects' || !('IntersectionObserver' in window)) return res();
+    const io = new IntersectionObserver(es => { if (!es[es.length - 1].isIntersecting && scrollY < innerHeight) { io.disconnect(); res(); } }, { rootMargin: '0px 0px -12% 0px' });
+    io.observe(work);
+  });
   const go = () => {
     if (started) return;
     started = true;
-    io?.disconnect(); io = null;
-    clearTimeout(idleT);
-    TAKES[key][1]().then(m => m.default(ctx)).then(h => { live = h; }).catch(e => console.warn('tide unavailable', e));
+    TAKES[key][1]().then(async m => { await clearOf(); return m.default(ctx); }).then(h => { live = h; }).catch(e => { started = false; console.warn('tide unavailable', e); });
   };
-  const conn = navigator.connection;
-  const lean = !!conn?.saveData || /^(slow-2g|2g)$/.test(conn?.effectiveType || '');
-  if (scrollY > innerHeight * .2 || location.hash === '#projects') {
-    go();
-  } else {
-    if ('IntersectionObserver' in window) {
-      io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) go(); }, { rootMargin: '0px 0px 75% 0px' });
-      io.observe(work);
-    }
-    if (!lean) {
-      const armIdle = () => {
-        idleT = setTimeout(() => {
-          if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 2500 });
-          else go();
-        }, 5400);
-      };
-      if (document.readyState === 'complete') armIdle();
-      else addEventListener('load', armIdle, { once: true });
-    }
-  }
+  if (scrollY > 24 || location.hash === '#projects') go();
 
-  return { to: () => { go(); return live?.to ? live.to() !== false : false; } };
+  return { start: go, to: () => { go(); return live?.to ? live.to() !== false : false; } };
 }

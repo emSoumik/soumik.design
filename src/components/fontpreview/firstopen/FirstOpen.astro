@@ -64,7 +64,14 @@ import { GUIDE } from '../data';
 
 <script>
   import { mount } from './player';
-  document.querySelectorAll<HTMLElement>('.go').forEach(mount);
+  // far down the page: set up a screen and a half ahead, or at once if a download press asks for it
+  document.querySelectorAll<HTMLElement>('.go').forEach((el) => {
+    let done = false;
+    const go = () => { if (done) return; done = true; io.disconnect(); mount(el); };
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) go(); }, { rootMargin: '150% 0px' });
+    el.addEventListener('fx:guide', go, { capture: true });
+    io.observe(el);
+  });
 </script>
 
 <script>
@@ -85,7 +92,8 @@ import { GUIDE } from '../data';
   .go .go-lede { margin-top: 8px; font-size: 18px; color: var(--ink-2); }
 
   .go .go-stage { max-width: max(520px, calc((100svh - 400px) * 1.6)); margin-inline: auto; margin-top: 24px; border: 2px solid var(--ink); border-radius: 18px; background: #fff; box-shadow: 8px 8px 0 var(--yellow); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  .go .go-view { position: relative; aspect-ratio: 16 / 10; overflow: clip; border-radius: 16px; text-align: left; }
+  /* the drawn screens are hundreds of nodes and the box is a fixed shape: not laid out until they're near */
+  .go .go-view { position: relative; aspect-ratio: 16 / 10; overflow: clip; border-radius: 16px; text-align: left; content-visibility: auto; }
   .go .go-world { position: absolute; left: 0; top: 0; width: 640px; height: 400px; transform-origin: 0 0; pointer-events: none; user-select: none; }
   .go .go-world.is-moving { transition: transform .8s var(--out); }
   .go .go-scene[hidden] { display: none !important; }

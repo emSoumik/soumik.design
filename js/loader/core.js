@@ -4,7 +4,15 @@
 const D = window.__bootData;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
-const LIFT = 460;
+const conn = navigator.connection;
+const slowNet = !!conn && (conn.saveData === true || /^(slow-2g|2g|3g)$/.test(conn.effectiveType || ''));
+const mobile = innerWidth <= 640 || matchMedia('(pointer: coarse)').matches;
+const mem = navigator.deviceMemory || 8, cpu = navigator.hardwareConcurrency || 8;
+const lowEnd = mobile && (mem <= 2 || (/Android/i.test(navigator.userAgent || '') && mem <= 4 && cpu <= 4));
+const lean = slowNet || lowEnd;
+const MIN_MS = lean ? 280 : 650;
+const OUTRO_MS = lean ? 520 : 700;
+const LIFT = lean ? 160 : 240;
 
 const html = document.documentElement;
 html.classList.add('boot-hold', 'booted');
@@ -34,7 +42,7 @@ let arrived = false, liftDone = null, now = 0;
 const lift = new Promise(r => liftDone = r);
 
 const B = window.__boot = {
-  glyphs: D.glyphs, cells: D.cells, reduced, clamp, lift,
+  glyphs: D.glyphs, cells: D.cells, reduced, lowEnd, clamp, lift, minMs: MIN_MS, outroMs: OUTRO_MS,
   arrived() { arrived = true; },
   take(def) { mount(def); },
   skip() { skipping = true; },
@@ -80,11 +88,21 @@ function step(t) {
   if (v >= 1 && doneAt === null) { doneAt = t; live.textContent = 'ready'; }
 }
 
+// derive wordmark box from viewport dimensions to avoid forced synchronous reflow on frame 0
+function calcBox(W, H) {
+  const mob = W <= 640;
+  const w = mob ? Math.min(W * 0.84, 360) : Math.max(320, Math.min(W * 0.4, 600));
+  const h = w * 781 / 2782;
+  const y = H * (mob ? 0.21 : H <= 640 ? 0.2 : 0.25);
+  return { x: (W - w) / 2, y, w, h, unit: w / 2782 };
+}
+let vw = innerWidth, vh = innerHeight, cachedBox = calcBox(vw, vh);
+
 function state(t) {
-  const r = mark.getBoundingClientRect(), unit = r.width / 2782;
+  const r = cachedBox, unit = r.unit;
   return { t, v, p, quick: !!quick || skipping, done: doneAt !== null, since: doneAt === null ? 0 : (t - doneAt) * (skipping ? 2.5 : quick ? 1.5 : 1), stalled: p >= 1 ? 0 : t - lastGain,
-    files: groups(), total, got: v * total, landed: files.reduce((a, f) => a + (f.done ? f.bytes : 0), 0), W: innerWidth, H: innerHeight, phone: innerWidth <= 640, reduced,
-    box: { x: r.left, y: r.top, w: r.width, h: r.height, unit }, toScreen: (x, y) => [r.left + (x + 4) * unit, r.top + (y + 751) * unit] };
+    files: groups(), total, got: v * total, landed: files.reduce((a, f) => a + (f.done ? f.bytes : 0), 0), W: vw, H: vh, phone: vw <= 640, reduced,
+    box: { x: r.x, y: r.y, w: r.w, h: r.h, unit }, toScreen: (x, y) => [r.x + (x + 4) * unit, r.y + (y + 751) * unit] };
 }
 
 function draw(t) {
@@ -105,7 +123,7 @@ function bail(e) { console.warn('loader', e); gone = true; html.classList.remove
 const loop = ts => { try { draw(Math.max(last, ts - t0))   /* a frame can be stamped just before t0 */; } catch (e) { return bail(e); } if (!gone) raf = requestAnimationFrame(loop); };
 
 function mount(d) {
-  def = { minMs: 2200, outroMs: 900, ...d };
+  def = { minMs: MIN_MS, outroMs: OUTRO_MS, ...d };
   root = document.createElement('div'); root.id = 'boot';
   mark = document.createElement('div'); mark.className = 'b-mark';
   const NS = 'http://www.w3.org/2000/svg';
@@ -116,7 +134,7 @@ function mount(d) {
   root.addEventListener('pointerdown', () => { skipping = true; });
   addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') skipping = true; });
   try { view = def.mount({ root, mark, svg, NS, B }); } catch (e) { return bail(e); }
-  addEventListener('resize', () => view.resize?.());
+  addEventListener('resize', () => { vw = innerWidth; vh = innerHeight; cachedBox = calcBox(vw, vh); view.resize?.(); });
   try { const po = new PerformanceObserver(list => { for (const e of list.getEntries()) { const path = new URL(e.name).pathname;
       const f = files.find(f => !f.done && (f.url ? f.url === path : new RegExp(f.m).test(path)));
       if (f) { f.done = true; f.at = Math.max(0, e.responseEnd - t0); if (e.encodedBodySize && D.real) f.bytes = e.encodedBodySize; total = files.reduce((a, f) => a + f.bytes, 0); } } });

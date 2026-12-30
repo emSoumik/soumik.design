@@ -22,6 +22,8 @@
 .t1-rail a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; line-height: 1.3; color: var(--i2); transition: color .16s ease-out, transform .16s ease-out; }
 .t1-rail a[aria-current] { color: var(--ink); }
 @media (hover: hover) and (pointer: fine) { .t1-rail a:hover { color: var(--ink); transform: translateX(2px); } }
+.t1-rail a:active { transform: scale(.97); }
+.t1 .lk:active, .t1 .ph:active { opacity: .55; }
 
 /* ---- reading column & centered top header */
 .t1-col { position: relative; width: 560px; margin-left: var(--cl); }

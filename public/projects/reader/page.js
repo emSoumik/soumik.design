@@ -97,6 +97,7 @@ const wake = () => (frame ||= requestAnimationFrame(tick))
 
 function motion() {
   const on = !calm.matches
+  window.READER_ON = true
   document.documentElement.classList.toggle('motion', on)
   if (!on) {
     cancelAnimationFrame(frame)
@@ -108,6 +109,7 @@ function motion() {
   target = shown = scrollY
   measure()
   if (size) paint(shown)
+  document.documentElement.classList.add('painted')
 }
 addEventListener('scroll', () => {
   if (!size) return

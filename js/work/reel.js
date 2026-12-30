@@ -2,6 +2,8 @@
 // glyph + particle, 404 prism). One WebGL context per canvas, programs compiled lazily.
 // GLSL is ported verbatim from the why-club repo, plus u_layers (the vault write-ups' switches); only the JS driving the uniforms is adapted.
 
+import { getDeviceProfile } from '../device.js';
+
 const VERTEX = `
 attribute vec2 p;
 void main() { gl_Position = vec4(p, 0.0, 1.0); }
@@ -520,7 +522,7 @@ function hexToRgb(hex) {
 }
 
 // low-end phones draw at dpr 1 and a slower idle rate. the shaders are soft fields and dithers, and u_dpr keeps the dots right
-const LOW_END = typeof navigator !== 'undefined' && (navigator.hardwareConcurrency <= 4 || (navigator.deviceMemory ?? 8) <= 4);
+const LOW_END = getDeviceProfile().lowEnd;
 const IDLE_MS = LOW_END ? 40 : 30;
 
 export function createReel(canvas, opts = {}) {

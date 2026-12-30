@@ -1,9 +1,14 @@
 // what makes a piece run, on the board and on its write-up: a shader on a fresh canvas, a film, or the real dock
 import { createReel } from '../../../js/work/reel.js';
+import { net } from '../../../js/device.js';
 import { liveDock } from '../../pages/projects/_prototype-whyclub/dock';
 
 export const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 export const all = <T extends HTMLElement = HTMLElement>(s: string, el: ParentNode = document) => [...el.querySelectorAll<T>(s)];
+// the heavy starts (a shader's compile, the dock's frame) wait for the page to have loaded, then take turns: the stills
+// are already on show, and no two land in the same frame
+let line = new Promise<void>((ok) => { if (document.readyState === 'complete') ok(); else addEventListener('load', () => ok(), { once: true }); });
+const inTurn = (f: () => void) => { line = line.then(() => new Promise<void>((ok) => { setTimeout(() => { try { f(); } finally { ok(); } }, 60); })); };
 export interface Live { on(): void; off(): void; tilt(x: number, y: number): void; hold(on: boolean): void; hear(on: boolean): void; layers(v: number[]): void }
 
 // words: the element holding this piece's controls (scene buttons, sound)
@@ -12,7 +17,7 @@ export function live(md: HTMLElement, words: HTMLElement | null, onSpring?: (nam
   const scenes = words ? all('[data-scene]', words) : [], sound = md.closest('.bd-art')?.querySelector<HTMLElement>('[data-sound]') ?? words?.querySelector<HTMLElement>('[data-sound]');
   let lit: number[] | null = null; // a shader's layers, 1 on and 0 off
   let dk: ReturnType<typeof liveDock> | null = null;
-  let reel: ReturnType<typeof createReel> | null = null, canvas: HTMLCanvasElement | null = null, walk = 0, running = false, docked = false, held = false, at = 0;
+  let reel: ReturnType<typeof createReel> | null = null, canvas: HTMLCanvasElement | null = null, walk = 0, linger = 0, running = false, docked = false, held = false, at = 0;
   const show = (k: number) => { at = k; reel?.show(list[k]); scenes.forEach((b, i) => b.setAttribute('aria-pressed', String(i === k))); };
   const pace = () => { clearInterval(walk); if (running && list.length > 1 && !reduced.matches) walk = window.setInterval(() => { if (!document.hidden) show((at + 1) % list.length); }, 5200); };
   scenes.forEach((b, k) => b.addEventListener('click', () => { show(k); pace(); }));
@@ -37,20 +42,23 @@ export function live(md: HTMLElement, words: HTMLElement | null, onSpring?: (nam
   return {
     on() {
       if (running) return; running = true;
-      if (list.length) {
+      if (list.length) inTurn(() => {
+        if (!running || canvas) return;
         const c = canvas = document.createElement('canvas'); c.setAttribute('aria-hidden', 'true'); md.append(c);
         reel = createReel(c, { start: list[at], onReady: () => { if (canvas === c) md.dataset.live = ''; }, onFail: () => { if (canvas === c) delete md.dataset.live; } });
         if (lit) reel.setLayers(lit);
         pace();
-      } else if (v) { if (!reduced.matches) v.play().catch(() => {}); }
-      else if (dock && !docked) { docked = true; dk = liveDock(dock, { host: dock.querySelector<HTMLElement>('.win')!, head: 14, fixed: true, dwell: 2600, seen: .2, onSpring: (s) => onSpring?.(s.name),
+      });
+      // on a slow line a film is only fetched for someone who stays on it; with data saver, only for a press
+      else if (v) { const how = net(); if (!reduced.matches && how !== 'save') linger = window.setTimeout(() => v.play().catch(() => {}), how === 'slow' ? 2500 : 0); }
+      else if (dock && !docked) { docked = true; inTurn(() => { dk = liveDock(dock, { host: dock.querySelector<HTMLElement>('.win')!, head: 14, fixed: true, dwell: 2600, seen: .2, onSpring: (s) => onSpring?.(s.name),
         // the keyboard can be inside the dock's frame: its escape is passed on, so it still closes the piece
         onEscape: () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })) });
         // opened from a link, before there was a dock to hold
-        if (held) { dk.takeOver(); calm(); } }
+        if (held) { dk.takeOver(); calm(); } }); }
     },
     off() {
-      if (!running) return; running = false; clearInterval(walk);
+      if (!running) return; running = false; clearInterval(walk); clearTimeout(linger);
       reel?.destroy(); reel = null; canvas?.remove(); canvas = null;
       if (list.length) delete md.dataset.live;
       if (v) { v.pause(); hush(); }

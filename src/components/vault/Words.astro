@@ -22,6 +22,7 @@ const { p, tag: Tag = 'h2' } = Astro.props;
   .wd-c { display: flex; flex-wrap: wrap; gap: 0 18px; margin-top: 6px; }
   .wd-c button { min-height: 44px; padding: 0; border: 0; background: none; font: 500 15px/1 var(--allo); color: var(--ink-3); cursor: pointer; transition: color .15s, transform .16s var(--ease); }
   .wd-c button[aria-pressed="true"] { color: var(--ink); } .wd-c button:active { transform: scale(.97); }
+  .wd-k a:active { opacity: .55; }
   .wd-tip { display: none; margin-top: 14px; color: var(--ink-3); } @media (hover: hover) and (pointer: fine) { .wd-tip { display: block; } }
   .wd-k { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 8px; }
   .wd-k a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; font-size: 15px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; text-decoration-color: rgba(31, 29, 27, .28); transition: text-decoration-color .2s; }

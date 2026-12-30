@@ -5,13 +5,17 @@ import { latestDmg } from './latest';
 
 const TEXT: Record<string, string> = { install: INSTALL, agent: AGENT };
 
-// the demo's fonts, asked for as the page loads idle. resolves once the stylesheet is in (or failed)
+// the demo's fonts, asked for only once a demo is near, and never before the page has loaded: hundreds of KB of
+// specimens mustn't race the headline. resolves once the stylesheet is in (or failed)
 let fonts: Promise<void> | undefined;
 export const loadFonts = () => (fonts ??= new Promise<void>((done) => {
-  const l = document.createElement('link');
-  l.rel = 'stylesheet'; l.href = FONTS_CSS;
-  l.onload = l.onerror = () => done();
-  document.head.append(l);
+  const add = () => {
+    const l = document.createElement('link');
+    l.rel = 'stylesheet'; l.href = FONTS_CSS;
+    l.onload = l.onerror = () => done();
+    document.head.append(l);
+  };
+  if (document.readyState === 'complete') add(); else addEventListener('load', () => setTimeout(add), { once: true });
 }));
 
 async function copy(text: string) {

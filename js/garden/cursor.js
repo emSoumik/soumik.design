@@ -32,12 +32,31 @@ export function createCursor({ canvas, hover, peek }) {
   sprite.width = Math.ceil(W * S * dpr); sprite.height = Math.ceil(H * S * dpr);
   sprite.style.cssText = `width:${W * S}px;height:${H * S}px;display:block;image-rendering:pixelated`;
   el.className = 'lc'; el.setAttribute('aria-hidden', 'true'); el.append(sprite); document.body.append(el);
-  const fx = document.createElement('canvas'), f = fx.getContext('2d');
-  fx.className = 'lc-fx'; fx.setAttribute('aria-hidden', 'true'); document.body.append(fx);
-  const sizeFx = () => { fx.width = innerWidth * fdpr; fx.height = innerHeight * fdpr; fxDirty = true; };
+  const hero = canvas.closest('.hero') || canvas;
+  const isNight = () => document.documentElement.classList.contains('nt-on');
+  let fx = null, f = null;
+  const sizeFx = () => { if (!fx) return; fx.width = innerWidth * fdpr; fx.height = innerHeight * fdpr; fxDirty = true; };
+  const ensureFx = () => {
+    if (isNight()) return false;
+    if (!fx) {
+      fx = document.createElement('canvas');
+      fx.className = 'lc-fx'; fx.setAttribute('aria-hidden', 'true');
+      document.body.append(fx);
+      f = fx.getContext('2d');
+    }
+    if (!fx.width || !fx.height) sizeFx();
+    fx.style.display = 'block';
+    return true;
+  };
+  const releaseFx = () => {
+    if (!fx) return;
+    items.length = 0; fxDirty = false;
+    fx.width = 0; fx.height = 0;
+    fx.style.display = 'none';
+  };
   document.head.insertAdjacentHTML('beforeend', `<style>
     .lc { position: fixed; left: 0; top: 0; z-index: 1001; pointer-events: none; display: none; will-change: transform; transform-origin: ${OX}px ${OX}px; }
-    .lc-fx { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1000; pointer-events: none; }
+    .lc-fx { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1000; pointer-events: none; display: none; }
   </style>`);
 
   // pointer (x, y) and where it was last frame; scale sc/sv; stretch k along ang
@@ -46,7 +65,9 @@ export function createCursor({ canvas, hover, peek }) {
   // the flower under the pointer (garden.peek), every short-lived mark, and the last tap's result
   let over = null, pending = null;
   const items = [];
-  sizeFx(); addEventListener('resize', sizeFx);
+  addEventListener('resize', () => { if (fx && fx.width > 0) sizeFx(); });
+  new MutationObserver(() => { if (isNight()) { hide(); releaseFx(); } })
+    .observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
   function draw() {
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, sprite.width, sprite.height);
@@ -115,7 +136,7 @@ export function createCursor({ canvas, hover, peek }) {
     return false;
   }
   function paintFx(t, dt) {
-    if (!items.length && !fxDirty) return false;
+    if (!f || !fx.width || (!items.length && !fxDirty)) return false;
     f.setTransform(1, 0, 0, 1, 0, 0); f.clearRect(0, 0, fx.width, fx.height);
     for (let i = items.length - 1; i >= 0; i--) if (!mark(items[i], t, dt)) items.splice(i, 1);
     fxDirty = false;
@@ -149,7 +170,7 @@ export function createCursor({ canvas, hover, peek }) {
   function wake() { if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
 
   // ---- what a click does ------------------------------------------------------------------------------------------
-  const push = m => { items.push({ t0: performance.now(), ...m }); fxDirty = true; };
+  const push = m => { if (!ensureFx()) return; items.push({ t0: performance.now(), ...m }); fxDirty = true; };
   // canvas-local: is a flower under the pointer, and which
   function look() {
     const R = canvas.getBoundingClientRect(), lx = x - R.left, ly = y - R.top;
@@ -169,6 +190,8 @@ export function createCursor({ canvas, hover, peek }) {
 
   addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse') return;
+    if (isNight()) { hide(); releaseFx(); return; }
+    if (hero.contains(e.target)) ensureFx();
     if (e.target !== canvas) { hide(); return; }
     const first = !shown; show();
     x = e.clientX; y = e.clientY; if (first) { px = x; py = y; }
@@ -211,7 +234,17 @@ export function createCursor({ canvas, hover, peek }) {
   // the page scrolled under a still pointer: still over the garden? then find whatever's under it now
   // (hit-tested once a frame at most: elementFromPoint forces layout, and scroll events can outrun frames)
   let scrolled = 0;
-  addEventListener('scroll', () => { if (!shown || scrolled) return; scrolled = requestAnimationFrame(() => { scrolled = 0; if (!shown) return; if (document.elementFromPoint(x, y) !== canvas) hide(); else { look(); wake(); } }); }, { passive: true });
+  addEventListener('scroll', () => {
+    if (scrolled || (!shown && !fx?.width)) return;
+    scrolled = requestAnimationFrame(() => {
+      scrolled = 0;
+      const hr = hero.getBoundingClientRect();
+      if (hr.bottom <= 0 || hr.top >= innerHeight || isNight()) { hide(); releaseFx(); return; }
+      if (!shown) return;
+      if (document.elementFromPoint(x, y) !== canvas) hide();
+      else { look(); wake(); }
+    });
+  }, { passive: true });
 
   return { tapped: p => { pending = { p, t: performance.now() }; } };
 }

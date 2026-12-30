@@ -73,7 +73,8 @@ const line = (d: string) => `<svg viewBox="0 0 18 18" aria-hidden="true"><path d
     const root = document.querySelector<HTMLElement>('.fx'), el = root?.querySelector<HTMLElement>('[data-pm]');
     if (done || !q.matches || !root || !el) return;
     done = true;
-    mountPocket(root, el, q);
+    // its own task, so it doesn't add to the one that starts the page
+    setTimeout(() => mountPocket(root, el, q));
   };
   q.addEventListener('change', go);
   go();

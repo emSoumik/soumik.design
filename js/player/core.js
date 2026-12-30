@@ -5,9 +5,18 @@
 // root carries the state classes (playing, started, awake, loud, menu, scrub, is-fs, is-expanded) and takes the keys.
 // with the player focused: space or k plays, ← → skip 5s (j l 10s), shift ← → jump chapters, m sound, c chapters,
 // f full screen, p picture in picture, 0-9 jump to a tenth
-import './player.css';
+import playerCss from './player.css?inline';
 import { pulse as pulseBadge } from './badge.js';
 import { fmt } from './markup.js';
+
+function injectPlayerCss() {
+  // the case study ships the same file with the page (Player.astro)
+  if (document.getElementById('pl-css') || document.querySelector('[data-player]')) return;
+  const s = document.createElement('style');
+  s.id = 'pl-css';
+  s.textContent = playerCss;
+  document.head.append(s);
+}
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // save-data or a 2g/3g connection
@@ -25,6 +34,7 @@ export const lean = () => {
  *   onTap?: (e: PointerEvent) => boolean | void, onKey?: (k: string, e: KeyboardEvent) => boolean | void }} o
  */
 export function mountPlayer(root, v, o) {
+  injectPlayerCss();
   const D = o.duration, ch = o.chapters;
   const ends = ch.map(([t], i) => ch[i + 1]?.[0] ?? D);
   const q = (s) => root.querySelector(s);

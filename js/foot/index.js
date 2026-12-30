@@ -3,6 +3,15 @@
 // the visit count on the home page (js/foot/counter/), and a glint round the rim for every copy.
 // on home, main.js hears 'foot:copied'.
 import { EMAIL } from '../content.js';
+import footCss from './foot.css?inline';
+
+function injectFootCss() {
+  if (document.getElementById('sf-css')) return;
+  const s = document.createElement('style');
+  s.id = 'sf-css';
+  s.textContent = footCss;
+  document.head.append(s);
+}
 
 const TIME = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' });
 const clockNow = () => TIME.format(new Date()).toLowerCase().replace(/\s+/g, ' ');
@@ -21,6 +30,7 @@ function selectAddress(el) {
 
 export function mountFoot(root = document.querySelector('[data-sf]')) {
   if (!root) return () => {};
+  injectFootCss();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const offs = [];
   const on = (el, ev, fn, o) => { if (!el) return; el.addEventListener(ev, fn, o); offs.push(() => el.removeEventListener(ev, fn, o)); };
@@ -210,10 +220,11 @@ export function mountFoot(root = document.querySelector('[data-sf]')) {
   // bengaluru's time in every clock slot, ticking on the minute
   const clocks = $$('[data-sf-clock]');
   let stopClock = () => {};
+  let loadTorph = () => {};
   if (clocks.length) {
-    // from the first change on, the minute rolls over like an odometer (torph, fetched on idle): only the digit that
-    // changed turns, so the line never blinks
-    let ticks = null, gone = false;
+    // from the first change on, the minute rolls over like an odometer (torph, fetched near footer): only the digit
+    // that changed turns, so the line never blinks
+    let ticks = null, gone = false, torphStarted = false;
     stopClock = () => { gone = true; ticks?.forEach((m) => m.destroy()); };
     const tick = () => {
       const now = clockNow();
@@ -221,11 +232,14 @@ export function mountFoot(root = document.querySelector('[data-sf]')) {
       clockTimer = setTimeout(tick, 60000 - (Date.now() % 60000) + 50);
     };
     tick();
-    const idle = window.requestIdleCallback || ((f) => setTimeout(f, 2000));
-    idle(() => Promise.all([import('torph'), import('torph/plugins/odometer')]).then(([{ TextMorph, classic }, { odometer }]) => {
-      if (gone) return;
-      ticks = clocks.map((el) => { const m = new TextMorph({ element: el, duration: 700, plugins: [classic(), odometer({ trend: 'up' })] }); m.update(el.textContent); return m; });
-    }, () => {}), { timeout: 8000 });
+    loadTorph = () => {
+      if (torphStarted || gone) return;
+      torphStarted = true;
+      Promise.all([import('torph'), import('torph/plugins/odometer')]).then(([{ TextMorph, classic }, { odometer }]) => {
+        if (gone) return;
+        ticks = clocks.map((el) => { const m = new TextMorph({ element: el, duration: 700, plugins: [classic(), odometer({ trend: 'up' })] }); m.update(el.textContent); return m; });
+      }, () => {});
+    };
   }
 
   // reveal on sight; the capsule folds shut once the footer is scrolled away
@@ -243,6 +257,7 @@ export function mountFoot(root = document.querySelector('[data-sf]')) {
       }, { rootMargin: '0px 0px -6% 0px' });
     }
     morphs.forEach(({ m, set }) => watch(m, (hit) => { if (!hit) set(false); }));
+    if (clocks.length) watch(root, (hit, io) => { if (hit) { io.disconnect(); loadTorph(); } }, { rootMargin: '500px 0px' });
   }
 
   // visit counter: fetched once the footer is near
@@ -290,11 +305,12 @@ export function mountFoot(root = document.querySelector('[data-sf]')) {
   };
 }
 
-// the lower half of the footer on the home page: the map (js/foot/takes/). it comes down as the footer nears, and the plain
-// footer stays if it can't. in dev it's there at once, on every page, with Meadow and Orbit to switch to
+// the lower half of the footer on the home page: the edge of the world (js/foot/takes/). fetched as the footer nears; in dev it runs on every page
 const takes = () => import('./takes/index.js').then((m) => m.mountTakes()).catch((e) => console.warn('[foot]', e));
 if (import.meta.env.DEV) takes();
 else {
   const foot = document.querySelector('.nav') && document.querySelector('[data-sf]');
-  if (foot && 'IntersectionObserver' in window) new IntersectionObserver((es, io) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); takes(); } }, { rootMargin: '1200px 0px' }).observe(foot);
+  if (foot && 'IntersectionObserver' in window) {
+    new IntersectionObserver((es, io) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); takes(); } }, { rootMargin: '1200px 0px' }).observe(foot);
+  }
 }

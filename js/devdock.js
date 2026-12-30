@@ -2,12 +2,10 @@
 // option bar on the site docks into the second. × or ` hides it to a dot. ← → flip the last picked option, shift ← →
 // walk the pages
 const OFF = 'dev-bars-off', LAST = 'dev-dock-tab';
-const LABEL = { 'night flowers': 'Night flowers', 'night wait': 'Night wait', vault: 'Vault' };
+const LABEL = { vault: 'Vault' };
 const PAGES = [
-  ['Site', [['Home', '/'], ['Projects', '/projects/'], ['Font Preview', '/projects/font-preview/'], ['Vayu', '/projects/vayu/'], ['WhyClub', '/projects/whyclub/'], ['Vault', '/vault/'], ['Blog', '/blog/'], ['About', '/about/'], ['404', '/404']]],
+  ['Work in progress', [['Home', '/'], ['About (live)', '/about/'], ['Vayu (case)', '/projects/vayu/']]],
   ['About takes', [4, 5, 6].map((n) => [`About take ${n}`, `/lab/about/${n}/`])],
-  ['Blog drafts', [['The part you can\'t screenshot', '/blog/the-part-you-cant-screenshot/'], ['Why a garden', '/blog/why-my-portfolio-is-a-garden/']]],
-  ['Home options', [['Footer', '/?pick=Footer'], ['Night wait', '/?pick=night%20wait'], ['Night flowers', '/?pick=night%20flowers']]],
 ];
 const ls = (k, v) => {
   try {
@@ -32,18 +30,11 @@ const CSS = `
 .dd-menu{width:312px;max-width:calc(100vw - 24px);max-height:min(60vh,520px);overflow:auto;overscroll-behavior:contain;padding:8px;border-radius:12px}
 .dd-menu h4{margin:12px 4px 4px;font:600 12px/1.3 -apple-system,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:#77777f}
 .dd-menu h4:first-child,.dd-menu section:first-child h4{margin-top:4px}
-.dd-grid,.dd-pop section>div>*:not(.fb){display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px!important}
+.dd-grid,.dd-pop section>div>*{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px!important}
 .dd-pop section>div>*{position:static!important;max-width:100%!important;background:none!important;padding:0!important;border-radius:0!important}
 .dd-menu a,.dd-pop button{display:flex!important;align-items:center;justify-content:center;height:auto!important;min-height:34px!important;min-width:0;padding:4px 6px!important;border-radius:8px!important;background:#f3f3f5!important;color:#1d1d1f!important;text-align:center;text-decoration:none;font-size:13px!important}
 .dd-menu a::first-letter,.dd-pop button::first-letter{text-transform:uppercase}
 .dd-menu a[aria-current=page],.dd-pop button[aria-pressed=true]{background:#1d1d1f!important;color:#fff!important}
-.dd-pop .fb{display:grid;grid-template-columns:52px 1fr 40px;gap:8px;align-items:center}
-.dd-pop .fb>span,.dd-pop .fb output{color:#77777f}
-.dd-pop .fb input{width:100%;accent-color:#1d1d1f}
-.dd-pop .fb select{grid-column:2/-1;width:100%;height:32px;border-radius:8px;background:#f3f3f5}
-.dd-pop .fb-seg,.dd-pop .fb-act{display:flex;gap:4px}
-.dd-pop .fb-seg{grid-column:2/-1}.dd-pop .fb-act{grid-column:1/-1}
-.dd-pop .fb-seg button,.dd-pop .fb-act button{flex:1}
 @media (hover:hover){.dd-bar button:not([aria-expanded=true]):hover{background:#f0f0f2}.dd-menu a:not([aria-current]):hover,.dd-pop button:not([aria-pressed=true]):hover{background:#e9e9ec!important}}
 @media (max-width:640px){[data-dev-dock]{bottom:76px}}`;
 

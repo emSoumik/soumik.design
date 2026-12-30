@@ -8,6 +8,9 @@
 .pj :focus-visible { outline: 2px solid var(--pj-ink); outline-offset: 3px; border-radius: 6px; }
 .pj a { color: var(--pj-ink); text-decoration: underline; text-decoration-color: var(--pj-line); text-decoration-thickness: 1px; text-underline-offset: 3px; transition: text-decoration-color .2s; }
 @media (hover: hover) and (pointer: fine) { .pj a:hover { text-decoration-color: currentColor; } }
+/* a link in the words dips as it's pressed (the pill-shaped ones shrink instead) */
+.pj p a, .vy-site { transition: text-decoration-color .2s, opacity .16s ease-out; }
+.pj p a:active, .pj .vy-site:active { opacity: .55; }
 
 /* the head: back, title, a line of facts, the problem in a few sentences */
 .pj h1 { margin-top: 20px; font: 500 22px/1.2 var(--display); letter-spacing: -.01em; color: var(--pj-ink); }

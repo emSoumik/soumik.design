@@ -1,5 +1,6 @@
 // the garden post's page: the flower on the first screen, the line you drag, and the home page's night in a frame
 import { Pixels, BLOOMS, still } from './pixels';
+import { net } from '../../../../js/device.js';
 const $ = <T extends Element>(s: string, el: ParentNode = document) => el.querySelector<T>(s);
 const ext = (box: Element) => ($<HTMLImageElement>('picture img', box)?.currentSrc.endsWith('.webp') ? 'webp' : 'avif') as 'webp' | 'avif';
 const once = (el: Element, go: () => void, near = '60%') => { const o = new IntersectionObserver((e) => { if (e[0].isIntersecting) { o.disconnect(); go(); } }, { rootMargin: `${near} 0px` }); o.observe(el); };
@@ -21,7 +22,8 @@ const sing = (u: number) => import('../synth').then(({ note }) => note([62, 66, 
     const at = (e: MouseEvent) => { const r = box.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] as const; };
     box.addEventListener('pointermove', (e) => { p.touch(...at(e)); }); box.addEventListener('pointerdown', (e) => p.touch(...at(e), 110));
     box.addEventListener('click', (e) => turn(...at(e))); btn.addEventListener('click', () => turn(p.w / 2, p.hh * .55));
-    (window.requestIdleCallback ?? setTimeout)(() => { for (const b of BLOOMS.slice(1)) p.load(b.name).catch(() => {}); });
+    // on a slow line the next flower is fetched when it's asked for
+    if (net() === 'fast') (window.requestIdleCallback ?? setTimeout)(() => { for (const b of BLOOMS.slice(1)) p.load(b.name).catch(() => {}); });
   });
 }
 
@@ -40,10 +42,10 @@ document.querySelectorAll<HTMLElement>('.bs-split .bs-frame').forEach((box) => o
 
 // the real one: the home page's night, in a frame, already dark. without webgl2, on data saver or with less motion the picture stays
 document.querySelectorAll<HTMLElement>('.bs-night').forEach((el) => {
-  const box = $<HTMLElement>('.bs-sky', el)!, net = (navigator as unknown as { connection?: { saveData?: boolean } }).connection;
-  if (!('WebGL2RenderingContext' in window) || net?.saveData || still) { $<HTMLElement>('figcaption', el)!.textContent = 'A still from the home page’s night.'; return; }
+  const box = $<HTMLElement>('.bs-sky', el)!, how = net();
+  if (!('WebGL2RenderingContext' in window) || how === 'save' || still) { $<HTMLElement>('figcaption', el)!.textContent = 'A still from the home page’s night.'; return; }
   // a whole home page is a lot to start mid-scroll: it waits until you've been still for a moment
-  const whenStill = (go: () => void) => { let t = 0; const on = () => { clearTimeout(t); t = window.setTimeout(() => { removeEventListener('scroll', on); go(); }, 350); }; addEventListener('scroll', on, { passive: true }); on(); };
+  const whenStill = (go: () => void) => { let t = 0; const on = () => { clearTimeout(t); t = window.setTimeout(() => { removeEventListener('scroll', on); go(); }, how === 'slow' ? 1500 : 350); }; addEventListener('scroll', on, { passive: true }); on(); };
   once(el, () => whenStill(() => {
     const f = document.createElement('iframe'); f.title = 'The night garden from the home page'; f.src = '/'; box.append(f);
     f.addEventListener('load', () => {
@@ -55,5 +57,6 @@ document.querySelectorAll<HTMLElement>('.bs-night').forEach((el) => {
       const press = () => { if (d.documentElement.dataset.theme === 'dark' || tries++ > 5) return; btn.click(); setTimeout(press, 9000); }; setTimeout(press, 900);
       new MutationObserver((_, o) => { if (d.documentElement.dataset.theme !== 'dark') return; o.disconnect(); setTimeout(() => el.classList.add('is-live'), 2200); }).observe(d.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     });
-  }), '200%');
+    // on a slow line it starts only once you've stayed on it
+  }), how === 'slow' ? '0px' : '200%');
 });

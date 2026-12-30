@@ -16,28 +16,39 @@
 // this renders in <head> so the pagereveal listener is in place before the first frame. the css lives in transitions.css:
 // a hashed, cached stylesheet (render-blocking, so the pseudo-elements are styled before the first reveal) instead of ~20 KB inlined per page
 import { published } from '../../lib/content';
-import css from './transitions.css?url';
+import { minJs } from '../../lib/minify';
+import transitionsHref from './transitions.css?url';
 
 const kinds = Object.fromEntries((await published('work')).flatMap((e) => (e.data.transition ? [[e.id, e.data.transition]] : [])));
-// a case study that opens out of a row of screens lays its own row out in an inline script; the first frame (the one the
-// transition captures) waits until that has run. pages without #pt-ready just wait for the end of parsing
 const slug = /^\/projects\/([^/]+)\/?$/.exec(Astro.url.pathname)?.[1];
 const expect = slug && kinds[slug] === 'window';
----
-<link rel="stylesheet" href={css}>
-{expect && <link rel="expect" href="#pt-ready" blocking="render">}
-<script is:inline define:vars={{ KINDS: kinds }}>
-(function () {
+const raw = String.raw`
+(function (KINDS, CSS_HREF) {
   var root = document.documentElement;
   var KEY = 'pt.trip';
+  var ptSame = false;
+  try { ptSame = !!sessionStorage.getItem(KEY); } catch (e) {}
+  if (!ptSame && document.referrer.indexOf(location.origin + '/') === 0) ptSame = true;
+  if (ptSame) {
+    document.write('<link rel="stylesheet" href="' + CSS_HREF + '">');
+  } else {
+    var pl = document.createElement('link');
+    pl.rel = 'stylesheet'; pl.href = CSS_HREF; pl.media = 'print';
+    pl.onload = function () { this.media = 'all'; };
+    document.head.appendChild(pl);
+  }
   var reduced = matchMedia('(prefers-reduced-motion: reduce)');
   // window.__pt settles once the arriving page's transition is over, so heavy parts (shaders, live headers) start after
   // it instead of dropping its frames. at once with no transition; at once in browsers that never reveal (firefox)
   // arriving from another page of the site (the page left a note): the first frame, the one the trip captures, waits
-  // until the dock is parsed, or a long page shows it late and it pops in after the trip. direct visits don't wait
+  // until the dock is parsed (it's the first thing in a reading page's body). home's is at its end, about needs its
+  // portrait, and going back needs the page's full height to land where you were: those wait for the end. direct visits don't
   try {
     var n = JSON.parse(sessionStorage.getItem(KEY) || 'null');
-    if (n && n.to === path(location.href) && Date.now() - n.t < 5000) document.write('<link rel="expect" href="#pt-dock" blocking="render">');
+    if (n && n.to === path(location.href) && Date.now() - n.t < 5000) {
+      var nt = performance.getEntriesByType('navigation')[0], whole = nt && nt.type === 'back_forward' || isAbout(n.to);
+      document.write('<link rel="expect" href="#' + (whole && n.to !== '/' ? 'pt-end' : 'pt-dock') + '" blocking="render">');
+    }
   } catch (err) {}
   var settle;
   window.__pt = new Promise(function (r) { settle = r; });
@@ -182,8 +193,12 @@ const expect = slug && kinds[slug] === 'window';
       if (isVid) {
         if (m.readyState >= 2 && m.videoWidth && m.videoHeight) { mw = m.videoWidth; mh = m.videoHeight; }
         else if (m.poster && m.poster.indexOf('data:') === 0) return { url: m.poster, vt: 0 };
-        else if (m._posterImg && m._posterImg.complete && m._posterImg.naturalWidth) { drawSrc = m._posterImg; mw = drawSrc.naturalWidth; mh = drawSrc.naturalHeight; }
-        else return null;
+        else {
+          // no frame yet: its still, lying over it (js/work/markup.js)
+          drawSrc = m._posterImg || el.querySelector('.wk-still img');
+          if (!drawSrc || !drawSrc.complete || !drawSrc.naturalWidth) return null;
+          mw = drawSrc.naturalWidth; mh = drawSrc.naturalHeight;
+        }
       } else {
         if (!m.complete || !m.naturalWidth) return null;
         mw = m.naturalWidth; mh = m.naturalHeight;
@@ -217,7 +232,7 @@ const expect = slug && kinds[slug] === 'window';
       var g = el.querySelector('.glass, .wk-glass') || el;
       g.style.background = 'url("' + url + '") top / cover no-repeat';
       var img = g.querySelector('img'), vid = g.querySelector('video');
-      if (img && !(img.complete && img.naturalWidth > 0)) {
+      if (img && !vid && !(img.complete && img.naturalWidth > 0)) {
         (function (im, gl) {
           var shownOnce = false;
           im.style.opacity = '0';
@@ -235,6 +250,8 @@ const expect = slug && kinds[slug] === 'window';
         })(img, g);
       }
       if (vid) {
+        var still = g.querySelector('.wk-still');
+        if (still) still.classList.add('is-off');   // the frame it left on, not its first
         vid.poster = url;
         vid.style.background = 'url("' + url + '") top / cover no-repeat';
         var t0 = vt && vt[i];
@@ -430,5 +447,10 @@ const expect = slug && kinds[slug] === 'window';
     });
   }
 
-})();
-</script>
+})(${JSON.stringify(kinds)}, ${JSON.stringify(transitionsHref)});
+`;
+const code = minJs(raw);
+---
+<noscript><link rel="stylesheet" href={transitionsHref}></noscript>
+{expect && <link rel="expect" href="#pt-ready" blocking="render">}
+<script is:inline set:html={code}></script>

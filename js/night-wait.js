@@ -1,6 +1,6 @@
 // PROTOTYPE · night mode's wait: what a press shows while a cold night is put together. two takes on the home page, one per
 // file in js/night-wait/: the sundown (the default) and the last train, chosen per press by pick(); in dev ?ntload=<take>
-// and the dev dock bar override it (▶ plays a slow press: the take, then the night). the pull cord is kept, unwired,
+// overrides it (add &nthold=4000 for a slow press). the pull cord is kept, unwired,
 // in _drafts/night-wait/cord.js.
 //
 // only for a slow night (a poor network fetching it, a phone compiling its shaders): a night that's ready starts at
@@ -18,11 +18,13 @@
 import { css } from './content.js';
 import { mk, rnd, GRAV, play } from './night-wait/kit.js';
 import sun from './night-wait/sun.js';
-import train from './night-wait/train.js';
 
-const T = { sun, train };
-const TAKES = Object.keys(T);
-const NAMES = { sun: 'sundown', train: 'last train' };
+// the sundown ships with this file; the train is its own chunk, fetched only when pick() could choose it. a press before
+// it has landed plays the sundown
+const T = { sun };
+const TAKES = ['sun', 'train'];
+let trainP = null;
+const loadTrain = () => trainP ||= import('./night-wait/train.js').then(m => { T.train = m.default; }, () => { trainP = null; });
 // which take a press plays. the sundown is the signature: it is the first thing anyone sees, and the usual one. the last
 // train is a late evening's treat. all of it has to hold: they've seen the sundown, it's after 8 pm or before 5 am where
 // they are, their last wait really took over 4 s (the train only comes in at 2.4, so a quick wait would cut it short), and
@@ -103,13 +105,14 @@ function cut(canvas, cell) {
   return out;
 }
 
-export function nightWait({ hero, canvas, unit, button, reduced, demo }) {
+export function nightWait({ hero, canvas, unit, button, reduced }) {
   const root = document.documentElement;
   let take = pick(), forced = false, live = null, hand = null, taken = null;
   if (import.meta.env.DEV) {
     const q = new URLSearchParams(location.search).get('ntload');
     if (TAKES.includes(q)) { take = q; forced = true; }
   }
+  if (take === 'train') loadTrain();
   // what a take gets besides its own st: the button's sun and the wordmark, in hero coords, measured when asked
   const rel = el => { const r = el.getBoundingClientRect(), h = hero.getBoundingClientRect(); return { x: r.left - h.left, y: r.top - h.top, w: r.width, h: r.height }; };
   const k = {
@@ -155,6 +158,7 @@ export function nightWait({ hero, canvas, unit, button, reduced, demo }) {
     if (live) return;
     fell = '';
     if (!forced) take = pick();
+    if (!T[take]) take = 'sun';
     if (!forced) { put(LAST, take); if (take === 'sun') put(SEEN, '1'); }
     const hr = hero.getBoundingClientRect(), cell = unit?.() || 0;
     const st = { W: hr.width, H: hr.height, mob: hr.width <= 640, cell: cell || 4, box: mk('div', 'nw'), plants: [], take };
@@ -207,28 +211,6 @@ export function nightWait({ hero, canvas, unit, button, reduced, demo }) {
 
   // took(): which take dropped the flowers (the night then starts with them gone), or ''
   const api = { start, progress, done, cancel, live: () => !!live, sunFrom: () => { const h = hand; hand = null; return h; }, perch: () => live?.t.perch?.() || null, sunTaken: () => { taken?.(); taken = null; }, took: () => { const t = live?.took ? live.take : fell; fell = ''; return t; }, get take() { return take; } };
-  if (import.meta.env.DEV) { bar(api, t => { take = t; forced = true; }, demo); window.__nw = api; }
+  if (import.meta.env.DEV) window.__nw = api;
   return api;
-}
-
-// dev only: ‹ take › and ▶ (demo(): a slow press, the take for a few seconds and then the night); ← → cycle when
-// nothing's focused
-function bar(api, set, demo) {
-  import('./devdock.js').then(({ devDock }) => {
-    const el = document.createElement('div');
-    const paint = () => [...el.children].forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === api.take)));
-    for (const k of TAKES) {
-      const b = Object.assign(document.createElement('button'), { type: 'button', textContent: NAMES[k] });
-      b.dataset.k = k;
-      // picking one plays it
-      b.onclick = () => {
-        set(k); paint();
-        const u = new URL(location.href); u.searchParams.set('ntload', k); history.replaceState(history.state, '', u);
-        demo?.();
-      };
-      el.append(b);
-    }
-    paint();
-    devDock(el, 'night wait');
-  });
 }

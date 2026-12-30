@@ -118,9 +118,9 @@ export function createBlooms(X) {
   // and pick up from there when they move again
   const KEPT = G.program(QUAD_VS, KEPT_FS, { ways: [['half', 'over']] }); let keptM = null, KW = 0, KH = 0;
   KEPT.m2 = (n, m) => { keptM ??= gl.getUniformLocation(KEPT.p, n); gl.uniformMatrix2fv(keptM, false, m); return KEPT; };
-  const still = (f, p) => (X.reduced || quality.T.light < 1.5) && f.burst < 0 && f.hover < .004 && f.press < .004 && f.loose < .004 && !p.leaving && p.T && (X.reduced || p.a > OPEN + 1.4) && (f.awake > .97 || f.awake < .03);
+  const still = (f, p) => (X.reduced || quality.T.light < 1.5 || quality.tier >= 2 || quality.low) && f.burst < 0 && f.hover < .004 && f.press < .004 && f.loose < .004 && !p.leaving && p.T && (X.reduced || p.a > OPEN + 1.4) && (f.awake > .97 || f.awake < .03);
   const inKept = (P, x, y, m, box) => P.f('u_view', KW, KH).f('u_c', x, y).m2('u_m', m).f('u_box', ...box);
-  const sig = f => OPT.look + OPT.size + '|' + OPT.cover + '|' + (f.awake > .5);
+  const sig = f => OPT.size + '|' + OPT.cover + '|' + (f.awake > .5);
   function press(f, p, t) {
     const dpr = L().dpr, w = p.w * (1 + 2 * PAD), h = p.bh * (1 + 2 * PAD), pw = Math.ceil(w * dpr), ph = Math.ceil(h * dpr), s = sig(f);
     if (f.K && f.K.w === pw && f.K.h === ph && f.K.sig === s) return false;
@@ -134,15 +134,14 @@ export function createBlooms(X) {
   // a flower's own clock: it stops while its picture is held
   const clock = (f, t, held) => { if (held && f.ht != null) f.lag = t - f.ht; else f.ht = t - (f.lag || 0); return f.ht; };
   const bloom = (place, f, p, { x, y, rot, flip, gain, t, held }) => cells.draw(place, p.T, {
-    x, y, w: p.w, h: p.bh, rot, flip, dpr: L().dpr, whole: { tips: 0, whole: 1, both: 2 }[OPT.look], cell: OPT.look !== 'tips' ? OPT.size * (X.mobile ? lerp(.7, .88, f.d) : lerp(.72, 1, f.d)) : X.mobile ? 1.7 : lerp(1.6, 2, f.d),
-    cover: p.cover, scatter: p.scatter, gain, time: X.reduced ? 0 : clock(f, t, held), seed: f.seed, face: f.face, from: f.from, air: f.air, lum: f.F.gain, thin: f.F.thin || 0, depth: (1 - f.d) * (OPT.look !== 'tips' ? .42 : .45),
+    x, y, w: p.w, h: p.bh, rot, flip, dpr: L().dpr, cell: OPT.size * (X.mobile ? lerp(.7, .88, f.d) : lerp(.72, 1, f.d)),
+    cover: p.cover, scatter: p.scatter, gain, time: X.reduced ? 0 : clock(f, t, held), seed: f.seed, face: f.face, from: f.from, air: f.air, lum: f.F.gain, thin: f.F.thin || 0, depth: (1 - f.d) * .42,
   });
   // the next kind for a spot at x: one whose picture is in (a slow line brings them one by one), at home there, and the
   // one seen least lately
   const seen = {}; let turn_ = 0;
   const strange = (n, x) => { const u = x / X.W; return TONE[n] === 'warm' && u < .56 || TONE[n] === 'blue' && u > .6 ? 1 : 0; };
   function pick(x, among = NAMES) {
-    if (KIND[OPT.kind]) return OPT.kind;
     const has = among.filter(tile), from = has.length ? has : NAMES.slice(0, 4);
     const n = from.map(n => [n, (seen[n] ?? -9) + r() * 3 + 7 * strange(n, x)]).sort((a, b) => a[1] - b[1])[0][0];
     seen[n] = ++turn_;
@@ -235,15 +234,17 @@ export function createBlooms(X) {
   // ---- a flower is born. sown: from a seed that has just landed, so its own doesn't drop again
   function plant(fx, fy, fam, { scale = 1, sp = 1, starter = false, flip = r() < .5 ? -1 : 1, seed = r(), sown = false, mine = false } = {}) {
     const h = size(fy) * scale, F = KIND[fam], d = X.world.depth(fy), red = X.reduced;
-    const f = { id: ++id, fam, F, fx, fy, h, d, sp, starter, seed, born: now() - (sown ? .13 : 0), sink: 0, ph: r() * 6.3, lean: leanOf(seed, flip), face: faceOf(fam, seed), flip, shy: r() < .34 && !starter, awake: 1, hover: 0, press: 0, loose: 0, from: null, air: 0, mine, call: 0, sw: 0, sv: 0, burst: -1, broke: red, bl: red, path: undefined, P: {} };
+    const f = { id: ++id, fam, F, fx, fy, h, d, sp, starter, seed, born: now() - (sown ? .13 : 0), sink: 0, ph: r() * 6.3, lean: leanOf(seed, flip), face: faceOf(fam, seed), flip, shy: r() < .34 && !starter, awake: 1, hover: 0, press: 0, loose: 0, from: null, air: 0, mine, call: 0, sw: 0, sv: 0, burst: -1, broke: red, bl: red, path: undefined, P: {}, _pf: -1, _pr: null };
     list.push(f); seen[fam] = ++turn_;
     const live = list.filter(up_);
     while (live.length > cap() + TEND.over) live.shift().sink = now();
     X.world.nudge?.(fx, fy, .7, 50);
     return f;
   }
-  // everything about a flower at time t, written into its own P
+  // cached once per frame per flower so tick(), draw(), lights(), and list() share one pose
   function pose(f, t) {
+    if (f._pf === X.frame) return f._pr;
+    f._pf = X.frame;
     const red = X.reduced, leaving = !!f.sink && t >= f.sink, F = f.F, p = f.P;
     let a = red ? 9 : (t - f.born) / f.sp, gone = 1;
     if (leaving) {
@@ -251,7 +252,7 @@ export function createBlooms(X) {
       else { f.a0 ??= Math.min(a, OPEN + .4); a = f.a0 - (t - f.sink) * OUT; gone = 1 - clamp(-a / .45); a = Math.max(a, 0); }
     }
     p.vis = sstep((X.EVE || 8.4) - .1, (X.EVE || 8.4) + .5, X.s) * gone * (red ? EASE.out(clamp((t - f.born) / .8)) : 1);
-    if (p.vis <= 0) return null;
+    if (p.vis <= 0) return f._pr = null;
     const T = tile(f.fam), asp = T?.aspect || 1.2, base = F.base, heart = F.mid || [.5, .48];
     p.a = a; p.leaving = leaving; p.T = T;
     const o0 = red ? 1 : clamp((a - BUD) / (OPEN - BUD)), op = 1 - (1 - o0) ** 2.6;
@@ -281,7 +282,7 @@ export function createBlooms(X) {
     p.k = p.gain * p.vis;
     const moon = X.P?.moonPx ? Math.sign(X.P.moonPx.x - f.fx) : 0;
     p.target = red ? 0 : X.world.lean(f.fx, f.fy - f.h * .6) * .5 + moon * .05 * (1 - op) + f.hover * clamp((X.pointer.x - f.fx) / 160, -1, 1) * .06;
-    return p;
+    return f._pr = p;
   }
 
   // ---- drawing
@@ -419,6 +420,7 @@ export function createBlooms(X) {
     X.sound?.chime?.('seeds', { x: f.fx / X.W }); X.haptic?.('bloom');
     f.tapped = t; f.at = [p.x, p.y]; hov = null;
     if (X.reduced) { f.sink = t; f.sunk = true; } else { f.burst = t; f.air = f.fx < X.W * .2 ? 1 : f.fx > X.W * .8 ? -1 : Math.sign(X.world.lean?.(f.fx, f.fy - f.h) || 0) || 1; }
+    f._pf = -1;
     const room = Math.max(1, cap() - taken());
     for (let i = 0; i < n; i++) {
       const side = i % 2 ? 1 : -1, fam = pick(f.fx + side * 150, [f.fam, ...f.F.sib]);
@@ -450,7 +452,7 @@ export function createBlooms(X) {
   // send every standing flower back into the soil, the nearest to (x, y) first, the farthest span seconds later
   function send(x, y, span) {
     const t = now(), live = list.filter(up_), far = Math.max(1, ...live.map(f => Math.hypot(f.fx - x, f.fy - y)));
-    for (const f of live) f.sink = t + Math.hypot(f.fx - x, f.fy - y) / far * span + r() * .08;
+    for (const f of live) { f.sink = t + Math.hypot(f.fx - x, f.fy - y) / far * span + r() * .08; f._pf = -1; }
     return live.length;
   }
   return {
@@ -465,7 +467,7 @@ export function createBlooms(X) {
       // the first ones, as the night arrives
       if (X.on && starters < (X.mobile ? 1 : 2) && X.s >= EVE + .1 + starters * .3) {
         const G = X.world.ground(X.W * .5), D = X.H - G;
-        const at = X.mobile ? [plan()[0]] : [plan()[0], plan()[5]], fam = KIND[OPT.kind] ? OPT.kind : ['lotus', 'peony'][starters % 2];
+        const at = X.mobile ? [plan()[0]] : [plan()[0], plan()[5]], fam = ['lotus', 'peony'][starters % 2];
         const s = spot(X.W * at[starters][0], G + D * at[starters][1], 120, fam);
         if (s) { plant(s.fx, s.fy, fam, { starter: true, flip: s.flip, seed: s.seed, scale: s.scale }); X.sound?.chime?.('land', { x: s.fx / X.W }); }
         starters++;
@@ -549,6 +551,6 @@ export function createBlooms(X) {
     count: taken,
     cap,
     // debug: one flower of a given kind at (x, y), skipping the seedling if grown
-    plantAt(x, y, fam, grown) { const f = plant(x, y, KIND[fam] ? fam : NAMES[0]); if (grown) f.born -= 9; return f.id; },
+    plantAt(x, y, fam, grown) { const f = plant(x, y, KIND[fam] ? fam : NAMES[0]); if (grown) { f.born -= 9; f._pf = -1; } return f.id; },
   };
 }

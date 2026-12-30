@@ -1,10 +1,10 @@
 // inline film switch (App | Film 1:56), case-study player with chapters, and cinema expand overlay for #work-vayu.
 import { playerMarkup } from '../player/markup.js';
-import { mountPlayer } from '../player/core.js';
+import { net } from '../device.js';
 const A = '/assets/work/vayu/';
 const SRC = `${A}film-720.v2.mp4`;
 const SMALL = `${A}film-480.v2.mp4`;
-const POSTER = `${A}title.webp`;
+const POSTER = `${A}title.s.webp`;
 const D = 116;
 const CHAPTERS = [
   [0, 'The street'],
@@ -29,7 +29,8 @@ const el = (html) => {
 const appClips = (stage) => [...stage.querySelectorAll('video:not([data-vyfilm])')];
 const holdApp = (stage) => appClips(stage).forEach((c) => c.pause());
 const freeApp = (stage) => {
-  if (!reduced()) appClips(stage).forEach((c) => c.play()?.catch?.(() => {}));
+  // only the theme's own clip: the other one is display: none, and playing it would fetch it
+  if (!reduced() && net() !== 'save') appClips(stage).forEach((c) => { if (c.offsetParent) c.play()?.catch?.(() => {}); });
 };
 
 // preserve playback state when moving the active video between inline and expanded stages
@@ -52,7 +53,6 @@ function createFilm() {
   const v = document.createElement('video');
   v.playsInline = true;
   v.preload = 'none';
-  v.poster = POSTER;
   v.dataset.vyfilm = '';
   v.setAttribute('disablepictureinpicture', '');
   v.setAttribute('aria-hidden', 'true');
@@ -65,7 +65,8 @@ function createSwitch(stage, onSelect) {
     <button type="button" role="radio" data-k="film" aria-checked="false" tabindex="-1" aria-description="press again to play or pause">${PP()}<span>Film</span><small>1:56</small></button>
     <span class="vyf-ink-wrap" aria-hidden="true"><span class="vyf-ink"><span>${I.phone}<span>App</span></span><span>${PP()}<span>Film</span><small>1:56</small></span></span></span>
   </div>`);
-  stage.after(seg);
+  const slot = stage.parentElement.querySelector('.vyf-slot');   // its place, printed with the page
+  if (slot) slot.replaceWith(seg); else stage.after(seg);
 
   const btns = [...seg.querySelectorAll('button')];
   const [bApp, bFilm] = btns;
@@ -128,7 +129,7 @@ function createSwitch(stage, onSelect) {
 
 // the controls are the shared player (js/player/): this only adds what the home film does differently. a tap on the
 // picture in the card opens the film big (pausing and skipping happen there), and f expands before it goes full screen
-function createPlayer(v, { onChapter, onRequestExpand, onRequestCollapse, onFullscreen }) {
+function createPlayer(mountPlayer, v, { onChapter, onRequestExpand, onRequestCollapse, onFullscreen }) {
   const ui = el(playerMarkup({
     id: `vyf-ch-${Math.random().toString(36).slice(2, 7)}`,
     duration: D,
@@ -181,7 +182,7 @@ function createStageFilm(stage, v, shade) {
       ? { duration: still ? 180 : 620, easing: GLIDE, fill: 'both' }
       : { duration: still ? 140 : 400, easing: OUT, fill: 'both' };
     const k = (a, b) => (opening ? [a, b] : [b, a]);
-    const app = appClips(stage);
+    const app = [...appClips(stage), ...stage.querySelectorAll('.wk-still img')];   // the clips and their stills go together
     return [
       pic.animate(
         still
@@ -660,31 +661,43 @@ export function mountVayuFilm(art, { read = '' } = {}) {
   let overlay = null;
   let player = null;
   let fs = null;
-
-  player = createPlayer(v, {
-    onChapter: (c, title) => overlay?.setChapter(c, title),
-    onRequestExpand: () => { overlay?.expand(); if (v.paused && !v.ended) player.play(!v.muted); },
-    onRequestCollapse: () => overlay?.collapse({ pause: false }),
-    onFullscreen: () => (fs?.isOpen() ? fs.exit() : fs?.enter()),
-  });
-  stageFilm.card.append(player.el);
-  player.attachHost(stageFilm.card);
-  overlay = createOverlay(v, shade, player, stageFilm.pic, stage, read, () => fs?.isOpen());
-  fs = createFullscreen(v, shade, player, stageFilm, overlay);
-
+  let playerP = null;
+  let dead = false;
   let mode = 'app';
   let sw = null;
+
+  const ensurePlayer = () => {
+    if (playerP) return playerP;
+    playerP = import('../player/core.js').then(({ mountPlayer }) => {
+      if (dead) return null;
+      player = createPlayer(mountPlayer, v, {
+        onChapter: (c, title) => overlay?.setChapter(c, title),
+        onRequestExpand: () => { overlay?.expand(); if (v.paused && !v.ended) player.play(!v.muted); },
+        onRequestCollapse: () => overlay?.collapse({ pause: false }),
+        onFullscreen: () => (fs?.isOpen() ? fs.exit() : fs?.enter()),
+      });
+      stageFilm.card.append(player.el);
+      player.attachHost(stageFilm.card);
+      overlay = createOverlay(v, shade, player, stageFilm.pic, stage, read, () => fs?.isOpen());
+      fs = createFullscreen(v, shade, player, stageFilm, overlay);
+      return player;
+    }).catch((e) => { playerP = null; throw e; });
+    return playerP;
+  };
 
   const toFilm = (instant = false) => {
     if (mode === 'film') return;
     mode = 'film';
     stage.dataset.vyMode = 'film';
     sw.set('film', instant);
-    if (v.ended || v.currentTime > D - 1) v.currentTime = 0;
-    // it opens playing on mute; the speaker is one tap away (and a muted film can always autoplay)
-    player.play(false);
+    v.poster ||= POSTER;
     stageFilm.open();
-    player.wake();
+    ensurePlayer().then((p) => {
+      if (!p || dead || mode !== 'film') return;
+      if (v.ended || v.currentTime > D - 1) v.currentTime = 0;
+      p.play(false);
+      p.wake();
+    }).catch((e) => console.warn('player unavailable', e));
   };
 
   const toApp = (instant = false) => {
@@ -692,9 +705,9 @@ export function mountVayuFilm(art, { read = '' } = {}) {
     mode = 'app';
     stage.dataset.vyMode = 'app';
     sw.el.removeAttribute('data-playing');
-    player.openMenu(false, false);
+    player?.openMenu(false, false);
     sw.set('app', instant);
-    if (overlay.isOpen()) {
+    if (overlay?.isOpen()) {
       overlay.collapse({ pause: true }).then(() => stageFilm.close());
     } else {
       stageFilm.close();
@@ -703,7 +716,11 @@ export function mountVayuFilm(art, { read = '' } = {}) {
 
   sw = createSwitch(stage, (next, instant) => {
     // pressing Film while it's already the film plays or pauses it
-    if (next === 'film' && mode === 'film' && !instant) { if (v.paused) player.play(!v.muted); else v.pause(); return; }
+    if (next === 'film' && mode === 'film' && !instant) {
+      if (!player) { toFilm(instant); return; }
+      if (v.paused) player.play(!v.muted); else v.pause();
+      return;
+    }
     if (next === 'film') toFilm(instant);
     else toApp(instant);
   });
@@ -718,7 +735,8 @@ export function mountVayuFilm(art, { read = '' } = {}) {
   stage.addEventListener('click', onStageClick);
   stage.dataset.vyMode = 'app';
 
-  const warm = () => player.load();
+  // the film's own still comes when a hand comes near the switch, not with the page
+  const warm = () => { v.poster ||= POSTER; player?.load(); };
   for (const t of [sw.el, stage]) {
     t.addEventListener('pointerenter', warm);
     t.addEventListener('touchstart', warm, { passive: true });
@@ -726,14 +744,14 @@ export function mountVayuFilm(art, { read = '' } = {}) {
   }
 
   v.addEventListener('ended', async () => {
-    if (fs.isOpen()) await fs.exit();
+    if (fs?.isOpen()) await fs.exit();
     v.currentTime = 0;
     toApp();
   });
 
   let hid = false;
   const io = new IntersectionObserver(([e]) => {
-    if (!e.isIntersecting && !overlay.isOpen() && !fs.isOpen() && !v.paused) v.pause();
+    if (!e.isIntersecting && !overlay?.isOpen() && !fs?.isOpen() && !v.paused) v.pause();
   }, { threshold: 0.2 });
   io.observe(stage);
 
@@ -748,6 +766,7 @@ export function mountVayuFilm(art, { read = '' } = {}) {
   document.addEventListener('visibilitychange', onVis);
 
   return () => {
+    dead = true;
     io.disconnect();
     document.removeEventListener('visibilitychange', onVis);
     stage.removeEventListener('click', onStageClick);
@@ -758,9 +777,9 @@ export function mountVayuFilm(art, { read = '' } = {}) {
     }
     delete stage.dataset.vyMode;
     delete stage.dataset.vyExpanded;
-    fs.destroy();
-    overlay.destroy();
-    player.destroy();
+    fs?.destroy();
+    overlay?.destroy();
+    player?.destroy();
     sw.destroy();
     v.pause();
     v.removeAttribute('src');

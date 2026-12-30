@@ -19,7 +19,7 @@ export const SOCIALS = [
 // credit names music that isn't playing
 export const MUSIC_CREDIT = { title: '', by: '', source: '', licensed: true };
 
-export const WHYCLUB ={ href: 'https://whyclub.in', domain: 'whyclub.in', design: 'https://whyclub.soumik.design', designDomain: 'whyclub.soumik.design' };
+export const WHYCLUB ={ href: 'https://design.whyclub.in', domain: 'whyclub.in' };
 
 // href: the write-up on devpost. app: the thing itself, live
 export const VAYU = { href: 'https://devpost.com/software/vayu-ro0jfd', domain: 'devpost.com', app: 'https://vayu.soumik.design' };

@@ -1,7 +1,9 @@
 // orbit: six letters, six squares, five ink and one gold, in a loose orbit under the name's place. as files land one
 // peels off, drops, and at impact is its letter, heavy and low, then springs up and thins. the last two or three swing
 // round each other. the gold goes last: stem, bloom, and that sets the word hopping.
-window.__boot.take({ minMs: 1700, outroMs: 1900, mount({ root, svg, NS, B }) {
+// they're made of the garden's pixels, so they shed them: a square drops a tail of crumbs the faster it goes, a landing
+// kicks a few up off the line, and the bloom throws its own colours. a cursor pulls the whole ring its way, a press jolts it.
+window.__boot.take({ mount({ root, svg, NS, B }) {
   const clamp = B.clamp, R = B.reduced, INK = '#1f1d1b', GOLD = '#ffc93c', TAU = Math.PI * 2, say = B.kit.whisper(root);
   const cv = root.appendChild(document.createElement('canvas')); cv.className = 'b-full'; cv.setAttribute('aria-hidden', 'true');   // over the word: a square in the air is in front
   const x = cv.getContext('2d');
@@ -38,6 +40,32 @@ window.__boot.take({ minMs: 1700, outroMs: 1900, mount({ root, svg, NS, B }) {
   const ring = [], byL = [];                               // squares in orbit, in order round it; squares that have left, by letter
   let theta = -1.9, spin = 0, aim = 0, beat = 0, flat = .9, sm = 0, lastT = -1e9, trade = 0, mine = 0;
   const wrap = a => a - TAU * Math.round(a / TAU);
+
+  // ---- crumbs. each square remembers where it was (a spot every 26 ms); the faster it goes, the bigger what it leaves
+  const GAP = 26, TAILS = [[1, .46], [2, .34], [3, .24], [4, .16], [5, .1]];
+  const remember = (k, m, px, py) => { const h = k.h || (k.h = []); if (m - (k.hm ?? -1e9) >= GAP) { k.hm = m; h.unshift(px, py); if (h.length > 12) h.length = 12; } };
+  function tail(k, px, py, size) {
+    const h = k.h; if (!h || h.length < 4) return;
+    const go = clamp((Math.hypot(px - h[2], py - h[3]) * u / GAP - .1) / .5);          // standing still, nothing trails
+    if (go > .04) for (const [i, f] of TAILS) if (h.length > i * 2 + 1) block(h[i * 2], h[i * 2 + 1], size * f * go);
+  }
+  // what a landing kicks up: out along the line and back down onto it, gone in a third of a second
+  const KICK = [[-.62, -.95], [-.98, -.5], [-.3, -.62], [.34, -.7], [.66, -1.02], [1.02, -.46]];
+  function kick(cx, half, t) {
+    if (t > 380) return;
+    const o = t / 380, s = 58 * (1 - o * o);
+    for (const [kx, ky] of KICK) block(cx + kx * (half + 1.05 * t * (1 - o * .35)), Math.min(-8, ky * 1.5 * t + .0042 * t * t), s * (.7 + .3 * Math.abs(kx)));
+  }
+  const PETAL = ['#ffc93c', '#f08c1a', '#ffc93c', '#1f8a3a'];
+  function petals(cx, cy, t) {
+    if (t < 0 || t > 520) return;
+    const o = t / 520, r = 190 + 330 * (1 - (1 - o) ** 3), s = 66 * (1 - o) ** 1.2;
+    for (let i = 0; i < 8; i++) { const a = TAU * (i + .5) / 8, far = i % 2 ? .8 : 1; x.fillStyle = PETAL[i % 4]; block(cx + Math.cos(a) * r * far, cy + Math.sin(a) * r * far, s * (i % 2 ? .7 : 1)); }
+  }
+  // the cursor: the ring leans to it on a soft spring, and a press jolts every square outward
+  let mx = null, my = 0, lx = 0, ly = 0, lvx = 0, lvy = 0;
+  root.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mx = e.clientX; my = e.clientY; } });
+  root.addEventListener('pointerdown', () => { spin += 5; for (const k of ring) { k.vr += 2.6; k.vs += 5; } });
 
   function join(k) {
     if (k.in) return; k.in = true;
@@ -157,11 +185,16 @@ window.__boot.take({ minMs: 1700, outroMs: 1900, mount({ root, svg, NS, B }) {
       const t = m - k.T - k.land;
       if (L === 4) flower(t); else letter(L, t, m - waveAt - (Math.abs(L - 4) - 1) * 55);
     }
+    for (let L = 0; L < 6; L++) {
+      const k = byL[L], t = k ? m - k.T - k.land : -1; if (t < 0) continue;
+      x.fillStyle = L === 4 ? GOLD : INK; kick(MASS[L].cx, (MASS[L].x1 - MASS[L].x0) * .3, t);
+      if (L === 4) petals(HX, HY, t - 440);
+    }
     for (const k of q) {
       if (!k.in || (k.T !== null && m - k.T >= k.land)) continue;
       x.fillStyle = k.i === 4 ? GOLD : INK;
-      if (k.T === null) { const s = side * Math.max(0, k.s), p = stretch(k.vx, k.vy, .16, .3); block(k.x, k.y, s * (1 + p), s * (1 - p)); continue; }
-      const f = flight(k, m - k.T); block(f.x, f.y, f.w, f.h);
+      if (k.T === null) { const s = side * Math.max(0, k.s), p = stretch(k.vx, k.vy, .16, .3); remember(k, m, k.x, k.y); tail(k, k.x, k.y, s); block(k.x, k.y, s * (1 + p), s * (1 - p)); continue; }
+      const f = flight(k, m - k.T); remember(k, m, f.x, f.y); tail(k, f.x, f.y, side); block(f.x, f.y, f.w, f.h);
     }
   }
 
@@ -186,10 +219,11 @@ window.__boot.take({ minMs: 1700, outroMs: 1900, mount({ root, svg, NS, B }) {
   }
 
   let prevT = 0, mDone = null;
+  const outroMs = B.outroMs || OUT, outScale = OUT / outroMs, earlyGo = Math.min(B.minMs || 1000, 420);
   return { render(s) {
     say(s);
-    d = Math.min(devicePixelRatio || 1, 3); box = s.box; u = box.unit;
-    const w = Math.round(innerWidth * d), h = Math.round(innerHeight * d);
+    d = Math.min(devicePixelRatio || 1, B.lowEnd ? 2 : 3); box = s.box; u = box.unit;
+    const w = Math.round(s.W * d), h = Math.round(s.H * d);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, w, h);
 
@@ -198,12 +232,18 @@ window.__boot.take({ minMs: 1700, outroMs: 1900, mount({ root, svg, NS, B }) {
     const mid = Math.min(Math.max(s.H * .57, base + radPx * 1.06 + sidePx / 2 + 24), s.H - radPx * 1.05 - sidePx / 2 - 14);
     side = sidePx / u; rad = radPx / u; cx = (s.W / 2 - box.x) / u - 4; cy = (mid - box.y) / u - 751;
 
-    // my own clock: a touch brisker on a fast visit, and after the last byte it is core's `since`
+    if (!R && mx !== null) {                                // as far as a third of its own size, no further
+      const h = Math.min(32, Math.max(0, s.t - prevT)) / 1000, dx = mx - s.W / 2, dy = my - mid, far = Math.hypot(dx, dy) || 1, reach = Math.min(radPx * .34, far * .22);
+      lvx += (46 * (dx / far * reach - lx) - 9 * lvx) * h; lvy += (46 * (dy / far * reach - ly) - 9 * lvy) * h; lx += lvx * h; ly += lvy * h;
+      cx += lx / u; cy += ly / u;
+    }
+
+    // my own clock: scaled so the full landing + bloom finishes cleanly right before core lifts
     const dt = Math.max(0, s.t - prevT); prevT = s.t;
     if (s.done && mDone === null) mDone = mine;
-    mine = s.done ? mDone + s.since : mine + Math.min(dt, 400) * (s.quick ? 1.5 : 1);
+    mine = s.done ? mDone + s.since * outScale : mine + Math.min(dt, 400) * (s.quick ? 1.5 : 1);
 
-    const final = s.done && s.since >= (R ? 230 : OUT - 40);
+    const final = s.done && s.since >= (R ? 230 : outroMs - 40);
     cv.style.opacity = final ? 0 : 1;
     if (final) return rest();
     // on the way, a letter for every file that lands; the gold and the k wait for the last one
@@ -219,7 +259,7 @@ window.__boot.take({ minMs: 1700, outroMs: 1900, mount({ root, svg, NS, B }) {
       if (n >= 6) continue;
       const done = mDone !== null && sm >= mDone;
       // fast visit, or all in: an even cascade, tightened only if the clock needs it
-      const go = done || s.quick && sm >= 1000
+      const go = done || s.quick && sm >= earlyGo
         ? (!done || sm >= mDone) && sm >= lastT + (done ? clamp((mDone + OUT - TAIL - lastT) / (6 - n), 50, 150) : 150) - 1
         : !s.done && n < landed && sm >= 1250 && sm - lastT >= 260;
       if (go) leave(sm, ORDER[n]);

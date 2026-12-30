@@ -79,6 +79,7 @@ const STOPS = LINE.slice(1, 5), TRAINS = ['11:49', '11:59', '12:09'];
 
 <script>
   import { lineGL, STATIONS, LOOKS } from './line-gl';
+  import { getDeviceProfile } from '../../../../../js/device.js';
   import { speed, still, onScreen } from '../spring';
   import { feel } from '../../../../../js/feel.js';
 
@@ -87,7 +88,9 @@ const STOPS = LINE.slice(1, 5), TRAINS = ['11:49', '11:59', '12:09'];
     const box = $<HTMLElement>('.ln3-in'), cv = $<HTMLCanvasElement>('canvas'), ball = $<HTMLButtonElement>('.ln3-ball'), name = $('[data-name]'), sub = $('[data-sub]'), count = $('[data-n]'), chat = $<HTMLElement>('.ln3-chat'), says = [...chat.children] as HTMLElement[], labels = [...fig.querySelectorAll<HTMLElement>('.ln3-names span')], sw = [...fig.querySelectorAll<HTMLButtonElement>('[data-go]')];
     const names = labels.map((l) => l.textContent!), END = STATIONS[3], calm = still();
     const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
-    let gl: ReturnType<typeof lineGL> = null, seen = false, W = 0, H = 0, raf = 0, last = 0, q = 1, slow = 0, sharp = 0, polish = 0;
+    // a weak phone starts a step softer and settles with two looks, not six
+    const weak = getDeviceProfile().lowEnd, looks = weak ? 2 : LOOKS;
+    let gl: ReturnType<typeof lineGL> = null, seen = false, W = 0, H = 0, raf = 0, last = 0, q = weak ? .75 : 1, slow = 0, sharp = 0, polish = 0;
     // everything that moves, each with its own spring: value, speed, aim, stiffness, damping
     const m = { s: [0, 0, 0, 120, 19], cam: [0, 0, 0, 34, 11.5], away: [1, 0, 1, 16, 8], ball: [0, 0, 0, 210, 17], train: [-260, 0, -260, 0, 0] } as Record<string, number[]>;
     let trainT = -1, trainFrom = 0, trainTo = 0, held = false, at = 0, near = 0, mode = 'ask', run = 0, mine = false;
@@ -101,7 +104,7 @@ const STOPS = LINE.slice(1, 5), TRAINS = ['11:49', '11:59', '12:09'];
           const y = Math.min(b - 26, floor - 32), w = l.offsetWidth / 2 + 16, x = Math.max(w, Math.min(W - w, a)); floor = y; l.style.transform = `translate3d(${x}px,${y}px,0) translate(-50%,-100%)`; l.style.setProperty('--h', `${b - y - 5}px`); l.style.setProperty('--o', `${a - x}px`); }); }
     }
     // at rest it's drawn a few more times, a hair apart, one a frame
-    function rest(n = 0) { paint(true, n); if (n + 1 < LOOKS) polish = requestAnimationFrame(() => rest(n + 1)); }
+    function rest(n = 0) { paint(true, n); if (n + 1 < looks) polish = requestAnimationFrame(() => rest(n + 1)); }
     const sit = () => { cancelAnimationFrame(polish); if (!raf) rest(); };
     function step(now: number) {
       const gap = now - last, dt = Math.min(.034, gap / 1000); last = now; let busy = held;

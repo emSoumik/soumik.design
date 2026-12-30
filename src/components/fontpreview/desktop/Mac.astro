@@ -89,7 +89,7 @@ const dmg = (await latestDmg()) ?? DMG;
 
           <div class="m-win m-about" data-win="about" role="group" aria-label="About Font Preview">
             <div class="m-lights" data-grab><button type="button" data-do="a-close" aria-label="Close About Font Preview"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.6 3.6l4.8 4.8M8.4 3.6 3.6 8.4"/></svg></button><i></i><i></i></div>
-            <img src="/assets/work/font-preview/icon-light.webp" alt="" width="96" height="96" draggable="false" />
+            <img src="/assets/work/font-preview/icon-light.webp" alt="" width="96" height="96" loading="lazy" draggable="false" />
             <b>Font Preview</b>
             <p>Free, open source, MIT</p>
             <a href={dmg} target={dmg.endsWith('.dmg') ? undefined : '_blank'} rel="noopener" data-dl><span data-lab>Download for Mac</span></a>
@@ -115,7 +115,7 @@ const dmg = (await latestDmg()) ?? DMG;
           <div class="m-dock" data-dock-bar role="group" aria-label="Dock">
             <div class="m-plate"></div>
             <button type="button" data-dock="Finder" data-run aria-label="Finder"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><clipPath id="m-fc"><rect width="48" height="48" rx="11"/></clipPath></defs><g clip-path="url(#m-fc)"><path fill="#f2f6fc" d="M0 0h48v48H0z"/><path d="M0 0h27c-4 8-6 16-6.300 25H26c-.2 8 .5 15 2.500 23H0z" fill="#2f86f6"/><path d="M27 0c-4 8-6 16-6.300 25H26c-.2 8 .5 15 2.500 23M14 14v6M34 14v6M10 31c8 7.500 20 7.500 28 0" fill="none" stroke="#14243f" stroke-width="2.300" stroke-linecap="round"/></g></svg></button>
-            <button type="button" data-dock="app" aria-label="Font Preview"><img src="/assets/work/font-preview/icon-light.webp" alt="" width="96" height="96" draggable="false" /></button>
+            <button type="button" data-dock="app" aria-label="Font Preview"><img src="/assets/work/font-preview/icon-light.webp" alt="" width="96" height="96" loading="lazy" draggable="false" /></button>
             <span class="m-sep" aria-hidden="true"></span>
             <button type="button" data-dock="Downloads" aria-label="Downloads"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M3 12a5 5 0 0 1 5-5h10l5 5h17a5 5 0 0 1 5 5v20a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5z" fill="#2a5bd7"/><path d="M3 19h42v18a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5z" fill="#6d9cff"/><path d="M24 24v10M19.500 30l4.500 4.500 4.500-4.500" fill="none" stroke="#1d46b3" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <button type="button" data-dock="Trash" aria-label="Trash"><svg viewBox="0 0 48 48" aria-hidden="true"><g class="m-junk"><path d="m13 12 8-6 6 7z" fill="#ffd04a"/><path d="m23 13 7-8 6 8z" fill="#fff" stroke="#b9bcc4"/></g><path d="M8 13h32l-3.500 28a4 4 0 0 1-4 3.500h-17a4 4 0 0 1-4-3.500z" fill="#e9ebf0" stroke="#9ea3ad" stroke-width="1.400"/><path d="m16 18 2 21M24 18v21M32 18l-2 21M10 25l27.500 0M11 33h26" stroke="#b6bac4" stroke-width="1.500" fill="none"/><rect x="6.500" y="10.500" width="35" height="4.500" rx="2.250" fill="#fff" stroke="#9ea3ad" stroke-width="1.400"/></svg></button>
