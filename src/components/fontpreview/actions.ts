@@ -1,22 +1,45 @@
 // the page's plain buttons, on both layouts: copy the command or the agent prompt, send the link to a mac, and the
 // format stickers that open their file in whichever demo is showing
-import { INSTALL, AGENT, FONTS_CSS } from './data';
+import { INSTALL, AGENT } from './data';
 import { latestDmg } from './latest';
 
 const TEXT: Record<string, string> = { install: INSTALL, agent: AGENT };
 
-// the demo's fonts, asked for only once a demo is near, and never before the page has loaded: hundreds of KB of
-// specimens mustn't race the headline. resolves once the stylesheet is in (or failed)
-let fonts: Promise<void> | undefined;
-export const loadFonts = () => (fonts ??= new Promise<void>((done) => {
-  const add = () => {
-    const l = document.createElement('link');
-    l.rel = 'stylesheet'; l.href = FONTS_CSS;
-    l.onload = l.onerror = () => done();
-    document.head.append(l);
-  };
-  if (document.readyState === 'complete') add(); else addEventListener('load', () => setTimeout(add), { once: true });
-}));
+const FAMILY_QUERY: Record<string, string> = {
+  Geist: 'Geist:wght@100..900',
+  'Instrument Serif': 'Instrument+Serif:ital@0;1',
+  Fraunces: 'Fraunces:ital,opsz,wght@0,9..144,100..900',
+  'JetBrains Mono': 'JetBrains+Mono:wght@100..800',
+  'Tiro Devanagari Hindi': 'Tiro+Devanagari+Hindi:ital@0;1',
+  'Bricolage Grotesque': 'Bricolage+Grotesque:opsz,wght@12..96,200..800',
+  Caprasimo: 'Caprasimo',
+  'Space Mono': 'Space+Mono:ital,wght@0,400;0,700;1,400;1,700',
+};
+const loaded = new Map<string, Promise<void>>();
+const afterLoad = (fn: () => void) => {
+  if (document.readyState === 'complete') fn();
+  else addEventListener('load', () => setTimeout(fn), { once: true });
+};
+
+// load each demo specimen font on demand so visiting the page doesn't pull all eight variable families up front
+export const loadFont = (family: string): Promise<void> => {
+  const q = FAMILY_QUERY[family];
+  if (!q) return Promise.resolve();
+  let p = loaded.get(family);
+  if (!p) {
+    p = new Promise<void>((done) => afterLoad(() => {
+      const l = document.createElement('link');
+      l.rel = 'stylesheet'; l.href = `https://fonts.googleapis.com/css2?family=${q}&display=swap`;
+      l.onload = l.onerror = () => done();
+      document.head.append(l);
+    }));
+    loaded.set(family, p);
+  }
+  return p;
+};
+
+// warm only the opening demo font on view; the remaining families load as they are selected
+export const loadFonts = () => loadFont('Geist');
 
 async function copy(text: string) {
   try { await navigator.clipboard.writeText(text); return true; } catch {}
@@ -30,8 +53,25 @@ async function copy(text: string) {
 }
 
 export function actions(root: HTMLElement) {
-  // a release newer than this build: point every download at it
-  latestDmg().then((url) => url && root.querySelectorAll<HTMLAnchorElement>('[data-dl]').forEach((a) => { a.href = url; a.removeAttribute('target'); }));
+  // check for a newer release lazily on download intent or idle (never during prerender or initial load)
+  let checked = false;
+  const checkDmg = () => {
+    if (checked || document.prerendering) return;
+    checked = true;
+    latestDmg().then((url) => url && root.querySelectorAll<HTMLAnchorElement>('[data-dl]').forEach((a) => { a.href = url; a.removeAttribute('target'); }));
+  };
+  const arm = (e: Event) => { if ((e.target as Element | null)?.closest?.('[data-dl]')) checkDmg(); };
+  root.addEventListener('pointerenter', arm, { capture: true, passive: true });
+  root.addEventListener('focusin', arm, { capture: true, passive: true });
+  root.addEventListener('touchstart', arm, { capture: true, passive: true });
+  afterLoad(() => {
+    const schedule = () => {
+      if ('requestIdleCallback' in window) requestIdleCallback(checkDmg, { timeout: 4000 });
+      else setTimeout(checkDmg, 2500);
+    };
+    if (document.prerendering) document.addEventListener('prerenderingchange', schedule, { once: true });
+    else schedule();
+  });
   const say = root.querySelector<HTMLElement>('[data-page-say]');
   const flash = (b: HTMLElement, words: string) => {
     const lab = b.querySelector<HTMLElement>('[data-lab]') ?? b;

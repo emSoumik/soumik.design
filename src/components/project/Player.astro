@@ -13,8 +13,8 @@
 import { playerMarkup } from '../../../js/player/markup.js';
 // the controls are in the page's html, so their css is in the page's css: added by script, they sat unstyled until it ran
 import '../../../js/player/player.css';
-interface Props { src: string; small?: string; poster: string; label: string; duration: number; chapters: [number, string][]; caption?: string; lead?: string; expand?: boolean; autoplay?: boolean }
-const { src, small, poster, label, duration, chapters, caption, lead, expand = false, autoplay = false } = Astro.props;
+interface Props { src: string; small?: string; poster: string; label: string; duration: number; chapters: [number, string][]; caption?: string; lead?: string; expand?: boolean; autoplay?: boolean; eager?: boolean }
+const { src, small, poster, label, duration, chapters, caption, lead, expand = false, autoplay = false, eager = false } = Astro.props;
 // the still is a picture under the video, not its poster: it's found while the html is still arriving, at the size
 // it's drawn. renditions sit beside the file (name.720, name.1100), the file itself being 1600 wide
 const still = poster.replace(/\.\w+$/, ''), set = (ext: string) => `${still}.720.${ext} 720w, ${still}.1100.${ext} 1100w, ${still}.${ext} 1600w`;
@@ -26,7 +26,7 @@ const id = `pl-${Math.abs([...src].reduce((h, c) => (h * 31 + c.charCodeAt(0)) |
     <div class="pl-frame fp" data-fp="case" tabindex="0" role="group" aria-label={`${label} Space plays or pauses, the arrow keys skip, M turns the sound on, F is full screen.`}>
       <span class="pl-dark" aria-hidden="true"><i></i></span>
       <div class="pl-box">
-        <picture><source type="image/avif" srcset={set('avif')} sizes={sizes} /><img class="pl-still" src={poster} srcset={set('webp')} sizes={sizes} width="1600" height="900" alt="" fetchpriority="high" decoding="async" /></picture>
+        <picture><source type="image/avif" srcset={set('avif')} sizes={sizes} /><img class="pl-still" src={poster} srcset={set('webp')} sizes={sizes} width="1600" height="900" alt="" loading={eager ? undefined : 'lazy'} fetchpriority={eager ? 'high' : undefined} decoding="async" /></picture>
         <video playsinline muted preload="none" aria-hidden="true"></video>
         <span class="pl-shade" aria-hidden="true"></span>
       </div>

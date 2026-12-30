@@ -42,23 +42,37 @@ const A = '/assets/work/whyclub/';
       const v = film.querySelector('video')!, c = film.querySelector('canvas')!;
       // the film is painted through a canvas: a bare video gets its greys lifted by the browser and shows as a box
       const g = c.getContext('2d')!;
-      let f = 0;
-      const draw = () => {
+      const rvfc = 'requestVideoFrameCallback' in v;
+      let f = 0, alive = false;
+      const paint = () => {
         if (v.readyState > 1) {
           g.drawImage(v, 0, 0, c.width, c.height);
           film.classList.add('playing');
         }
-        f = requestAnimationFrame(draw);
+      };
+      const draw = () => {
+        if (!alive) return;
+        paint();
+        if (rvfc) f = (v as any).requestVideoFrameCallback(draw);
+        else f = requestAnimationFrame(draw);
       };
       // the poster stays until there's a frame, and for good under reduced motion
-      const stop = () => { cancelAnimationFrame(f); v.pause(); };
-      const play = () => { if (still.matches) return; stop(); v.muted = true; v.play().catch(() => {}); draw(); };
+      const stop = () => {
+        alive = false;
+        if (f) { if (rvfc) (v as any).cancelVideoFrameCallback(f); else cancelAnimationFrame(f); f = 0; }
+        v.pause();
+      };
+      const play = () => {
+        if (still.matches || document.hidden) return;
+        stop(); alive = true; v.muted = true; v.play().catch(() => {}); draw();
+      };
       return [film.dataset.k!, { play, stop }];
     }));
     let on = false, own = false, turn = 0;
     const now = () => root.dataset.what!;
     const show = (k: string) => { root.dataset.what = k; for (const n in films) if (n !== k || !on) films[n].stop(); if (on) films[k].play(); };
     const play = () => { on = true; show(now()); clearTimeout(turn); if (!own && !still.matches && now() === 'bag') turn = window.setTimeout(() => { own = true; show('wishlist'); root.dispatchEvent(new CustomEvent('moved', { detail: 'wishlist' })); }, 5200); };
+    document.addEventListener('visibilitychange', () => { if (!on) return; if (document.hidden) { for (const n in films) films[n].stop(); } else films[now()].play(); });
     root.addEventListener('beat', play);
     root.addEventListener('set', (e) => { own = true; clearTimeout(turn); show((e as CustomEvent).detail); });
     root.addEventListener('rest', () => { on = false; clearTimeout(turn); for (const n in films) films[n].stop(); });

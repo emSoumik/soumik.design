@@ -130,7 +130,7 @@ export function cars(par, { W, mob, reduced, nose: x0 }) {
     const car = el.appendChild(mk('div', 'nw-tr-car', `left:${i * pitch * AP}px;top:0;width:${cw * AP}px;height:${CH * AP}px`));
     // a car's sprites share one frame: the gap's columns to its left (the gangway) and PAD rows above the roof
     const fw = gap + cw, fh = PAD + CH, ox = gap, oy = PAD, home = c => Object.assign(c.style, { left: -gap * AP + 'px', top: -PAD * AP + 'px' });
-    const G = sprite(fw, fh), P = sprite(fw, fh), WS = sprite(fw, fh), AS = sprite(fw, fh), B = sprite(fw, fh);
+    const G = sprite(fw, fh), P = cabL ? sprite(fw, fh) : null, WS = sprite(fw, fh), AS = sprite(fw, fh), B = sprite(fw, fh);
     const lit = [...xs.map(x => [x, 4]), ...L.d.flatMap(x => [[x + 1, 2], [x + 4, 2]])];
 
     // ---- the interiors: the lit panes in warm, and in amber (the amber fades in over the warm), a few people sat in them
@@ -199,9 +199,11 @@ export function cars(par, { W, mob, reduced, nose: x0 }) {
 
     // ---- layers: the running gear, the pantograph, then the body that lifts (interiors, the dimming panes, the walker,
     // the body over all)
-    [G, P, WS, AS, B].forEach(s => home(s.c));
+    [G, WS, AS, B].forEach(s => home(s.c));
+    if (P) home(P.c);
     const bd = mk('div', 'bd', `left:0;top:0;width:${cw * AP}px;height:${CH * AP}px`);
-    car.append(P.c, bd, G.c);
+    if (P) car.append(P.c, bd, G.c);
+    else car.append(bd, G.c);
     bd.append(WS.c, AS.c);
     bodies.push(bd); cs.push(car);
     if (!reduced) {

@@ -90,15 +90,29 @@ export function drawBloom(ctx, kind, x, y, size, a = 1, t = 0, spin = 0) {
   ctx.restore();
 }
 
-// a point of light: a seed, a firefly, a star's glow
+const glowSprites = new Map();
+function glowSprite(rgb) {
+  const key = rgb.join(',');
+  let cv = glowSprites.get(key);
+  if (cv) return cv;
+  const S = 32, h = S / 2;
+  cv = document.createElement('canvas'); cv.width = cv.height = S;
+  const g2 = cv.getContext('2d'), gr = g2.createRadialGradient(h, h, 0, h, h, h);
+  const [R, G, B] = rgb.map(v => Math.round(v * 255));
+  gr.addColorStop(0, `rgba(${R},${G},${B},1)`);
+  gr.addColorStop(.25, `rgba(${R},${G},${B},.35)`);
+  gr.addColorStop(1, `rgba(${R},${G},${B},0)`);
+  g2.fillStyle = gr; g2.fillRect(0, 0, S, S);
+  glowSprites.set(key, cv);
+  return cv;
+}
+// a point of light: a seed, a firefly, a star's glow (blits cached radial sprite instead of allocating a gradient per seed)
 export function drawGlow(ctx, x, y, r, rgb, a = 1) {
   if (a <= .004) return;
-  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-  const [R, G, B] = rgb.map(v => Math.round(v * 255));
-  g.addColorStop(0, `rgba(${R},${G},${B},${a})`);
-  g.addColorStop(.25, `rgba(${R},${G},${B},${a * .35})`);
-  g.addColorStop(1, `rgba(${R},${G},${B},0)`);
-  ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  const prev = ctx.globalAlpha;
+  ctx.globalAlpha = a;
+  ctx.drawImage(glowSprite(rgb), x - r, y - r, r * 2, r * 2);
+  ctx.globalAlpha = prev;
 }
 
 export const ease = v => 1 - Math.pow(1 - Math.min(1, Math.max(0, v)), 3);

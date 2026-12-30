@@ -153,15 +153,14 @@ export function mountWork(section) {
       if (dead || !seen.has(v) || document.hidden) return;
       v.preload = 'auto';
       if (n === 'fast' || v.readyState >= 4 || v.dataset.ptTime) { playClip(v); return; }
-      v.addEventListener('canplaythrough', () => { if (!dead && seen.has(v) && !document.hidden) playClip(v); }, { once: true });
-      v.load();
+      if (!v._cpt) {
+        v._cpt = true;
+        v.addEventListener('canplaythrough', () => { v._cpt = false; if (!dead && seen.has(v) && !document.hidden) playClip(v); }, { once: true });
+        v.load();
+      }
     }, n === 'fast' ? 160 * (++staggerN % 3) : v.readyState >= 4 ? 0 : 700);
   };
-  // whose turn it is to download. <video> has no fetchpriority, so the order is kept here: nothing else is fetched while a
-  // clip on screen is still coming, and one you've left half fetched gives the line up. it starts over from its still,
-  // mostly out of the browser's cache, when you come back
   const near = new Set();
-  // all of it is here, or the browser has stopped by itself. "can play through" comes far too early to go by
   const got = (v) => {
     if (v.error || v.networkState === 3) return true;
     const b = v.buffered;
@@ -169,7 +168,7 @@ export function mountWork(section) {
   };
   let next = null, down = true, lastY = scrollY;
   const letGo = (v) => {
-    if (v.preload !== 'auto' || got(v)) return;
+    if (v.preload !== 'auto' || got(v) || v.readyState >= 2) return;
     v._bare = false;
     stillOf(v)?.classList.remove('is-off');
     v.preload = 'none'; v.load();
@@ -180,18 +179,38 @@ export function mountWork(section) {
     if ([...seen].some((v) => !got(v))) { clips.forEach((v) => { if (!seen.has(v)) letGo(v); }); next = null; return; }
     if (next && near.has(next) && !got(next)) return;
     const mid = innerHeight / 2;
-    const far = (v) => { const b = v.getBoundingClientRect(), d = b.top + b.height / 2 - mid; return (d > 0) === down ? Math.abs(d) : Math.abs(d) + 1e5; };
-    next = [...near].filter((v) => !seen.has(v) && !got(v)).sort((a, b) => far(a) - far(b))[0] || null;
+    const candidates = [...near].filter((v) => !seen.has(v) && !got(v));
+    if (!candidates.length) { next = null; return; }
+    let best = null, bestScore = Infinity;
+    for (const v of candidates) {
+      const b = v.getBoundingClientRect(), d = b.top + b.height / 2 - mid;
+      const score = (d > 0) === down ? Math.abs(d) : Math.abs(d) + 1e5;
+      if (score < bestScore) { bestScore = score; best = v; }
+    }
+    next = best;
     if (next) next.preload = 'auto';
   };
   const clips = [...host.querySelectorAll('video')];
+  const nearIO = 'IntersectionObserver' in window ? new IntersectionObserver((es) => {
+    for (const e of es) { if (e.isIntersecting) near.add(e.target); else near.delete(e.target); }
+    turn();
+  }, { rootMargin: '80% 0px' }) : null;
+  const seenIO = 'IntersectionObserver' in window ? new IntersectionObserver((es) => {
+    for (const e of es) {
+      if (e.isIntersecting) seen.add(e.target); else seen.delete(e.target);
+      run(e.target);
+    }
+    turn();
+  }, { threshold: 0.35 }) : null;
+  if (nearIO) cleanups.push(() => nearIO.disconnect());
+  if (seenIO) cleanups.push(() => seenIO.disconnect());
   clips.forEach((v) => {
-    v._posterImg = v.parentElement.querySelector('.wk-still img');   // the page transition draws it when there's no frame yet
+    v._posterImg = v.parentElement.querySelector('.wk-still img');
     v.addEventListener('playing', () => bare(v));
     ['progress', 'suspend', 'canplaythrough'].forEach((e) => v.addEventListener(e, turn));
     v.addEventListener('error', turn, true);
-    observe(v, (on) => { if (on) near.add(v); else near.delete(v); turn(); }, { rootMargin: '80% 0px' });
-    observe(v, (on) => { if (on) seen.add(v); else seen.delete(v); run(v); turn(); }, { threshold: 0.35 });
+    if (nearIO && seenIO) { nearIO.observe(v); seenIO.observe(v); }
+    else { near.add(v); seen.add(v); run(v); }
   });
   cleanups.push(mountVayuFilm($('#work-vayu'), { read: cases.includes('vayu') ? '/projects/vayu/' : '' }));
   // "then built." turns to "then shipped." once the opener lands (ship.js)

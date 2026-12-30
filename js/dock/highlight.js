@@ -14,7 +14,7 @@ export function dockGlide(dock, stops, me) {
     const jump = !at || !glide;
     if (jump) hl.style.transitionProperty = 'opacity';
     hl.style.clipPath = clip;
-    if (jump) { void hl.offsetWidth; hl.style.transitionProperty = ''; }
+    if (jump) requestAnimationFrame(() => { hl.style.transitionProperty = ''; });
     at?.classList.remove('lit');
     at = el;
     el.classList.add('lit'); // the hairlines beside it step back

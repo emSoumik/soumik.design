@@ -85,8 +85,7 @@ function createSwitch(stage, onSelect) {
     bApp.tabIndex = active === 'app' ? 0 : -1;
     bFilm.tabIndex = active === 'film' ? 0 : -1;
     if (instant) {
-      void seg.offsetWidth;
-      seg.classList.remove('is-instant');
+      requestAnimationFrame(() => seg.classList.remove('is-instant'));
     }
   };
 
@@ -717,9 +716,9 @@ export function mountVayuFilm(art, { read = '' } = {}) {
   // the film's own still comes when a hand comes near the switch, not with the page
   const warm = () => { v.poster ||= POSTER; player?.load(); };
   for (const t of [sw.el, stage]) {
-    t.addEventListener('pointerenter', warm);
-    t.addEventListener('touchstart', warm, { passive: true });
-    t.addEventListener('focusin', warm);
+    t.addEventListener('pointerenter', warm, { once: true });
+    t.addEventListener('touchstart', warm, { passive: true, once: true });
+    t.addEventListener('focusin', warm, { once: true });
   }
 
   v.addEventListener('ended', async () => {
@@ -841,10 +840,10 @@ const STYLE = `
 .vyf-seg.is-ready:not(.is-instant) .vyf-ink { transition: clip-path 280ms ${OUT}; }
 .vyf-seg + .wk-cap { margin-top: 14px; }
 .vyf-pp { display: grid; width: 12px; height: 12px; flex: none; }
-.vyf-seg .vyf-pp svg { grid-area: 1 / 1; width: 12px; height: 12px; transition: opacity 160ms ease, transform 220ms ${EASE}, filter 160ms ease; }
+.vyf-seg .vyf-pp svg { grid-area: 1 / 1; width: 12px; height: 12px; transition: opacity 160ms ease, transform 220ms ${EASE}; }
 .vyf-pp svg:first-child { translate: .5px 0; }
-.vyf-pp svg + svg, .vyf-seg[data-playing] .vyf-pp svg:first-child { opacity: 0; transform: scale(.6); filter: blur(2px); }
-.vyf-seg[data-playing] .vyf-pp svg + svg { opacity: 1; transform: none; filter: none; }
+.vyf-pp svg + svg, .vyf-seg[data-playing] .vyf-pp svg:first-child { opacity: 0; transform: scale(.6); }
+.vyf-seg[data-playing] .vyf-pp svg + svg { opacity: 1; transform: none; }
 
 /* inline stage film card: .vfs stays unclipped so tooltips and mobile chapter sheet never cut off */
 .wk-stage[data-vy-mode="app"] { cursor: pointer; }
@@ -866,8 +865,10 @@ const STYLE = `
   opacity: 0;
   transition: opacity 240ms ${EASE};
 }
-.vfs:has(.vyf-ui:is(.awake, :not(.playing), .scrub, .menu, :has(.fp-bar :focus-visible))) .vyf-shade,
-.vfa-stage:has(.vyf-ui:is(.awake, :not(.playing), .scrub, .menu, :has(.fp-bar :focus-visible))) .vyf-shade { opacity: 1; }
+.vfs:has(.vyf-ui:is(.awake, :not(.playing), .scrub, .menu)) .vyf-shade,
+.vfs:has(.fp-bar :focus-visible) .vyf-shade,
+.vfa-stage:has(.vyf-ui:is(.awake, :not(.playing), .scrub, .menu)) .vyf-shade,
+.vfa-stage:has(.fp-bar :focus-visible) .vyf-shade { opacity: 1; }
 
 /* the shared player's layer (js/player/player.css) as the card's, the big film's and full screen's overlay */
 .vyf-ui {
@@ -951,7 +952,8 @@ const STYLE = `
 .vyf-fs-frame { position: relative; width: min(100dvw, 100dvh * 16 / 9); aspect-ratio: 16 / 9; }
 .vyf-fs-pic { position: absolute; inset: 0; overflow: hidden; background: #000; cursor: pointer; }
 .vyf-fs-pic video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
-.vyf-fs-frame:has(.vyf-ui:is(.awake, :not(.playing), .scrub, .menu, :has(.fp-bar :focus-visible))) .vyf-shade { opacity: 1; }
+.vyf-fs-frame:has(.vyf-ui:is(.awake, :not(.playing), .scrub, .menu)) .vyf-shade,
+.vyf-fs-frame:has(.fp-bar :focus-visible) .vyf-shade { opacity: 1; }
 .vyf-fs-frame:has(.vyf-ui.playing:not(.awake)) .vyf-fs-pic { cursor: none; }
 @media (max-width: 520px) {
   .vfa-meta strong { display: none; }

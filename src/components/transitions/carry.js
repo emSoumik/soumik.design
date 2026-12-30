@@ -12,7 +12,7 @@
 //   data-pt-word           words that lie over the picture
 // plain es5 in a string: it's inlined in the head, before the first frame
 var carry = (function () {
-  var root = document.documentElement, NAME = 'pt-pic', EASE = 'cubic-bezier(.19, 1, .22, 1)', MS = 480;
+  var root = document.documentElement, NAME = 'pt-pic', EASE = 'cubic-bezier(.19, 1, .22, 1)', MS = 420;
   function box(el) { var r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }
   function onScreen(r) { return r.w >= 8 && r.y + r.h > 24 && r.y < innerHeight - 24 && r.x + r.w > 0 && r.x < innerWidth; }
   // the first one that's laid out here (a page can have one for a laptop and one for a phone)
@@ -45,10 +45,10 @@ var carry = (function () {
       var all = el.querySelectorAll('video'), v = null, night = root.dataset.theme === 'dark';
       for (var i = 0; i < all.length; i++) if (all[i].offsetWidth && all[i].readyState >= 2) v = all[i];
       if (!v) return null;
-      var W = 480, H = 300, c = document.createElement('canvas'); c.width = W; c.height = H;
+      var W = 96, H = 60, c = document.createElement('canvas'); c.width = W; c.height = H;
       var g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(v, 0, 0, W, H);
       var hit = function (d, k) { var l = (d[k] + d[k + 1] + d[k + 2]) / 3; return night ? l > 28 : l < 80; };
-      var row = g.getImageData(0, 190, W, 1).data, a = 0, b = W - 1, t = 0;
+      var row = g.getImageData(0, 38, W, 1).data, a = 0, b = W - 1, t = 0;
       while (a < b && !hit(row, a * 4)) a++;
       while (b > a && !hit(row, b * 4)) b--;
       var col = g.getImageData((a + b) >> 1, 0, 1, H).data;

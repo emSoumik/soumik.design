@@ -10,9 +10,12 @@
     "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page",
-    // only video paths (range requests), the visits counter and the two pages with a moving link preview hit the
+    // only media paths (range requests), the visits counter and the two pages with a moving link preview hit the
     // worker; everything else is free static serving
-    "run_worker_first": ["/", "/about/", "/assets/*.mp4", "/assets/*.webm", "/api/visits", "/api/visits/places"]
+    "run_worker_first": ["/", "/about/", "/assets/*.mp4", "/assets/*.webm", "/assets/*.m4a", "/_astro/*.mp4", "/_astro/*.webm", "/projects/reader/assets/note/*.m4a", "/api/visits", "/api/visits/places"]
   },
-  "observability": { "enabled": true }
+  "observability": {
+    "enabled": true,
+    "traces": { "enabled": true, "head_sampling_rate": 0.1 }
+  }
 }

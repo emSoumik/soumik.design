@@ -29,9 +29,14 @@ const PHONE = '(max-width: 640px)';
 // a clip and its still. the still is a real lazy picture lying over the video, so it needs no script, comes in the right
 // size, and stays until the clip's first frame is really on screen (work.js takes it off): no blank start on ios, no
 // stall on a slow network. cls: 'wk-day' or 'wk-night', the theme it belongs to
+// desktop picks mp4 first when it's smaller than webm (vayu and reader save ~500 KB and get hardware decode everywhere)
+const MP4_FIRST = new Set([R('reader-film'), R('reader-film-night'), V('vy-walk'), V('vy-walk-night')]);
 const clip = (src, alt, { poster = src, w = 1440, h = 900, sw = 720, sizes = '(max-width: 944px) calc(100vw - 32px), 880px', cls = '' } = {}) => {
   const c = cls ? ` ${cls}` : '', set = (e) => `${poster}.s.${e} ${sw}w, ${poster}.${e} ${w}w`;
-  return `<video class="wk-clip${c}" muted loop playsinline disablepictureinpicture preload="none" width="${w}" height="${h}"${cls === 'wk-night' ? ' aria-hidden="true"' : ` aria-label="${alt}"`}>${MOBILE.has(src) ? `<source media="${PHONE}" type="video/mp4" src="${src}-m.v2.mp4"><source media="${PHONE}" type="video/webm" src="${src}-m.v2.webm">` : ''}<source type="video/webm" src="${src}.v2.webm"><source type="video/mp4" src="${src}.v2.mp4"></video>`
+  const deskSrc = MP4_FIRST.has(src)
+    ? `<source type="video/mp4" src="${src}.v2.mp4"><source type="video/webm" src="${src}.v2.webm">`
+    : `<source type="video/webm" src="${src}.v2.webm"><source type="video/mp4" src="${src}.v2.mp4">`;
+  return `<video class="wk-clip${c}" muted loop playsinline disablepictureinpicture preload="none" width="${w}" height="${h}"${cls === 'wk-night' ? ' aria-hidden="true"' : ` aria-label="${alt}"`}>${MOBILE.has(src) ? `<source media="${PHONE}" type="video/mp4" src="${src}-m.v2.mp4"><source media="${PHONE}" type="video/webm" src="${src}-m.v2.webm">` : ''}${deskSrc}</video>`
     + `<picture class="wk-still${c}"><source type="image/avif" srcset="${set('avif')}" sizes="${sizes}"><img src="${poster}.webp" srcset="${set('webp')}" sizes="${sizes}" alt="" width="${w}" height="${h}" loading="lazy" decoding="async" draggable="false"${under(poster)}></picture>`;
 };
 

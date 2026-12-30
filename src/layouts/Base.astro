@@ -61,12 +61,10 @@ const section = selfCanonical && type === 'website' && /^\/(projects|blog|vault)
   : null;
 const nodes = [article, section, crumb].filter(Boolean);
 const ld = nodes.length ? { '@context': 'https://schema.org', '@graph': nodes } : null;
-// the faces on screen before any scrolling: titles are Allo Display everywhere, with oblique for italicised clauses and pixel kickers off the blog
+// the faces on screen before any scrolling: titles are Allo Display everywhere, with pixel kickers off the blog
 const faces = here.startsWith('/blog/')
-  ? ['sans', 'display', 'oblique'] as const
-  : here === '/projects/'
-    ? ['sans', 'display', 'oblique', 'pixel'] as const
-    : ['sans', 'display', 'pixel'] as const;
+  ? ['sans', 'display'] as const
+  : ['sans', 'display', 'pixel'] as const;
 ---
 <!doctype html>
 <html lang="en">

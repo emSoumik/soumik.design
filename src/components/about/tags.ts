@@ -6,23 +6,27 @@ import { FOCUS_PROOF } from './copy';
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 function wrap(scope: HTMLElement) {
-  for (const [key, phrases] of Object.entries(FOCUS_PROOF)) {
-    for (const ph of phrases) {
-      const walk = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, {
-        acceptNode: (n) => (n.parentElement?.closest('mark.fp, button, script, style') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
-      });
-      const hits: Text[] = [];
-      for (let n = walk.nextNode() as Text | null; n; n = walk.nextNode() as Text | null) if (n.data.includes(ph)) hits.push(n);
-      for (const n of hits) {
-        const i = n.data.indexOf(ph);
-        const mid = n.splitText(i);
-        mid.splitText(ph.length);
-        const m = document.createElement('mark');
-        m.className = 'fp';
-        m.dataset.fp = key;
-        mid.replaceWith(m);
-        m.append(mid);
-      }
+  const walk = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) => (n.parentElement?.closest('mark.fp, button, script, style') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+  });
+  const nodes: Text[] = [];
+  for (let n = walk.nextNode() as Text | null; n; n = walk.nextNode() as Text | null) nodes.push(n);
+  const pairs: [string, string][] = [];
+  for (const [key, phrases] of Object.entries(FOCUS_PROOF)) for (const ph of phrases) pairs.push([key, ph]);
+  for (const start of nodes) {
+    let cur: Text | null = start;
+    for (const [key, ph] of pairs) {
+      if (!cur) break;
+      const i = cur.data.indexOf(ph);
+      if (i < 0) continue;
+      const mid = cur.splitText(i);
+      const after = mid.splitText(ph.length);
+      const m = document.createElement('mark');
+      m.className = 'fp';
+      m.dataset.fp = key;
+      mid.replaceWith(m);
+      m.append(mid);
+      cur = after;
     }
   }
 }

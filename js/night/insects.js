@@ -247,13 +247,13 @@ export function createInsects(X) {
     g.x = x; g.y = y; if (dt > 0) { g.vx = (x - ox) / dt; g.vy = (y - oy) / dt; }
     shed(g, dt, t);
   }
-  function comeHome(dt, t) {
+  function comeHome(dt, t, fl) {
     const H = homing, g = H.g, s = sstep(0, 1.6, t - H.t0);
     g.bob = lerp(g.bob || 0, g.push * 9, Math.min(1, dt * 9));
     ride(g, lerp(H.x0, H.at.x + Math.sin(t * .9) * 7, s), lerp(H.y0, H.at.y + Math.sin(t * 1.7) * 5, s) - g.bob, dt, t, 0);
     for (const k of K) {
       const o = k.go, u = clamp((t - o.t0) / o.dur);
-      if (u <= 0) { flutter(k, t, dt); Object.assign(o, { d: Math.hypot(k.x - g.x, (k.y - g.y) / FLAT), a: Math.atan2((k.y - g.y) / FLAT, k.x - g.x), x: k.x, y: k.y, vx: k.vx, vy: k.vy }); continue; }
+      if (u <= 0) { flutter(k, t, dt, fl); Object.assign(o, { d: Math.hypot(k.x - g.x, (k.y - g.y) / FLAT), a: Math.atan2((k.y - g.y) / FLAT, k.x - g.x), x: k.x, y: k.y, vx: k.vx, vy: k.vy }); continue; }
       if (k.perch) { k.perch = k.landing = null; } k.state = 'fly';
       // round and in: wide at first, tighter as it nears, easing out of its own flight and into the last of it
       const e = u * u * (3 - 2 * u), near = sizeOf(g) * .55, R = near + Math.max(0, o.d - near) * (1 - e) * (1 + .22 * Math.sin(Math.PI * u)), a = o.a + H.spin * (1.5 + .5 * (o.i % 2)) * e ** 1.25;
@@ -307,8 +307,8 @@ export function createInsects(X) {
     }
     g.look += (look - g.look) * Math.min(1, dt * 5);
   }
-  function flutter(g, t, dt) {
-    const fl = F().list(), p = P(), hand = perchSpot();
+  function flutter(g, t, dt, fl) {
+    const p = P(), hand = perchSpot();
     if (g.state === 'settle') {
       const to = g.perch === 'hand' ? hand : fl.find(q => q.id === g.perch);
       if (!to) { leave(g, t, false); return; }
@@ -373,8 +373,7 @@ export function createInsects(X) {
     return best;
   }
   // the moth: loops round the brightest flower, unevenly: the pace and the reach wander, and it flies them in beats
-  function drift(g, t, dt) {
-    const fl = F().list();
+  function drift(g, t, dt, fl) {
     const f = fl.reduce((b, q) => (!b || q.k > b.k ? q : b), null);
     if (crouching(g, dt)) return;
     if (!f) { if (!g.target || Math.hypot(g.target.x - g.x, g.target.y - g.y) < 30) g.target = air(g, 200); air1(g, g.target, dt, t, { speed: 70 }); return; }
@@ -382,8 +381,8 @@ export function createInsects(X) {
     const rr = f.r * 1.4 + 26 + 18 * Math.sin(t * .7 + g.seed) + 10 * Math.sin(t * 1.9 + g.seed * 3);
     air1(g, { x: f.x + Math.cos(g.orbit) * rr, y: f.y - 10 + Math.sin(g.orbit) * rr * .55 }, dt, t);
   }
-  function dart(g, t, dt) {
-    const fl = F().list(), p = P();
+  function dart(g, t, dt, fl) {
+    const p = P();
     if (g.state === 'dart') {
       const u = clamp((t - g.t0) / g.dur), e = EASE.out(u);
       g.x = lerp(g.p0.x, g.p1.x, e); g.y = lerp(g.p0.y, g.p1.y, e);
@@ -513,11 +512,12 @@ export function createInsects(X) {
       });
       G = G.filter(g => !g.leave || (t - g.leave < 5 && g.x > -100 && g.x < X.W + 100 && !(X.reduced && t - g.leave > .6)));
       if (X.on && t - lastSpawn > 1.4 && G.length < most() && G.every(g => !g.leave)) { const next = ORDER[G.length]; if (next && n >= SP[next].at) spawn(next); }
+      const fl = (G.length || K.length) && !X.reduced ? F().list() : [];
       if (X.reduced) stillHand();
       else for (const g of G) {
         if (!formed(g, t) || homing?.g === g) continue;
         if (g.leave) { if (g.sp.fly === 'dart') { g.x += (g.target.x - g.x) * Math.min(1, dt * 1.5); g.y += (g.target.y - g.y) * Math.min(1, dt * 1.5); g.h = Math.atan2(g.target.y - g.y, g.target.x - g.x); } else air1(g, g.target, dt, t, { hurry: .5, speed: 150 }); }
-        else ({ flutter, dart, drift })[g.sp.fly](g, t, dt);
+        else ({ flutter, dart, drift })[g.sp.fly](g, t, dt, fl);
       }
       // the kids fly like it does, and go home when their time is up (or leave with it)
       const home = G.find(g => g.sp.glass && !g.leave);
@@ -526,8 +526,8 @@ export function createInsects(X) {
         if (!k.leave) { k.leave = t; k.perch = null; k.landing = null; k.crouch = 0; k.state = 'fly'; k.target = { x: k.x < X.W / 2 ? -120 : X.W + 120, y: k.y - 100, away: true }; }
         return t - k.leave < 4 && k.x > -80 && k.x < X.W + 80 && !X.reduced;
       });
-      if (homing) comeHome(dt, t);
-      else if (!X.reduced) for (const k of K) if (formed(k, t)) k.leave ? air1(k, k.target, dt, t, { hurry: .5, speed: 140 }) : flutter(k, t, dt);
+      if (homing) comeHome(dt, t, fl);
+      else if (!X.reduced) for (const k of K) if (formed(k, t)) k.leave ? air1(k, k.target, dt, t, { hurry: .5, speed: 140 }) : flutter(k, t, dt, fl);
       if (K.length && home && t > mergeAt && !homing) { if (X.reduced) K = []; else merge(t); }
     },
     draw(Lt, X) {

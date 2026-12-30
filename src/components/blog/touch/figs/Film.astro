@@ -122,18 +122,36 @@ const CLIPS = [
     let raf = 0;
     function run() {
       const go = seen && want; vids.forEach((v, i) => { if (!v) return; if (i === at && go) v.play().catch(() => {}); else v.pause(); }); fig.classList.toggle('is-playing', want); play.ariaLabel = want ? 'Pause' : 'Play'; const nx = vids[at + 1]; if (seen && nx && nx.preload === 'none') nx.preload = 'auto';
-      cancelAnimationFrame(raf); if (go) { const f = () => { ease = through(); if (!held) place(); raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); }
+      cancelAnimationFrame(raf); raf = 0;
+      if (go && vids[at]) { const f = () => { ease = through(); if (!held) place(); raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); }
     }
     // scroll and choice share one number. wherever a tap or the clock has left it, the rest of the scroll is spread over what's left
-    let s0 = 0, x0 = 0; const span = () => fig.offsetHeight - innerHeight, here = () => Math.max(0, Math.min(1, -fig.getBoundingClientRect().top / span()));
+    let s0 = 0, x0 = 0, sRaf = 0, scrollOn = false;
+    const span = () => fig.offsetHeight - innerHeight, here = () => Math.max(0, Math.min(1, -fig.getBoundingClientRect().top / span()));
     const keep = (x: number) => { s0 = flat ? 0 : here(); x0 = x; }, dwell = (x: number) => { const i = Math.floor(x), f = x - i; const k = Math.max(0, Math.min(1, (f - .28) / .44)); return i + k * k * (3 - 2 * k); };
     const go = (i: number, loud = true) => { i = Math.max(0, Math.min(L, i)); name(i, loud); keep(i); s.to(i); };
-    addEventListener('scroll', () => {
-      const r = fig.getBoundingClientRect(), inside = r.top < innerHeight * .72 && r.bottom > innerHeight * (flat ? .3 : .5); root.classList.toggle('in-film', inside); if (flat) return;
-      if (r.top > innerHeight || r.bottom < 0 || held) return; const q = here(); if (Math.abs(q - s0) < .002) return;
-      const x = q >= s0 ? x0 + (L - x0) * (s0 >= 1 ? 1 : (q - s0) / (1 - s0)) : x0 * (s0 <= 0 ? 0 : q / s0), d = dwell(x); s.to(d); name(Math.round(d));
-      clearTimeout(hold); hold = window.setTimeout(() => s.to(at), 160);
-    }, { passive: true });
+    const onScroll = () => {
+      if (sRaf) return;
+      sRaf = requestAnimationFrame(() => {
+        sRaf = 0;
+        const r = fig.getBoundingClientRect(), inside = r.top < innerHeight * .72 && r.bottom > innerHeight * (flat ? .3 : .5);
+        root.classList.toggle('in-film', inside);
+        if (flat || r.top > innerHeight || r.bottom < 0 || held) return;
+        const q = here(); if (Math.abs(q - s0) < .002) return;
+        const x = q >= s0 ? x0 + (L - x0) * (s0 >= 1 ? 1 : (q - s0) / (1 - s0)) : x0 * (s0 <= 0 ? 0 : q / s0), d = dwell(x); s.to(d); name(Math.round(d));
+        clearTimeout(hold); hold = window.setTimeout(() => s.to(at), 160);
+      });
+    };
+    new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) {
+        if (!scrollOn) { scrollOn = true; addEventListener('scroll', onScroll, { passive: true }); }
+        onScroll();
+      } else {
+        if (scrollOn) { scrollOn = false; removeEventListener('scroll', onScroll); }
+        cancelAnimationFrame(sRaf); sRaf = 0;
+        root.classList.remove('in-film');
+      }
+    }).observe(fig);
     doors.forEach((d, i) => d.addEventListener('click', () => go(i)));
     vids.forEach((v, i) => v?.addEventListener('ended', () => { if (i !== at || held) return; if (i < L) go(i + 1, false); else { v.currentTime = 0; run(); } }));
 

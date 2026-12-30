@@ -66,7 +66,6 @@ export function mountAboutMargin() {
   }
 
   function settled(p: HTMLElement) {
-    tags.rewrap();
     place();
     const proof = p.querySelector<HTMLElement>('.t1-proof');
     if (proof) watchProof(proof);
@@ -115,6 +114,7 @@ export function mountAboutMargin() {
   }
 
   function spyNow() {
+    if (!wide.matches) return;
     const line = innerHeight * .3;
     const end = scrollY + innerHeight >= document.documentElement.scrollHeight - 4;
     let on = groups[0];
@@ -126,24 +126,38 @@ export function mountAboutMargin() {
     }
   }
   let frame = 0;
-  const spy = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; spyNow(); }); };
+  const spy = () => { if (!wide.matches || frame) return; frame = requestAnimationFrame(() => { frame = 0; spyNow(); }); };
   addEventListener('scroll', spy, { passive: true });
   addEventListener('resize', spy);
 
   function place() {
-    let floor = -Infinity;
+    const allNotes = [...col.querySelectorAll<HTMLElement>('[data-note]')];
+    if (!wide.matches) {
+      for (const n of allNotes) n.style.removeProperty('top');
+      return;
+    }
     const c = col.getBoundingClientRect().top;
-    for (const n of col.querySelectorAll<HTMLElement>('[data-note]')) {
+    const items = allNotes.map((n) => {
       const open = n.closest('.t1-part')?.hasAttribute('data-done');
-      if (!open || getComputedStyle(n).position !== 'absolute') { n.style.removeProperty('top'); continue; }
+      if (!open || getComputedStyle(n).position !== 'absolute') return { n, active: false, refTop: 0, base: 0, h: 0, lift: 0 };
       const ref = n.dataset.note === 'brief'
         ? n.previousElementSibling as HTMLElement
         : n.closest('section')!.querySelector<HTMLElement>(':scope > p')!;
-      const lift = n.dataset.note === 'proof' ? 15 : -3;
-      const top = Math.max(Math.round(ref.getBoundingClientRect().top - c - lift), floor);
-      const base = (n.offsetParent as HTMLElement).getBoundingClientRect().top - c;
-      n.style.top = `${top - base}px`;
-      floor = top + n.offsetHeight + 24;
+      return {
+        n,
+        active: true,
+        refTop: ref.getBoundingClientRect().top - c,
+        base: (n.offsetParent as HTMLElement).getBoundingClientRect().top - c,
+        h: n.offsetHeight,
+        lift: n.dataset.note === 'proof' ? 15 : -3,
+      };
+    });
+    let floor = -Infinity;
+    for (const item of items) {
+      if (!item.active) { item.n.style.removeProperty('top'); continue; }
+      const top = Math.max(Math.round(item.refTop - item.lift), floor);
+      item.n.style.top = `${top - item.base}px`;
+      floor = top + item.h + 24;
     }
   }
 

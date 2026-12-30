@@ -41,8 +41,13 @@ if (window.__boot) window.__boot.arrived();
 const canvas = document.getElementById('garden');
 const ink = new URLSearchParams(location.search).get('garden') === 'ink';
 let garden = { plant() {}, patches: () => [] };
-const rectsOf = (sel, pad = 0) => [...document.querySelectorAll(sel)].map(el => { const r = el.getBoundingClientRect(), c = canvas.getBoundingClientRect();
-  return [r.left - c.left - pad, r.top - c.top - pad, r.right - c.left + pad, r.bottom - c.top + pad]; });
+const rectsOf = (sel, pad = 0) => {
+  const c = canvas.getBoundingClientRect();
+  return [...document.querySelectorAll(sel)].map(el => {
+    const r = el.getBoundingClientRect();
+    return [r.left - c.left - pad, r.top - c.top - pad, r.right - c.left + pad, r.bottom - c.top + pad];
+  });
+};
 const KEEP = '.mark, .cw, .top, .nav, .hint';
 // dev only: ?slow=3000 waits that long before building the garden, to see the waiting sprout and the tap replay
 if (import.meta.env.DEV || import.meta.env.PUBLIC_PREVIEW) { const ms = +new URLSearchParams(location.search).get('slow'); if (ms > 0) await new Promise(r => setTimeout(r, ms)); }
@@ -91,7 +96,7 @@ const mountCompanions = async () => {
   css(BEE_CSS + BUTTERFLY_CSS);
   bee = createBee({ spots, start: 2.4 });
   flies = createButterflies({ host: document.querySelector('.hero'), spots, count: FLY_MAX,
-    busy: () => { const r = bee.rect(); return [{ x: r.left + r.width / 2 + scrollX, y: r.top + r.height * .82 + scrollY }]; } });
+    busy: () => [bee.at()] });
   if (cursorMod) cursor = cursorMod.createCursor({ canvas, hover: (x, y) => garden.hover?.(x, y), peek: (x, y, id) => garden.peek?.(x, y, id) });
 };
 requestAnimationFrame(() => setTimeout(() => { mountCompanions().catch(e => console.warn('companions unavailable', e)); }, 0));
@@ -133,12 +138,14 @@ const root = document.documentElement;
 // the pill clips shut round the avatar and carries it to the middle (index.astro), from offsets measured whenever its size does
 const nav = document.querySelector('.nav'), navMe = nav.querySelector('.me'), navMore = nav.querySelector('.more');
 dockGlide(nav, '.seg', '.me');
-new ResizeObserver(() => {
-  const n = nav.getBoundingClientRect(), m = navMe.getBoundingClientRect(), d = m.height, s = nav.style;
-  s.setProperty('--dk-t', `${m.top - n.top}px`); s.setProperty('--dk-b', `${n.bottom - m.bottom}px`);
-  s.setProperty('--dk-l', `${m.left - n.left}px`); s.setProperty('--dk-r', `${n.right - m.left - d}px`);
-  s.setProperty('--dk-dx', `${n.left + n.width / 2 - (m.left + d / 2)}px`);
-}).observe(nav);
+if (navMe) {
+  new ResizeObserver(() => {
+    const n = nav.getBoundingClientRect(), m = navMe.getBoundingClientRect(), d = m.height, s = nav.style;
+    s.setProperty('--dk-t', `${m.top - n.top}px`); s.setProperty('--dk-b', `${n.bottom - m.bottom}px`);
+    s.setProperty('--dk-l', `${m.left - n.left}px`); s.setProperty('--dk-r', `${n.right - m.left - d}px`);
+    s.setProperty('--dk-dx', `${n.left + n.width / 2 - (m.left + d / 2)}px`);
+  }).observe(nav);
+}
 // tucked after you've scrolled away, the next scroll opens it again (as crossing the top line does)
 const untuckOnScroll = () => tuck(false);
 function tuck(on) {
@@ -359,8 +366,6 @@ const whenStill = (f, ok = () => true) => {
       () => document.fonts?.load('500 40px "Allo Display"'),
       () => Promise.all(pics().map(warmImage)),
       ...[0, 1, 2].map(i => () => warmImage(stills()[i])),
-      // the profile cards in the top bar, so they're there the moment they're asked for
-      () => soBtn && loadSocial().then(c => c?.warm()),
       () => { const v = work.querySelector('.wk-lineup video'); if (v && net() === 'fast' && !reduced) v.preload = 'auto'; },
     ]),
   ], { still: () => performance.now() - movedAt > 400 });
@@ -506,6 +511,7 @@ if (moon && 'WebGL2RenderingContext' in window) {
   let early = 0;
   const fetchAhead = () => {
     if (early++) return;
+    if (profile.saveData) return;
     const idle = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 2000 }) : f => setTimeout(f, 200);
     idle(() => {
       loadNightWait();

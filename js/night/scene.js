@@ -116,39 +116,59 @@ export function createScene(N, cfg = {}) {
   const light = createLight(N), sound = cfg.sound, clearCtrl = cfg.clear;
 
   // ---- the shared state every part reads. positions are css px in the hero's own space (the page at scroll 0);
-  // cells (for the pixel world's lights) are those px / N.cell
-  let boxes = [], navBoxes = [], boxesStale = true, avoidEls = null;
-  const markAvoidStale = () => { boxesStale = true; };
-  const refreshAvoidEls = () => { avoidEls = [...document.querySelectorAll('.hero .mark, body > .nav, .hero .top')]; boxesStale = true; };
-  addEventListener('scroll', markAvoidStale, { passive: true });
-  addEventListener('resize', refreshAvoidEls);
+  // .hero .mark and .hero .top are in hero flow (constant across scroll), only fixed body > .nav shifts by scrollY
+  let heroBoxes = [], navFixed = null, boxes = [], navBoxes = [], boxesStale = true, lastBoxY = -1;
+  const refreshAvoidEls = () => { boxesStale = true; };
+  addEventListener('resize', refreshAvoidEls, { passive: true });
   addEventListener('animationend', e => { if (e.target?.classList?.contains?.('in')) boxesStale = true; }, true);
   new MutationObserver(refreshAvoidEls).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  const syncAvoid = () => {
+    const sy = scrollY;
+    if (boxesStale) {
+      boxesStale = false;
+      heroBoxes = [];
+      for (const el of document.querySelectorAll('.hero .mark, .hero .top')) {
+        const r = el.getBoundingClientRect();
+        if (r.width && r.height) heroBoxes.push([r.left, r.top + sy, r.right, r.bottom + sy]);
+      }
+      const nav = document.querySelector('body > .nav');
+      const nr = nav?.getBoundingClientRect();
+      navFixed = nr && nr.width && nr.height ? [nr.left, nr.top, nr.right, nr.bottom] : null;
+      lastBoxY = -1;
+    }
+    if (sy !== lastBoxY) {
+      lastBoxY = sy;
+      if (navFixed) {
+        const nb = [navFixed[0], navFixed[1] + sy, navFixed[2], navFixed[3] + sy];
+        navBoxes = [nb];
+        boxes = [...heroBoxes, nb];
+      } else {
+        navBoxes = [];
+        boxes = heroBoxes;
+      }
+    }
+  };
   const v0 = viewSize();
   const X = {
     N, light, sound, cfg, reduced, EVE: 0, NIGHT: 0, take: null, ground: false,
     s: 0, T: 0, dev: 0, night: 0, t: 0, dt: 16, on: false, active: false,
     W: v0.w, H: v0.h, mobile: v0.w <= 640, P: null,
-    // downAt: X.t (ms) the current press began, or -1. stillAt: X.t of the last move over 3 px. hold: a press that has
-    // stayed put for 450 ms (touch only); it never plants on release
     pointer: { x: -1e4, y: -1e4, vx: 0, speed: 0, over: false, down: false, type: 'mouse', at: 0, downAt: -1, stillAt: 0, hold: false, cx: null, cy: null, vcx: 0, vcy: 0, pred: null },
-    // a short buzz where the browser allows it (android); no-op elsewhere
     plantBuzz() { sound?.haptic?.(PLANT_BUZZ); },
-    // cached element boxes [x0, y0, x1, y1] in hero px; recomputed only when invalidated by mount/resize/scroll/theme/animationend
     avoid(pad = 8) {
-      if (boxesStale || !avoidEls) {
-        if (!avoidEls) avoidEls = [...document.querySelectorAll('.hero .mark, body > .nav, .hero .top')];
-        boxesStale = false;
-        const els = avoidEls.map(el => [el, el.getBoundingClientRect()]).filter(([, r]) => r.width && r.height);
-        boxes = els.map(([, r]) => [r.left, r.top + scrollY, r.right, r.bottom + scrollY]);
-        navBoxes = boxes.filter((_, i) => els[i][0].classList.contains('nav'));
-      }
-      return boxes.map(([a, b, c, d]) => [a - pad, b - pad, c + pad, d + pad]);
+      syncAvoid();
+      return pad ? boxes.map(([a, b, c, d]) => [a - pad, b - pad, c + pad, d + pad]) : boxes;
     },
-    // the buttons' boxes, for the light to keep off
-    nav() { X.avoid(); return navBoxes; },
+    nav() { syncAvoid(); return navBoxes; },
     frame: 0,
-    free(x, y, pad = 8) { return !X.avoid(pad).some(([a, b, c, d]) => x >= a && x <= c && y >= b && y <= d); },
+    free(x, y, pad = 8) {
+      syncAvoid();
+      for (let i = 0; i < boxes.length; i++) {
+        const b = boxes[i];
+        if (x >= b[0] - pad && x <= b[2] + pad && y >= b[1] - pad && y <= b[3] + pad) return false;
+      }
+      return true;
+    },
     dirty: true,
   };
   const world = createWorld(N, X), flies = createFireflies(N, X), flowers = createBlooms(X), insects = laterInsects(X), far = createFar(X);
@@ -277,7 +297,7 @@ export function createScene(N, cfg = {}) {
   // the hero's height, kept by a ResizeObserver: read in every frame, it would force a layout whenever styles changed
   let heroH = hero?.offsetHeight || innerHeight;
   if (hero && 'ResizeObserver' in window) new ResizeObserver(() => { heroH = hero.offsetHeight; }).observe(hero);
-  const away = () => scrollY > (heroH || innerHeight) * .95;
+  const away = () => scrollY > (heroH || innerHeight) * .95 || root.hasAttribute('data-night-paused');
   // perceptual fade-out curve as the hero leaves the viewport (1 at top, 0 before projects take the screen)
   const scrollLevel = () => {
     const h = X.H || hero?.clientHeight || innerHeight;
@@ -288,11 +308,17 @@ export function createScene(N, cfg = {}) {
   const syncScrollAudio = () => { if (active) sound?.scroll?.(scrollLevel()); };
   // while the page scrolls, the scroll gets the gpu: the meadow and the light draw every other frame (their canvases
   // ride the page on their own), and at display rate again once it stops
-  let scrollAt = -1e9;
+  let scrollAt = -1e9, paused = false;
+  const resumeLoop = () => {
+    if (!paused || !active || away() || document.hidden) return;
+    paused = false; lastT = 0;
+    stopLoop = N.loop(frame);
+  };
+  document.addEventListener('visibilitychange', resumeLoop);
+  addEventListener('night:sync', resumeLoop);
   addEventListener('scroll', () => {
     scrollAt = performance.now(); syncScrollAudio();
-    // the cursor stays put on screen while the page moves under it: keep its page position with it, or the light
-    // would ride off with the page until the mouse moved again
+    resumeLoop();
     const P = X.pointer;
     if (P.over && P.type === 'mouse' && P.cy != null) { P.y = P.cy + scrollY; P.pred = null; X.dirty = true; }
   }, { passive: true });
@@ -327,8 +353,11 @@ export function createScene(N, cfg = {}) {
       else s = Math.max(!gone && flowers.leaving?.() && X.t - leftAt < X.take.hold * 1000 ? Math.min(s, NIGHT - .25) : 0, s - st / 1000 * BACK * (reduced ? 1.6 : 1));
     }
     if (!target && !X.drift && s <= 0) { finish(); return false; }
-    // scrolled away (or the tab hidden): nothing draws, and the night's clock stands still
-    if (gone) return;
+    // scrolled away (or tab hidden): actually stop N.loop instead of spinning 60/120Hz forever
+    if (gone || document.hidden) {
+      if (target || X.drift) { paused = true; lastT = 0; return false; }
+      return;
+    }
     if (needResize) { needResize = false; applyResize(); }
     X.dt = dt; X.t += D.freeze ? 0 : dt; X.frame++;
     X.scrolling = performance.now() - scrollAt < 220;
@@ -353,7 +382,7 @@ export function createScene(N, cfg = {}) {
     for (const p of parts) p.tick?.(X);
     // the pixel butterfly flies under a still cursor, and away from it
     // and blooms come and go under it, so the cursor is asked again a few times a second
-    if (P.over && P.type === 'mouse' && live() && (X.frame % 8 === 0 || insects.hover(P.x, P.y) !== overBug)) point(P.x, P.y);
+    if (P.over && P.type === 'mouse' && live() && X.frame % 8 === 0 && insects.hover(P.x, P.y) !== overBug) point(P.x, P.y);
     const showClear = target && X.night >= .98 && nightPlants >= 2 && flowers.count() > 0;
     if (showClear !== nightClearShown) {
       nightClearShown = showClear;

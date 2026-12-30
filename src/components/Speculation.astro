@@ -1,16 +1,16 @@
 ---
-// instant navigation: chromium gets speculation rules injected after load+idle, so the first load never competes with them.
-// on a fast line the next page is prerendered whole; on 3g only its html is fetched (its css is inside, see astro.config),
-// for a project once its link has been on screen a moment and for the rest at the press; on 2g or data saver nothing.
-// safari/firefox fall back to hover/visible html fetch
+// instant navigation: chromium gets speculation rules injected right after load+short idle so first paint never competes,
+// while nav/blog/project routes prerender eagerly (0ms view transitions on fast clicks and mobile taps).
+// site footer webgl and case-study media already defer behind document.prerendering and preload="none".
+// safari/firefox fall back to idle warming of primary dock links + hover/pointerdown/visible one-shot html fetch
+import { minJs } from '../lib/minify';
+
 const REDIRECTS = ['/work', '/work/*'];
-// a post or a project is readied the moment its link is pointed at (on a phone, when it comes to rest on screen), so the press
-// has nothing to wait for; the rest a beat later
 const rules = JSON.stringify({
   prerender: [{
     source: 'document',
     where: { and: [
-      { href_matches: ['/blog/*', '/projects/*'] },
+      { href_matches: ['/about/', '/blog/', '/projects/', '/vault/', '/blog/*', '/projects/*'] },
       { not: { href_matches: REDIRECTS } },
       { not: { selector_matches: '[rel~=nofollow], [target], [download], [href^="#"]' } },
     ] },
@@ -25,17 +25,81 @@ const rules = JSON.stringify({
     eagerness: 'moderate',
   }],
   prefetch: [
-    { source: 'document', where: { and: [{ href_matches: '/projects/*' }, { not: { href_matches: REDIRECTS } }, { not: { selector_matches: '[target], [download]' } }] }, eagerness: 'moderate' },
-    { source: 'document', where: { href_matches: '/' }, eagerness: 'moderate' },
+    { source: 'document', where: { href_matches: '/' }, eagerness: 'eager' },
   ],
 });
 const slowRules = JSON.stringify({
   prefetch: [
-    { source: 'document', where: { and: [{ href_matches: '/projects/*' }, { not: { href_matches: REDIRECTS } }, { not: { selector_matches: '[target], [download]' } }] }, eagerness: 'moderate' },
+    { source: 'document', where: { and: [{ href_matches: ['/about/', '/blog/', '/projects/', '/vault/', '/projects/*'] }, { not: { href_matches: REDIRECTS } }, { not: { selector_matches: '[target], [download]' } }] }, eagerness: 'moderate' },
     { source: 'document', where: { and: [{ href_matches: '/*' }, { not: { href_matches: ['/assets/*', '/_astro/*', '/*.xml', ...REDIRECTS] } }, { not: { selector_matches: '[rel~=nofollow], [target], [download], [href^="#"]' } }] }, eagerness: 'conservative' },
   ],
 });
+const code = minJs(`(function(RULES, SLOW){
+  var c = navigator.connection;
+  if (c && (c.saveData || /2g$/.test(c.effectiveType || ''))) return;
+  function inject() {
+    if (!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules'))) return;
+    var s = document.createElement('script');
+    s.type = 'speculationrules';
+    s.textContent = c && c.effectiveType === '3g' ? SLOW : RULES;
+    document.head.appendChild(s);
+  }
+  function idle(fn, ms) { (window.requestIdleCallback || function(f){ setTimeout(f, 1); })(fn, { timeout: ms }); }
+  if ('prerendering' in document) {
+    var arm = function(){ idle(inject, 400); };
+    if (document.readyState === 'complete') arm();
+    else addEventListener('load', arm, { once: true });
+    return;
+  }
+  var done = {}, rest = 0, SKIP = /^\\/work\\/?$|^\\/work\\/|^\\/(assets|_astro)\\/|\\.xml$/;
+  function key(a) {
+    if (!(a instanceof HTMLAnchorElement) || a.target || a.hasAttribute('download') || /\\bnofollow\\b/.test(a.rel)) return null;
+    var u = new URL(a.href, location.href);
+    if (u.origin !== location.origin || SKIP.test(u.pathname) || u.pathname + u.search === location.pathname + location.search) return null;
+    return u.pathname + u.search;
+  }
+  function get(k, now) {
+    if (!k || done[k]) return;
+    done[k] = 1;
+    fetch(k, { priority: now ? 'high' : 'low', credentials: 'same-origin', cache: 'default' }).catch(function(){ done[k] = 0; });
+  }
+  var link = function(e){ return e.target && e.target.closest && e.target.closest('a[href]'); };
+  addEventListener('pointerover', function(e){ clearTimeout(rest); var a = e.pointerType === 'mouse' && link(e); if (a) rest = setTimeout(function(){ get(key(a)); }, 30); }, { passive: true });
+  addEventListener('pointerout', function(){ clearTimeout(rest); }, { passive: true });
+  addEventListener('pointerdown', function(e){ get(key(link(e)), true); }, { passive: true, capture: true });
+  addEventListener('focusin', function(e){ if (e.target && e.target.matches && e.target.matches(':focus-visible')) get(key(link(e))); });
+  function warmDock() {
+    if (c && c.effectiveType === '3g') return;
+    var nav = document.getElementById('pt-dock');
+    if (!nav) return;
+    var links = nav.querySelectorAll('a[href]');
+    for (var i = 0; i < links.length && i < 4; i++) get(key(links[i]));
+  }
+  if (document.readyState === 'complete') idle(warmDock, 600);
+  else addEventListener('load', function(){ idle(warmDock, 600); }, { once: true });
+  if (!matchMedia('(hover: none)').matches || !('IntersectionObserver' in window)) return;
+  var timers = new WeakMap(), warmed = 0;
+  var io = new IntersectionObserver(function(es){
+    for (var i = 0; i < es.length; i++) {
+      var e = es[i], a = e.target;
+      if (e.isIntersecting && warmed < 4) {
+        if (!timers.has(a)) timers.set(a, setTimeout(function(el){
+          timers.delete(el);
+          if (document.hidden || warmed >= 4) return;
+          var k = key(el);
+          if (k && !done[k]) { warmed++; get(k); io.unobserve(el); }
+        }, 450, a));
+      } else if (timers.has(a)) {
+        clearTimeout(timers.get(a));
+        timers.delete(a);
+      }
+    }
+  }, { threshold: 0.5 });
+  function observeLinks() {
+    document.querySelectorAll('a[href]').forEach(function(a){ if (key(a)) io.observe(a); });
+  }
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', observeLinks, { once: true });
+  else observeLinks();
+})(${JSON.stringify(rules)}, ${JSON.stringify(slowRules)});`);
 ---
-<script is:inline define:vars={{ rules, slowRules }}>
-(function(){var c=navigator.connection;if(c&&(c.saveData||/2g$/.test(c.effectiveType||'')))return;function inject(){if(!(window.HTMLScriptElement&&HTMLScriptElement.supports&&HTMLScriptElement.supports('speculationrules')))return;var s=document.createElement('script');s.type='speculationrules';s.textContent=c&&c.effectiveType==='3g'?slowRules:rules;document.head.appendChild(s)}function idle(){(window.requestIdleCallback||function(f){setTimeout(f,1)})(inject,{timeout:2500})}if('prerendering' in document){if(document.readyState==='complete')idle();else addEventListener('load',idle,{once:true});return}var at={},tag={},rest=0,SKIP=/^\/work\/?$|^\/work\/|^\/(assets|_astro)\/|\.xml$/;function key(a){if(!(a instanceof HTMLAnchorElement)||a.target||a.hasAttribute('download')||/\bnofollow\b/.test(a.rel))return null;var u=new URL(a.href,location.href);if(u.origin!==location.origin||SKIP.test(u.pathname)||u.pathname+u.search===location.pathname+location.search)return null;return u.pathname+u.search}function get(k,now){if(!k||Date.now()-(at[k]||0)<8000)return;at[k]=Date.now();fetch(k,{priority:now?'high':'low',credentials:'same-origin',cache:'no-cache'}).then(function(r){tag[k]=!!r.headers.get('etag')},function(){at[k]=0})}var link=function(e){return e.target.closest&&e.target.closest('a[href]')};addEventListener('pointerover',function(e){clearTimeout(rest);var a=e.pointerType==='mouse'&&link(e);if(a)rest=setTimeout(function(){get(key(a))},50)},{passive:true});addEventListener('pointerout',function(){clearTimeout(rest)},{passive:true});addEventListener('pointerdown',function(e){get(key(link(e)),true)},{passive:true,capture:true});addEventListener('focusin',function(e){if(e.target.matches&&e.target.matches(':focus-visible'))get(key(link(e)))});if(!matchMedia('(hover: none)').matches||!('IntersectionObserver' in window))return;var shown=new Map(),seen=new WeakSet(),active=Date.now();var io=new IntersectionObserver(function(es){es.forEach(function(e){var on=e.intersectionRect.height>=Math.min(48,e.boundingClientRect.height*.9);if(!on)shown.delete(e.target);else if(!shown.has(e.target))shown.set(e.target,Date.now())})},{threshold:[0,.1,.25,.5,.75,1]});['scroll','touchstart'].forEach(function(t){addEventListener(t,function(){active=Date.now()},{passive:true})});setInterval(function(){if(document.hidden||Date.now()-active>60000)return;document.querySelectorAll('a[href]').forEach(function(a){if(!seen.has(a)){seen.add(a);if(key(a))io.observe(a)}});var keys=[];shown.forEach(function(t,a){var k=key(a);if(!a.isConnected)return shown.delete(a);if(Date.now()-t<600||keys.indexOf(k)>=0)return;if(a.closest('nav'))keys.push(k);else keys.unshift(k)});keys.slice(0,4).forEach(function(k){if(!at[k]||tag[k])get(k)})},1000)})();
-</script>
+<script is:inline set:html={code}></script>

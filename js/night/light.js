@@ -26,7 +26,7 @@ export function createLight(N) {
     P.m2 = function (n, m) { if (!mats.has(n)) mats.set(n, gl.getUniformLocation(P.p, n)); gl.uniformMatrix2fv(mats.get(n), false, m); return this; };
     return P;
   };
-  const PR = { glow: prog(SH.GLOW_FS), star: prog(SH.STAR_FS), stem: prog(SH.STEM_FS), out: G.program(G.FS_VS, SH.OUT_FS, { ways: [['canvas', 0]] }) };
+  const PR = { glow: prog(SH.GLOW_FS), out: G.program(G.FS_VS, SH.OUT_FS, { ways: [['canvas', 0]] }) };
   const ID = new Float32Array([1, 0, 0, 1]);
   // the guests and the falling stars: compiled lazily so they never compete with SKY_FS during startup. on first use,
   // or ahead of it through warm()
@@ -84,10 +84,17 @@ export function createLight(N) {
   for (const n of BLOOMS) IM[n] = { tex: null, at: 0 };
   let loading = null;
   // where a picture is solid, on a coarse grid: a tap has to land on a petal, not on the empty corner beside it
+  let solidCv = null, solidCtx = null;
   const solid = im => {
-    const c = document.createElement('canvas'); c.width = c.height = SOLID;
-    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, SOLID, SOLID);
-    return x.getImageData(0, 0, SOLID, SOLID).data.filter((_, i) => i % 4 === 3);
+    if (!solidCv) {
+      solidCv = document.createElement('canvas'); solidCv.width = solidCv.height = SOLID;
+      solidCtx = solidCv.getContext('2d', { willReadFrequently: true });
+    }
+    solidCtx.clearRect(0, 0, SOLID, SOLID);
+    solidCtx.drawImage(im, 0, 0, SOLID, SOLID);
+    const data = solidCtx.getImageData(0, 0, SOLID, SOLID).data, out = new Uint8Array(SOLID * SOLID);
+    for (let i = 0; i < out.length; i++) out[i] = data[i * 4 + 3];
+    return out;
   };
   // stagger bloom fetches: first 4 immediately, remaining 7 in a second idle wave
   const fetchOne = n => new Promise(res => {
@@ -232,7 +239,7 @@ export function createLight(N) {
       P.f('u_dpr', dpr).f('u_time', time).f('u_k', k).f('u_x', x).f('u_yw', yw).f('u_shore', shore).f('u_w', w);
       G.quad();
     },
-    warmFall() { LATER.FALL_FS.warm(); LATER.GLINT_FS.warm(); },
+    warmFall() { LATER.LUX_FS.warm(); LATER.FALL_FS.warm(); LATER.GLINT_FS.warm(); },
     aff,
     // the targets and the canvas's own store, until size() makes them again
     free() { G.free(); sceneT?.free(); sceneT = null; canvas.width = canvas.height = 1; },

@@ -20,8 +20,11 @@ html.dt.dk-aside .nav.dk-away:not(:has(:focus-visible)) { translate: -50% calc(1
     // the gap between leaving and returning keeps it from flickering on the line
     if (scrollY >= at - (away ? 80 : 0) === away) return;
     away = !away;
-    // the entrance animation holds opacity until it's let go
-    if (!nav.classList.contains('dk-free')) { nav.classList.add('dk-free'); void nav.offsetWidth; }
+    if (!nav.classList.contains('dk-free')) {
+      nav.classList.add('dk-free');
+      requestAnimationFrame(() => nav.classList.toggle('dk-away', away));
+      return;
+    }
     nav.classList.toggle('dk-away', away);
   };
   const lay = () => {

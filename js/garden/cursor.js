@@ -34,8 +34,9 @@ export function createCursor({ canvas, hover, peek }) {
   el.className = 'lc'; el.setAttribute('aria-hidden', 'true'); el.append(sprite); document.body.append(el);
   const hero = canvas.closest('.hero') || canvas;
   const isNight = () => document.documentElement.classList.contains('nt-on');
-  let fx = null, f = null;
-  const sizeFx = () => { if (!fx) return; fx.width = innerWidth * fdpr; fx.height = innerHeight * fdpr; fxDirty = true; };
+  let fx = null, f = null, fxBox = null, cRect = canvas.getBoundingClientRect();
+  const refreshRect = () => { cRect = canvas.getBoundingClientRect(); };
+  const sizeFx = () => { if (!fx) return; fx.width = innerWidth * fdpr; fx.height = innerHeight * fdpr; fxBox = null; fxDirty = true; };
   const ensureFx = () => {
     if (isNight()) return false;
     if (!fx) {
@@ -50,7 +51,7 @@ export function createCursor({ canvas, hover, peek }) {
   };
   const releaseFx = () => {
     if (!fx) return;
-    items.length = 0; fxDirty = false;
+    items.length = 0; fxDirty = false; fxBox = null;
     fx.width = 0; fx.height = 0;
     fx.style.display = 'none';
   };
@@ -63,9 +64,9 @@ export function createCursor({ canvas, hover, peek }) {
   let x = -99, y = -99, px = -99, py = -99, vx = 0, vy = 0, sc = 1, sv = 0, k = 0, ang = 0;
   let down = false, shown = false, running = false, last = 0, since = 0, tasteT = 0, fxDirty = false;
   // the flower under the pointer (garden.peek), every short-lived mark, and the last tap's result
-  let over = null, pending = null;
+  let over = null, overId = 0, pending = null;
   const items = [];
-  addEventListener('resize', () => { if (fx && fx.width > 0) sizeFx(); });
+  addEventListener('resize', () => { refreshRect(); if (fx && fx.width > 0) sizeFx(); }, { passive: true });
   new MutationObserver(() => { if (isNight()) { hide(); releaseFx(); } })
     .observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
@@ -101,7 +102,15 @@ export function createCursor({ canvas, hover, peek }) {
 
   // ---- marks on the page --------------------------------------------------------------------------------------------
   // the marks sit on a 2px grid
-  const dot = (vx0, vy0, s, col) => { f.fillStyle = col; const X = Math.round(vx0 * fdpr), Y = Math.round(vy0 * fdpr); f.fillRect(X, Y, Math.round((vx0 + s) * fdpr) - X, Math.round((vy0 + s) * fdpr) - Y); };
+  let nx0 = Infinity, ny0 = Infinity, nx1 = -Infinity, ny1 = -Infinity;
+  const dot = (vx0, vy0, s, col) => {
+    f.fillStyle = col;
+    const X = Math.round(vx0 * fdpr), Y = Math.round(vy0 * fdpr);
+    const W2 = Math.round((vx0 + s) * fdpr) - X, H2 = Math.round((vy0 + s) * fdpr) - Y;
+    f.fillRect(X, Y, W2, H2);
+    if (X < nx0) nx0 = X; if (Y < ny0) ny0 = Y;
+    if (X + W2 > nx1) nx1 = X + W2; if (Y + H2 > ny1) ny1 = Y + H2;
+  };
   const dot2 = (vx0, vy0, col) => dot(Math.round(vx0 / 2) * 2, Math.round(vy0 / 2) * 2, 2, col);
 
   // one frame of every mark; false once a mark is done
@@ -137,8 +146,12 @@ export function createCursor({ canvas, hover, peek }) {
   }
   function paintFx(t, dt) {
     if (!f || !fx.width || (!items.length && !fxDirty)) return false;
-    f.setTransform(1, 0, 0, 1, 0, 0); f.clearRect(0, 0, fx.width, fx.height);
+    f.setTransform(1, 0, 0, 1, 0, 0);
+    if (fxBox) f.clearRect(fxBox[0], fxBox[1], fxBox[2], fxBox[3]);
+    else f.clearRect(0, 0, fx.width, fx.height);
+    nx0 = ny0 = Infinity; nx1 = ny1 = -Infinity;
     for (let i = items.length - 1; i >= 0; i--) if (!mark(items[i], t, dt)) items.splice(i, 1);
+    fxBox = nx1 > nx0 ? [Math.max(0, nx0 - 2), Math.max(0, ny0 - 2), nx1 - nx0 + 4, ny1 - ny0 + 4] : null;
     fxDirty = false;
     return items.length > 0;
   }
@@ -171,27 +184,31 @@ export function createCursor({ canvas, hover, peek }) {
 
   // ---- what a click does ------------------------------------------------------------------------------------------
   const push = m => { if (!ensureFx()) return; items.push({ t0: performance.now(), ...m }); fxDirty = true; };
-  // canvas-local: is a flower under the pointer, and which
+  // canvas-local: is a flower under the pointer, and which (uses cached canvas rect and skips peek on same flower)
   function look() {
-    const R = canvas.getBoundingClientRect(), lx = x - R.left, ly = y - R.top;
-    const nu = hover(lx, ly) ? peek?.(lx, ly) ?? null : null;
-    const changed = nu?.id !== over?.id;
-    over = nu;
-    if (changed) setWants();
+    const lx = x - cRect.left, ly = y - cRect.top;
+    const hitId = hover(lx, ly);
+    if (!hitId) {
+      if (overId) { overId = 0; over = null; setWants(); }
+      return;
+    }
+    if (typeof hitId === 'number' && hitId === overId) return;
+    const nu = peek?.(lx, ly, typeof hitId === 'number' ? hitId : undefined) ?? null;
+    const nid = nu?.id || 0;
+    if (nid !== overId) { overId = nid; over = nu; setWants(); }
   }
 
-  const show = () => { if (shown) return; shown = true; el.style.display = 'block'; canvas.style.cursor = 'none'; draw(); };
+  const show = () => { if (shown) return; shown = true; refreshRect(); el.style.display = 'block'; canvas.style.cursor = 'none'; draw(); };
   const hide = () => {
     if (!shown) return;
     shown = false; el.style.display = 'none'; canvas.style.cursor = '';
-    down = false; over = null; setWants(); for (const c of fill) c.col = c.want;
+    down = false; over = null; overId = 0; setWants(); for (const c of fill) c.col = c.want;
     fxDirty = true; wake();
   };
 
   addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse') return;
     if (isNight()) { hide(); releaseFx(); return; }
-    if (hero.contains(e.target)) ensureFx();
     if (e.target !== canvas) { hide(); return; }
     const first = !shown; show();
     x = e.clientX; y = e.clientY; if (first) { px = x; py = y; }
@@ -218,7 +235,7 @@ export function createCursor({ canvas, hover, peek }) {
       else push({ type: 'ticks', x, y });
     }
     // the turned flower has new colours: taste them
-    if (tap?.morphed) { const nu = peek?.(0, 0, tap.id); if (nu) { over = nu; setWants(); } }
+    if (tap?.morphed) { const nu = peek?.(0, 0, tap.id); if (nu) { over = nu; overId = nu.id; setWants(); } }
     place(); paintFx(performance.now(), 0); wake();
   }, true);
   let upT = 0;
@@ -238,6 +255,7 @@ export function createCursor({ canvas, hover, peek }) {
     if (scrolled || (!shown && !fx?.width)) return;
     scrolled = requestAnimationFrame(() => {
       scrolled = 0;
+      refreshRect();
       const hr = hero.getBoundingClientRect();
       if (hr.bottom <= 0 || hr.top >= innerHeight || isNight()) { hide(); releaseFx(); return; }
       if (!shown) return;

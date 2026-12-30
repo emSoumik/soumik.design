@@ -1,39 +1,81 @@
-# security on every static response (worker-generated video responses set their own)
+# security on every static response
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
   Strict-Transport-Security: max-age=63072000
 
-# pages: a browser may reuse a page's html for 10 s without asking again, so the hover/tap preload in
-# components/Speculation.astro lands in safari, which has no speculation rules. short, so a deploy shows within seconds
+# pages: reused for 30 s, so a hover or tap preload lands in safari too, then checked again. never stale-while-revalidate:
+# a deploy removes the old hashed files, and a page kept from before it would ask for scripts that are gone.
+# the Link headers let cloudflare send the first fonts ahead of the page (103 early hints)
 /
   ! Cache-Control
-  Cache-Control: public, max-age=10
+  Cache-Control: public, max-age=30
+  Link: </assets/fonts/pixelify-sans-core.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin
 /about/*
   ! Cache-Control
-  Cache-Control: public, max-age=10
+  Cache-Control: public, max-age=30
+  Link: </assets/fonts/allo-core.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin
+  Link: </assets/fonts/allo-display-core.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin
 /blog/*
   ! Cache-Control
-  Cache-Control: public, max-age=10
+  Cache-Control: public, max-age=30
+  Link: </assets/fonts/allo-core.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin
+  Link: </assets/fonts/allo-display-core.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin
 /projects/*
   ! Cache-Control
-  Cache-Control: public, max-age=10
+  Cache-Control: public, max-age=30
+  Link: </assets/fonts/allo-core.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin
+  Link: </assets/fonts/allo-display-core.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin
 /vault/*
   ! Cache-Control
-  Cache-Control: public, max-age=10
+  Cache-Control: public, max-age=30
+  Link: </assets/fonts/allo-core.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin
+  Link: </assets/fonts/allo-display-core.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin
 
-# hashed build output
+# override /projects/* so /projects/reader/ static assets are cached properly
+/projects/reader/assets/*
+  ! Cache-Control
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/projects/reader/assets/*.woff2
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/projects/reader/*.css
+  ! Cache-Control
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+/projects/reader/*.js
+  ! Cache-Control
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+# hashed build output & hashed OG cards
 /_astro/*
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
-
-# self-hosted fonts
-/assets/fonts/*
+/og/*
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
 
-# images: a day, then stale-while-revalidate for a week
+# self-hosted fonts & hashed embedded demo bundles
+/assets/fonts/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/assets/*.woff2
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/assets/work/whyclub/dock/*.js
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/assets/work/whyclub/dock/*.css
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/assets/work/whyclub/pass/*.js
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/assets/work/whyclub/pass/*.css
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+# images, audio, gifs, json: a day, then stale-while-revalidate for a week
 /assets/*.avif
   ! Cache-Control
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
@@ -49,6 +91,29 @@
 /assets/*.svg
   ! Cache-Control
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/assets/*.gif
+  ! Cache-Control
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/assets/*.m4a
+  ! Cache-Control
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/assets/*.json
+  ! Cache-Control
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+# reader transition bootstrap & discovery docs
+/trip.js
+  ! Cache-Control
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+/sitemap.xml
+  ! Cache-Control
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+/robots.txt
+  ! Cache-Control
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+/llms.txt
+  ! Cache-Control
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 
 # keep workers.dev and preview hosts out of search
 https://:version.:subdomain.workers.dev/*

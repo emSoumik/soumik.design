@@ -73,7 +73,7 @@
     });
     addEventListener('message', (e) => { if (e.source === f?.contentWindow && e.data?.wc === 'pass' && e.data.ready) { ready = true; bare(); live.classList.add('ready'); send({ stage: want }); play(); } });
     // ready ahead of time: built once the story is two screens away
-    new IntersectionObserver((e, io) => { if (e.some((x) => x.isIntersecting)) { io.disconnect(); make(); } }, { rootMargin: '200% 0px' }).observe(root.closest('.stage, .buy')!);
+    new IntersectionObserver((e, io) => { if (e.some((x) => x.isIntersecting)) { io.disconnect(); make(); } }, { rootMargin: '40% 0px' }).observe(root.closest('.stage, .buy')!);
     // the story may have sent this screen its beat before this script ran
     if (root.classList.contains('on')) beat(document.querySelector<HTMLElement>('.sw[data-for="pass"] [aria-checked="true"]')?.dataset.v);
   });

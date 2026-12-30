@@ -90,12 +90,15 @@ function buildLineNode(items, wordsClass, words) {
   return frag;
 }
 
-// measures existing browser line breaks via Range before mutating, preserving inline wrappers (e.g. <em>) and <br>
-export function splitLines(el, { linesClass = 'tk-r', wordsClass = '', mask = true } = {}) {
-  const orig = el.innerHTML;
+// two-phase line splitter so callers can batch all DOM reads across many elements before any DOM writes
+export function measureLines(el) {
   const tokens = [];
   collectTokens(el, [], document.createRange(), tokens);
-  const rows = groupLines(tokens);
+  return { el, orig: el.innerHTML, rows: groupLines(tokens) };
+}
+
+export function applyLines(measured, { linesClass = 'tk-r', wordsClass = '', mask = true } = {}) {
+  const { el, orig, rows } = measured;
   const lines = [], words = [], masks = [];
   const frag = document.createDocumentFragment();
   for (const row of rows) {
@@ -115,6 +118,11 @@ export function splitLines(el, { linesClass = 'tk-r', wordsClass = '', mask = tr
   }
   el.replaceChildren(frag);
   return { lines, words, masks, revert() { el.innerHTML = orig; } };
+}
+
+// measures existing browser line breaks via Range before mutating, preserving inline wrappers (e.g. <em>) and <br>
+export function splitLines(el, opts = {}) {
+  return applyLines(measureLines(el), opts);
 }
 
 export function poster(frame, P, { s, left, top, width, gap, cls = '', br = false }) {
@@ -252,6 +260,7 @@ export function life(ctx, { build, teardown, endY }) {
     }
     addEventListener('resize', onResize, { passive: true });
     document.addEventListener('click', onLink, true);
+    const openRoot = work.querySelector('.wk-open') || work;
     mo = new MutationObserver(() => {
       clearTimeout(mz);
       mz = setTimeout(() => {
@@ -259,7 +268,7 @@ export function life(ctx, { build, teardown, endY }) {
         if (!dead && h && (!live || h !== live.h2 || (h.dataset.text || h.textContent) !== live.text)) rebuild();
       }, 160);
     });
-    mo.observe(work, { childList: true, subtree: true, characterData: true });
+    mo.observe(openRoot, { childList: true, subtree: true, characterData: true });
   });
   return {
     rebuild,

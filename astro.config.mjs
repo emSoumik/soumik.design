@@ -6,7 +6,7 @@ import preloadGraph from './scripts/preload-graph.mjs';
 // a workers builds run on any branch but main is the dev preview (labs, drafts, dev bars); see wrangler.preview.jsonc
 if (process.env.WORKERS_CI_BRANCH && process.env.WORKERS_CI_BRANCH !== 'main') process.env.PUBLIC_PREVIEW = '1';
 
-const GLSL_TARGET = /(?:^|\/)js\/(?:night\/[^/]+|foot\/takes\/[^/]+)\.js$/;
+const GLSL_TARGET = /(?:^|\/)(?:js\/(?:night\/[^/]+|foot\/takes\/[^/]+)\.js|src\/components\/blog\/.+\.ts)$/;
 const GLSL_MARK = /#version\s+300\s+es|\bvoid\s+main\s*\(|\buniform\s+(?:highp|mediump|lowp\s+)?(?:float|int|uint|vec[234]|ivec[234]|mat[234]|sampler2D)\b|\b(?:layout\s*\(|out\s+vec4|in\s+vec[234])\b|\b(?:float|vec[234]|ivec[234]|mat[234]|uint)\s+\w+\s*\(/;
 const GLSL_DIR = /^#(?:version|define|ifdef|ifndef|if|else|elif|endif|extension|pragma|line)\b/;
 
@@ -122,13 +122,13 @@ export default defineConfig({
   integrations: [mdx(), preloadGraph()],
   // lossless whitespace, as the hand-written html had it (astro 7's default 'jsx' rules drop spaces between lines)
   compressHTML: true,
-  // a page's css rides in its html, all of it: a stylesheet of its own holds the first paint for one more round trip, which is
-  // 300-600 ms on 3g. the html is revalidated by etag, so a second visit doesn't send it again
+  // every page's css rides inline in its html so cross-document view transitions paint in one round trip with zero blocking css fetches
   build: { inlineStylesheets: 'always' },
   // its pill sits right on top of the garden's hint and clear button
   devToolbar: { enabled: false },
   // /projects/reader/ is a plain page in public/. the host serves its index.html for the folder; astro dev doesn't
   vite: {
+    build: { assetsInlineLimit: 0 },
     plugins: [minifyGlsl, {
       name: 'reader-page-in-dev',
       configureServer(server) {

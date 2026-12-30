@@ -13,7 +13,7 @@
 // an element's own css is its rest, so anything whose timeline isn't running just stands in place. without scroll-driven
 // animations (firefox, safari before 26) or with reduced motion there's no tide: work.js shows the section itself, and
 // the lineup stands at rest
-import { parts, poster, landLines, wordBoxes, life, style, CSS, SDA, splitLines, EASE, track, sample, px, stage } from './native.js';
+import { parts, poster, landLines, wordBoxes, life, style, CSS, SDA, measureLines, applyLines, EASE, track, sample, px, stage } from './native.js';
 
 const DESK = '(min-width: 900px) and (min-height: 560px)';
 // in px of the screen's height (H) unless said otherwise
@@ -104,44 +104,78 @@ export default function mount(ctx) {
     sg.play(card, rail, step(c => ({ opacity: c ? 1 : 0 }), 1));
     for (const el of [P.label, P.h2]) sg.play(el, rail, step(c => ({ opacity: c ? 0 : 1 }), 1));
 
-    // desktop: each project scrubs in off its own rail; mobile keeps work.js's lightweight enter-once reveals
-    if (desk) work.querySelectorAll('.wk-p').forEach(p => {
-      for (const row of p.querySelectorAll('.wk-idx, .wk-title, .wk-line')) {
-        const sp = splitLines(row, { linesClass: 'tk-r' });
+    // desktop: each project scrubs in off its own rail; batched read/write phases avoid ~20 sequential forced layouts
+    if (desk) {
+      const projects = [...work.querySelectorAll('.wk-p')];
+      // phase 1 (reads): measure every text row's line breaks before mutating DOM
+      const rowMeasures = [];
+      for (const p of projects) {
+        for (const row of p.querySelectorAll('.wk-idx, .wk-title, .wk-line')) rowMeasures.push(measureLines(row));
+      }
+      // phase 2 (writes): split all lines in one write pass
+      const splitEntries = rowMeasures.map(m => {
+        const sp = applyLines(m, { linesClass: 'tk-r' });
         splits.push(sp);
-        const y0 = at(row), Dr = Math.min(H, row.offsetHeight + T.row * H), rr = sg.rail(y0, Dr);
-        sp.lines.forEach(ln => {
-          const t = (at(ln) - y0 + .02 * H) / Dr, yp = track(105, [[t, t + T.line * H / Dr, 0, EASE.out3]]);
+        return { row: m.el, sp };
+      });
+      // phase 3 (reads): single layout pass to read all project/line/acts/lineup/fig geometry
+      const rowRects = splitEntries.map(({ row, sp }) => ({
+        sp,
+        y0: at(row),
+        Dr: Math.min(H, row.offsetHeight + T.row * H),
+        lineYs: sp.lines.map(ln => at(ln)),
+      }));
+      const projMeta = projects.map(p => {
+        const acts = p.querySelector('.wk-acts');
+        const fig = p.querySelector('.wk-fig');
+        const lineupRow = fig?.querySelector('.wk-lineup');
+        let lineupData = null;
+        if (lineupRow) {
+          const home = lineupRow.querySelector('.is-main')?.getBoundingClientRect();
+          if (home) {
+            const cx = home.left + home.width / 2;
+            const side = [...lineupRow.children].filter(li => !li.classList.contains('is-main')).map(li => {
+              const b = li.getBoundingClientRect();
+              return { li, dx: cx - (b.left + b.width / 2), cap: li.querySelector('.wk-cap') };
+            });
+            lineupData = { y: at(lineupRow), side, far: Math.max(...side.map(s => Math.abs(s.dx))) };
+          }
+        }
+        return {
+          acts, actsY: acts ? at(acts) : 0,
+          fig, figY: fig && !lineupRow ? at(fig) : 0,
+          lineupData,
+        };
+      });
+      // phase 4 (writes): append rails and queue keyframe animations
+      for (const { sp, y0, Dr, lineYs } of rowRects) {
+        const rr = sg.rail(y0, Dr);
+        sp.lines.forEach((ln, idx) => {
+          const t = (lineYs[idx] - y0 + .02 * H) / Dr, yp = track(105, [[t, t + T.line * H / Dr, 0, EASE.out3]]);
           sg.play(ln, rr, sample(v => ({ transform: `translateY(${yp(v).toFixed(2)}%)` }), 16));
         });
       }
-      const acts = p.querySelector('.wk-acts');
-      if (acts) {
-        const Da = T.row * H, ra = sg.rail(at(acts), Da), e = track(0, [[.02 * H / Da, (.02 + T.acts) * H / Da, 1, EASE.out3]]);
-        sg.play(acts, ra, sample(v => ({ opacity: e(v).toFixed(3), transform: `translateY(${px(14 * (1 - e(v)))})` }), 16));
-      }
-      const fig = p.querySelector('.wk-fig'), row = fig?.querySelector('.wk-lineup');
-      if (row) {
-        // home stays; the others start stacked behind it and spring out to their slots, the inner pair first
-        const Dl = T.lineup * H, rl = sg.rail(at(row), Dl), home = row.querySelector('.is-main')?.getBoundingClientRect();
-        if (home) {
-          const cx = home.left + home.width / 2, side = [...row.children].filter(li => !li.classList.contains('is-main'));
-          const far = Math.max(...side.map(li => Math.abs(li.getBoundingClientRect().left + li.offsetWidth / 2 - cx)));
-          side.forEach(li => {
-            const b = li.getBoundingClientRect(), dx = cx - (b.left + b.width / 2), outer = Math.abs(dx) > far * .75;
+      for (const { acts, actsY, fig, figY, lineupData } of projMeta) {
+        if (acts) {
+          const Da = T.row * H, ra = sg.rail(actsY, Da), e = track(0, [[.02 * H / Da, (.02 + T.acts) * H / Da, 1, EASE.out3]]);
+          sg.play(acts, ra, sample(v => ({ opacity: e(v).toFixed(3), transform: `translateY(${px(14 * (1 - e(v)))})` }), 16));
+        }
+        if (lineupData) {
+          const Dl = T.lineup * H, rl = sg.rail(lineupData.y, Dl);
+          lineupData.side.forEach(({ li, dx, cap }) => {
+            const outer = Math.abs(dx) > lineupData.far * .75;
             const t0 = (outer ? .14 : .06) * H / Dl, t1 = t0 + .3 * H / Dl;
             const e = track(0, [[t0, t1, 1, EASE.spring]]), o = track(0, [[t0, t0 + (t1 - t0) * .26, 1]]);
             sg.play(li, rl, sample(v => ({ translate: `${px(dx * (1 - e(v)))} 0px`, scale: (.8 + .2 * e(v)).toFixed(4), opacity: o(v).toFixed(3) }), 28));
-            const cap = li.querySelector('.wk-cap');
             if (cap) { const c = track(0, [[t0 + (t1 - t0) * .4, t0 + (t1 - t0) * .75, 1]]); sg.play(cap, rl, sample(v => ({ opacity: c(v).toFixed(3) }), 12)); }
           });
+        } else if (fig) {
+          const Df = T.fig * H, rf = sg.rail(figY, Df);
+          const e = track(0, [[0, 1, 1, EASE.out2]]);
+          sg.play(fig, rf, sample(v => ({ opacity: e(v).toFixed(3), transform: `translateY(${px(18 * (1 - e(v)))}) scale(${(.985 + .015 * e(v)).toFixed(4)})` }), 16));
         }
-      } else if (fig) {
-        const Df = T.fig * H, rf = sg.rail(at(fig), Df);
-        const e = track(0, [[0, 1, 1, EASE.out2]]);
-        sg.play(fig, rf, sample(v => ({ opacity: e(v).toFixed(3), transform: `translateY(${px(18 * (1 - e(v)))}) scale(${(.985 + .015 * e(v)).toFixed(4)})` }), 16));
       }
-    });
+    }
     sg.commit();
     // two marks for work/ship.js, both running to bottom:0 so fast jumps can't skip them:
     // - land (cardY + D): heading has handed off to the real h2 (starts the readability dwell timer)

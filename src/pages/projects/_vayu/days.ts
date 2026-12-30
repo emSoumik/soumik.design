@@ -26,6 +26,11 @@ let asked: Promise<boolean> | null = null;
 /** asks once for all three cities. true if the air is now live */
 export function ask(): Promise<boolean> {
   return asked ??= (async () => {
+    if (document.prerendering) await new Promise<void>((r) => document.addEventListener('prerenderingchange', () => r(), { once: true }));
+    await new Promise<void>((r) => {
+      if ('requestIdleCallback' in window) requestIdleCallback(() => r(), { timeout: 1500 });
+      else setTimeout(r, 600);
+    });
     try {
       const r = await fetch('https://air-quality-api.open-meteo.com/v1/air-quality?latitude=12.97,19.08,28.61&longitude=77.59,72.88,77.21&hourly=us_aqi&past_days=2&forecast_days=2&timezone=Asia%2FKolkata', { signal: AbortSignal.timeout(6000), referrerPolicy: 'no-referrer' });
       const got = await r.json() as { hourly: { time: string[]; us_aqi: (number | null)[] } }[], all = {} as Record<City, number[]>;

@@ -20,7 +20,7 @@ const soon = (p) => Promise.race([p, new Promise((r) => setTimeout(r, 2500, null
 
 // the scene's code and the visitors' numbers, asked for together and only once (js/foot/index.js asks ahead of time)
 let coming = null;
-const need = (get) => retry(() => get().then((v) => v || Promise.reject(new Error('no answer')))).catch(() => null);
+const need = (get) => retry(() => get()).catch(() => null);
 export const fetchTakes = () => (coming ||= { mod: import('./horizon.js'), data: [need(getVisits), need(getPlaces), whereYouAre()] });
 
 async function show(root) {

@@ -45,7 +45,7 @@ export function pick() {
 
 css(`
   .nw { position: absolute; inset: 0; z-index: 41; pointer-events: none; overflow: hidden; contain: strict; }
-  .nw canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; will-change: transform; transform-origin: 50% 50%; }
+  .nw canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; transform-origin: 50% 50%; }
   html.nw-took #garden { visibility: hidden !important; }
   /* a take that hands over into the night keeps the dusk wash up until the night has come through it */
   html.nw-dusk .nt-dusk-wash { opacity: 1; }
@@ -73,15 +73,14 @@ function cut(canvas, cell) {
     let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
     for (const i of cells) { const x = i % gc, y = (i / gc) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     const w = x1 - x0 + 1, h = y1 - y0 + 1, c = mk('canvas'); c.width = w; c.height = h;
-    const im = new ImageData(w, h), cols = [];
+    const im = new ImageData(w, h), id = im.data;
     for (const i of cells) {
-      const x = i % gc - x0, y = ((i / gc) | 0) - y0, o = (y * w + x) * 4;
-      im.data.set([d[i * 4], d[i * 4 + 1], d[i * 4 + 2], 255], o);
-      if (kind === 'head') cols.push(`rgb(${d[i * 4]},${d[i * 4 + 1]},${d[i * 4 + 2]})`);
+      const x = i % gc - x0, y = ((i / gc) | 0) - y0, o = (y * w + x) * 4, di = i * 4;
+      id[o] = d[di]; id[o + 1] = d[di + 1]; id[o + 2] = d[di + 2]; id[o + 3] = 255;
     }
     c.getContext('2d').putImageData(im, 0, 0);
     Object.assign(c.style, { left: x0 * cell + 'px', top: y0 * cell + 'px', width: w * cell + 'px', height: h * cell + 'px' });
-    return { el: c, kind, x: x0 * cell, y: y0 * cell, w: w * cell, h: h * cell, cols };
+    return { el: c, kind, x: x0 * cell, y: y0 * cell, w: w * cell, h: h * cell };
   };
   for (let i = 0; i < gc * gr; i++) {
     if (!solid[i] || seen[i]) continue;

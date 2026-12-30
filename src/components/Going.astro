@@ -38,7 +38,7 @@ const js = minJs(`(function () {
   addEventListener('pagehide', function () { setTimeout(off, 0); });
   addEventListener('pageshow', function (e) { if (e.persisted) off(); });
   // ios draws :active only where something listens for touches
-  document.addEventListener('touchstart', function () {}, { passive: true });
+  if ('ontouchstart' in window) document.addEventListener('touchstart', function () {}, { passive: true });
 })();`);
 ---
 <style is:inline set:html={css}></style>

@@ -52,7 +52,7 @@ export const BLOOMS: Bloom[] = [{ name: 'iris', heart: [.5, 0.56], low: 0.662 },
 
 export class Pixels {
   g: WebGL2RenderingContext; u: Record<string, WebGLUniformLocation | null> = {}; tex = new Map<string, Promise<WebGLTexture>>(); a!: WebGLTexture; b: WebGLTexture | null = null;
-  w = 0; hh = 0; dpr = 1; trail: { x: number; y: number; r: number; t: number }[] = []; wave = -1; at = [0, 0]; rest = 0; split = -1; heart: [number, number] = [.5, .55]; phone = false; raf = 0; t0 = 0; ready = false; done: (() => void) | null = null; now: Bloom | null = null; sheet = 2; want = 0;
+  w = 0; hh = 0; dpr = 1; trail: { x: number; y: number; r: number; t: number }[] = []; trailBuf = new Float32Array(56); wave = -1; at = [0, 0]; rest = 0; split = -1; heart: [number, number] = [.5, .55]; phone = false; raf = 0; t0 = 0; ready = false; done: (() => void) | null = null; now: Bloom | null = null; sheet = 2; want = 0;
   constructor(public cv: HTMLCanvasElement, public ext: 'avif' | 'webp') {
     const g = cv.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power' }); if (!g) throw 0; this.g = g;
     const sh = (t: number, s: string) => { const x = g.createShader(t)!; g.shaderSource(x, s); g.compileShader(x); return x; }, P = g.createProgram()!; g.attachShader(P, sh(g.VERTEX_SHADER, VS)); g.attachShader(P, sh(g.FRAGMENT_SHADER, FS)); g.linkProgram(P);
@@ -81,7 +81,12 @@ export class Pixels {
   }
   draw(t: number) {
     if (!this.ready || !this.w) return; const { g, u } = this; g.viewport(0, 0, this.cv.width, this.cv.height); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, this.a); g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, this.b ?? this.a);
-    const sheet = this.sheet, s = Math.max(this.hh, this.w / sheet), k = new Float32Array(56); this.trail.forEach((q, i) => { const a = (t - q.t) / 1300, up = Math.min(1, a * 9); k.set([q.x, q.y, q.r * (.75 + .5 * a), Math.max(0, up * (1 - a) ** 1.4)], i * 4); });
+    const sheet = this.sheet, s = Math.max(this.hh, this.w / sheet), k = this.trailBuf;
+    k.fill(0);
+    for (let i = 0; i < this.trail.length; i++) {
+      const q = this.trail[i], a = (t - q.t) / 1300, up = Math.min(1, a * 9), o = i * 4;
+      k[o] = q.x; k[o + 1] = q.y; k[o + 2] = q.r * (.75 + .5 * a); k[o + 3] = Math.max(0, up * (1 - a) ** 1.4);
+    }
     g.uniform2f(u.res, this.w, this.hh); g.uniform1f(u.dpr, this.dpr); g.uniform1f(u.cell, this.w < 760 ? 4 : 5); g.uniform1f(u.sheet, sheet); g.uniform1f(u.wave, this.wave); g.uniform2f(u.at, this.at[0], this.at[1]); g.uniform1f(u.rest, this.rest); g.uniform1f(u.split, this.split); g.uniform1f(u.seed, 2.7);
     g.uniform2f(u.heart, this.w / 2 + (this.heart[0] - .5) * s * sheet, this.hh - (1 - this.heart[1]) * s); g.uniform4fv(u.trail, k); g.drawArrays(g.TRIANGLES, 0, 3);
   }

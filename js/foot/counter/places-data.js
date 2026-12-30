@@ -1,6 +1,5 @@
-// where the visitors are, for the card's map: [code, people] for every country with at least FLOOR people, biggest
-// first, from /api/visits/places. fetched only when someone reaches for the line, once per page; null when it can't
-// say (and then the next reach asks again). in dev it's mock numbers spread over the same people the line counts
+// where the visitors are, for the footer's map: [code, people] for every country with at least FLOOR people, biggest
+// first. reads directly from /api/visits when bundled there, falling back to /api/visits/places if absent
 import { getVisits } from '../visits.js';
 
 const FLOOR = 5;
@@ -28,7 +27,6 @@ function clean(d) {
   return places.length ? places : null;
 }
 
-// dev: a believable spread, as many countries as the line says, never more people than it counts
 const SHARE = [['IN', .34], ['US', .2], ['DE', .07], ['GB', .06], ['NL', .04], ['CA', .035], ['SG', .03], ['JP', .025], ['FR', .02], ['AU', .02],
   ['BR', .015], ['ES', .012], ['SE', .01], ['AE', .01], ['ID', .008], ['PL', .008], ['IT', .007], ['KR', .006], ['MX', .006], ['ZA', .005],
   ['NG', .004], ['PT', .004], ['IE', .004], ['NZ', .003], ['AR', .003], ['TR', .003], ['VN', .002], ['KE', .002], ['FI', .002], ['CH', .002]];
@@ -40,9 +38,10 @@ function mock(v) {
 
 async function load() {
   if (import.meta.env.DEV || import.meta.env.PUBLIC_PREVIEW) {
-    await new Promise((r) => setTimeout(r, 260)); // a little latency, so the loading state gets seen in dev
     return mock(await getVisits());
   }
+  const bundled = (await getVisits())?.places;
+  if (bundled?.length) return bundled;
   const hit = readCache();
   if (hit) return hit;
   const ctrl = new AbortController();

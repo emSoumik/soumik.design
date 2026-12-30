@@ -13,8 +13,8 @@ const CSS = `
 .tp[data-k="carets"] { padding-top: 22px; }
 
 @media (max-width: 560px) { .sf .tp-doc { font-size: min(21px, 5.4vw); } .tp[data-k="carets"] { min-height: 52px; } }
-@media (prefers-reduced-motion: no-preference) { .tp-car[data-idle] { animation: tp-blink 1.1s steps(1) infinite; } .tp-car { transition: transform 160ms cubic-bezier(.23, 1, .32, 1); } .tp-car[data-busy] { transition: none; } }
-@keyframes tp-blink { 50% { background: transparent; } }
+@media (prefers-reduced-motion: no-preference) { .tp-car[data-idle] { animation: tp-blink 1.1s steps(1) infinite; } .tp[data-off] .tp-car[data-idle] { animation-play-state: paused; } .tp-car { transition: transform 160ms cubic-bezier(.23, 1, .32, 1); } .tp-car[data-busy] { transition: none; } }
+@keyframes tp-blink { 50% { opacity: 0; } }
 `;
 const COL = [['#1f1d1b', '#fff'], ['#e8412f', '#fff'], ['#2f6fdb', '#fff'], ['#ffc42e', '#2a1d00'], ['#1f8a4c', '#fff']];
 const tint = (i) => { const [c, on] = COL[i % COL.length]; return i ? `--c:${c};--on:${on}` : '--c:var(--f-ink);--on:var(--f-paper)'; };
@@ -30,9 +30,14 @@ function carets(el, x) {
   let run = 0, dead = false, on = false, started = false, hop = 0, mark = [];
   // each sentence is typed out once. after that it's simply there, however often you come back to it
   const typed = new Set();
-  const box = (i) => { const r = document.createRange(), n = txt.length, b = doc.getBoundingClientRect(); if (!n) return { x: b.width / 2, y: 0, h: 40 }; const k = Math.min(i, n); r.setStart(txt, k ? k - 1 : 0); r.setEnd(txt, k || 1); const q = [...r.getClientRects()].pop(); return { x: (k ? q.right : q.left) - b.left, y: q.top - b.top, h: q.height }; };
-  const put = (c) => { const q = box(c.at); c.e.style.height = `${q.h * .84}px`; c.e.style.transform = `translate(${q.x.toFixed(1)}px, ${(q.y + q.h * .08).toFixed(1)}px)`; };
-  const lay = () => C.forEach(put), clear = () => { mark.forEach((n) => n.remove()); mark = []; };
+  const box = (i, b) => { const r = document.createRange(), n = txt.length; if (!n) return { x: b.width / 2, y: 0, h: 40 }; const k = Math.min(i, n); r.setStart(txt, k ? k - 1 : 0); r.setEnd(txt, k || 1); const q = [...r.getClientRects()].pop(); return { x: (k ? q.right : q.left) - b.left, y: q.top - b.top, h: q.height }; };
+  const put = (c) => { const q = box(c.at, doc.getBoundingClientRect()); c.e.style.height = `${q.h * .84}px`; c.e.style.transform = `translate(${q.x.toFixed(1)}px, ${(q.y + q.h * .08).toFixed(1)}px)`; };
+  const lay = () => {
+    const b = doc.getBoundingClientRect();
+    const qs = C.map((c) => box(c.at, b));
+    C.forEach((c, i) => { const q = qs[i]; c.e.style.height = `${q.h * .84}px`; c.e.style.transform = `translate(${q.x.toFixed(1)}px, ${(q.y + q.h * .08).toFixed(1)}px)`; });
+  };
+  const clear = () => { mark.forEach((n) => n.remove()); mark = []; };
   const pick = (c, a, b) => { clear(); if (a >= b) return; const r = document.createRange(); r.setStart(txt, a); r.setEnd(txt, b); const o = doc.getBoundingClientRect(); mark = [...r.getClientRects()].map((q) => { const n = document.createElement('i'); n.className = 'tp-pick'; n.style.cssText = `--c:${c.e.style.getPropertyValue('--c')};left:${q.left - o.left}px;top:${q.top - o.top}px;width:${q.width}px;height:${q.height}px`; doc.append(n); return n; }); };
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const write = async (to, who) => {
@@ -59,11 +64,37 @@ function carets(el, x) {
     write(t, t === main ? 1 : 0);
   };
   const start = async () => { if (started) return; started = true; await write(first, 1); await wait(500); if (!dead && txt.data === first) await write(main, 2); if (on0 && (on0.i >= 0) && !dead) { await wait(1200); say(on0); } };
-  const rove = () => { hop = setTimeout(() => { if (on && !x.reduced && C.length > 1) { const k = C[1 + Math.floor(Math.random() * (C.length - 1))]; if (k.e.hasAttribute('data-idle') && txt.length) { const s = [...txt.data].flatMap((l, i) => (l === ' ' ? [i] : [])).concat(txt.length); k.at = s[Math.floor(Math.random() * s.length)]; put(k); } } rove(); }, 1700 + Math.random() * 1600); };
-  // your caret goes where you point
-  doc.addEventListener('pointermove', (e) => { const c = C[0]; if (e.pointerType !== 'mouse' || !c.e.hasAttribute('data-idle')) return; const p = document.caretPositionFromPoint?.(e.clientX, e.clientY) || document.caretRangeFromPoint?.(e.clientX, e.clientY), i = p?.offset ?? p?.startOffset; if ((p?.offsetNode || p?.startContainer) === txt && i !== c.at) { c.at = i; put(c); } });
-  const ro = new ResizeObserver(lay); ro.observe(el); document.fonts?.ready.then(lay); const off = seen(el, (v) => { on = v; if (v) start(); }); rove(); lay();
-  return { tell: say, off() { dead = true; run++; clearTimeout(hop); off(); ro.disconnect(); } };
+  const rove = () => {
+    clearTimeout(hop); hop = 0;
+    if (dead || !on || x.reduced || C.length <= 1) return;
+    hop = setTimeout(() => {
+      if (dead || !on) return;
+      const k = C[1 + Math.floor(Math.random() * (C.length - 1))];
+      if (k.e.hasAttribute('data-idle') && txt.length) {
+        const s = [...txt.data].flatMap((l, i) => (l === ' ' ? [i] : [])).concat(txt.length);
+        k.at = s[Math.floor(Math.random() * s.length)];
+        put(k);
+      }
+      rove();
+    }, 1700 + Math.random() * 1600);
+  };
+  let moveRaf = 0, moveX = 0, moveY = 0;
+  doc.addEventListener('pointermove', (e) => {
+    const c = C[0];
+    if (e.pointerType !== 'mouse' || !c.e.hasAttribute('data-idle')) return;
+    moveX = e.clientX; moveY = e.clientY;
+    if (moveRaf) return;
+    moveRaf = requestAnimationFrame(() => {
+      moveRaf = 0;
+      const p = document.caretPositionFromPoint?.(moveX, moveY) || document.caretRangeFromPoint?.(moveX, moveY), i = p?.offset ?? p?.startOffset;
+      if ((p?.offsetNode || p?.startContainer) === txt && i !== c.at) { c.at = i; put(c); }
+    });
+  }, { passive: true });
+  el.setAttribute('data-off', '');
+  const ro = new ResizeObserver(lay); ro.observe(el); document.fonts?.ready.then(lay);
+  const off = seen(el, (v) => { on = v; el.toggleAttribute('data-off', !v); if (v) { start(); rove(); } else { clearTimeout(hop); hop = 0; } });
+  lay();
+  return { tell: say, off() { dead = true; run++; clearTimeout(hop); cancelAnimationFrame(moveRaf); off(); ro.disconnect(); } };
 }
 
 export function mountTop(el, x) {

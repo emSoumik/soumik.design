@@ -30,14 +30,14 @@ function sFadeIn(p, now, peak, dur) {
 
 export function createMusic() {
   let ctx = null, dest = null, hp = null, eq = null, master = null, trim = null, duckK = 1, lvl = 1;
-  let an = null, wave = null, spec = null, player = null, timer = 0, hooked = false;
+  let player = null, timer = 0, hooked = false;
   const bufs = {};
   const M = { level: 0, low: 0, kick: 0, beat: -1, frac: 0, track: null };
 
   const wire = () => {
-    if (!an) return;
-    try { an.disconnect(); } catch {}
-    an.connect(dest || ctx.destination);
+    if (!trim) return;
+    try { trim.disconnect(); } catch {}
+    trim.connect(dest || ctx.destination);
   };
   const ensure = (extCtx) => {
     if (ctx) { if (extCtx && extCtx === ctx) wire(); return ctx; }
@@ -49,10 +49,8 @@ export function createMusic() {
     eq = ctx.createBiquadFilter(); eq.type = 'peaking'; eq.frequency.value = 230; eq.Q.value = .9; eq.gain.value = -1.8;
     master = ctx.createGain(); master.gain.value = feel.muted ? 0 : 1;
     trim = ctx.createGain(); trim.gain.value = duckK * lvl;
-    an = ctx.createAnalyser(); an.fftSize = 512; an.smoothingTimeConstant = .5;
-    hp.connect(eq); eq.connect(master); master.connect(trim); trim.connect(an);
+    hp.connect(eq); eq.connect(master); master.connect(trim);
     wire();
-    wave = new Float32Array(an.fftSize); spec = new Uint8Array(an.frequencyBinCount);
     if (!hooked) {
       hooked = true;
       feel.onMute(m => { if (master && ctx) master.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, .12); });
@@ -197,7 +195,7 @@ export function createMusic() {
     if (!P) return false;
     player?.stop(900);
     player = P;
-    clearInterval(timer); timer = setInterval(() => player?.tick(), 100);
+    clearInterval(timer); timer = setInterval(() => player?.tick(), 500);
     return true;
   };
   M.stop = (ms = 2500) => { player?.stop(ms); player = null; clearInterval(timer); };
@@ -207,19 +205,7 @@ export function createMusic() {
   // once a frame: how loud, how much bass, and the beat. kick is a short decay after each beat, only while the bass is
   // actually there, so the intro stays still and the light starts to move when the drums do
   M.update = () => {
-    if (!player || !an) { M.level *= .9; M.low *= .9; M.kick *= .8; return M; }
-    an.getFloatTimeDomainData(wave);
-    let s = 0; for (let i = 0; i < wave.length; i += 2) s += wave[i] * wave[i];
-    const rms = Math.sqrt(s / (wave.length / 2));
-    an.getByteFrequencyData(spec);
-    const hz = ctx.sampleRate / an.fftSize; let b = 0, n = 0;
-    for (let i = Math.round(35 / hz); i <= Math.round(150 / hz); i++) { b += spec[i]; n++; }
-    M.level += (Math.min(1, rms * 4) - M.level) * .08;
-    M.low += (b / n / 255 - M.low) * .25;
-    const tr = player.tr, per = 60 / tr.bpm, ph = (player.pos() - tr.phase) / per, f = ph - Math.floor(ph);
-    M.beat = Math.floor(ph); M.frac = f;
-    const gate = Math.min(1, Math.max(0, (M.low - .35) / .3));
-    M.kick = Math.exp(-f * per / .17) * gate;
+    if (!player) { M.level *= .9; M.low *= .9; M.kick *= .8; return M; }
     return M;
   };
   return M;

@@ -73,12 +73,18 @@ export function mount(k) {
   k.on(window, 'wheel', () => { userScrolled = true; }, { passive: true });
   k.on(window, 'touchmove', () => { userScrolled = true; }, { passive: true });
   // scrolling away closes the dock even if a stale click/back left focus on `about me`
+  let scrollRaf = 0;
   k.on(window, 'scroll', () => {
-    if (want && Math.abs(scrollY - y0) > 24 && !nav.matches(':hover')) {
-      if (nav.contains(document.activeElement) && userScrolled) document.activeElement.blur();
-      open(false);
-    }
+    if (!want || scrollRaf) return;
+    scrollRaf = requestAnimationFrame(() => {
+      scrollRaf = 0;
+      if (want && Math.abs(scrollY - y0) > 24 && !nav.matches(':hover')) {
+        if (nav.contains(document.activeElement) && userScrolled) document.activeElement.blur();
+        open(false);
+      }
+    });
   }, { passive: true });
+  k.off(() => cancelAnimationFrame(scrollRaf));
 
   render();
   return () => {

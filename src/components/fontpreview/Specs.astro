@@ -111,6 +111,13 @@ const strikes = ['M2 13C60 6 150 17 298 8', 'M3 9C90 17 190 4 297 13', 'M2 15C80
     const once = (el: Element, f: () => void) => new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); f(); } }, { threshold: .6 }).observe(el);
     once(none, () => none.setAttribute('data-in', ''));
     once($('.fxs-three'), () => setOpen(true));
+    const gh = root.querySelector<HTMLElement>('.fxs-gh');
+    if (gh && !reduced) {
+      let ghVis = false;
+      const syncGh = () => gh.toggleAttribute('data-spin', ghVis && !document.hidden);
+      new IntersectionObserver(([e]) => { ghVis = e.isIntersecting; syncGh(); }).observe(gh);
+      document.addEventListener('visibilitychange', syncGh);
+    }
   }
 </script>
 
@@ -152,7 +159,8 @@ const strikes = ['M2 13C60 6 150 17 298 8', 'M3 9C90 17 190 4 297 13', 'M2 15C80
     .fxs-open h3 { margin-top: 24px; font-size: clamp(36px, 4.4vw, 56px); line-height: 1.08; letter-spacing: -.032em; }
     .fxs-open > p { max-width: 32em; margin-top: 16px !important; font-size: 19px; color: var(--ink-2); }
     .fx .fxs-gh { position: relative; display: inline-flex; margin-top: 32px; padding: 3px; border-radius: 18px; overflow: hidden; isolation: isolate; text-decoration: none; box-shadow: 0 16px 36px -12px rgba(31, 29, 27, .4); transition: scale .14s var(--out); }
-    .fxs-gh::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: 140%; aspect-ratio: 1; translate: -50% -50%; background: conic-gradient(var(--red), var(--yellow), var(--green), var(--blue), var(--pink), var(--red) 78%, #fff 89%, var(--red)); animation: fxs-run 3.2s linear infinite; }
+    .fxs-gh::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: 140%; aspect-ratio: 1; translate: -50% -50%; background: conic-gradient(var(--red), var(--yellow), var(--green), var(--blue), var(--pink), var(--red) 78%, #fff 89%, var(--red)); animation: fxs-run 3.2s linear infinite; animation-play-state: paused; }
+    .fxs-gh[data-spin]::before { animation-play-state: running; }
     .fxs-gh span { display: flex; align-items: center; gap: 12px; height: 62px; padding: 0 34px; border-radius: 15px; background: var(--ink); color: #fff; font: 600 20px/1 var(--display); }
     .fxs-gh svg { width: 26px; height: 26px; }
     .fx .fxs-gh:active { scale: .97; }

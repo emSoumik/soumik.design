@@ -13,33 +13,24 @@
 // a case study picks window or carry with `transition` in its frontmatter; the element it opens out of carries
 // data-pt-src="<slug>" (home: js/work/work.js, the projects list: pages/projects/index.astro).
 // browsers without cross-document view transitions just navigate. reduced motion gets a 120ms crossfade.
-// this renders in <head> so the pagereveal listener is in place before the first frame. the css lives in transitions.css:
-// a hashed, cached stylesheet (render-blocking, so the pseudo-elements are styled before the first reveal) instead of ~20 KB inlined per page
+// this renders in <head> so @view-transition and the pagereveal listener are active from byte 0 (zero external CSS round trip,
+// zero media="print" race on cold first click, ~2 KB brotli inlined alongside carry.css)
 import { published } from '../../lib/content';
-import { minJs } from '../../lib/minify';
-import transitionsHref from './transitions.css?url';
+import { minCss, minJs } from '../../lib/minify';
+import carryCss from './carry.css?raw';
+import transitionsCss from './transitions.css?raw';
 import carryJs from './carry.js?raw';
 
+const ptCss = minCss(carryCss + '\n' + transitionsCss.replace(/@import\s+["']\.\/carry\.css["'];?\s*/g, ''));
 const kinds = Object.fromEntries((await published('work')).flatMap((e) => (e.data.transition ? [[e.id, e.data.transition]] : [])));
 kinds.reader = 'carry';   // plain html in public/, with its own half of the trip (pages/trip.js.ts)
 const slug = /^\/projects\/([^/]+)\/?$/.exec(Astro.url.pathname)?.[1];
 const expect = slug && kinds[slug] === 'window';
 const raw = String.raw`
-(function (KINDS, CSS_HREF) {
+(function (KINDS) {
   ${carryJs}
   var root = document.documentElement;
   var KEY = 'pt.trip';
-  var ptSame = false;
-  try { ptSame = !!sessionStorage.getItem(KEY); } catch (e) {}
-  if (!ptSame && document.referrer.indexOf(location.origin + '/') === 0) ptSame = true;
-  if (ptSame) {
-    document.write('<link rel="stylesheet" href="' + CSS_HREF + '">');
-  } else {
-    var pl = document.createElement('link');
-    pl.rel = 'stylesheet'; pl.href = CSS_HREF; pl.media = 'print';
-    pl.onload = function () { this.media = 'all'; };
-    document.head.appendChild(pl);
-  }
   var reduced = matchMedia('(prefers-reduced-motion: reduce)');
   // window.__pt settles once the arriving page's transition is over, so heavy parts (shaders, live headers) start after
   // it instead of dropping its frames. at once with no transition; at once in browsers that never reveal (firefox)
@@ -191,13 +182,17 @@ const raw = String.raw`
         if (m.readyState >= 2 && m.videoWidth && m.videoHeight) { mw = m.videoWidth; mh = m.videoHeight; }
         else if (m.poster && m.poster.indexOf('data:') === 0) return { url: m.poster, vt: 0 };
         else {
-          // no frame yet: its still, lying over it (js/work/markup.js)
           drawSrc = m._posterImg || el.querySelector('.wk-still img');
           if (!drawSrc || !drawSrc.complete || !drawSrc.naturalWidth) return null;
+          var sUrl = drawSrc.currentSrc || drawSrc.src;
+          if (sUrl && drawSrc.naturalWidth >= 100) return { url: sUrl, vt: 0 };
           mw = drawSrc.naturalWidth; mh = drawSrc.naturalHeight;
         }
       } else {
         if (!m.complete || !m.naturalWidth) return null;
+        // reuse the already-cached image URL instead of synchronously encoding 4 WebP frames on the main thread
+        var iUrl = m.currentSrc || m.src;
+        if (iUrl && m.naturalWidth >= 100) return { url: iUrl, vt: 0 };
         mw = m.naturalWidth; mh = m.naturalHeight;
       }
       var tw = main ? 220 : 160, th = Math.round(tw * 848 / 392);
@@ -295,7 +290,6 @@ const raw = String.raw`
       for (var j in row.nm) name(row.nm[j].el, 'pt-nm-' + j, 'pt-nm');
       note.ph = rects(row.ph); note.nm = rects(row.nm);
       if (hasSnap) {
-        note.snap = snap; note.vt = vts;
         try { sessionStorage.setItem(SNAP_KEY, JSON.stringify({ slug: t.slug, snap: snap, vt: vts, t: Date.now() })); } catch (err) {}
       }
     }
@@ -403,10 +397,10 @@ const raw = String.raw`
   });
 
   // each screen's group stays at the arriving screen's box size and animates only transform (preventing mid-flight
-  // width/scale bloat). reading the UA group keyframe + computed matrix keeps both endpoints in Snapshot Containing
-  // Block coordinates, eliminating the Android Chrome URL-bar vertical offset snap.
+  // width/scale bloat). batched in cancel -> read -> animate phases so frame 0 triggers at most one style recalc.
   function fly(pairs) {
     var anims = document.getAnimations ? document.getAnimations() : [];
+    var items = [];
     pairs.forEach(function (p) {
       var pseudo = '::view-transition-group(' + p.n + ')';
       var uaAnim = null;
@@ -418,6 +412,11 @@ const raw = String.raw`
         try { var kfs = uaAnim.effect.getKeyframes(); if (kfs && kfs.length) kf0 = kfs[0]; } catch (err) {}
         uaAnim.cancel();
       }
+      items.push({ p: p, pseudo: pseudo, kf0: kf0 });
+    });
+    var jobs = [];
+    items.forEach(function (it) {
+      var p = it.p, pseudo = it.pseudo, kf0 = it.kf0;
       var cs = getComputedStyle(root, pseudo);
       var w = parseFloat(cs.width) || p.el.offsetWidth, h = parseFloat(cs.height) || p.el.offsetHeight;
       if (!w || !h) return;
@@ -441,17 +440,22 @@ const raw = String.raw`
       var sa = sw / w, sd = sh / h;
       var tx0 = sx - ox * (1 - sa), ty0 = sy - oy * (1 - sd);
       if (!isFinite(sa) || !isFinite(sd) || !isFinite(tx0) || !isFinite(ty0) || sa <= 0 || sd <= 0) return;
-      var fromM = 'matrix(' + sa + ', 0, 0, ' + sd + ', ' + tx0 + ', ' + ty0 + ')';
-      var toM = rawEnd || 'matrix(1, 0, 0, 1, 0, 0)';
-      root.animate({ transform: [fromM, toM] },
-        { duration: 520, easing: 'cubic-bezier(.19, 1, .22, 1)', fill: 'both', pseudoElement: pseudo });
+      jobs.push({
+        pseudo: pseudo,
+        fromM: 'matrix(' + sa + ', 0, 0, ' + sd + ', ' + tx0 + ', ' + ty0 + ')',
+        toM: rawEnd || 'matrix(1, 0, 0, 1, 0, 0)',
+      });
+    });
+    jobs.forEach(function (j) {
+      root.animate({ transform: [j.fromM, j.toM] },
+        { duration: 440, easing: 'cubic-bezier(.19, 1, .22, 1)', fill: 'both', pseudoElement: j.pseudo });
     });
   }
 
-})(${JSON.stringify(kinds)}, ${JSON.stringify(transitionsHref)});
+})(${JSON.stringify(kinds)});
 `;
 const code = minJs(raw);
 ---
-<noscript><link rel="stylesheet" href={transitionsHref}></noscript>
+<style is:inline set:html={ptCss}></style>
 {expect && <link rel="expect" href="#pt-ready" blocking="render">}
 <script is:inline set:html={code}></script>

@@ -111,8 +111,9 @@ html.smp-on body { cursor: crosshair; }
 
 export default function mount(stage, { feel, home, reduced, touch, say, open, quiet }) {
   css(CSS);
-  // the sewing basket comes in its own chunk; fetch it now so it's ready when the number's out
-  const basket = import('./basket.js');
+  // the sewing basket comes in its own chunk; fetch it once pulling starts so quick visits never download 36 KB
+  let basket = null;
+  const loadBasket = () => (basket ||= import('./basket.js'));
   let studio = null;
   let kept = 0;
   try { kept = JSON.parse(localStorage.getItem('soumik.basket.v1'))?.pieces?.length || 0; } catch {}
@@ -420,7 +421,7 @@ export default function mount(stage, { feel, home, reduced, touch, say, open, qu
     settle = now + 900; // the words open and the number's space moves; keep drawing while it does
     beeAfter();
     // the screen becomes the sewing basket; its cloth goes between the number's pixels and the thread
-    basket.then((m) => {
+    loadBasket().then((m) => {
       studio = m.default({ feel, touch, reduced, layer: world, before: thr, quiet, center: () => view(COLS / 2, TOP + 3.5 * CELL) });
       studio.open();
       run.wake();
@@ -492,6 +493,7 @@ export default function mount(stage, { feel, home, reduced, touch, say, open, qu
   const begin = () => {
     if (mode === 'pull' || mode === 'auto') return;
     mode = 'pull';
+    loadBasket();
     // still stitching in? finish that first, so there's a whole number to unpick
     flowers.forEach((f) => { f.shown = true; f.bud = false; });
     sewn = flowers.length;

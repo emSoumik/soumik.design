@@ -1,7 +1,7 @@
 ---
 // the print, at half speed: the pass comes out of its slot while a dot runs along the speed that drives it. one tap prints again
 import { speed } from './feed';
-const W = 640, H = 220, N = 320, all = Array.from({ length: N + 1 }, (_, i) => speed(i / N)), top = Math.max(...all);
+const W = 640, H = 220, N = 80, all = Array.from({ length: N + 1 }, (_, i) => speed(i / N)), top = Math.max(...all);
 const y = (t: number) => H - (speed(t) / top) * (H - 34);
 const d = all.map((_, i) => `${i ? 'L' : 'M'}${((i / N) * W).toFixed(1)} ${y(i / N).toFixed(1)}`).join('');
 // [words, where on the line, sits under it]
@@ -10,8 +10,8 @@ const says: [string, number, boolean?][] = [['Nudge', .07], ['Wait', .165, true]
 <figure class="op-print op-fig wide">
   <button type="button" class="op-paper" aria-label="Print the pass again"><span class="op-slot"></span><span class="op-out"><picture><source srcset="/assets/vault/order-pass/tall.avif" type="image/avif" /><img src="/assets/vault/order-pass/tall.webp" width="720" height="1292" alt="" loading="lazy" decoding="async" draggable="false" /></picture></span></button>
   <div class="op-line" role="img" aria-label="The pass’s speed as it prints: a nudge, a wait, three ticks, then a long glide">
-    <svg viewBox={`0 0 ${W} ${H + 4}`} preserveAspectRatio="none"><path class="a" d={d} /></svg><svg class="ink" viewBox={`0 0 ${W} ${H + 4}`} preserveAspectRatio="none"><path class="b" d={d} /></svg>
-    <i data-y={all.filter((_, i) => i % 4 === 0).map((v) => (((H - (v / top) * (H - 34)) / (H + 4)) * 100).toFixed(2)).join(' ')}></i>
+    <svg viewBox={`0 0 ${W} ${H + 4}`} preserveAspectRatio="none"><path id="op-curve" class="a" d={d} /></svg><svg class="ink" viewBox={`0 0 ${W} ${H + 4}`} preserveAspectRatio="none"><use class="b" href="#op-curve" /></svg>
+    <i data-y={all.map((v) => (((H - (v / top) * (H - 34)) / (H + 4)) * 100).toFixed(2)).join(' ')}></i>
     {says.map(([w, t, under]) => <span class:list={{ under }} style={`left:${t * 100}%;top:${under ? 100 : (Math.min(y(t), t === .33 ? y(.33) : H) / (H + 4)) * 100}%`} data-t={t}>{w}</span>)}
   </div>
   <figcaption>Shown at half speed. Tap the pass to print it again.</figcaption>
@@ -24,7 +24,7 @@ const says: [string, number, boolean?][] = [['Nudge', .07], ['Wait', .165, true]
   .op-out { display: block; height: 426px; margin-top: 5px; padding: 0 20px; overflow: hidden; }
   .op-out img { width: 224px; height: auto; border-radius: 0 0 16px 16px; filter: drop-shadow(0 8px 12px rgba(20, 20, 24, .14)); }
   .op-line { position: relative; height: 240px; }
-  svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } path { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; } .a { stroke: rgba(31, 29, 27, .16); } .b { stroke: var(--ink); }
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } path, use { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; } .a { stroke: rgba(31, 29, 27, .16); } .b { stroke: var(--ink); }
   i { position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 3px #fff; opacity: 0; }
   .op-line span { position: absolute; transform: translate(-50%, calc(-100% - 12px)); font: 500 15px/1.2 var(--allo); white-space: nowrap; color: var(--ink-2); } .op-line .under { transform: translate(-50%, 10px); }
   figcaption { grid-column: 1 / -1; }

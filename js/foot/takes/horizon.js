@@ -50,7 +50,7 @@ export function mount(el, o) {
   L.forEach((c, i) => { const lo = lonOf(c.c), la = LAT(c.r), j = f0(); A.lo[i] = lo; A.la[i] = la; A.far[i] = away(lo, la); A.lag[i] = Math.min(1, A.far[i] / 62) * .8 + j * .2; A.turn[i] = j - .5; A.b[i] = mix(.55, 1, bright(lo, la)); });
   // the fine dots are only for going close, long after the first frame, so they're laid once the scene is up, in tasks of their own
   // their map is most of the footer's weight, so it's a file of its own too, and the world is drawn without waiting for it
-  let chip = null, rows = []; const fineDots = () => retry(() => Promise.all([import('./land-fine.js'), import('./land-near.js')])).then(([{ FW, FH, fine }, { NW, NH, CODES, nearLand }]) => {
+  let chip = null, fineStarted = false, rows = []; const fineDots = () => { if (fineStarted) return; fineStarted = true; return retry(() => Promise.all([import('./land-fine.js'), import('./land-near.js')])).then(([{ FW, FH, fine }, { NW, NH, CODES, nearLand }]) => {
     if (!alive) return;
     for (const p of lamps) p.id = CODES.indexOf(p.code);
     const isLand = fine(), F = [];
@@ -66,7 +66,7 @@ export function mount(el, o) {
       rows = near;
       then(() => { chip = makeDots([C, F], (l) => RAMP[levelOf(l)].match(/\d+/g).slice(0, 3).map(Number)); if (w) chip?.size(w, h, Math.min(2, devicePixelRatio || 1)); run(); });
     });
-  }, () => {});
+  }, () => { fineStarted = false; }); };
   const then = (fn) => setTimeout(() => { if (alive) fn(); }, 0);
   // a visitor from a place with no flower yet still sees their own country light up
   const guest = you && !pts.some((p) => p.code === you) ? { code: you, ll: yours, big: spring(0, 16) } : null, lamps = guest ? [...pts, guest] : pts;
@@ -87,7 +87,14 @@ export function mount(el, o) {
   // the sky's hour is the chosen place's, never the camera's: yours from the first star to the last dot and over the whole world, then
   // straight across to the hour of wherever you pick, whatever light the camera flies over on the way
   const hl = spring(0, 3.2), hu = spring(0, 3.2); hl.rest = hu.rest = .0008;
-  const lean = () => { const k = P.on?.kind, [lon, lat] = k === 'me' ? home : k === 'land' ? lonlat(P.where().at) : mineAt; hl.to = height(lat, lon, S0); hu.to = smooth(-.18, .18, Math.cos(S0.dec) * Math.sin((S0.lon - lon) * R)); };
+  let leanKey = '';
+  const lean = () => {
+    const k = `${P.on?.kind || ''}:${P.on?.i ?? -1}:${S0.lon}`;
+    if (k === leanKey) return;
+    leanKey = k;
+    const kind = P.on?.kind, [lon, lat] = kind === 'me' ? home : kind === 'land' ? lonlat(P.where().at) : mineAt;
+    hl.to = height(lat, lon, S0); hu.to = smooth(-.18, .18, Math.cos(S0.dec) * Math.sin((S0.lon - lon) * R));
+  };
   let zoomTo = 0;
   const MAX = 1.55, G = {}; // G: this frame's projection
   const aim = () => {
@@ -119,48 +126,57 @@ export function mount(el, o) {
   stage.hits = hits; if (import.meta.env.DEV) stage.peek = () => ({ m: M.x, seen, z: cz.x }), stage.go = (k) => { mine(); arrived = true; M.snap(1); D.snap(1); k === 'you' ? goYou() : show(k); };
   const hole = (draw) => { g.globalCompositeOperation = 'destination-out'; g.beginPath(); draw(); g.fill(); g.globalCompositeOperation = 'source-over'; };
   const discs = (b, r) => { g.beginPath(); for (let i = 0; i < b.length; i += 2) { g.moveTo(b[i] + r, b[i + 1]); g.arc(b[i], b[i + 1], r, 0, 6.2832); } g.fill(); };
-  let lastM = -1; const pt = [0, 0, 0];
+  let lastM = -1, binsDirty = false; const pt = [0, 0, 0], labelW = new Map(), tagWidths = new Map();
+  const skyReq = { x: 0, y: 0, r: 0, l: 0, up: 0, sun: [0, 0, 0], disc: DISC, drift: [0, 0], page: 1 };
   // the sky falls from a white page or a black one: night, and the pages that are always dark
   const pageNow = () => (/^#0/.test(getComputedStyle(document.documentElement).getPropertyValue('--paper').trim()) ? 0 : 1);
   let sheet = pageNow();
   const paint = () => {
     if (!g) return;
-    aim(); const m = M.x, q = cz.x, ok = chip && !chip.lost, close = ok ? smooth(.1, .6, q) : 0, mid = ok ? Math.max(smooth(.35, .95, D.x), smooth(.02, .3, q)) * (m > .99 ? 1 : 0) : 0, open = Math.max(mid, close), t = { l: hl.x, up: hu.x }, limb = G.limb;
-    const near0 = smooth(-.2, -.05, t.l) * smooth(.2, .05, t.l), page = sheet;
-    sky.draw({ x: G.x, y: +G.y.toFixed(1), r: +G.r.toFixed(1), l: +t.l.toFixed(4), up: +t.up.toFixed(3), sun: [G.x, +(limb - t.l * h * .5 - DISC * .3).toFixed(1), +near0.toFixed(3)], disc: DISC, drift: [0, +((1 - par.x) * (phone ? 30 : 60)).toFixed(1)], page });
-    far.style.opacity = String(mix(.55, 1, smooth(.1, -.14, t.l)).toFixed(2)); far.style.transform = `translate3d(0, ${((1 - par.x) * -22).toFixed(1)}px, 0)`;
-    g.clearRect(0, 0, w, h); for (const a of [bins, streaks, stars]) for (const b of a) b.length = 0;
+    aim(); const m = M.x, q = cz.x, ok = chip && !chip.lost, close = ok ? smooth(.1, .6, q) : 0, mid = ok ? Math.max(smooth(.35, .95, D.x), smooth(.02, .3, q)) * (m > .99 ? 1 : 0) : 0, open = Math.max(mid, close), lVal = hl.x, upVal = hu.x, limb = G.limb;
+    const near0 = smooth(-.2, -.05, lVal) * smooth(.2, .05, lVal);
+    skyReq.x = G.x; skyReq.y = Math.round(G.y * 10) / 10; skyReq.r = Math.round(G.r * 10) / 10;
+    skyReq.l = Math.round(lVal * 1e4) / 1e4; skyReq.up = Math.round(upVal * 1e3) / 1e3;
+    skyReq.sun[0] = G.x; skyReq.sun[1] = Math.round((limb - lVal * h * .5 - DISC * .3) * 10) / 10; skyReq.sun[2] = Math.round(near0 * 1e3) / 1e3;
+    skyReq.drift[1] = Math.round((1 - par.x) * (phone ? 30 : 60) * 10) / 10; skyReq.page = sheet;
+    sky.draw(skyReq);
+    far.style.opacity = String(mix(.55, 1, smooth(.1, -.14, lVal)).toFixed(2)); far.style.transform = `translate3d(0, ${((1 - par.x) * -22).toFixed(1)}px, 0)`;
+    g.clearRect(0, 0, w, h);
     const flying = m > .001 && m < .999, moving = flying && lastM >= 0 && Math.abs(m - lastM) > 1e-4, amp = phone ? 36 : 74; lastM = m;
     const front = D.x * 92 - 4, gust = arrived ? 1 - D.x : 0;
     const swell = (lon, lat, fa) => { let v = 0; if (gust > .02) { const d = (fa - front) / 4.2; v = Math.exp(-d * d) * Math.min(1, gust * 2.2); } for (const c of rings) { const d = (Math.hypot(turn(lon - c.lon) * Math.cos(lat * R), lat - c.lat) / 3 - c.x.x * mix(12, 7, open)) / mix(1.5, .8, open); v = Math.max(v, Math.exp(-d * d) * (1 - c.x.x) * 1.15); } return Math.min(1, v); };
     const calm = gust <= .02 && !rings.length;
-    // one dot: how squarely it faces you sets its size and weight, its light sets its colour; at night some shine and some barely
     const base = lim(G.px * .6, .95, 2.5), tiny = lim(G.px * .2, phone ? .5 : .62, 1.9);
     const dot = (x, y, z, l, b, a, r, sw) => { const lit = smooth(-.12, .14, l), lv = levelOf(l), shine = mix(b * b, .78, lit), size = lim(Math.round((mix(b * 1.25, 1, lit) * .62 + sw * .5) * (SW - 1)), 0, SW - 1), ai = Math.round(a * mix(.22, 1, lim(shine + sw, 0, 1)) * smooth(0, .3, z) * AB); if (ai > 0) bins[(lv * SW + size) * (AB + 1) + ai].push(x, y); };
     const sideA = (x) => Math.min(1, (x + 10) / 40, (w - x + 10) / 40);
-    if (open < .999) for (let i = 0; i < N; i++) {
-      // each star lets go in turn, outward from where the first one landed, and drifts down to its place: it leaves slowly, leans on
-      // the same breeze as everything near it, and has all but stopped by the time it touches the ground
-      const u = lim((m - .23 - A.lag[i] * .33) / .43, 0, 1), k = u * u * u * (u * (6 * u - 15) + 10); put(A.lo[i], A.la[i], pt);
-      const mx = pt[0], my = pt[1], z = pt[2]; let x = mx, y = my, lift = 0;
-      if (k < 1) { x = A.sx[i]; y = A.sy[i]; if (u > 0) { const across = 1 - (1 - u) ** 2.2, kx = mix(k, across * across, .35), air = Math.sin(Math.PI * k); lift = air; x = mix(x, mx, kx) + air * amp * (.55 * Math.sin(A.sx[i] / w * 5.2 + m * 5) + A.turn[i] * .22); y = mix(y, my, k) - air * amp * (.3 + .2 * Math.cos(A.sx[i] / w * 4.1 - m * 4)); } }
-      const ox = A.px[i], oy = A.py[i]; A.px[i] = x; A.py[i] = y;
-      if (x < -4 || x > w + 4 || y < -4 || y > h + 4 || (k === 1 && z < 0)) continue;
-      const lit = smooth(.35, .95, k), fadeY = Math.min(1, (h - y + 8) / 50);
-      if (lit < 1) { const v = A.mag[i], a = Math.round(S.x * (v > 1 ? 1 : v ? .9 : .62) * (1 - lit) * smooth(limb * (document.documentElement.dataset.theme === 'dark' ? .1 : .4), limb * .62, y) * AB); if (a > 0) stars[v * (AB + 1) + a].push(x, y); }
-      if (lit > 0) dot(x, y, mix(1, z, k), A.l[i], A.b[i], S.x * lit * (1 - open) * fadeY * sideA(x), 0, k === 1 && !calm ? swell(A.lo[i], A.la[i], A.far[i]) : u < 1 ? .55 * smooth(.8, .97, k) : 0);
-      if (moving && lift > .3 && A.mag[i] > 0) { const dx = ox - x, dy = oy - y, d = Math.hypot(dx, dy); if (d > .5 && d < 40) { const f = Math.min(3.4, (phone ? 9 : 15) / d); streaks[levelOf(A.l[i])].push(x, y, x + dx * f, y + dy * f); } }
+    if (open < .999) {
+      if (binsDirty) { for (let i = 0; i < bins.length; i++) bins[i].length = 0; for (let i = 0; i < streaks.length; i++) streaks[i].length = 0; for (let i = 0; i < stars.length; i++) stars[i].length = 0; }
+      binsDirty = true;
+      const darkTheme = document.documentElement.dataset.theme === 'dark';
+      for (let i = 0; i < N; i++) {
+        const u = lim((m - .23 - A.lag[i] * .33) / .43, 0, 1), k = u * u * u * (u * (6 * u - 15) + 10); put(A.lo[i], A.la[i], pt);
+        const mx = pt[0], my = pt[1], z = pt[2]; let x = mx, y = my, lift = 0;
+        if (k < 1) { x = A.sx[i]; y = A.sy[i]; if (u > 0) { const across = 1 - (1 - u) ** 2.2, kx = mix(k, across * across, .35), air = Math.sin(Math.PI * k); lift = air; x = mix(x, mx, kx) + air * amp * (.55 * Math.sin(A.sx[i] / w * 5.2 + m * 5) + A.turn[i] * .22); y = mix(y, my, k) - air * amp * (.3 + .2 * Math.cos(A.sx[i] / w * 4.1 - m * 4)); } }
+        const ox = A.px[i], oy = A.py[i]; A.px[i] = x; A.py[i] = y;
+        if (x < -4 || x > w + 4 || y < -4 || y > h + 4 || (k === 1 && z < 0)) continue;
+        const lit = smooth(.35, .95, k), fadeY = Math.min(1, (h - y + 8) / 50);
+        if (lit < 1) { const v = A.mag[i], a = Math.round(S.x * (v > 1 ? 1 : v ? .9 : .62) * (1 - lit) * smooth(limb * (darkTheme ? .1 : .4), limb * .62, y) * AB); if (a > 0) stars[v * (AB + 1) + a].push(x, y); }
+        if (lit > 0) dot(x, y, mix(1, z, k), A.l[i], A.b[i], S.x * lit * (1 - open) * fadeY * sideA(x), 0, k === 1 && !calm ? swell(A.lo[i], A.la[i], A.far[i]) : u < 1 ? .55 * smooth(.8, .97, k) : 0);
+        if (moving && lift > .3 && A.mag[i] > 0) { const dx = ox - x, dy = oy - y, d = Math.hypot(dx, dy); if (d > .5 && d < 40) { const f = Math.min(3.4, (phone ? 9 : 15) / d); streaks[levelOf(A.l[i])].push(x, y, x + dx * f, y + dy * f); } }
+      }
     }
     if (open > .001) {
       const on = lamps.filter((p) => p.id > 0 && p.big.x > .01).sort((a, b) => b.big.x - a.big.x).slice(0, 2).map((p) => [p.id, lim(p.big.x, 0, 1)]), rest = 1 - .55 * (on[0]?.[1] || 0), size = mix(mix(base, tiny, mid), G.px * (phone ? .115 : .12), close);
-      const near = [0, close, 1 - (1 - close) ** 3, size, rest]; // the dots come apart quickly, then settle
+      const near = [0, close, 1 - (1 - close) ** 3, size, rest];
       chip.draw({ G, sun: S0, rings: rings.map((c) => [c.lon, c.lat, c.x.x, (1 - c.x.x) * 1.15]), wave: [front, gust], on, open, layers: [[1, mid * (1 - close), mid, size, 1], near] });
       g.globalAlpha = S.x; g.drawImage(chip.canvas, 0, 0, w, h); g.globalAlpha = 1;
     }
-    g.fillStyle = '#fff6e2'; for (let v = 0; v < 3; v++) for (let a = 1; a <= AB; a++) { const b = stars[v * (AB + 1) + a]; if (!b.length) continue; g.globalAlpha = a / AB; const r = BIG[v]; if (v < 2) discs(b, r); else { g.beginPath(); for (let i = 0; i < b.length; i += 2) { g.rect(b[i] - r * 1.5, b[i + 1] - r / 2, r * 3, r); g.rect(b[i] - r / 2, b[i + 1] - r * 1.5, r, r * 3); } g.fill(); } }
-    g.lineCap = 'round'; g.globalAlpha = .26 * S.x; for (let c = 0; c <= LEVELS; c++) { const b = streaks[c]; if (!b.length) continue; g.strokeStyle = RAMP[c]; g.lineWidth = base * .8; g.beginPath(); for (let i = 0; i < b.length; i += 4) { g.moveTo(b[i], b[i + 1]); g.lineTo(b[i + 2], b[i + 3]); } g.stroke(); }
-    const r0 = mix(base, tiny, open) ;
-    for (let c = 0; c <= LEVELS; c++) { g.fillStyle = RAMP[c]; for (let v = 0; v < SW; v++) for (let a = 1; a <= AB; a++) { const b = bins[(c * SW + v) * (AB + 1) + a]; if (b.length) { g.globalAlpha = a / AB; { const r = r0 * (.5 + v / (SW - 1) * .85), d = r * 2; if (r > .8) discs(b, r * 1.08); else { g.beginPath(); for (let i = 0; i < b.length; i += 2) g.rect(b[i] - r, b[i + 1] - r, d, d); g.fill(); } }; } } }
+    if (open < .999) {
+      g.fillStyle = '#fff6e2'; for (let v = 0; v < 3; v++) for (let a = 1; a <= AB; a++) { const b = stars[v * (AB + 1) + a]; if (!b.length) continue; g.globalAlpha = a / AB; const r = BIG[v]; if (v < 2) discs(b, r); else { g.beginPath(); for (let i = 0; i < b.length; i += 2) { g.rect(b[i] - r * 1.5, b[i + 1] - r / 2, r * 3, r); g.rect(b[i] - r / 2, b[i + 1] - r * 1.5, r, r * 3); } g.fill(); } }
+      g.lineCap = 'round'; g.globalAlpha = .26 * S.x; for (let c = 0; c <= LEVELS; c++) { const b = streaks[c]; if (!b.length) continue; g.strokeStyle = RAMP[c]; g.lineWidth = base * .8; g.beginPath(); for (let i = 0; i < b.length; i += 4) { g.moveTo(b[i], b[i + 1]); g.lineTo(b[i + 2], b[i + 3]); } g.stroke(); }
+      const r0 = mix(base, tiny, open);
+      for (let c = 0; c <= LEVELS; c++) { g.fillStyle = RAMP[c]; for (let v = 0; v < SW; v++) for (let a = 1; a <= AB; a++) { const b = bins[(c * SW + v) * (AB + 1) + a]; if (b.length) { g.globalAlpha = a / AB; const r = r0 * (.5 + v / (SW - 1) * .85), d = r * 2; if (r > .8) discs(b, r * 1.08); else { g.beginPath(); for (let i = 0; i < b.length; i += 2) g.rect(b[i] - r, b[i + 1] - r, d, d); g.fill(); } } } }
+    }
 
     // the shooting star: down out of the top right, onto bengaluru, and that is what sets the rest moving
     const fall = (m - .03) / .21;
@@ -193,7 +209,10 @@ export function mount(el, o) {
     if (names > 0) {
       g.font = `500 ${phone ? 12 : 13}px Allo, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'top';
       for (const c of [...hits].sort((a, b) => (b.i === P.on?.i) - (a.i === P.on?.i) || a.i - b.i)) {
-        const s = P.name(c.code), tw = g.measureText(s).width / 2 + 3, gap = c.r + 6 + pts[c.i].big.x * 4;
+        const s = P.name(c.code);
+        let tw = labelW.get(s);
+        if (tw === undefined) { tw = g.measureText(s).width / 2 + 3; labelW.set(s, tw); }
+        const gap = c.r + 6 + pts[c.i].big.x * 4;
         for (const [x, y] of [[c.x, c.y + gap], [c.x + gap + tw, c.y - 7], [c.x - gap - tw, c.y - 7]]) {
           const b = [x - tw, y - 2, x + tw, y + 15];
           if (b[0] < 4 || b[2] > w - 4 || b[1] < limb + 8 || b[3] > h - 4 || boxes.some((k) => b[0] < k[2] && b[2] > k[0] && b[1] < k[3] && b[3] > k[1]) || hits.some((k) => k !== c && k.x > b[0] - k.r && k.x < b[2] + k.r && k.y > b[1] - k.r && k.y < b[3] + k.r)) continue;
@@ -203,12 +222,17 @@ export function mount(el, o) {
     }
     g.globalAlpha = 1;
     avatar.style.transform = `translate3d(${ax.toFixed(1)}px, ${ay.toFixed(1)}px, 0) scale(${mix(phone ? .5 : .72, 1, smooth(0, .8, q)).toFixed(3)})`; avatar.style.opacity = String((ease(D.x * 2 - .6) * smooth(.12, .4, az) * lim(Math.min(ax - 8, w - ax - 8, h - ay - 8) / 16, 0, 1)).toFixed(3));
-    // one label at a time: the dot under the pointer, or "you're here"
     const u = over >= 0 ? hits.find((c) => c.i === over) : null, y0 = !u && P.on?.kind === 'you' && q > .7 ? put(...yours) : null;
     if (u || y0) {
-      const text = u ? `${P.name(u.code)}, ${people(pts[over].n)}` : 'You’re visiting from here'; if (tag.textContent !== text) { tag.textContent = text; tag.w = tag.offsetWidth; }
+      const text = u ? `${P.name(u.code)}, ${people(pts[over].n)}` : 'You’re visiting from here';
+      if (tag.textContent !== text) {
+        tag.textContent = text;
+        let tw = tagWidths.get(text);
+        if (tw === undefined) { tw = g.measureText(text).width + 20; tagWidths.set(text, tw); }
+        tag.w = tw;
+      }
       const [x, y, rr] = u ? [u.x, u.y, u.r] : [...y0.slice(0, 2), 13];
-      tag.style.transform = `translate3d(${lim(x - tag.w / 2, 8, w - tag.w - 8).toFixed(1)}px, ${(y - rr - 40).toFixed(1)}px, 0)`;
+      tag.style.transform = `translate3d(${lim(x - (tag.w || 120) / 2, 8, w - (tag.w || 120) - 8).toFixed(1)}px, ${(y - rr - 40).toFixed(1)}px, 0)`;
     }
     tag.toggleAttribute('data-on', !!(u || y0));
   };
@@ -237,19 +261,21 @@ export function mount(el, o) {
   const again = () => { if (reduced || !(arrived || touched || up || M.x > 0)) return; clearTimeout(timer); frame.stop(); arrived = touched = held = false; over = -1; zoomTo = 0; rings.length = 0; for (const q of [M, D, S, cz, par]) q.snap(0); cx.snap(8); cy.snap(0); P.say('sun'); lamps.forEach((q) => q.big.snap(0)); clearTimeout(held0); up = false; M.pace = LONG; words(); paint(); };
   // scrolling brings the hill and the stars up. they only start to fall once the whole scene is above the dock, a beat after, and
   // from there it plays by itself, however you got here
-  const BEAT = 650; let up = false, held0 = 0;
+  const BEAT = 650; let up = false, held0 = 0, scrollRaf = 0, stageRect = null;
   const scroll = () => {
+    scrollRaf = 0;
     if (reduced || !w || !isLive()) return;
-    const b = stage.getBoundingClientRect(); seen = (innerHeight - 84 - b.top) / b.height; // the dock covers the last 84px
-    S.to = lim((seen - .08) / .3, 0, 1); par.to = lim(seen, 0, 1); // the planet, its air and the stars keep moving at their own speeds
+    const b = stageRect = stage.getBoundingClientRect(); seen = (innerHeight - 84 - b.top) / b.height;
+    S.to = lim((seen - .08) / .3, 0, 1); par.to = lim(seen, 0, 1);
     if (seen < .99 && !up) clearTimeout(held0), held0 = 0; else if (!up && !held0) held0 = setTimeout(() => { up = true; scroll(); }, BEAT);
     M.to = arrived || touched || up ? 1 : 0;
     run();
   };
+  const onScroll = () => { scrollRaf ||= requestAnimationFrame(scroll); };
 
   // ---- hands
   let p2 = null, trail = [], start = null, moved = false, lit = -1; const fingers = new Map();
-  const xy = (e) => { const b = stage.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  const xy = (e) => { const b = stageRect || (stageRect = stage.getBoundingClientRect()); return [e.clientX - b.left, e.clientY - b.top]; };
   const nearest = (x, y, reach) => { let best = -1, dist = reach; for (const q of hits) { const k = Math.hypot(q.x - x, q.y - y) - q.r; if (k < dist) { dist = k; best = q.i; } } return best; };
   const around = (lon, lat) => { let best = -1, dist = 1e9; pts.forEach((q, i) => { const k = Math.hypot(turn(q.ll[0] - lon) * Math.cos(lat * R), q.ll[1] - lat); if (k < dist) { dist = k; best = i; } }); return [best, dist]; };
   const bound = (v) => lim(v, -48, 68);
@@ -313,37 +339,37 @@ export function mount(el, o) {
   };
   const size = () => {
     const n = stage.clientWidth, t = phone && w === n ? h : tall(), H = heaven.clientHeight; if (!n || (n === w && H === full && t === h)) return; const wide = n !== w || t !== h;
-    if (t !== h) { h = t; SKY = Math.round(h * HIGH); stage.parentElement.style.setProperty('--dl-h', h + 'px'); } w = n; full = heaven.clientHeight;
+    if (t !== h) { h = t; SKY = Math.round(h * HIGH); stage.parentElement.style.setProperty('--dl-h', h + 'px'); } w = n; full = heaven.clientHeight; stageRect = null;
     sky.size(w, full); if (wide) { g = fitCanvas(cv, w, h); chip?.size(w, h, Math.min(2, devicePixelRatio || 1)); nights(); lean(); hl.snap(hl.to); hu.snap(hu.to); layStars(); }
-    if (reduced) run(); else scroll(); paint(); P.globe(L, G.lon, A.l); P.settle();
+    if (reduced) run(); else { scroll(); paint(); P.globe(L, G.lon, A.l); } P.settle();
   };
   stage.parentElement.style.setProperty('--dl-h', h + 'px');
   P.say(reduced ? 'world' : 'sun');
   const ro = new ResizeObserver(size); ro.observe(stage); ro.observe(heaven);
   if (!phone) addEventListener('resize', size);
-  const again20 = () => { if (!isLive()) return; lastAt = Date.now(); P.tellTime(); nights(); run(); paint(); P.globe(L, G.lon, A.l); };
-  const pauseLoops = () => { clearInterval(tick); tick = 0; clearTimeout(timer); clearTimeout(held0); held0 = 0; frame.stop(); };
-  // pause rAF, the 20s clock, and CSS twinkle while offscreen or in a hidden tab; only reset arrival when scrolled away
+  const again20 = () => { if (!isLive()) return; lastAt = Date.now(); P.tellTime(); nights(); if (reduced) run(); else { run(); paint(); P.globe(L, G.lon, A.l); } };
+  const pauseLoops = () => { cancelAnimationFrame(scrollRaf); scrollRaf = 0; clearInterval(tick); tick = 0; clearTimeout(timer); clearTimeout(held0); held0 = 0; frame.stop(); };
   const syncLive = () => {
     if (!alive) return;
     const on = isLive();
     P.live(on); heaven.toggleAttribute('data-live', on);
     if (on) {
-      addEventListener('scroll', scroll, { passive: true });
+      fineDots();
+      stageRect = null;
+      addEventListener('scroll', onScroll, { passive: true });
       if (!tick) { if (Date.now() - lastAt >= 2e4) again20(); tick = setInterval(again20, 2e4); }
       scroll(); if (arrived) wait();
     } else {
-      removeEventListener('scroll', scroll);
+      removeEventListener('scroll', onScroll);
       pauseLoops();
       if (!visible) again();
     }
   };
-  if (reduced) fineDots(); else setTimeout(() => { if (alive) fineDots(); }, 120);
-  const io = new IntersectionObserver((es) => { visible = es[es.length - 1].isIntersecting; syncLive(); }, { rootMargin: '80px 0px' });
+  const io = new IntersectionObserver((es) => { visible = es[es.length - 1].isIntersecting; syncLive(); }, { rootMargin: '240px 0px' });
   io.observe(stage);
   document.addEventListener('visibilitychange', syncLive);
   const mo = new MutationObserver(() => { sheet = pageNow(); if (visible) paint(); }); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  document.fonts?.ready.then(() => { if (visible) paint(); });
+  document.fonts?.ready.then(() => { labelW.clear(); tagWidths.clear(); if (visible) paint(); });
   if (import.meta.env.DEV) stage.still = (m) => { frame.stop(); clearTimeout(timer); touched = true; zoomTo = 0; cz.snap(0); cx.snap(8); P.say(m < 1 ? 'sun' : 'world'); S.snap(1); M.snap(m); par.snap(m); D.snap(m >= 1 ? 1 : 0); paint(); };
-  return { destroy() { alive = false; P.destroy(); pauseLoops(); io.disconnect(); ro.disconnect(); mo.disconnect(); document.removeEventListener('visibilitychange', syncLive); sky.destroy(); chip?.destroy(); removeEventListener('resize', size); removeEventListener('scroll', scroll); } };
+  return { destroy() { alive = false; P.destroy(); pauseLoops(); io.disconnect(); ro.disconnect(); mo.disconnect(); document.removeEventListener('visibilitychange', syncLive); sky.destroy(); chip?.destroy(); removeEventListener('resize', size); removeEventListener('scroll', onScroll); } };
 }

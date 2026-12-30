@@ -5,8 +5,9 @@ import assert from 'node:assert/strict';
 
 const base = process.env.BASE ?? 'http://localhost:8791';
 const files = [
-  ['/assets/work/whyclub/p-hero.mp4', 'video/mp4'],
-  ['/assets/work/whyclub/p-hero.webm', 'video/webm'],
+  ['/assets/work/whyclub/p-hero.v2.mp4', 'video/mp4', /immutable/],
+  ['/assets/work/whyclub/p-hero.v2.webm', 'video/webm', /immutable/],
+  ['/assets/work/vayu/teaser.mp4', 'video/mp4', /max-age=86400/],
 ];
 
 let passed = 0;
@@ -21,7 +22,7 @@ async function t(name, fn) {
   }
 }
 
-for (const [path, type] of files) {
+for (const [path, type, cacheRe] of files) {
   const disk = await readFile(new URL(`../public${path}`, import.meta.url));
   const size = disk.length;
   const get = (headers, method = 'GET') => fetch(base + path, { method, headers });
@@ -121,7 +122,7 @@ for (const [path, type] of files) {
 
   await t(label('cache-control is set by the worker'), async () => {
     const r = await get();
-    assert.match(r.headers.get('cache-control'), /max-age=86400/);
+    assert.match(r.headers.get('cache-control'), cacheRe);
     await r.arrayBuffer();
   });
 }

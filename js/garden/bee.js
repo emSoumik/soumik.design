@@ -78,7 +78,7 @@ export function createBee({ spots, start = 1.4 }) {
   const pos = { x: -60, y: innerHeight * .3 }, vel = { x: 60, y: 0 };
   let mode = 'wait', timer = start, target = null, current = null, phase = Math.random() * 9;
   const cursor = { x: -1, y: -1, at: 0 };
-  let t = 0, last = performance.now(), raf = 0, arrive = null, fast = false;
+  let t = 0, last = performance.now(), raf = 0, sleepT = 0, bobAt = 0, arrive = null, fast = false;
 
   // page coordinates: the bee lives in the hero and scrolls away with it
   addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { cursor.x = e.pageX; cursor.y = e.pageY; cursor.at = t; } }, { passive: true });
@@ -109,11 +109,13 @@ export function createBee({ spots, start = 1.4 }) {
   el.addEventListener('click', () => {
     if (mode === 'held') return;
     feel.buzz();
-    el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit');
+    el.classList.remove('hit');
+    requestAnimationFrame(() => el.classList.add('hit'));
     talk(any(LINES));
     if (reduced) return;
     mode = 'loop'; timer = .9; current = null;
     el.classList.remove('rest');
+    wake();
   });
 
   function place(x, y, rotDeg) {
@@ -126,7 +128,13 @@ export function createBee({ spots, start = 1.4 }) {
   // busy for the about card (flying there or held)
   let onScreen = true;
   const busy = () => mode === 'held' || !!arrive;
+  function sleep(ms, fn) {
+    clearTimeout(sleepT);
+    raf = 0;
+    sleepT = setTimeout(() => { sleepT = 0; fn?.(); wake(); }, Math.max(16, ms));
+  }
   function wake() {
+    clearTimeout(sleepT); sleepT = 0;
     if (reduced || raf || document.hidden || !(onScreen || busy())) return;
     el.classList.remove('away');
     last = performance.now(); raf = requestAnimationFrame(step);
@@ -134,14 +142,21 @@ export function createBee({ spots, start = 1.4 }) {
 
   function step(now) {
     if (!onScreen && !busy()) { raf = 0; el.classList.add('away'); return; }
-    raf = requestAnimationFrame(step);
     const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
-    if (mode === 'held') { place(pos.x, pos.y + Math.sin(t * 2.4) * 1.2, Math.sin(t * .9) * 4); return; }
-    if (mode === 'wait') { timer -= dt; if (timer <= 0) pick(); place(pos.x, pos.y, 0); return; }
+    if (mode === 'wait') {
+      place(pos.x, pos.y, 0);
+      sleep(timer * 1000, () => { timer = 0; if (mode === 'wait') pick(); });
+      return;
+    }
+    raf = requestAnimationFrame(step);
+    if (mode === 'held') {
+      if (now - bobAt >= 50) { bobAt = now; place(pos.x, pos.y + Math.sin(t * 2.4) * 1.2, Math.sin(t * .9) * 4); }
+      return;
+    }
     if (mode === 'perch') {
       timer -= dt;
-      if (timer <= 0) pick();
-      place(pos.x, pos.y + Math.sin(t * 2) * .6, Math.sin(t * .8) * 3);
+      if (timer <= 0) { pick(); return; }
+      if (now - bobAt >= 66) { bobAt = now; place(pos.x, pos.y + Math.sin(t * 2) * .6, Math.sin(t * .8) * 3); }
       return;
     }
     if (mode === 'loop') {
@@ -223,8 +238,10 @@ export function createBee({ spots, start = 1.4 }) {
     mode = 'wait'; timer = .5; arrive = null;
     el.classList.remove('rest');
     if (text) talk(text);
+    wake();
   }
-  /** Where the bee is drawn right now, in viewport px. */
+  /** Where the bee is drawn right now, in viewport px (rect) or page px (at, zero layout read). */
   const rect = () => el.getBoundingClientRect();
-  return { el, visit, talk, flyTo, release, rect };
+  const at = () => ({ x: pos.x, y: pos.y });
+  return { el, visit, talk, flyTo, release, rect, at };
 }

@@ -139,12 +139,20 @@ dot.addEventListener('keydown', (e) => {
 const wide = matchMedia('(min-width: 1180px)');
 const notes = [...document.querySelectorAll<HTMLElement>('[data-note]')].map((pn) => ({ pn, w: pn.querySelector<HTMLElement>('.w')!, side: pn.querySelector<HTMLElement>('aside')! }));
 function level() {
+  if (!wide.matches) { for (const { side } of notes) side.style.top = ''; return; }
+  const sy = scrollY;
+  const geom = notes.map(({ pn, w, side }) => ({
+    b: pn.getBoundingClientRect().top,
+    r: w.getClientRects()[0].bottom,
+    h: side.offsetHeight,
+    side,
+  }));
   let floor = 0;
-  for (const { pn, w, side } of notes) {
-    if (!wide.matches) { side.style.top = ''; continue; }
+  for (const { b, r, h, side } of geom) {
     // first line on the same baseline as the words, and never on top of the note before it
-    const b = pn.getBoundingClientRect(), r = w.getClientRects()[0], top = Math.max(r.bottom - b.top - 21, floor - b.top - scrollY);
-    side.style.top = `${top}px`; floor = b.top + scrollY + top + side.offsetHeight + 20;
+    const top = Math.max(r - b - 21, floor - b - sy);
+    side.style.top = `${top}px`;
+    floor = b + sy + top + h + 20;
   }
 }
 for (const { pn, w, side } of notes) {

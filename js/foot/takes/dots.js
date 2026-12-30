@@ -21,7 +21,7 @@ void main(){
   float side = min(1., min((p.x + 10.) / 40., (S.x - p.x + 10.) / 40.)), foot = smoothstep(0., 1., (S.y - p.y + 4.) / 84.);
   al = O * mix(1., mix(E, 1., on), step(.5, F)) * mix(.22, 1., clamp(mix(a.z * a.z, .78, lit) + sw + on * .5, 0., 1.)) * smoothstep(0., .3, deep / 90.) * max(0., side) * max(0., foot);
   lv = l * .5 + .5; px = A.x * (.5 + v * .85) * 1.1 * 2. * D;
-  bool gone = rr < R * .3 || abs(an) > 1.4 || al < .004 || c < .5; gl_Position = gone ? vec4(2., 2., 2., 1.) : vec4(p.x / S.x * 2. - 1., 1. - p.y / S.y * 2., 0., 1.); gl_PointSize = px + 1.;
+  bool gone = rr < R * .3 || abs(an) > 1.4 || al < .004 || c < .5; gl_Position = gone ? vec4(2., 2., 2., 1.) : vec4(p.x / S.x * 2. - 1., 1. - p.y / S.y * 2., 0., 1.); gl_PointSize = gone ? 0. : px + 1.;
 }`;
 const FS = `#version 300 es
 precision highp float;
@@ -30,7 +30,7 @@ void main(){ float e = clamp(px * .5 - length((gl_PointCoord - .5) * (px + 1.)) 
 
 // sets: arrays of [lon, lat, brightness, distance, country]. colours: css colours from darkest to brightest light, evenly spaced
 export function makeDots(sets, colour) {
-  const cv = document.createElement('canvas'), gl = cv.getContext('webgl2', { alpha: true, antialias: false, depth: false, premultipliedAlpha: true }); if (!gl) return null;
+  const cv = document.createElement('canvas'), gl = cv.getContext('webgl2', { alpha: true, antialias: false, depth: false, premultipliedAlpha: true, powerPreference: 'low-power' }); if (!gl) return null;
   const pr = gl.createProgram(), sh = [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]].map(([t, s]) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); gl.attachShader(pr, x); return x; }); gl.linkProgram(pr);
   if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { if (import.meta.env.DEV) console.error('foot dots', sh.map((x) => gl.getShaderInfoLog(x)).join('\n')); return null; }
   gl.useProgram(pr); const u = {}; for (const k of ['S', 'C', 'W', 'Q', 'H', 'P', 'A', 'V', 'D', 'R', 'Z', 'U', 'O', 'M', 'E', 'F', 'I', 'J']) u[k] = gl.getUniformLocation(pr, k);
@@ -38,15 +38,16 @@ export function makeDots(sets, colour) {
   const N = 128, ink = new Uint8Array(N * 4); for (let i = 0; i < N; i++) ink.set([...colour(i / (N - 1) * 2 - 1), 255], i * 4);
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, N, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, ink); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  const ringBuf = new Float32Array(16);
   let w = 0, h = 0, d = 1; const api = {
     canvas: cv, lost: false,
     size(a, b, r) { w = a; h = b; d = r; cv.width = Math.round(w * d); cv.height = Math.round(h * d); },
-    // G the projection, sun {dec, lon}, rings [lon, lat, how far, strength], wave [front, gust], on [[country, amount] x 2],
-    // open 0..1, layers [set, alpha, how far out of the coarse dots, radius, dimming of the rest]
     draw({ G, sun, rings, wave, on, open, layers }) {
-      const v = new Float32Array(16); rings.slice(-3).forEach((r, i) => v.set(r, i * 4));
+      ringBuf.fill(0);
+      const start = Math.max(0, rings.length - 3);
+      for (let i = start; i < rings.length; i++) ringBuf.set(rings[i], (i - start) * 4);
       gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.uniform2f(u.S, w, h); gl.uniform2f(u.C, G.x, G.y); gl.uniform2f(u.W, G.wx, G.px); gl.uniform2f(u.Q, G.lat, G.down); gl.uniform2f(u.H, ...wave); gl.uniform3f(u.P, Math.sin(sun.dec), Math.cos(sun.dec), sun.lon); gl.uniform4fv(u.V, v); gl.uniform1f(u.D, d); gl.uniform1f(u.R, G.r); gl.uniform1f(u.Z, G.lon); gl.uniform1f(u.M, open);
+      gl.uniform2f(u.S, w, h); gl.uniform2f(u.C, G.x, G.y); gl.uniform2f(u.W, G.wx, G.px); gl.uniform2f(u.Q, G.lat, G.down); gl.uniform2f(u.H, wave[0], wave[1]); gl.uniform3f(u.P, Math.sin(sun.dec), Math.cos(sun.dec), sun.lon); gl.uniform4fv(u.V, ringBuf); gl.uniform1f(u.D, d); gl.uniform1f(u.R, G.r); gl.uniform1f(u.Z, G.lon); gl.uniform1f(u.M, open);
       gl.uniform2f(u.I, on[0]?.[0] ?? -9, on[1]?.[0] ?? -9); gl.uniform2f(u.J, on[0]?.[1] ?? 0, on[1]?.[1] ?? 0);
       for (const [set, alpha, part, r, rest] of layers) { if (alpha < .004) continue; gl.uniform1f(u.O, alpha); gl.uniform1f(u.U, part); gl.uniform3f(u.A, r, 0, 0); gl.uniform1f(u.E, rest); gl.uniform1f(u.F, rest < 1 ? 1 : 0); gl.bindVertexArray(vao[set][0]); gl.drawArrays(gl.POINTS, 0, vao[set][1]); }
     },

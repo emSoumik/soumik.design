@@ -24,8 +24,8 @@ const FILE: Record<Face, string> = { sans: 'allo', display: 'allo-display', obli
 const CORE = 'U+0020-007E, U+00A0, U+00A9, U+00B0, U+00B1-00B3, U+00B5, U+00B7, U+00D7, U+00E9, U+2013-2014, U+2018-2019, U+201C-201D, U+2022, U+2026, U+2190-2199, U+2212, U+2318, U+2713, U+2715';
 const LATIN = 'U+0000-001F, U+007F-009F, U+00A1-00A8, U+00AA-00AF, U+00B4, U+00B6, U+00B8-00D6, U+00D8-00E8, U+00EA-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-2012, U+2015-2017, U+201A-201B, U+201E-2021, U+2023-2025, U+2027-206F, U+20AC, U+2122, U+2215, U+FEFF, U+FFFD';
 const EXT = 'U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF';
-const DISPLAY = 'U+0020-007E, U+00A0, U+00B7, U+2013-2014, U+2018-2019, U+201C-201D, U+2026, U+2190-2199, U+2318';
-const DISPLAY_LATIN = 'U+00C0-00FF, U+201A-201B';
+const DISPLAY = 'U+0020-007E, U+00A0, U+00B7, U+00D7, U+00E9, U+2013-2014, U+2018-2019, U+201C-201D, U+2022, U+2026, U+2190-2199, U+2212, U+2318, U+2713, U+2715';
+const DISPLAY_LATIN = 'U+00C0-00D6, U+00D8-00E8, U+00EA-00FF, U+201A-201B';
 const at = (family: string, file: string, set: string, range: string, rest: string) => `@font-face { font-family: "${family}"; ${rest} font-display: swap; src: url(/assets/fonts/${file}-${set}.woff2) format("woff2"); unicode-range: ${range}; }`;
 const face = (family: string, file: string, rest: string) => [['latin-ext', EXT], ['latin', LATIN], ['core', CORE]]
   .map(([set, range]) => at(family, file, set, range, rest)).join('\n');

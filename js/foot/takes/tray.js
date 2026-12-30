@@ -26,7 +26,7 @@ const CSS = `
 .tray .tr-box .tr-strip .sc { --fg: #f2f2f0; --dim: rgba(242, 242, 240, .66); --cell: #232834; --bg: #11141d; --ring: rgba(242, 242, 240, .16); background: none; }
 .tray .tr-box .tr-strip .sc.li { --btn: #71b7fb; --on: #0b1a2a; --link: #71b7fb; } .tray .tr-box .tr-strip .sc.ig { --link: #b3c4ff; } .tray .tr-box .tr-strip .sc.x { --btn: #eff3f4; --on: #0f1419; --link: #58b4f4; }
 .tray .sc-ring-in, .tray .li .sc-go + .sc-go { display: none; } .tray .li .sc-r { margin-top: 14px; } .tray .ig .sc-go { margin-bottom: 14px; } .tray .gh .sc-g { margin: 18px auto 16px; padding: 0; }
-.tr-strip .sc[data-side="-1"] { transform: translateX(-14px); filter: blur(4px); } .tr-strip .sc[data-side="1"] { transform: translateX(14px); filter: blur(4px); }
+.tr-strip .sc[data-side="-1"] { transform: translateX(-14px); } .tr-strip .sc[data-side="1"] { transform: translateX(14px); }
 .tray[data-on] .tr-strip .sc[data-side="0"] { visibility: visible; opacity: 1; }
 .tr-bar { position: absolute; z-index: 1; left: 50%; width: ${REST}px; margin-left: -${REST / 2}px; bottom: 0; display: flex; align-items: center; height: ${BAR}px; padding: 0 6px; box-sizing: border-box; }
 .tray button { border: 0; margin: 0; padding: 0; background: none; color: inherit; cursor: pointer; font: inherit; -webkit-tap-highlight-color: transparent; }
@@ -48,8 +48,8 @@ const CSS = `
   .tr-box { transition: width 520ms ${SPRING}, height 520ms ${SPRING}, box-shadow 320ms ease; } .tray[data-on] .tr-box { transition-duration: 680ms, 680ms, 420ms; }
   .tr-box::before, .tr-box::after { transition: opacity 320ms ease 120ms; } .tray[data-on] .tr-box::before, .tray[data-on] .tr-box::after { transition: opacity 200ms ease; }
   /* what was there leaves first, then the next one comes in from the side you moved to */
-  .tr-strip .sc { transition: opacity 180ms ease, transform 420ms ${OUT}, filter 180ms ease, visibility 0s 180ms; }
-  .tray[data-on] .tr-strip .sc[data-side="0"] { transition: opacity 380ms ease 110ms, transform 620ms ${OUT} 110ms, filter 380ms ease 110ms, visibility 0s; }
+  .tr-strip .sc { transition: opacity 180ms ease, transform 420ms ${OUT}, visibility 0s 180ms; }
+  .tray[data-on] .tr-strip .sc[data-side="0"] { transition: opacity 380ms ease 110ms, transform 620ms ${OUT} 110ms, visibility 0s; }
   .tr-dot { transition: opacity 200ms ease; } .tray[data-slide] .tr-dot { transition: transform 560ms ${SPRING}, opacity 200ms ease; }
   .tr-sw > * { transition: opacity 180ms ease-out; } .tray .tr-do > * { transition: transform 160ms ease-out; } .tr-ic { transition: color 240ms ease; }
 }
@@ -72,20 +72,23 @@ export function tray(row, x) {
   const $ = (s) => el.querySelector(s), box = $('.tr-box'), bar = $('.tr-bar'), dot = $('.tr-dot'), copy = $('.tr-do button'), said = $('.tr-say'), cards = [...$('.tr-strip').children], keys = [...bar.querySelectorAll('.tr-ic')], hi = keys[soc.length], MAIL = soc.length;
   let at = -1, out = 0, into = 0, t = 0, from = 0, finger = false;
   cards.forEach((c, i) => { c.inert = true; if (i < MAIL) c.tabIndex = -1; });
-  const place = () => { const r = slot.getBoundingClientRect(); el.style.transform = `translate(${Math.round(r.left + r.width / 2 + scrollX)}px, ${Math.round(r.bottom + scrollY)}px)`; };
-  // -1 is closed
+  let placeRaf = 0;
+  const placeNow = () => { placeRaf = 0; const r = slot.getBoundingClientRect(); el.style.transform = `translate(${Math.round(r.left + r.width / 2 + scrollX)}px, ${Math.round(r.bottom + scrollY)}px)`; };
+  const place = () => { placeRaf ||= requestAnimationFrame(placeNow); };
   const set = (i) => {
     clearTimeout(out); clearTimeout(into); if (i === at) return;
     const was = at; at = i;
+    // read key position and target card height before mutating DOM attributes/styles
+    const dotX = i >= 0 ? keys[i].offsetLeft + keys[i].offsetWidth / 2 - 20 : 0;
+    const nextH = i < 0 ? BAR : cards[i].offsetHeight + BAR;
     el.toggleAttribute('data-on', i >= 0); if (i >= 0 && was < 0) from = scrollY;
-    el.toggleAttribute('data-slide', was >= 0 && i >= 0); // the dot only travels between two, and appears in place the first time
+    el.toggleAttribute('data-slide', was >= 0 && i >= 0);
     if (i >= 0) {
       cards.forEach((c, n) => { c.dataset.side = Math.sign(n - i); });
-      if (was < 0) cards[i].getBoundingClientRect(); // opening: nothing has a side to come from
-      dot.style.transform = `translateX(${keys[i].offsetLeft + keys[i].offsetWidth / 2 - 20}px)`;
+      dot.style.transform = `translateX(${dotX}px)`;
       if (!x.reduced) play(cards[i], was < 0 ? 80 : 0);
     }
-    box.style.height = `${i < 0 ? BAR : cards[i].offsetHeight + BAR}px`;
+    box.style.height = `${nextH}px`;
     cards.forEach((c, n) => { c.inert = n !== i; }); keys.forEach((k, n) => k.classList.toggle('at', n === i)); hi.setAttribute('aria-expanded', String(i === MAIL));
   };
   const later = () => { clearTimeout(into); clearTimeout(out); out = setTimeout(() => { if (!el.contains(document.activeElement) || !document.activeElement.matches(':focus-visible')) set(-1); }, 320); };
@@ -108,6 +111,6 @@ export function tray(row, x) {
   const key = (e) => { if (e.key !== 'Escape' || at < 0) return; const back = el.contains(document.activeElement) && at === MAIL; set(-1); if (back) hi.focus({ preventScroll: true }); }, away = (e) => { if (at >= 0 && !el.contains(e.target)) set(-1); }, gone = () => { if (at >= 0 && Math.abs(scrollY - from) > 60) set(-1); };
   document.addEventListener('keydown', key); document.addEventListener('pointerdown', away); addEventListener('scroll', gone, { passive: true }); addEventListener('resize', place);
   el.addEventListener('focusout', (e) => { if (at >= 0 && e.relatedTarget && !el.contains(e.relatedTarget)) set(-1); });
-  const ro = new ResizeObserver(place); ro.observe(document.body); ro.observe(row); place();
-  return { place, tell: T.tell, destroy() { T.destroy(); clearTimeout(out); clearTimeout(into); clearTimeout(t); ro.disconnect(); el.remove(); top.remove(); document.removeEventListener('keydown', key); document.removeEventListener('pointerdown', away); removeEventListener('scroll', gone); removeEventListener('resize', place); } };
+  const ro = new ResizeObserver(place); ro.observe(row); placeNow();
+  return { place: placeNow, tell: T.tell, destroy() { T.destroy(); cancelAnimationFrame(placeRaf); clearTimeout(out); clearTimeout(into); clearTimeout(t); ro.disconnect(); el.remove(); top.remove(); document.removeEventListener('keydown', key); document.removeEventListener('pointerdown', away); removeEventListener('scroll', gone); removeEventListener('resize', place); } };
 }

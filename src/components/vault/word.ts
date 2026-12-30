@@ -58,8 +58,13 @@ export function mountWord(h1: HTMLElement, reduced: MediaQueryList) {
   function later(ms: number) { clearTimeout(timer); if (!quiet && seen && !reduced.matches) timer = window.setTimeout(run, ms); }
 
   // a cursor over the word leads the bead to the nearest point inside the letters; a tap sends it round
+  let ctm: DOMMatrix | null = null;
+  const dropCtm = () => { ctm = null; };
+  addEventListener('resize', dropCtm, { passive: true });
+  addEventListener('scroll', dropCtm, { passive: true });
+  h1.addEventListener('pointerenter', () => { ctm = svg.getScreenCTM(); });
   h1.addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse' || reduced.matches) return; const m = svg.getScreenCTM(); if (!m) return; const x = (e.clientX - m.e) / m.a, y = -(e.clientY - m.f) / m.d;
+    if (e.pointerType !== 'mouse' || reduced.matches) return; const m = ctm ||= svg.getScreenCTM(); if (!m) return; const x = (e.clientX - m.e) / m.a, y = -(e.clientY - m.f) / m.d;
     let best = Infinity; for (const l of L) l.p.forEach((q, i) => { const at = l.from + i * STEP, d = Math.hypot(q[0] - x, q[1] - y) + Math.abs(at - want) * .02; if (d < best) { best = d; want = at; } });
     clearTimeout(timer); if (s > end) s = end; mode = 'follow'; wake();
   });

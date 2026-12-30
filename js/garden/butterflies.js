@@ -46,31 +46,42 @@ const KIN = [
 const FOLD = [0, .14, .28, .42, .56, .7];
 const step = open => Math.max(0, Math.min(5, Math.round((1 - open) * .8 / .14)));
 
-// draw a sprite into a little canvas, each side folded in toward the body by its own amount (sl left, sr right).
-// cells pile up as they fold, and the darker one wins, so the outline stays whole
-function frame(s, sl = 0, sr = 0) {
+// pack all 6 x 6 fold combinations of a species onto one sprite-sheet canvas (5 canvases total instead of 180)
+const sheets = {};
+function sheetOf(name) {
+  if (sheets[name]) return sheets[name];
+  const s = BUTTERFLIES[name];
   const W = s.rows[0].length, H = s.rows.length;
   const c = document.createElement('canvas');
-  c.width = W; c.height = H;
+  c.width = W * FOLD.length; c.height = H * FOLD.length;
   const x = c.getContext('2d');
   const lum = s.pal.map(h => { const n = parseInt(h.slice(1), 16); return (n >> 16) + (n >> 8 & 255) + (n & 255); });
   const cells = [];
-  s.rows.forEach((r, y) => [...r].forEach((ch, i) => { if (ch !== '.') cells.push([i, y, parseInt(ch, 16)]); }));
+  s.rows.forEach((r, y) => { for (let i = 0; i < r.length; i++) if (r[i] !== '.') cells.push([i, y, parseInt(r[i], 16)]); });
   const bx = cells.reduce((a, q) => a + q[0], 0) / cells.length;
-  const top = {};
-  for (const [i, y, k] of cells) {
-    const key = Math.round(bx + (i - bx) * (1 - (i < bx ? sl : sr))) + ',' + y;
-    if (top[key] === undefined || lum[k] < lum[top[key]]) top[key] = k;
+  const grid = new Int16Array(W * H);
+  for (let li = 0; li < FOLD.length; li++) {
+    const sl = FOLD[li];
+    for (let ri = 0; ri < FOLD.length; ri++) {
+      const sr = FOLD[ri];
+      grid.fill(-1);
+      for (let q = 0; q < cells.length; q++) {
+        const [i, y, k] = cells[q];
+        const nx = Math.round(bx + (i - bx) * (1 - (i < bx ? sl : sr)));
+        if (nx < 0 || nx >= W) continue;
+        const idx = y * W + nx;
+        if (grid[idx] === -1 || lum[k] < lum[grid[idx]]) grid[idx] = k;
+      }
+      const ox = ri * W, oy = li * H;
+      for (let y = 0; y < H; y++) {
+        for (let i = 0; i < W; i++) {
+          const k = grid[y * W + i];
+          if (k >= 0) { x.fillStyle = s.pal[k]; x.fillRect(ox + i, oy + y, 1, 1); }
+        }
+      }
+    }
   }
-  for (const key in top) { const [i, y] = key.split(',').map(Number); x.fillStyle = s.pal[top[key]]; x.fillRect(i, y, 1, 1); }
-  return c;
-}
-// every fold, once per drawing: 6 x 6 tiny canvases
-const frames = {};
-function framesOf(name) {
-  if (frames[name]) return frames[name];
-  const s = BUTTERFLIES[name];
-  return (frames[name] = FOLD.map(l => FOLD.map(r => frame(s, l, r))));
+  return (sheets[name] = { cv: c, w: W, h: H });
 }
 // where the body is, in sprite cells: that's the point that sits on a flower
 function body(s) {
@@ -100,7 +111,7 @@ export function createButterflies({ host, spots, count = 3, busy = () => [] }) {
     const h = host.getBoundingClientRect();
     W = h.width; H = h.height; hx = h.left + scrollX; hy = h.top + scrollY;
     const r = sel => [...host.querySelectorAll(sel)].map(el => { const b = el.getBoundingClientRect(); return [b.left - h.left, b.top - h.top, b.right - h.left, b.bottom - h.top]; });
-    avoid = [...r('.mark'), ...r('.nav'), ...r('.hint')];
+    avoid = [...r('.mark'), ...r('.hint')];
     mark = r('.mark')[0] || null;
   }
   const ro = new ResizeObserver(measure);
@@ -139,7 +150,7 @@ export function createButterflies({ host, spots, count = 3, busy = () => [] }) {
     inner.appendChild(jolt);
     el.appendChild(inner);
     wrap.appendChild(el);
-    const f = Object.assign(flyer(TEMPER[kin.temper]), { kin, el, cv, cx: cv.getContext('2d'), frames: framesOf(kin.name), w: sw * k, h: sh * k, ax: bx * k, ay: by * k,
+    const f = Object.assign(flyer(TEMPER[kin.temper]), { kin, el, cv, cx: cv.getContext('2d'), sheet: sheetOf(kin.name), w: sw * k, h: sh * k, ax: bx * k, ay: by * k,
       mode: 'wander', tx: 0, ty: 0, timer: 0, spot: null, left: false, lean: 0, look: 0, fl: -1, fr: -1, px: NaN, py: NaN, hurry: 0 });
     // pointerdown, not click: it's off the moment a finger lands, the way a real one would be
     // (a touch only counts as a gesture for sound and haptics once it lifts, so on phones the flutter plays on click)
@@ -249,7 +260,8 @@ export function createButterflies({ host, spots, count = 3, busy = () => [] }) {
     if (l === f.fl && r === f.fr) return;
     f.fl = l; f.fr = r;
     f.cx.clearRect(0, 0, f.cv.width, f.cv.height);
-    f.cx.drawImage(f.frames[l][r], 0, 0);
+    const sh = f.sheet;
+    f.cx.drawImage(sh.cv, r * sh.w, l * sh.h, sh.w, sh.h, 0, 0, sh.w, sh.h);
   }
 
   // where it means to go, plus the type and the buttons pushing it off, plus the edges of the garden
@@ -273,14 +285,14 @@ export function createButterflies({ host, spots, count = 3, busy = () => [] }) {
     if (f.mode === 'perch') {
       let next = rest(f, s);
       // a slow cursor nearby: it turns its near wing toward it. a fast one, or one right on top of it, sends it off
-      let look = 0;
+      let look = 0, nearCursor = false;
       if (fine && t - cursor.at < .3) {
         const d = Math.hypot(cursor.x - f.x, cursor.y - f.y);
         if (d < k.shy * .5 || (d < k.shy && cursor.speed > 450)) { lift(f, 'flee'); return 0; }
-        if (d < k.shy * 1.6) look = Math.sign(cursor.x - f.x) * (1 - d / (k.shy * 1.6));
+        if (d < k.shy * 1.6) { nearCursor = true; look = Math.sign(cursor.x - f.x) * (1 - d / (k.shy * 1.6)); }
       }
       f.look += (look - f.look) * Math.min(1, dt * 8);
-      if (Math.abs(f.look - look) > .03 || t - cursor.at < .3) next = 0;
+      if (Math.abs(f.look - look) > .03 || nearCursor) next = 0;
       else f.look = look;
       // a moment after it lands, it turns round to sit along the flower
       if (f.turnAt && now >= f.turnAt) { f.turnAt = 0; face(f, !f.left); }
@@ -354,7 +366,7 @@ export function createButterflies({ host, spots, count = 3, busy = () => [] }) {
     if (dead || !visible || document.hidden || !flies.length) return;
     const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; t += dt;
     let next = Infinity;
-    for (const f of [...flies]) { const n = stepFly(f, dt, now); next = n ? Math.min(next, n) : 0; }
+    for (let i = flies.length - 1; i >= 0; i--) { const n = stepFly(flies[i], dt, now); next = n ? Math.min(next, n) : 0; }
     if (!flies.length) return;
     // everyone's sitting still: sleep until the next breath, flick or lift-off
     if (next > now + 40) { clearTimeout(sleepT); last = 0; sleepT = setTimeout(wake, Math.min(next, now + 4000) - now); return; }
@@ -368,10 +380,9 @@ export function createButterflies({ host, spots, count = 3, busy = () => [] }) {
   const onMove = e => {
     if (e.pointerType !== 'mouse') return;
     const x = e.pageX - hx, y = e.pageY - hy, ms = e.timeStamp, gap = Math.max(8, ms - cursor.ms);
-    // how fast it's moving (px/s), smoothed, so a slow hand can come close and a quick one scares them
     cursor.speed = gap > 200 ? 0 : cursor.speed + (Math.hypot(x - cursor.x, y - cursor.y) / gap * 1000 - cursor.speed) * .4;
     cursor.x = x; cursor.y = y; cursor.at = t; cursor.ms = ms;
-    if (flies.length && e.pageY < H + 200) wake();
+    if (!raf && flies.length && e.pageY < H + 200 && flies.some(f => f.mode !== 'perch' || Math.hypot(x - f.x, y - f.y) < f.kin.shy * 1.7)) wake();
   };
   if (fine && !reduced) addEventListener('pointermove', onMove, { passive: true });
   const io = new IntersectionObserver(es => { visible = es[es.length - 1].isIntersecting; if (visible) wake(); });

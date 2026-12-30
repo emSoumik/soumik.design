@@ -50,5 +50,8 @@ export function speed() {
 
 // run something while an element is on screen, and stop it when it isn't
 export function onScreen(el: Element, fn: (on: boolean) => void, threshold = .35) {
-  new IntersectionObserver((es) => fn(es[es.length - 1].isIntersecting), { threshold }).observe(el);
+  let inView = false, was = false;
+  const sync = () => { const on = inView && !document.hidden; if (on !== was) { was = on; fn(on); } };
+  new IntersectionObserver((es) => { inView = es[es.length - 1].isIntersecting; sync(); }, { threshold }).observe(el);
+  document.addEventListener('visibilitychange', sync);
 }

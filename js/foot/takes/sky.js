@@ -53,50 +53,54 @@ void main(){
   o = vec4(r + (n(gl_FragCoord.xy) + n(gl_FragCoord.xy + 57.) - 1.) * .008, 1.);
 }`;
 
+let cachedLut = null;
+
 export function makeSky(cv) {
   const runs = [O_SET, O_RISE, inky(O_SET), inky(O_RISE)];
   const gl = cv.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'low-power' });
-  let w = 0, h = 0, dpr = 1, dead = !gl, last = '', ready = !gl, asked = null, gone = false;
+  let w = 0, h = 0, dpr = 1, dead = !gl, ready = !gl, asked = null, gone = false, hasLast = false;
+  let lx = 0, ly = 0, lr = 0, ll = 0, lup = 0, lsx = 0, lsy = 0, lsz = 0, ldx = 0, ldy = 0, ldisc = 0, lpage = -1;
   const u = {};
-  // built in three short tasks, so a weak phone keeps scrolling while it's still a screen away: the shaders go off to compile,
-  // then the colours, then the first picture. a draw that comes early waits for the last of them
   const later = (fn) => setTimeout(() => { if (!gone) fn(); }, 0);
   if (gl) {
     const pr = gl.createProgram(), sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); gl.attachShader(pr, x); return x; };
     const f = [sh(gl.VERTEX_SHADER, VS), sh(gl.FRAGMENT_SHADER, FS)]; gl.linkProgram(pr);
-    const px = new Float32Array(NX * NY * 4 * 4);
-    const colours = (n) => {
-      let q = n * NX * NY * 4;
-      for (let y = 0; y < NY; y++) { const r = row(runs[n], LO + (HI - LO) * y / (NY - 1)); for (let x = 0; x < NX; x++) { const c = unlab(along(r, x / (NX - 1), O_AT)); px[q] = c[0] / 255; px[q + 1] = c[1] / 255; px[q + 2] = c[2] / 255; px[q + 3] = 1; q += 4; } }
-      if (n < runs.length - 1) later(() => colours(n + 1)); else later(finish);
-    };
+    const px = cachedLut || new Float32Array(NX * NY * 4 * 4);
     const finish = () => {
+      cachedLut = px;
       if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { dead = true; if (import.meta.env.DEV) console.error('foot sky', f.map((x) => gl.getShaderInfoLog(x)).join('\n')); }
       else {
         gl.useProgram(pr); for (const k of 'TSCMDRLUPAGXY') u[k] = gl.getUniformLocation(pr, k);
-        // half floats: eight bits show as steps when a gradient is this long
         gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, NX, NY * 4, 0, gl.RGBA, gl.FLOAT, px);
         for (const [k, x] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, x);
       }
       ready = true; if (asked) api.draw(asked);
     };
-    later(() => colours(0));
+    const colours = (n) => {
+      let q = n * NX * NY * 4;
+      for (let y = 0; y < NY; y++) { const r = row(runs[n], LO + (HI - LO) * y / (NY - 1)); for (let x = 0; x < NX; x++) { const c = unlab(along(r, x / (NX - 1), O_AT)); px[q] = c[0] / 255; px[q + 1] = c[1] / 255; px[q + 2] = c[2] / 255; px[q + 3] = 1; q += 4; } }
+      if (n < runs.length - 1) later(() => colours(n + 1)); else later(finish);
+    };
+    if (cachedLut) later(finish); else later(() => colours(0));
   }
-  cv.addEventListener('webglcontextlost', () => { dead = true; last = ''; });
+  cv.addEventListener('webglcontextlost', () => { dead = true; hasLast = false; });
   const api = {
-    size(a, b) { w = a; h = b; dpr = Math.min(1.5, devicePixelRatio || 1); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); last = ''; },
-    // x, y the globe's middle; r its radius; l the sun's height; up 1 in the morning; sun [x, y, strength]; disc its radius;
-    // drift the stars' shift; page 1 white, 0 black
+    size(a, b) { w = a; h = b; dpr = Math.min(1.5, devicePixelRatio || 1); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); hasLast = false; },
     draw(o) {
       if (!ready) { asked = o; return; }
-      const key = JSON.stringify(o); if (key === last || !w) return; last = key;
+      if (!w) return;
+      const sx = o.sun[0], sy = o.sun[1], sz = o.sun[2], dx = o.drift[0], dy = o.drift[1];
+      if (hasLast && o.x === lx && o.y === ly && o.r === lr && o.l === ll && o.up === lup && sx === lsx && sy === lsy && sz === lsz && dx === ldx && dy === ldy && o.disc === ldisc && o.page === lpage) return;
+      hasLast = true; lx = o.x; ly = o.y; lr = o.r; ll = o.l; lup = o.up; lsx = sx; lsy = sy; lsz = sz; ldx = dx; ldy = dy; ldisc = o.disc; lpage = o.page;
       const [a, b] = row(O_LAND, o.l).map((x) => unlab(x));
-      if (dead) { // no webgl: the same colours as a plain gradient
+      if (dead) {
         const keys = runs[(o.page > .5 ? 0 : 2) + (o.up > .5 ? 1 : 0)], c = row(keys, o.l).map((x) => `rgb(${unlab(x).join(' ')})`), y = o.y - o.r; cv.style.visibility = 'hidden'; cv.parentElement.setAttribute('data-drawn', '');
         cv.parentElement.style.background = `radial-gradient(circle at ${o.x}px ${o.y}px, rgb(${b.join(' ')}) ${o.r - 260}px, rgb(${a.join(' ')}) ${o.r}px, ${[...O_AT].reverse().map((t, i) => `${c[7 - i]} ${o.r + 1 + (1 - t) * y}px`).join(', ')})`; return;
       }
-      gl.viewport(0, 0, cv.width, cv.height); gl.uniform1i(u.T, 0); gl.uniform2f(u.S, w, h); gl.uniform2f(u.C, o.x, o.y); gl.uniform2f(u.M, ...o.drift); gl.uniform3f(u.G, ...o.sun); gl.uniform3f(u.X, ...a.map((v) => v / 255)); gl.uniform3f(u.Y, ...b.map((v) => v / 255));
-      for (const [k, x] of Object.entries({ D: dpr, R: o.r, L: o.l, U: o.up, P: o.page, A: o.disc })) gl.uniform1f(u[k], x);
+      gl.viewport(0, 0, cv.width, cv.height);
+      gl.uniform1i(u.T, 0); gl.uniform2f(u.S, w, h); gl.uniform2f(u.C, o.x, o.y); gl.uniform2f(u.M, dx, dy);
+      gl.uniform3f(u.G, sx, sy, sz); gl.uniform3f(u.X, a[0] / 255, a[1] / 255, a[2] / 255); gl.uniform3f(u.Y, b[0] / 255, b[1] / 255, b[2] / 255);
+      gl.uniform1f(u.D, dpr); gl.uniform1f(u.R, o.r); gl.uniform1f(u.L, o.l); gl.uniform1f(u.U, o.up); gl.uniform1f(u.P, o.page); gl.uniform1f(u.A, o.disc);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       cv.parentElement.setAttribute('data-drawn', '');
     },

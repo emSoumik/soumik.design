@@ -33,6 +33,11 @@ export function live(md: HTMLElement, words: HTMLElement | null, onSpring?: (nam
   };
   sound?.addEventListener('click', () => (v && !v.muted ? mute() : listen()));
   v?.addEventListener('playing', () => { md.dataset.live = ''; });
+  if (v) document.addEventListener('visibilitychange', () => {
+    if (!running) return;
+    if (document.hidden) v.pause();
+    else if (!reduced.matches && net() !== 'save') v.play().catch(() => {});
+  });
   // folding a panel back puts the focus on its tab, which rings it as if a keyboard had been there. nobody's pressed a key
   const calm = () => {
     const d = dock?.querySelector('iframe')?.contentDocument; if (!d) return; let keyed = false;

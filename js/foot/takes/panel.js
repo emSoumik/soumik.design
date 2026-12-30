@@ -22,6 +22,12 @@ const CSS = `
 `;
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 export const wrap = (c) => ((c + W / 2) % W + W) % W - W / 2; // columns from the camera, the short way round the world
+const MINE_TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const hmFmt = {};
+const hourMin = (t, tz) => {
+  const f = hmFmt[tz] ||= new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: 'numeric', minute: 'numeric' });
+  return f.format(t).split(':').map(Number);
+};
 
 export function panel(el, { d, places, you, reduced, phone, since, above = '', pick, deck }) {
   useCss('ft-css-panel', CSS); el.dataset.panel = '';
@@ -34,28 +40,18 @@ export function panel(el, { d, places, you, reduced, phone, since, above = '', p
   const $ = (s) => el.querySelector(s), stage = $('.dl-stage'), row = $('.dl-row');
   const P = { on: null, pts, all, home, you, stage, row, sel: spring(0, 14), day: '#fbd274', night: '#6fa0cc' };
   const where = (kind = P.on.kind, i = P.on.i) => {
-    const mine = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    // your own clock, unless it plainly belongs to another country (a vpn, or ?from= in dev)
-    if (kind === 'you') { const z = zoneOf(you), same = fromZone() === you || !z.tz; return { tz: same ? mine : z.tz, city: same ? '' : z.city, at: lightCell(you, same ? mine : null) }; }
+    if (kind === 'you') { const z = zoneOf(you), same = fromZone() === you || !z.tz; return { tz: same ? MINE_TZ : z.tz, city: same ? '' : z.city, at: lightCell(you, same ? MINE_TZ : null) }; }
     const p = pts[i]; if (p) return { ...zoneOf(p.code), at: p.sky };
     return { tz: HOME.tz, city: 'Bengaluru', at: home };
   };
-  // sunrise and sunset are the three quarters of an hour by the horizon, however low the sun stays the rest of the day
   const part = (a, hr) => { const q = lightAt(a), am = hr < 12, near = lightAt(a, am ? -27e5 : 27e5) < -.0145; return [q < -.2 ? 'Night' : q < -.0145 ? (am ? 'Dawn' : 'Dusk') : near ? (am ? 'Sunrise' : 'Sunset') : am ? 'Morning' : hr < 17 ? 'Afternoon' : 'Evening', q]; };
-  // letters that stay, stay, and the rest slide into place; the time's digits roll (torph, fetched when the footer nears)
-  const morphs = new Map(); let gone = false, make = null;
-  const text = (e, roll) => { let was = null; const put = (t) => { t ??= ''; if (t === was) return; was = t; const m = morphs.get(e); if (m) m.update(t); else e.textContent = t; }; const up = () => { const m = make(e, roll); m.update(was || ''); morphs.set(e, m); }; if (make) up(); else late.push(up); return put; }, late = [];
-  if (!reduced) Promise.all([import('torph'), import('torph/plugins/odometer')]).then(([{ TextMorph, classic }, { odometer }]) => {
-    if (gone) return;
-    make = (e, roll) => new TextMorph({ element: e, duration: 420, plugins: roll ? [classic(), odometer({ trend: 'up' })] : [classic()] }); late.splice(0).forEach((f) => f());
-  }, () => {});
+  const text = (e) => { let was = null; return (t) => { t ??= ''; if (t === was) return; was = t; e.textContent = t; }; };
   const lightAt = (a, later = 0) => height(84 - (a[1] + .5) * 2.88, lonOf(a[0]), sun(time() + later));
   const name = (c) => cap(country(c).replace(/^the /, ''));
-  // everything there is to say about a place: its name, who came, the time on its clock and the light over it
   const look = (kind, i = -1) => {
-    const p = pts[i], w = where(kind, i), z = (p?.code || (kind === 'you' && you)) === 'IN' ? { ...w, at: home } : w, t = time(), // india keeps one clock, so its light is mine too
+    const p = pts[i], w = where(kind, i), z = (p?.code || (kind === 'you' && you)) === 'IN' ? { ...w, at: home } : w, t = time(),
       o = { ...z, kind, i, n: p?.n || 0, code: p?.code || (kind === 'you' ? you : ''), l: lightAt(z.at), time: '', word: '', hr: 12, mi: 0 };
-    if (z.tz) { [o.hr, o.mi] = new Intl.DateTimeFormat('en-GB', { timeZone: z.tz, hour: 'numeric', minute: 'numeric' }).format(t).split(':').map(Number); o.word = part(z.at, o.hr)[0]; o.time = clock(t, z.tz); }
+    if (z.tz) { [o.hr, o.mi] = hourMin(t, z.tz); o.word = part(z.at, o.hr)[0]; o.time = clock(t, z.tz); }
     if (kind === 'sun' || kind === 'me') { o.name = 'Bengaluru'; o.sub = 'Where I am'; }
     else if (kind === 'you') { o.name = name(you); o.sub = p ? people(p.n) : phone ? 'Early visitor' : 'One of the first here'; }
     else if (p) { o.name = name(p.code); o.sub = people(p.n); }
@@ -63,7 +59,7 @@ export function panel(el, { d, places, you, reduced, phone, since, above = '', p
     return o;
   };
   const which = DECKS.find((x) => x.n === deck) || DECKS[0]; el.dataset.deck = which.n;
-  const D = which.mount(row, { P, total: d?.visitors, d, since, came: d ? `${people(d.visitors)} visited` : '', here: d?.now > 0 ? (d.now === 1 ? 'Just you right now' : `${d.now} here right now`) : '', // the two things the footer has to say
+  const D = which.mount(row, { P, total: d?.visitors, d, since, came: d ? `${people(d.visitors)} visited` : '', here: d?.now > 0 ? (d.now === 1 ? 'Just you right now' : `${d.now} here right now`) : '',
      pts, you, phone, reduced, pick, look, lightAt, text });
   const [ball, size] = D.ball || [], gb = ball && fitCanvas(ball, size, size), q = size / 44;
   const tell = () => {
@@ -72,7 +68,6 @@ export function panel(el, { d, places, you, reduced, phone, since, above = '', p
     stage.setAttribute('aria-valuetext', `${a.name}, ${a.sub}${a.time ? `, ${a.time}` : ''}`);
   };
   P.say = (kind, i = -1) => { if (P.on && P.on.kind === kind && P.on.i === i) return false; P.on = { kind, i }; pts.forEach((p, k) => { p.big.to = k === i ? 1 : 0; }); P.sel.to = i >= 0 || kind === 'you' || kind === 'me' ? 1 : 0; tell(); return true; };
-  // the little globe turns with the map: the same land and the same light, seen from over the middle of the view
   P.globe = (cells, lonDeg, lights) => {
     if (!gb) return;
     const lon = lonDeg * Math.PI / 180, st = Math.sin(.3), ct = Math.cos(.3), lit = [], dim = [];
@@ -81,6 +76,6 @@ export function panel(el, { d, places, you, reduced, phone, since, above = '', p
     for (const [b, col] of [[lit, P.day], [dim, P.night]]) { gb.fillStyle = col; gb.beginPath(); for (let i = 0; i < b.length; i += 3) { gb.moveTo(b[i] + b[i + 2], b[i + 1]); gb.arc(b[i], b[i + 1], b[i + 2], 0, 6.2832); } gb.fill(); }
     gb.restore();
   };
-  Object.assign(P, { tell, look, tellTime: tell, settle: () => D.place?.(), lightAt, name, where, live: () => {}, destroy() { gone = true; D.destroy?.(); morphs.forEach((m) => m.destroy()); } });
+  Object.assign(P, { tell, look, tellTime: tell, settle: () => D.place?.(), lightAt, name, where, live: () => {}, destroy() { D.destroy?.(); } });
   return P;
 }

@@ -41,15 +41,19 @@ const more = p.links.filter(([, h]) => !h.startsWith('/vault/'));
   .dsp figcaption { min-height: 3em; margin-top: 12px; font: 400 15px/1.5 var(--allo); color: var(--ink-2); text-align: center; text-wrap: balance; }
 </style>
 <script>
-  import { live, all } from './live';
-  import { pickSpring } from './springs';
   const wu = document.querySelector<HTMLElement>('.wu')!, art = wu.querySelector<HTMLElement>('.wu-art');
   if (art) {
-  const run = live(art.querySelector<HTMLElement>('.md')!, wu, wu.dataset.wu === 'dock' ? pickSpring : undefined);
-  new IntersectionObserver(([e]) => (e.isIntersecting ? run.on() : run.off()), { rootMargin: '12% 0px' }).observe(art);
-  art.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; const b = art.getBoundingClientRect(); run.tilt((e.clientX - b.left) / b.width - .5, (e.clientY - b.top) / b.height - .5); });
-  art.addEventListener('pointerleave', () => run.tilt(0, 0));
-  const layers = all('[data-layer]', wu);
-  layers.forEach((l) => l.addEventListener('click', () => { l.setAttribute('aria-pressed', String(l.getAttribute('aria-pressed') !== 'true')); const v = [1, 1, 1, 1]; layers.forEach((x) => { v[Number(x.dataset.layer)] = x.getAttribute('aria-pressed') === 'true' ? 1 : 0; }); run.layers(v); }));
+    const loads: [Promise<typeof import('./live')>, Promise<typeof import('./springs')> | null] = [
+      import('./live'),
+      wu.dataset.wu === 'dock' ? import('./springs') : null,
+    ];
+    Promise.all(loads).then(([{ live, all }, sp]) => {
+      const run = live(art.querySelector<HTMLElement>('.md')!, wu, sp?.pickSpring);
+      new IntersectionObserver(([e]) => (e.isIntersecting ? run.on() : run.off()), { rootMargin: '12% 0px' }).observe(art);
+      art.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; const b = art.getBoundingClientRect(); run.tilt((e.clientX - b.left) / b.width - .5, (e.clientY - b.top) / b.height - .5); });
+      art.addEventListener('pointerleave', () => run.tilt(0, 0));
+      const layers = all('[data-layer]', wu);
+      layers.forEach((l) => l.addEventListener('click', () => { l.setAttribute('aria-pressed', String(l.getAttribute('aria-pressed') !== 'true')); const v = [1, 1, 1, 1]; layers.forEach((x) => { v[Number(x.dataset.layer)] = x.getAttribute('aria-pressed') === 'true' ? 1 : 0; }); run.layers(v); }));
+    });
   }
 </script>

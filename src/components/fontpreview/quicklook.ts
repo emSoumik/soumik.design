@@ -1,6 +1,7 @@
 // what quick look shows for any file, shared by both demos. html only; quicklook.css styles it under .ql
 import { LATIN, GLYPHS, type Item } from './data';
 import { icon, esc } from './icons';
+import { loadFont } from './actions';
 
 const SIZES = [72, 48, 36, 24, 18, 12];
 const SAMPLE = 'The quick brown fox jumps over the lazy dog';
@@ -43,10 +44,11 @@ export function preview(body: HTMLElement, x: Item, o: Opts) {
   body.scrollTop = 0;
   if (x.type === 'font' && !o.on) {
     if (x.ext === 'woff' || x.ext === 'woff2') { body.innerHTML = plain(x, `${x.kind}. macOS on its own shows only the icon.`); return; }
+    loadFont(x.font!.family);
     body.innerHTML = `<div class="ql-oneline"><p style="font-family:'${x.font!.family}',serif">${esc(x.font!.sample ?? SAMPLE)}</p><small>macOS on its own shows one line.</small></div>`;
     return;
   }
-  if (x.type === 'font') { body.innerHTML = specimen(x); face(body, x, o.face ?? regular(x), o.dark); return; }
+  if (x.type === 'font') { loadFont(x.font!.family); body.innerHTML = specimen(x); face(body, x, o.face ?? regular(x), o.dark); return; }
   if (x.html) { body.innerHTML = `<article class="ql-doc">${x.html}</article>`; return; }
   if (x.type === 'image') { body.innerHTML = `<div class="ql-img"><picture><source srcset="${x.src}.avif" type="image/avif" /><img src="${x.src}.webp" alt="${esc(x.name)}" width="${x.w}" height="${x.h}" draggable="false" /></picture></div>`; return; }
   if (x.type === 'text' || x.type === 'pdf') { body.innerHTML = `<pre class="ql-text">${esc(x.text ?? '')}</pre>`; return; }

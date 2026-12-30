@@ -19,7 +19,12 @@ const sing = (u: number) => import('../synth').then(({ note }) => note([62, 66, 
       try { sing(n / 3); await p.turn(BLOOMS[n], x, y); k = n; } catch { /* it couldn't load: the flower that's here stays */ }
       busy = false; if (next) { const [a, b] = next; next = null; void turn(a, b); }
     };
-    const at = (e: MouseEvent) => { const r = box.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] as const; };
+    let rect = box.getBoundingClientRect();
+    const dropRect = () => { rect = box.getBoundingClientRect(); };
+    new ResizeObserver(dropRect).observe(box);
+    addEventListener('scroll', () => { rect = null as any; }, { passive: true });
+    const at = (e: MouseEvent) => { const r = rect || (rect = box.getBoundingClientRect()); return [e.clientX - r.left, e.clientY - r.top] as const; };
+    box.addEventListener('pointerenter', dropRect);
     box.addEventListener('pointermove', (e) => { p.touch(...at(e)); }); box.addEventListener('pointerdown', (e) => p.touch(...at(e), 110));
     box.addEventListener('click', (e) => turn(...at(e))); btn.addEventListener('click', () => turn(p.w / 2, p.hh * .55));
     // on a slow line the next flower is fetched when it's asked for
@@ -56,7 +61,12 @@ document.querySelectorAll<HTMLElement>('.bs-night').forEach((el) => {
       if (btn.parentElement) btn.parentElement.style.translate = '0 11svh';
       const press = () => { if (d.documentElement.dataset.theme === 'dark' || tries++ > 5) return; btn.click(); setTimeout(press, 9000); }; setTimeout(press, 900);
       new MutationObserver((_, o) => { if (d.documentElement.dataset.theme !== 'dark') return; o.disconnect(); setTimeout(() => el.classList.add('is-live'), 2200); }).observe(d.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+      // pause the embedded homepage WebGL night loop while scrolled away so it costs 0% GPU/CPU
+      new IntersectionObserver(([e]) => {
+        d.documentElement.toggleAttribute('data-night-paused', !e.isIntersecting);
+        f.contentWindow?.dispatchEvent(new Event('night:sync'));
+      }, { rootMargin: '40% 0px' }).observe(el);
     });
     // on a slow line it starts only once you've stayed on it
-  }), how === 'slow' ? '0px' : '200%');
+  }), how === 'slow' ? '0px' : '50%');
 });

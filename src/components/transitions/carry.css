@@ -6,22 +6,22 @@
 /* nothing pressed or half way through a hover may be in the picture that leaves */
 html.pt-leaving :is([data-pt-src], [data-pt-hero]) { transition: none !important; scale: none !important; opacity: 1 !important; }
 @media (prefers-reduced-motion: no-preference) {
-  html[data-pt="carry"]::view-transition { background-color: var(--pt-paper, #fff); animation: 120ms linear both pt-ground; }
-  html[data-pt="carry"]::view-transition-old(root) { mix-blend-mode: normal; animation: 110ms linear both pt-gone; }
-  html[data-pt="carry"]::view-transition-new(root) { mix-blend-mode: normal; animation: 260ms cubic-bezier(.23, 1, .32, 1) 80ms both pt-come; }
+  html[data-pt="carry"]::view-transition { background-color: var(--pt-paper, #fff); animation: 100ms linear both pt-ground; }
+  html[data-pt="carry"]::view-transition-old(root) { mix-blend-mode: normal; animation: 90ms linear both pt-gone; }
+  html[data-pt="carry"]::view-transition-new(root) { mix-blend-mode: normal; animation: 220ms cubic-bezier(.23, 1, .32, 1) 60ms both pt-come; }
   html[data-pt="carry"]::view-transition-group(pt-pic) { z-index: 1; }
   html[data-pt="carry"]::view-transition-image-pair(pt-pic) { isolation: auto; }
-  html[data-pt="carry"]::view-transition-old(pt-pic) { left: var(--pt-ox, 0); top: var(--pt-oy, 0); width: var(--pt-ow, 100%); height: var(--pt-oh, 100%); object-fit: fill; clip-path: var(--pt-oc, none); mix-blend-mode: normal; z-index: 1; animation: 130ms linear 20ms both pt-gone; }
+  html[data-pt="carry"]::view-transition-old(pt-pic) { left: var(--pt-ox, 0); top: var(--pt-oy, 0); width: var(--pt-ow, 100%); height: var(--pt-oh, 100%); object-fit: fill; clip-path: var(--pt-oc, none); mix-blend-mode: normal; z-index: 1; animation: 110ms linear 15ms both pt-gone; }
   html[data-pt="carry"]::view-transition-new(pt-pic) { mix-blend-mode: normal; animation: none; }
   /* going back, the card (its white, its film's captions) comes in around the thing instead of being there at once */
-  html[data-pt="carry"][data-pt-dir="close"]::view-transition-new(pt-pic) { animation: 130ms linear both pt-come; }
+  html[data-pt="carry"][data-pt-dir="close"]::view-transition-new(pt-pic) { animation: 110ms linear both pt-come; }
   html[data-pt="carry"]::view-transition-group(*.pt-word) { z-index: 2; animation: none; }
-  html[data-pt="carry"]::view-transition-old(*.pt-word) { animation: 90ms linear both pt-gone; }
-  html[data-pt="carry"]::view-transition-new(*.pt-word) { animation: 280ms cubic-bezier(.23, 1, .32, 1) 110ms both pt-come; }
+  html[data-pt="carry"]::view-transition-old(*.pt-word) { animation: 80ms linear both pt-gone; }
+  html[data-pt="carry"]::view-transition-new(*.pt-word) { animation: 220ms cubic-bezier(.23, 1, .32, 1) 90ms both pt-come; }
   html[data-pt="carry"]::view-transition-group(pt-bit) { z-index: 3; }
   html[data-pt="carry"]::view-transition-new(pt-bit) { animation: none; }
-  html[data-pt="carry"]::view-transition-old(pt-bit) { animation: 80ms linear 200ms both pt-gone; }
+  html[data-pt="carry"]::view-transition-old(pt-bit) { animation: 70ms linear 160ms both pt-gone; }
   /* nothing to land on: the picture goes with its page */
   html[data-pt="quiet"]::view-transition-group(pt-pic), html[data-pt="quiet"]::view-transition-group(pt-bit), html[data-pt="quiet"]::view-transition-group(*.pt-word) { animation: none; }
-  html[data-pt="quiet"]::view-transition-old(pt-pic), html[data-pt="quiet"]::view-transition-old(pt-bit), html[data-pt="quiet"]::view-transition-old(*.pt-word) { animation: 140ms linear both pt-gone; }
+  html[data-pt="quiet"]::view-transition-old(pt-pic), html[data-pt="quiet"]::view-transition-old(pt-bit), html[data-pt="quiet"]::view-transition-old(*.pt-word) { animation: 110ms linear both pt-gone; }
 }

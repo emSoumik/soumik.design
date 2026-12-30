@@ -308,7 +308,7 @@ export function createGarden(canvas, opts = {}) {
   // this visit's dice for the opening field
   const visit = Math.floor(Math.random() * 4294967296);
   let nextId = 1, ripenT = 0, userPlanted = false, fieldPlanted = false, fieldW = 0, fieldH = 0, timers = [];
-  let cssW = 0, cssH = 0, dpr = 1, cell = 6, grain = null, grainPat = null;
+  let cssW = 0, cssH = 0, dpr = 1, cell = 6, grain = null, grainPat = null, avoidCache = null;
   let raf = 0, visible = true, destroyed = false, breeze = null, breezeT = 0, sparkT = 0, dirty = true, growing = false;
   const cap = () => cssW <= 640 ? FULL.phone : FULL.desk;
   const api = { onChange: opts.onChange, plant, patches: () => live.map(pub), flowerAt: (x, y, slop) => { const f = hit(x, y, slop); return f && pub(f); },
@@ -320,14 +320,21 @@ export function createGarden(canvas, opts = {}) {
 
   function size() {
     const b = canvas.getBoundingClientRect();
-    cssW = b.width; cssH = b.height;
-    dpr = Math.min(devicePixelRatio || 1, 2);
-    cell = Math.round((cssW <= 640 ? CELL.phone : CELL.desk) * dpr) / dpr;
-    canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr);
+    const nw = b.width, nh = b.height;
+    const ndpr = Math.min(devicePixelRatio || 1, 2);
+    const ncell = Math.round((nw <= 640 ? CELL.phone : CELL.desk) * ndpr) / ndpr;
+    const pw = Math.round(nw * ndpr), ph = Math.round(nh * ndpr);
+    avoidCache = null;
+    if (pw === canvas.width && ph === canvas.height && ndpr === dpr && ncell === cell && grainPat) {
+      cssW = nw; cssH = nh;
+      return;
+    }
+    cssW = nw; cssH = nh; dpr = ndpr; cell = ncell;
+    canvas.width = pw; canvas.height = ph;
     if (!grain) grain = noiseTile(128);
     grainPat = ctx.createPattern(grain, 'repeat');
     // positions stay in CSS px (a cell's middle); re-snap them to the new grid. a turn in progress just lands
-    for (const f of live) { f.u = unit(f); f.gx = Math.floor(f.x / f.u); f.gy = Math.floor(f.y / f.u); f.morph = null; seat(f); }
+    for (const f of live) { f.u = unit(f); f.gx = Math.floor(f.x / f.u); f.gy = Math.floor(f.y / f.u); f.morph = null; f._spr = null; seat(f); }
     dirty = true;
   }
 
@@ -425,7 +432,7 @@ export function createGarden(canvas, opts = {}) {
       if (f && !reduced) f.lean = x < f.x ? -1 : 1;
       hovered = f; dirty = true; wake();
     }
-    return !!f;
+    return f ? f.id : 0;
   }
   // for a cursor to draw round: a flower's head as drawn (leaning, dipped) in CSS px, and its petal stitches with their
   // colours. by id, or whichever flower a tap at (x, y) would turn. read only
@@ -458,10 +465,12 @@ export function createGarden(canvas, opts = {}) {
   // smaller usually wins; squeezed in between bigger blooms, a tiny one tucks in
   function choose(x, y) {
     const at = { x, y };
-    const crowd = live.filter(f => Math.abs(f.x - x) < 44 * cell && Math.abs(f.y - y) < 52 * cell);
+    const crowdBoxes = live
+      .filter(f => Math.abs(f.x - x) < 44 * cell && Math.abs(f.y - y) < 52 * cell)
+      .map(o => boxAt(o, o.x, o.y));
     const spots = [[x, y]];
     for (let d = 1; d <= 6; d++) for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + d; spots.push([x + Math.cos(a) * d * cell * 3, y + Math.sin(a) * d * cell * 2.4]); }
-    const room = (fl, p) => { const bx = boxAt(fl, p[0], p[1]); return bx[0] > 2 && bx[2] < cssW - 2 && bx[3] < cssH - 2 && !clash(bx, crowd); };
+    const room = (fl, p) => { const bx = boxAt(fl, p[0], p[1]); return bx[0] > 2 && bx[2] < cssW - 2 && bx[3] < cssH - 2 && !overlaps(bx, crowdBoxes, .1); };
     // any form of the family, except that one that grows starts out small
     const grow = (k, rings = 4, form = FAM[k].grows ? 0 : undefined) => { const fl = sow(Math.random, k, { form }), i = spots.findIndex((p, j) => j <= rings * 8 && room(fl, p));
       return i < 0 ? null : { fl, p: spots[i], ring: Math.ceil(i / 8) }; };
@@ -523,20 +532,34 @@ export function createGarden(canvas, opts = {}) {
   const regrow = (f, { form, pi }) => { const pals = FAM[f.kind].forms[form].pals; return buildFlower(mulberry(f.seed), f.kind, { form, pal: pals[pi % pals.length], green: f.green, seed: f.seed }); };
   // a new head has to fit where the plant stands: on the canvas, off the type, and over no neighbour. anything the old
   // one already did (someone planted it right by the name, say) it may keep doing
-  function roomFor(f, fl) {
+  function getAvoid() {
+    if (!avoidCache) avoidCache = opts.field?.(cssW, cssH, cssW <= 640)?.avoid || [];
+    return avoidCache;
+  }
+  function roomFor(f, fl, otherBoxes) {
     const u = f.u, x = (f.base.gx - fl.root[0]) * u + u / 2, y = (f.base.gy - fl.root[1]) * u + u / 2;
-    const others = live.filter(o => o !== f), type = opts.field?.(cssW, cssH, cssW <= 640)?.avoid || [];
-    const tests = [b => b[0] < 2 || b[1] < 2 || b[2] > cssW - 2 || b[3] > cssH - 2, b => clash(b, others),
-      b => type.some(([l, t, r, d]) => b[2] > l && b[0] < r && b[3] > t && b[1] < d)];
-    const nb = boxAt(fl, x, y), ob = boxAt(f, f.x, f.y);
-    return tests.every(bad => !bad(nb) || bad(ob));
+    const boxes = otherBoxes || live.filter(o => o !== f).map(o => boxAt(o, o.x, o.y));
+    const type = getAvoid();
+    const bad = b => b[0] < 2 || b[1] < 2 || b[2] > cssW - 2 || b[3] > cssH - 2
+      || overlaps(b, boxes, .1)
+      || type.some(([l, t, r, d]) => b[2] > l && b[0] < r && b[3] > t && b[1] < d);
+    const nb = boxAt(fl, x, y);
+    if (!bad(nb)) return true;
+    const ob = boxAt(f, f.x, f.y);
+    const tests = [
+      b => b[0] < 2 || b[1] < 2 || b[2] > cssW - 2 || b[3] > cssH - 2,
+      b => overlaps(b, boxes, .1),
+      b => type.some(([l, t, r, d]) => b[2] > l && b[0] < r && b[3] > t && b[1] < d),
+    ];
+    return tests.every(fn => !fn(nb) || fn(ob));
   }
   // regrow f in place as the first of its next selves that has room, the base where it was. a head the same size as
   // the old one (within a stitch each way, since odd and even widths centre differently) ripples in; a bigger or
   // smaller one scatters (see plan)
   function turn(f, quiet = false) {
+    const otherBoxes = live.filter(o => o !== f).map(o => boxAt(o, o.x, o.y));
     let fl;
-    for (const step of nexts(f)) { fl = regrow(f, step); if (roomFor(f, fl)) break; }
+    for (const step of nexts(f)) { fl = regrow(f, step); if (roomFor(f, fl, otherBoxes)) break; }
     const [a, b, c, d] = f.hb, [p, q, r, s] = fl.hb;
     const how = Math.abs(c - a - (r - p)) <= 1 && Math.abs(d - b - (s - q)) <= 1 ? 'ripple' : 'scatter';
     // tapped again mid-turn, it carries on from whatever's showing; tapped while still stitching in, from the
@@ -545,7 +568,7 @@ export function createGarden(canvas, opts = {}) {
     const was = m ? [...m.keep, ...m.out.filter(c => e < c.at), ...m.in.filter(c => e >= c.at)]
       : f.cells.slice(0, Math.max(0, Math.floor((now() - f.t0) / f.step) + 1)).filter(c => c.hd).map(c => ({ gx: f.gx + c.x, gy: f.gy + c.y, col: c.col, k: c.k }));
     const gx = f.base.gx - fl.root[0], gy = f.base.gy - fl.root[1];
-    Object.assign(f, fl, { gx, gy, x: gx * f.u + f.u / 2, y: gy * f.u + f.u / 2, t0: -1e9, shown: fl.cells.length, step: Math.min(STEP, 900 / fl.cells.length) });
+    Object.assign(f, fl, { gx, gy, x: gx * f.u + f.u / 2, y: gy * f.u + f.u / 2, t0: -1e9, shown: fl.cells.length, step: Math.min(STEP, 900 / fl.cells.length), _spr: null });
     if (!quiet) f.touched = nextId++;
     f.morph = reduced ? null : plan(f, was, how);
     if (!reduced && !quiet) twinkle(f, how === 'scatter' ? 2 : 1, f.morph.end * .75);
@@ -609,7 +632,7 @@ export function createGarden(canvas, opts = {}) {
     const mob = cssW <= 640;
     const o = opts.field?.(cssW, cssH, mob) || {};
     const [x0, y0, x1, y1] = o.rect || [24, cssH * .5, cssW - 24, cssH * .9];
-    const avoid = o.avoid || [];
+    const avoid = avoidCache = o.avoid || [];
     const n = o.n ?? (mob ? 14 : 22);
     const rnd = mulberry(visit + (mob ? 7 : 11)), frnd = mulberry(visit + 3);
     const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(frnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -733,33 +756,74 @@ export function createGarden(canvas, opts = {}) {
   const px = (g, u) => Math.round(g * u * dpr);
   // what a frame touches, as device-px boxes (one per flower, petal or spark): the next frame clears only those,
   // and the grain goes only over them, instead of the whole canvas twice a step
-  let boxes = [], drawn = [], bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
+  // cache a settled, upright flower with its grain already applied into a tiny offscreen canvas,
+  // turning 80-150 fillRect + grain passes per flower per frame into 1 drawImage
+  function bakeSprite(f) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    const u = f.u, cells = f.cells;
+    for (let i = 0; i < cells.length; i++) {
+      const c = cells[i], ax = px(f.gx + c.x, u), ay = px(f.gy + c.y, u), bx = px(f.gx + c.x + 1, u), by = px(f.gy + c.y + 1, u);
+      if (ax < x0) x0 = ax; if (ay < y0) y0 = ay; if (bx > x1) x1 = bx; if (by > y1) y1 = by;
+    }
+    const w = x1 - x0, h = y1 - y0;
+    if (w <= 0 || h <= 0) return null;
+    const sc = document.createElement('canvas');
+    sc.width = w; sc.height = h;
+    const sg = sc.getContext('2d');
+    for (let i = 0; i < cells.length; i++) {
+      const c = cells[i], ax = px(f.gx + c.x, u), ay = px(f.gy + c.y, u), bx = px(f.gx + c.x + 1, u), by = px(f.gy + c.y + 1, u);
+      sg.fillStyle = c.col;
+      sg.fillRect(ax - x0, ay - y0, bx - ax, by - ay);
+    }
+    if (grainPat) {
+      sg.globalCompositeOperation = 'source-atop';
+      sg.save();
+      sg.translate(-(x0 % 128), -(y0 % 128));
+      sg.fillStyle = grainPat;
+      sg.fillRect(x0 % 128, y0 % 128, w, h);
+      sg.restore();
+      sg.globalCompositeOperation = 'source-over';
+    }
+    return (f._spr = { cv: sc, x: x0, y: y0, w, h });
+  }
+
+  let boxes = [], grainBoxes = [], drawn = [], bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
   function rect(gx, gy, col, u = cell) {
     const x = px(gx, u), y = px(gy, u), x1 = px(gx + 1, u), y1 = px(gy + 1, u);
     ctx.fillStyle = col;
     ctx.fillRect(x, y, x1 - x, y1 - y);
     if (x < bx0) bx0 = x; if (y < by0) by0 = y; if (x1 > bx1) bx1 = x1; if (y1 > by1) by1 = y1;
   }
-  function mark() {
-    if (bx1 > bx0 && by1 > by0) boxes.push(bx0, by0, bx1 - bx0, by1 - by0);
+  function mark(needGrain = true) {
+    if (bx1 > bx0 && by1 > by0) {
+      const w = bx1 - bx0, h = by1 - by0;
+      boxes.push(bx0, by0, w, h);
+      if (needGrain) grainBoxes.push(bx0, by0, w, h);
+    }
     bx0 = by0 = Infinity; bx1 = by1 = -Infinity;
   }
 
   function draw(t) {
     for (let i = 0; i < drawn.length; i += 4) ctx.clearRect(drawn[i], drawn[i + 1], drawn[i + 2], drawn[i + 3]);
-    boxes = [];
+    boxes = []; grainBoxes = [];
     let busy = false;
     const paint = (f, k) => {
       const n = Math.min(f.cells.length, k), fresh = Math.max(2, Math.round(24 / (f.step || STEP)));
-      // the head (and the top of the stalk) leans in a breeze or towards the pointer; a pressed head dips a stitch
       const lean = f.sway || f.lean || 0, dip = f.dip || 0;
+      if (n === f.cells.length && !lean && !dip) {
+        const sp = f._spr || bakeSprite(f);
+        if (sp) {
+          ctx.drawImage(sp.cv, sp.x, sp.y);
+          boxes.push(sp.x, sp.y, sp.w, sp.h);
+          return;
+        }
+      }
       for (let i = 0; i < n; i++) {
         const c = f.cells[i];
         const dx = c.hd || (c.o === 0 && c.y <= f.top + 1) ? lean : 0;
-        // the newest stitch flashes paler for a step
         rect(f.gx + c.x + dx, f.gy + c.y + (c.hd ? dip : 0), i >= n - fresh && n < f.cells.length ? FLASH : c.col, f.u);
       }
-      mark();
+      mark(true);
     };
     const ds = f => f.dstep || STEP * .6;
     for (const f of dying) {
@@ -769,8 +833,6 @@ export function createGarden(canvas, opts = {}) {
     for (let i = dying.length - 1; i >= 0; i--) if ((t - dying[i].dieAt) / ds(dying[i]) > dying[i].cells.length) dying.splice(i, 1);
     for (const f of live) {
       if (t < f.t0) { busy = true; continue; }
-      // turning: the stalk as it stands, the old head going stitch by stitch and the new one coming, each new stitch
-      // flashing pale as it lands
       const m = f.morph;
       if (m && t - m.t0 > m.end) f.morph = null;
       else if (m) {
@@ -780,24 +842,22 @@ export function createGarden(canvas, opts = {}) {
         for (const c of m.keep) rect(c.gx + dx, c.gy + dy, c.col, f.u);
         for (const c of m.out) if (e < c.at) rect(c.gx + dx, c.gy + dy, c.col, f.u);
         for (const c of m.in) if (e >= c.at) rect(c.gx + dx, c.gy + dy, lit(c) ? FLASH : c.col, f.u);
-        mark();
+        mark(true);
         busy = true;
         continue;
       }
       const k = reduced ? f.cells.length : Math.floor((t - f.t0) / f.step) + 1;
-      // which part the newest stitch is (stem, leaf or petal) and how far through the flower, so its sound can follow
       if (k > f.shown && f.shown < f.cells.length) { const n = Math.min(k, f.cells.length), o = f.cells[n - 1].o; if (!f.opening) opts.onStitch?.(f, o === 2 ? 'petal' : o ? 'leaf' : 'stem', n / f.cells.length); f.shown = k; }
       if (k < f.cells.length) busy = true;
       paint(f, k);
     }
-    // loose petals fall a stitch at a time in front of everything, swaying side to side
     for (let i = petals.length - 1; i >= 0; i--) {
       const p = petals[i], e = t - p.t0;
       if (e < 0) { busy = true; continue; }
       if (e > p.life) { petals.splice(i, 1); continue; }
       const fall = Math.floor(e / 62);
       rect(p.gx + (Math.floor(fall / 3) % 2 ? p.side : 0), p.gy + fall, p.col);
-      mark();
+      mark(true);
       busy = true;
     }
     for (let i = sparks.length - 1; i >= 0; i--) {
@@ -806,22 +866,20 @@ export function createGarden(canvas, opts = {}) {
       const fr = Math.floor((t - s.t0) / 110);
       if (fr >= SPARK.length) {
         if (s.life) { sparks.splice(i, 1); continue; }
-        s.t0 = t + 2400 + Math.random() * 5200;      // ambient ones rest, then twinkle again
+        s.t0 = t + 2400 + Math.random() * 5200;
         continue;
       }
       busy = true;
       const sh = SPARK[fr], o = Math.floor(sh.length / 2);
       sh.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === 'X') rect(s.gx + c - o, s.gy + r - o, s.col); }));
-      mark();
+      mark(true);
     }
-    mark();
-    // grain sits only on the stitches: one path of this frame's boxes, so where they overlap it still lands once.
-    // the pattern keeps its origin at the canvas corner, so it lines up as before
-    if (boxes.length) {
+    mark(true);
+    if (grainBoxes.length) {
       ctx.globalCompositeOperation = 'source-atop';
       ctx.fillStyle = grainPat;
       ctx.beginPath();
-      for (let i = 0; i < boxes.length; i += 4) ctx.rect(boxes[i], boxes[i + 1], boxes[i + 2], boxes[i + 3]);
+      for (let i = 0; i < grainBoxes.length; i += 4) ctx.rect(grainBoxes[i], grainBoxes[i + 1], grainBoxes[i + 2], grainBoxes[i + 3]);
       ctx.fill();
       ctx.globalCompositeOperation = 'source-over';
     }
@@ -836,13 +894,12 @@ export function createGarden(canvas, opts = {}) {
     const front = (t - breeze.t0) * breeze.v;
     let any = false;
     for (const f of live) {
-      // how far the front has passed this flower, whichever side it came from
       const d = breeze.dir > 0 ? front - f.x : f.x - (cssW - front);
       const lean = d > 0 && d < 90 ? breeze.dir : 0;
       if (lean !== f.sway) { f.sway = lean; dirty = true; }
       if (d < 90) any = true;
     }
-    if (!any) { breeze = null; for (const f of live) f.sway = 0; dirty = true; schedule(); }
+    if (!any) { breeze = null; for (const f of live) if (f.sway) { f.sway = 0; dirty = true; } schedule(); }
     return !!breeze;
   }
   function schedule() {
@@ -851,26 +908,37 @@ export function createGarden(canvas, opts = {}) {
     breezeT = setTimeout(() => { breeze = { t0: now(), v: .5 + Math.random() * .25, dir: Math.random() < .7 ? 1 : -1 }; wake(); }, 5000 + Math.random() * 5000);
   }
 
-  let lastStep = 0;
+  let lastStep = 0, lastSparkStamp = -1;
   function loop(t) {
     raf = 0;
     if (destroyed || !visible || document.hidden) return;
     const b = stepBreeze(t);
     const turning = live.some(f => f.morph);
-    const due = sparks.some(s => t >= s.t0) || live.some(f => f.shown < f.cells.length) || dying.length || petals.length || turning;
-    if (dirty || due || b) {
-      // stitches land at the step rate; nothing needs 60fps here
-      if (t - lastStep >= 24 || dirty) { lastStep = t; dirty = false; draw(t); }
+    const activeGrow = live.some(f => t >= f.t0 && f.shown < f.cells.length);
+    const waitingGrow = live.some(f => t < f.t0 && f.shown < f.cells.length);
+    const activeSparks = sparks.some(s => t >= s.t0);
+    // sparkles step at 110ms; only mark dirty when a sparkle's frame index actually changes
+    let sparkTick = false;
+    if (activeSparks) {
+      const stamp = sparks.reduce((h, s) => t >= s.t0 ? (h * 31 + Math.floor((t - s.t0) / 110) + 1) | 0 : h, 1);
+      if (stamp !== lastSparkStamp) { lastSparkStamp = stamp; sparkTick = true; }
+    } else if (lastSparkStamp !== -1) { lastSparkStamp = -1; sparkTick = true; }
+    const due = activeGrow || dying.length || petals.length || turning;
+    let drew = false;
+    if (dirty || sparkTick || (due && t - lastStep >= 24)) {
+      lastStep = t; dirty = false; draw(t); drew = true;
     }
-    const next = sparks.reduce((m, s) => Math.min(m, s.t0), Infinity);
-    const sprouting = live.some(f => f.shown < f.cells.length);
+    const nextSpark = sparks.reduce((m, s) => Math.min(m, s.t0), Infinity);
+    const nextGrow = live.reduce((m, f) => (t < f.t0 && f.shown < f.cells.length ? Math.min(m, f.t0) : m), Infinity);
+    const sprouting = activeGrow || waitingGrow;
     if (growing && !sprouting && live.length) opts.onGrown?.();
     growing = sprouting;
-    const busy = sprouting || turning || dying.length || petals.length || b || sparks.some(s => t >= s.t0);
+    const busy = activeGrow || turning || dying.length || petals.length || b || activeSparks;
     if (busy) raf = requestAnimationFrame(loop);
     else {
-      draw(t);
-      if (next < Infinity) { clearTimeout(sparkT); sparkT = setTimeout(wake, Math.max(16, next - now())); }
+      if (!drew) draw(t);
+      const wakeAt = Math.min(nextSpark, nextGrow);
+      if (wakeAt < Infinity) { clearTimeout(sparkT); sparkT = setTimeout(wake, Math.max(16, wakeAt - now())); }
     }
   }
   function wake() { if (!raf && !destroyed) raf = requestAnimationFrame(loop); }

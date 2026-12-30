@@ -65,7 +65,12 @@ const of = (i: Item) => (i.a.endsWith('Apr') ? 'May' : i.a.slice(-3));
   const root = document.querySelector<HTMLElement>('.made')!, wide = root.querySelector<HTMLElement>('.wide')!, row = wide.querySelector<HTMLElement>('.row')!;
   const phones = [...row.querySelectorAll('button')], bars = [...wide.querySelectorAll<HTMLButtonElement>('.bars button')], what = wide.querySelector('.what')!, more = wide.querySelector('.say .soft')!;
   // the short bars' real width, for the names beside them
-  const fit = () => bars.forEach((x) => x.style.setProperty('--bar', String(x.parentElement!.offsetWidth))); new ResizeObserver(fit).observe(root); fit();
+  const fit = () => {
+    if (!wide.offsetParent) return;
+    const ws = bars.map((x) => x.parentElement!.offsetWidth);
+    bars.forEach((x, i) => x.style.setProperty('--bar', String(ws[i])));
+  };
+  new ResizeObserver(fit).observe(root); fit();
   const pick = (x: HTMLButtonElement) => {
     [...phones, ...bars].forEach((y) => y.setAttribute('aria-pressed', String(x === y))); bars.forEach((y) => y.classList.toggle('lit', !!x.dataset.k && y.dataset.of === x.dataset.k));
     what.textContent = x.dataset.w!; more.textContent = x.dataset.t!;

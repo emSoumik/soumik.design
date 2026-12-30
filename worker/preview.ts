@@ -30,7 +30,7 @@ function withGif(page: Response) {
 }
 
 export async function preview(request: Request, assets: { fetch(request: Request): Promise<Response> }) {
-  if (!GIF_BOTS.test(request.headers.get('User-Agent') ?? '')) return assets.fetch(request);
+  if (request.method === 'HEAD' || !GIF_BOTS.test(request.headers.get('User-Agent') ?? '')) return assets.fetch(request);
   // the swap needs the whole page, never a 304
   const headers = new Headers(request.headers);
   headers.delete('If-None-Match');

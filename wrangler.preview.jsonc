@@ -15,7 +15,10 @@
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page",
     // lab clips are vite imports under /_astro, so they need the range worker too (safari)
-    "run_worker_first": ["/assets/*.mp4", "/assets/*.webm", "/_astro/*.mp4", "/_astro/*.webm", "/api/visits"]
+    "run_worker_first": ["/", "/about/", "/assets/*.mp4", "/assets/*.webm", "/assets/*.m4a", "/_astro/*.mp4", "/_astro/*.webm", "/projects/reader/assets/note/*.m4a", "/api/visits", "/api/visits/places"]
   },
-  "observability": { "enabled": true }
+  "observability": {
+    "enabled": true,
+    "traces": { "enabled": true, "head_sampling_rate": 0.1 }
+  }
 }

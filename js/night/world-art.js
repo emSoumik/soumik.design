@@ -7,9 +7,8 @@ export function skyUniforms(prog, c) {
   (X.clear || []).slice(0, 2).forEach((g, i) => { CL.set([g.ax, g.ay, g.bx, g.by], i * 4); CL[8 + i * 2] = g.r || 0; CL[9 + i * 2] = clamp(g.k ?? 1); });
   prog.f('u_clrA', CL[0], CL[1], CL[2], CL[3]).f('u_clrB', CL[4], CL[5], CL[6], CL[7]).f('u_clrK', CL[8], CL[9], CL[10], CL[11]);
   prog.f('u_hush', X.hush || 0).f('u_star', ...(X.star || [0, 0, 0]));
-  for (const k of ['pk3', 'pk2', 'flank', 'hill', 'mead', 'house', 'roof', 'win', 'water', 'mistC', 'bridge', 'wf', 'roseC']) prog.f('u_' + k, ...pick(k, T));
-  prog.f('u_band', ...pick('band', T)).f('u_rng', ...pick('rng', T)).f('u_cRim', ...pick('cRim', T)).f('u_gTip', ...pick('gTip', T))
-    .f('u_mob', X.mobile ? 1 : 0).f('u_rose', num('rose', T)).f('u_lake', num('lake', T)).f('u_high', num('high', T)).f('u_heap', num('heap', T)).f('u_wisp', num('wisp', T));
+  for (const k of ['win', 'mistC', 'bridge', 'roseC', 'band', 'cRim']) prog.f('u_' + k, ...pick(k, T));
+  prog.f('u_mob', X.mobile ? 1 : 0).f('u_rose', num('rose', T)).f('u_lake', num('lake', T)).f('u_high', num('high', T)).f('u_heap', num('heap', T)).f('u_wisp', num('wisp', T));
 }
 
 export const K = [0, .18, .36, .52, .66, .8, 1];

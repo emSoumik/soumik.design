@@ -16,6 +16,7 @@ const card = await cardFor('projects');
 <Base noindex={!work.some((p) => !p.data.draft)} image={card} title="Projects" description="Projects by Soumik Halder, a design engineer: WhyClub, Vayu, Reader and Font Preview, each designed and then built.">
   <style is:inline id="wk-css" set:html={minCss(WORK_CSS)}></style>
   <section id="projects" class="wk-root" aria-label="Projects" data-cases={cases.join(' ') || undefined} set:html={body}></section>
+  <span id="pt-ready" hidden></span>
 </Base>
 
 <script>

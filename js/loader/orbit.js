@@ -222,7 +222,7 @@ window.__boot.take({ mount({ root, svg, NS, B }) {
   const outroMs = B.outroMs || OUT, outScale = OUT / outroMs, earlyGo = Math.min(B.minMs || 1000, 420);
   return { render(s) {
     say(s);
-    d = Math.min(devicePixelRatio || 1, B.lowEnd ? 2 : 3); box = s.box; u = box.unit;
+    d = Math.min(devicePixelRatio || 1, 2); box = s.box; u = box.unit;
     const w = Math.round(s.W * d), h = Math.round(s.H * d);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, w, h);

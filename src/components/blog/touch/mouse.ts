@@ -8,10 +8,11 @@ const ms = document.querySelector<HTMLElement>('.ms')!, cv = document.querySelec
 const imgs = import.meta.glob('./img/cord.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const braid = new Image(); braid.src = Object.values(imgs)[0];
 const g = cv.getContext('2d')!;
-let mx = 0, my = 0, lx = 0, ly = 0, W = 0, H = 0, ox = 0, oy = 0, u = 32, x0 = 0, y0 = 0;
+let mx = 0, my = 0, lx = 0, ly = 0, W = 0, H = 0, ox = 0, oy = 0, u = 32, x0 = 0, y0 = 0, dpr = 1;
 
 function size() {
-  const t = tt.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+  const t = tt.getBoundingClientRect();
+  dpr = Math.min(2, devicePixelRatio || 1);
   u = parseFloat(getComputedStyle(ms).width) / 10.4;
   x0 = ms.offsetLeft; y0 = ms.offsetTop;
   ox = x0 + u * 6; oy = y0 - 260; W = Math.max(60, document.documentElement.clientWidth - t.left - ox); H = u * 8 + 560;
@@ -32,19 +33,19 @@ function paint() {
   const th = u * .33, N = Math.ceil(run / 3) + 40, pts = Array.from({ length: N + 1 }, (_, i) => P(i / N));
   // it lies on the sheet, so its shadow stays close; where it leaves the block it's still in the air
   g.lineCap = 'butt'; g.lineJoin = 'round'; g.strokeStyle = '#1c1512';
-  for (let n = 0; n < 14; n++) { const w = 2.2 - n * .115, a = .021, o = .62 - n * .018; g.globalAlpha = a; g.lineWidth = th * w; g.beginPath(); pts.forEach(([x, y], i) => { const k = 1 + 1.3 * Math.max(0, 1 - i / N * 5); g[i ? 'lineTo' : 'moveTo'](x + th * o * k, y + th * o * 1.1 * k); }); g.stroke(); }
+  for (let n = 0; n < 4; n++) { const w = 2.1 - n * .4, o = .6 - n * .07; g.globalAlpha = .07; g.lineWidth = th * w; g.beginPath(); pts.forEach(([x, y], i) => { const k = 1 + 1.3 * Math.max(0, 1 - i / N * 5); g[i ? 'lineTo' : 'moveTo'](x + th * o * k, y + th * o * 1.1 * k); }); g.stroke(); }
   g.globalAlpha = 1;
-  const k = th / 46, L = 480 * k, step = 1; let s = 0;
+  const k = th / 46, L = 480 * k, step = 3; let s = 0;
   for (let i = 1; i <= N; i++) {
     const [px, py] = pts[i - 1], [nx, ny] = pts[i], d = Math.hypot(nx - px, ny - py), a = Math.atan2(ny - py, nx - px), c = Math.cos(a), z = Math.sin(a);
     for (let j = 0; j < d; j += step) {
-      const sx = ((s + j) % L) / k, w = Math.min(step, d - j), m = g.getTransform();
-      g.transform(c, z, -z, c, px + c * j, py + z * j);
-      g.drawImage(braid, Math.min(sx, 480 - w / k), 0, w / k, 60, 0, -30 * k, w + .6, 60 * k);
-      g.setTransform(m);
+      const sx = ((s + j) % L) / k, w = Math.min(step, d - j);
+      g.setTransform(dpr * c, dpr * z, -dpr * z, dpr * c, dpr * (px + c * j), dpr * (py + z * j));
+      g.drawImage(braid, Math.min(sx, 480 - w / k), 0, w / k, 60, 0, -30 * k, w + .8, 60 * k);
     }
     s += d;
   }
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
 const move = () => { ms.style.transform = `translate3d(${mx}px,${my}px,0)`; draw(); };

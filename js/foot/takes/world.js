@@ -38,15 +38,15 @@ export function setSky(name, lat, lon) {
   shift = to;
 }
 
-const clocks = {};
+const clocks = {}, aheadFmt = {};
 export function clock(t, tz) {
   const f = clocks[tz || 'you'] ||= new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' });
   return f.format(t).toLowerCase().replace(/\s+/g, ' ');
 }
 // minutes a zone is ahead of utc at a moment
 export function ahead(t, tz) {
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' })
-    .formatToParts(t).map((x) => [x.type, +x.value]));
+  const f = aheadFmt[tz || 'you'] ||= new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' });
+  const p = Object.fromEntries(f.formatToParts(t).map((x) => [x.type, +x.value]));
   return Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - Math.floor(+t / 6e4) * 6e4) / 6e4);
 }
 
@@ -80,9 +80,11 @@ export function zoneOf(code) {
 // sent on), the browser's time zone in dev or when that fails. ?from=US tries another one in dev
 const WIDE = [[/^Australia\//, 'AU'], [/^(America\/(Chicago|Denver|Los_Angeles|Phoenix|Detroit|Anchorage|Boise|Indiana\/.*|Kentucky\/.*)|Pacific\/Honolulu)$/, 'US'],
   [/^America\/(Vancouver|Edmonton|Winnipeg|Halifax|St_Johns|Regina|Montreal)$/, 'CA'], [/^America\/(Manaus|Bahia|Fortaleza|Recife|Belem)$/, 'BR'], [/^Asia\/Calcutta$/, 'IN'], [/^Asia\/Saigon$/, 'VN'], [/^Asia\/Katmandu$/, 'NP'], [/^Europe\/Kiev$/, 'UA'], [/^America\/Buenos_Aires$/, 'AR']];
+let zoneCode;
 export function fromZone() {
+  if (zoneCode !== undefined) return zoneCode;
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  return [...Object.entries(CITY), ...Object.entries(ONE)].find(([, z]) => z === tz)?.[0] || WIDE.find(([r]) => r.test(tz))?.[1] || null;
+  return (zoneCode = [...Object.entries(CITY), ...Object.entries(ONE)].find(([, z]) => z === tz)?.[0] || WIDE.find(([r]) => r.test(tz))?.[1] || null);
 }
 export async function whereYouAre() {
   if (import.meta.env.DEV) return new URLSearchParams(location.search).get('from')?.toUpperCase() || fromZone();

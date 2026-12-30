@@ -72,13 +72,16 @@ export function mountPlayer(root, v, o) {
   const tick = () => {
     const t = cur(), c = chapterAt(t);
     segs.forEach((s, i) => s.style.setProperty('--p', String(Math.max(0, Math.min(1, (t - ch[i][0]) / (ends[i] - ch[i][0]))))));
-    chBtns.forEach((b, i) => (i === c ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
     now.textContent = fmt(t);
     left.textContent = `−${fmt(Math.max(0, D - t))}`;
     track.setAttribute('aria-valuenow', String(Math.round(t)));
     track.setAttribute('aria-valuetext', `${fmt(t)}, ${ch[c][1]}`);
-    o.onChapter?.(c, ch[c][1]);
-    if (c !== last) { if (last !== -1 && !v.paused) name(c); last = c; }
+    if (c !== last) {
+      chBtns.forEach((b, i) => (i === c ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
+      o.onChapter?.(c, ch[c][1]);
+      if (last !== -1 && !v.paused) name(c);
+      last = c;
+    }
   };
 
   // the controls go after two still seconds while it plays, and come back on any movement, focus or tap
@@ -203,24 +206,38 @@ export function mountPlayer(root, v, o) {
   root.addEventListener('focusin', wake);
   root.addEventListener('keydown', wake);
 
-  // scrubbing, with the chapter name riding above the pointer. the rail may be scaled (the case study's expand), so
-  // positions come from its drawn box, and the tip lives outside it so its text never stretches
-  const at = (x) => { const r = rail.getBoundingClientRect(); return Math.max(0, Math.min(1, (x - r.left) / (r.width || 1))); };
+  // cache scrubber geometry on pointerenter/pointerdown so pointermove/scrub never forces synchronous layout
+  let rRect = null, bRect = null, tipHalf = 0, tipCh = -1;
+  const syncScrubRects = () => {
+    rRect = rail.getBoundingClientRect();
+    bRect = track.getBoundingClientRect();
+    tipHalf = tip.offsetWidth / 2;
+  };
+  const at = (x) => {
+    const r = rRect || rail.getBoundingClientRect();
+    return Math.max(0, Math.min(1, (x - r.left) / (r.width || 1)));
+  };
   const hover = (x) => {
-    const p = at(x), t = p * D;
-    tip.textContent = `${fmt(t)}  ${ch[chapterAt(t)][1]}`;
-    const r = rail.getBoundingClientRect(), b = track.getBoundingClientRect(), w = tip.offsetWidth / 2;
+    if (!rRect || !bRect) syncScrubRects();
+    const p = at(x), t = p * D, c = chapterAt(t);
+    const label = `${fmt(t)}  ${ch[c][1]}`;
+    if (tip.textContent !== label) tip.textContent = label;
+    if (c !== tipCh || !tipHalf) { tipCh = c; tipHalf = tip.offsetWidth / 2; }
+    const r = rRect, b = bRect, w = tipHalf;
     const px = Math.max(w - (r.left - b.left) - 8, Math.min(r.right - b.left - w + 8, r.left - b.left + p * r.width));
     tip.style.transform = `translateX(${px.toFixed(1)}px) translateX(-50%)`;
   };
   track.addEventListener('click', (e) => e.stopPropagation());
+  track.addEventListener('pointerenter', syncScrubRects, { passive: true });
+  track.addEventListener('pointerleave', () => { rRect = bRect = null; }, { passive: true });
   track.addEventListener('pointermove', (e) => hover(e.clientX));
   track.addEventListener('pointerdown', (e) => {
     track.setPointerCapture(e.pointerId);
     root.classList.add('scrub');
+    syncScrubRects();
     seekTo(at(e.clientX) * D); hover(e.clientX);
     const move = (m) => { seekTo(at(m.clientX) * D); hover(m.clientX); };
-    const up = () => { track.removeEventListener('pointermove', move); root.classList.remove('scrub'); };
+    const up = () => { track.removeEventListener('pointermove', move); root.classList.remove('scrub'); rRect = bRect = null; };
     track.addEventListener('pointermove', move);
     track.addEventListener('pointerup', up, { once: true });
     track.addEventListener('pointercancel', up, { once: true });

@@ -120,15 +120,13 @@ export function createWorld(N, X) {
     const full = quality.base.world = fullDpr();
     dpr = Math.min(full, quality.T.world);
     const cw = Math.round(W * dpr), ch = Math.round(H * dpr);
-    // landT renders once at steady night; keep it at full DPR (>= 1x) so mountains, viaduct, and shore stay razor crisp
     const ldpr = Math.max(1, full);
     const lw = Math.round(W * ldpr), lh = Math.round(H * ldpr);
     const sc = quality.T.skyScale || 1;
     const sw = Math.max(1, Math.round(cw * sc)), sh = Math.max(1, Math.round(ch * sc));
-    canvas.width = cw; canvas.height = ch;
-    landT?.free(); landT = G.target(lw, lh, { byte: true }); landDirty = true; landT_T = -9; landT_m = -9;
-    skyT?.free(); skyT = G.target(sw, sh, { byte: true }); skyDirty = true;
-    compT?.free(); compT = null;
+    if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; compT?.free(); compT = null; }
+    if (!landT || landT.w !== lw || landT.h !== lh) { landT?.free(); landT = G.target(lw, lh, { byte: true }); landDirty = true; landT_T = -9; landT_m = -9; }
+    if (!skyT || skyT.w !== sw || skyT.h !== sh) { skyT?.free(); skyT = G.target(sw, sh, { byte: true }); skyDirty = true; }
     canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
     setGO(X.mobile);
     box = [0, H * (X.mobile ? .5 : .6), W, H];
@@ -428,6 +426,7 @@ export function createWorld(N, X) {
 
   const LB = new Float32Array(48), LC = new Float32Array(36);
   const hasGard = () => fl.length > 0 && gtex && ((P?.fallen ?? 0) < 1 || lastS < maxFallEnd);
+  let lastGardOp = '';
 
   function draw(X) {
     if (!mounted || !P) return;
@@ -435,16 +434,19 @@ export function createWorld(N, X) {
     if (!X.reduced) { stepPush(X.dt); drift += X.dt / 1000 * 5.5; }
     const tr = train();
     if (gDirty && gtex) { G.update(gtex, gc); gDirty = false; }
-    garden.style.opacity = s * (X.take?.fall || 1) > .04 ? '0' : '1';
+    const gardOp = s * (X.take?.fall || 1) > .04 ? '0' : '1';
+    if (gardOp !== lastGardOp) { lastGardOp = gardOp; garden.style.opacity = gardOp; }
     quality.tick(X.dt, !quality.low || X.night >= 1);
 
-    const landStale = landDirty || Math.abs(T - landT_T) > .002 || (T === 1 && landT_T !== 1) || (T === 0 && landT_T !== 0) || Math.abs(moon.m - landT_m) > .01;
+    const landEps = quality.tier ? .012 : .006;
+    const landStale = landDirty || Math.abs(T - landT_T) > landEps || (T === 1 && landT_T !== 1) || (T === 0 && landT_T !== 0) || Math.abs(moon.m - landT_m) > .015;
     if (landStale) {
+      const mustSky = landDirty || T === 1 || T === 0;
       renderLand(X, T, sun, moon);
-      skyDirty = true;
+      if (mustSky) skyDirty = true;
     }
 
-    const clr = (X.clear || []).map(g => (g.k ?? 1).toFixed(2)).join();
+    const clr = X.clear?.length ? X.clear.map(g => (g.k ?? 1).toFixed(2)).join() : '';
     const due = X.t - skyAt >= (tr.on ? SKY_TRAIN_MS : SKY_MS) && (!X.reduced || clr !== skyC);
     const stitch = stitching(X);
     if (skyDirty || (Math.abs(s - skyS) > .003 && (!quality.tier || X.frame % 2 === 0)) || due || Wd.skyEvery) {

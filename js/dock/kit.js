@@ -184,7 +184,7 @@ export function kit(nav) {
     const l = s.offsetLeft, t = s.offsetTop;
     hl.style.transitionProperty = 'opacity';
     hl.style.clipPath = `inset(${t}px ${nav.clientWidth - l - s.offsetWidth}px ${nav.clientHeight - t - s.offsetHeight}px ${l}px round 99px)`;
-    void hl.offsetWidth; hl.style.transitionProperty = '';
+    requestAnimationFrame(() => { hl.style.transitionProperty = ''; });
   }
 
   function mark(seg) {
@@ -286,19 +286,35 @@ export function kit(nav) {
   };
 }
 
-// single source of truth for where the reader is, `html.at-work`, and `aria-current="location"`
+// single source of truth for where the reader is, `html.at-work`, and `aria-current="location"`.
+// caches section/project/footer document offsets on resize so scroll frames perform zero layout reads or DOM queries
 export function whereabouts(k, say) {
   const sec = document.getElementById('projects'), foot = document.querySelector('footer.foot'), root = document.documentElement;
   let at, raf = 0, hold = null;
+  let secTop = 0, footTop = Infinity, maxY = 0, ih = innerHeight;
+  let pts = [];
   const el = (id) => [...sec.querySelectorAll(`[id="work-${id}"]`)].pop();
+  const measure = () => {
+    const sy = scrollY;
+    ih = innerHeight;
+    secTop = sec.getBoundingClientRect().top + sy;
+    footTop = foot ? foot.getBoundingClientRect().top + sy : Infinity;
+    maxY = root.scrollHeight - ih;
+    pts = [];
+    for (const [id] of NAMES) {
+      const n = el(id);
+      if (n) pts.push([id, n.getBoundingClientRect().top + sy]);
+    }
+    read();
+  };
   const read = () => {
     raf = 0;
-    const mid = innerHeight * 0.5;
+    const sy = scrollY, mid = sy + ih * 0.5;
     let v = null;
-    if (sec.getBoundingClientRect().top < mid) {
+    if (secTop < mid) {
       v = 'projects';
-      if ((foot && foot.getBoundingClientRect().top < innerHeight * 0.72) || scrollY + innerHeight > root.scrollHeight - 8) v = 'end';
-      else for (const [id] of NAMES) { const n = el(id); if (n && n.getBoundingClientRect().top < mid) v = id; }
+      if (footTop < sy + ih * 0.72 || sy > maxY - 8) v = 'end';
+      else for (let i = 0; i < pts.length; i++) if (pts[i][1] < mid) v = pts[i][0];
     }
     if (hold) v = hold;
     if (v !== at) {
@@ -311,13 +327,15 @@ export function whereabouts(k, say) {
     }
   };
   const later = () => { raf ||= requestAnimationFrame(read); };
-  k.on(window, 'scroll', later, { passive: true }); k.on(window, 'resize', later);
+  k.on(window, 'scroll', later, { passive: true });
+  k.on(window, 'resize', measure, { passive: true });
   k.off(() => cancelAnimationFrame(raf));
-  const mo = new MutationObserver(later); mo.observe(root, { attributes: true, attributeFilter: ['class'] });
-  k.off(() => mo.disconnect());
+  const ro = new ResizeObserver(measure);
+  ro.observe(document.body);
+  k.off(() => ro.disconnect());
   const free = () => { hold = null; later(); };
   k.on(window, 'scrollend', free); k.on(window, 'wheel', free, { passive: true }); k.on(window, 'touchmove', free, { passive: true });
-  read();
+  measure();
   return {
     go(id) {
       const n = el(id);

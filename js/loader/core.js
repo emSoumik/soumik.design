@@ -55,6 +55,16 @@ const B = window.__boot = {
 
 let skipping = false, def, view, root, mark, live, raf = 0, t0 = 0, last = 0;
 let quick = false, v = 0, p = 0, doneAt = null, lastGain = 0, seenDone = 0, rate = 0, lifting = false, gone = false;
+let po = null, onKey = null, onResize = null;
+
+function dispose() {
+  cancelAnimationFrame(raf);
+  if (po) { try { po.disconnect(); } catch {} po = null; }
+  if (onKey) { removeEventListener('keydown', onKey); onKey = null; }
+  if (onResize) { removeEventListener('resize', onResize); onResize = null; }
+  view = null;
+  try { delete window.__bootData; } catch {}
+}
 
 function groups() {
   const out = [];
@@ -73,10 +83,14 @@ function measure(t) {
   // its scripts. the garden plants itself when they land, and a tap before that is kept (index.astro)
   if (!arrived && document.readyState !== 'loading' && files.some(f => f.done && f.m === 'pixelify')) arrived = true;
   if (arrived) for (const f of files) if (!f.done) { f.done = true; f.at = t; }
-  const got = files.reduce((a, f) => a + (f.done ? f.bytes : 0), 0);
+  let got = 0, next = null;
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    if (f.done) got += f.bytes;
+    else if (!next || f.bytes < next.bytes) next = f;
+  }
   if (got > seenDone) { seenDone = got; lastGain = t; rate = got / Math.max(t, 300); }
   if (arrived || skipping) return 1;                 // a tap means "just show me": the page under the sheet is real html
-  const next = files.filter(f => !f.done).sort((a, b) => a.bytes - b.bytes)[0];
   const tau = next ? clamp(next.bytes / (rate || 25), 600, 5000) : 2500;
   const creep = ((next?.bytes || total * .06) / total) * .8 * (1 - Math.exp(-(t - lastGain) / tau));
   return Math.min(.96, got / total * .96 + creep);
@@ -123,11 +137,11 @@ function draw(t) {
     const k = clamp(over / LIFT);
     root.style.opacity = String(1 - k * k * (3 - 2 * k));
     root.style.pointerEvents = 'none';
-    if (k >= 1) { gone = true; root.remove(); }
+    if (k >= 1) { gone = true; root.remove(); dispose(); }
   }
 }
 // a loader must never be what breaks the page: any error drops the sheet and lets the page carry on
-function bail(e) { console.warn('loader', e); gone = true; html.classList.remove('boot-hold'); root?.remove(); liftDone(); }
+function bail(e) { console.warn('loader', e); gone = true; html.classList.remove('boot-hold'); root?.remove(); dispose(); liftDone(); }
 const loop = ts => { try { draw(Math.max(last, ts - t0))   /* a frame can be stamped just before t0 */; } catch (e) { return bail(e); } if (!gone) raf = requestAnimationFrame(loop); };
 
 function mount(d) {
@@ -140,12 +154,15 @@ function mount(d) {
   live = document.createElement('p'); live.className = 'b-sr'; live.setAttribute('role', 'status'); live.textContent = 'Loading Soumik’s portfolio';
   root.append(mark, live); document.body.prepend(root);
   root.addEventListener('pointerdown', () => { skipping = true; });
-  addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') skipping = true; });
+  onKey = e => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') skipping = true; };
+  addEventListener('keydown', onKey);
   try { view = def.mount({ root, mark, svg, NS, B }); } catch (e) { return bail(e); }
-  addEventListener('resize', () => { vw = innerWidth; vh = innerHeight; cachedBox = calcBox(vw, vh); view.resize?.(); });
-  try { const po = new PerformanceObserver(list => { for (const e of list.getEntries()) { const path = new URL(e.name).pathname;
-      const f = files.find(f => !f.done && (f.url ? f.url === path : new RegExp(f.m).test(path)));
-      if (f) { f.done = true; f.at = Math.max(0, e.responseEnd - t0); if (e.encodedBodySize && D.real) f.bytes = e.encodedBodySize; total = files.reduce((a, f) => a + f.bytes, 0); } } });
+  onResize = () => { vw = innerWidth; vh = innerHeight; cachedBox = calcBox(vw, vh); view?.resize?.(); };
+  addEventListener('resize', onResize);
+  const re = files.map(f => (f.url ? null : new RegExp(f.m)));
+  try { po = new PerformanceObserver(list => { for (const e of list.getEntries()) { const path = new URL(e.name).pathname;
+      const idx = files.findIndex((f, i) => !f.done && (f.url ? f.url === path : re[i].test(path)));
+      if (idx >= 0) { const f = files[idx]; f.done = true; f.at = Math.max(0, e.responseEnd - t0); if (e.encodedBodySize && D.real) f.bytes = e.encodedBodySize; total = files.reduce((a, x) => a + x.bytes, 0); } } });
       po.observe({ type: 'resource', buffered: true }); } catch {}
   t0 = performance.now(); draw(0); raf = requestAnimationFrame(loop);
 }

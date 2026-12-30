@@ -38,6 +38,7 @@ function body(p: Peek) {
 }
 
 export function mountPeeks(root: ParentNode = document) {
+  if (!fine.matches) return () => {};
   const card = document.createElement('div');
   card.className = 'pk';
   card.setAttribute('aria-hidden', 'true');

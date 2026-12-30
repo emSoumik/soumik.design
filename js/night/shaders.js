@@ -178,9 +178,10 @@ void main() {
   float rh = length(qh), ah = atan(abs(qh.x) + 1e-6, -qh.y) / 3.14159265;
   // evaluate 3d noise once at center channel; dispersion shifts lobes, streak, and radial scale per channel
   float n = fbm3d(vec3(a * 8., r * 3.7, u_time) + u_seed);
-  float nh = fbm3d(vec3(ah * 8., rh * 3.7, u_time) + u_seed + 5.3);
   float fine = vn3(vec3(a * 52., r * 1.4, u_time * .5) + u_seed * 3.1);
-  float fineh = vn3(vec3(ah * 52., rh * 1.4, u_time * .5) + u_seed * 3.1);
+  bool sameH = abs(u_openH - u_open) < .01;
+  float nh = sameH ? n : fbm3d(vec3(ah * 8., rh * 3.7, u_time) + u_seed + 5.3);
+  float fineh = sameH ? fine : vn3(vec3(ah * 52., rh * 1.4, u_time * .5) + u_seed * 3.1);
   float vane = .12 + u_lobe * pow(max(n, 0.), 2.2), vaneh = .12 + u_lobe * pow(max(nh, 0.), 2.2);
   float ray = 1. - u_rays * .55 + u_rays * 1.1 * fine * fine;
   float rayh = 1. - u_rays * .55 + u_rays * 1.1 * fineh * fineh;

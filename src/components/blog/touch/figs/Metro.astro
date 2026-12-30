@@ -91,6 +91,8 @@ const STOPS = LINE.slice(1, 5), TRAINS = ['11:49', '11:59', '12:09'];
     // a weak phone starts a step softer and settles with two looks, not six
     const weak = getDeviceProfile().lowEnd, looks = weak ? 2 : LOOKS;
     let gl: ReturnType<typeof lineGL> = null, seen = false, W = 0, H = 0, raf = 0, last = 0, q = weak ? .75 : 1, slow = 0, sharp = 0, polish = 0;
+    let labelW = labels.map((l) => l.offsetWidth / 2 + 16);
+    const measureLabels = () => { labelW = labels.map((l) => l.offsetWidth / 2 + 16); };
     // everything that moves, each with its own spring: value, speed, aim, stiffness, damping
     const m = { s: [0, 0, 0, 120, 19], cam: [0, 0, 0, 34, 11.5], away: [1, 0, 1, 16, 8], ball: [0, 0, 0, 210, 17], train: [-260, 0, -260, 0, 0] } as Record<string, number[]>;
     let trainT = -1, trainFrom = 0, trainTo = 0, held = false, at = 0, near = 0, mode = 'ask', run = 0, mine = false;
@@ -101,7 +103,7 @@ const STOPS = LINE.slice(1, 5), TRAINS = ['11:49', '11:59', '12:09'];
       if (gl && !gl.dead && gl.ready()) { const d = devicePixelRatio || 1; gl.size(W, H, fine ? Math.min(d < 1.5 ? 1.5 : d, 2, Math.sqrt(3.6e6 / (W * H))) : Math.min(d, 2, Math.sqrt((W > 760 ? 1.5e6 : .8e6) / (W * H))) * q); gl.aim(m.cam[0], m.away[0]); gl.draw({ s: m.s[0], cam: m.cam[0], train: m.train[0], ball: Math.max(0, m.ball[0]), lift: held ? .18 : 0 }, nth); if (nth) return; fig.classList.add('is-lit');
         const [x, y] = gl.at(m.s[0]); ball.style.transform = `translate3d(${x}px,${y}px,0)`;
         let floor = H; labels.forEach((l, i) => { const on = m.s[0] / 80, [a, b, k] = gl!.at(STATIONS[i], 6.1, 6.8), o = k <= 0 ? 0 : Math.max(0, Math.min(1, (i - on - .2) * 4, (on + 2.45 - i) * 3)); l.style.opacity = o.toFixed(2); if (!o) return;
-          const y = Math.min(b - 26, floor - 32), w = l.offsetWidth / 2 + 16, x = Math.max(w, Math.min(W - w, a)); floor = y; l.style.transform = `translate3d(${x}px,${y}px,0) translate(-50%,-100%)`; l.style.setProperty('--h', `${b - y - 5}px`); l.style.setProperty('--o', `${a - x}px`); }); }
+          const y = Math.min(b - 26, floor - 32), w = labelW[i], x = Math.max(w, Math.min(W - w, a)); floor = y; l.style.transform = `translate3d(${x}px,${y}px,0) translate(-50%,-100%)`; l.style.setProperty('--h', `${b - y - 5}px`); l.style.setProperty('--o', `${a - x}px`); }); }
     }
     // at rest it's drawn a few more times, a hair apart, one a frame
     function rest(n = 0) { paint(true, n); if (n + 1 < looks) polish = requestAnimationFrame(() => rest(n + 1)); }
@@ -120,8 +122,17 @@ const STOPS = LINE.slice(1, 5), TRAINS = ['11:49', '11:59', '12:09'];
     const wait = (t: number) => new Promise((r) => setTimeout(r, t));
     const set = (to: string) => { mode = to; fig.dataset.mode = to; sw.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.go === to))); };
     const answer = (on: boolean) => fig.classList.toggle('is-answered', on);
-    // the messages stack from the bottom; the older ones go up and dim
-    function stack(n: number) { let y = 0; for (let i = n - 1; i >= 0; i--) { const l = says[i]; l.style.translate = `0 ${-y}px`; l.style.opacity = String(y > H - 330 ? 0 : Math.max(.16, 1 - (n - 1 - i) * .17)); y += l.offsetHeight + (i && says[i - 1].className === l.className ? 5 : 11); } }
+    // the messages stack from the bottom; the older ones go up and dim (reads batched before writes)
+    function stack(n: number) {
+      const hs = says.slice(0, n).map((l) => l.offsetHeight);
+      let y = 0;
+      for (let i = n - 1; i >= 0; i--) {
+        const l = says[i];
+        l.style.translate = `0 ${-y}px`;
+        l.style.opacity = String(y > H - 330 ? 0 : Math.max(.16, 1 - (n - 1 - i) * .17));
+        y += hs[i] + (i && says[i - 1].className === l.className ? 5 : 11);
+      }
+    }
 
     async function ask() {
       const me = ++run; set('ask'); answer(false); trainT = -1; jump('train', -260); aim('s', 0); aim('ball', 0); aim('away', 1); says.forEach((l) => { l.getAnimations().forEach((a) => a.cancel()); l.style.opacity = '0'; l.style.translate = '0 0'; }); count.textContent = '\u00a0';
@@ -156,12 +167,13 @@ const STOPS = LINE.slice(1, 5), TRAINS = ['11:49', '11:59', '12:09'];
     sw.forEach((b) => b.addEventListener('click', () => { mine = true; fig.classList.remove('is-call'); if (b.dataset.go === mode) return; feel.tap(); b.dataset.go === 'ask' ? ask() : reach(); }));
 
     // while it has the screen, the page's own furniture steps out
-    addEventListener('scroll', () => { const r = box.getBoundingClientRect(); document.documentElement.classList.toggle('in-line', r.top < innerHeight * .72 && r.bottom > innerHeight * .3); }, { passive: true });
+    new IntersectionObserver(([e]) => document.documentElement.classList.toggle('in-line', e.isIntersecting), { rootMargin: '-30% 0px -28% 0px' }).observe(box);
     let begun = false;
     const boot = () => { if (gl) return; gl = lineGL(cv); if (!gl) return void fig.classList.add('no-gl'); cv.addEventListener('webglcontextlost', () => { fig.classList.add('no-gl'); if (mode === 'reach') land(2); }); const f = () => { if (!gl || gl.dead) return; if (!gl.ready()) return void setTimeout(f, 60); sit(); }; f(); };
     new IntersectionObserver((es, o) => { if (es.some((e) => e.isIntersecting)) { o.disconnect(); boot(); } }, { rootMargin: '120% 0px' }).observe(box);
     onScreen(box, (o) => { seen = o; if (o) { wake(); if (!begun) { begun = true; ask(); } } }, .35);
-    new ResizeObserver(() => { W = box.clientWidth; H = box.clientHeight; if (mode === 'ask' && calm) stack(9); sit(); }).observe(box);
+    new ResizeObserver(() => { W = box.clientWidth; H = box.clientHeight; measureLabels(); if (mode === 'ask' && calm) stack(9); sit(); }).observe(box);
+    document.fonts?.ready.then(() => { measureLabels(); sit(); });
     (fig as any).__line = { m, land, reach, ask };
   });
 </script>

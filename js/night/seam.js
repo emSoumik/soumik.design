@@ -22,12 +22,18 @@ export function nightSeam() {
   const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
   const cv = document.createElement('canvas'); cv.className = 'ns-cv'; cv.setAttribute('aria-hidden', 'true'); seam.append(cv);
   const ctx = cv.getContext('2d');
-  let dark = false, seen = false, raf = 0, last = 0, p = 0, items = [], moved = false, lastDusk = '', baked = false, laid = false;
+  let dark = false, seen = false, raf = 0, last = 0, p = 0, items = [], moved = false, lastDusk = '', baked = false, laid = false, cvW = 0, cvH = 0, cvD = 1;
+
+  function syncBox() {
+    cvW = cv.clientWidth; cvH = cv.clientHeight;
+    cvD = cvW ? cv.width / cvW : 1;
+  }
 
   // the day's tile: 24 cells, flowers centred on cells 1, 7, 13, 19 and leaves on 4, 10, 16, 22
   function lay() {
+    syncBox();
     const c = parseFloat(getComputedStyle(seam).getPropertyValue('--c')) || 7;
-    const gut = (cv.clientWidth - seam.clientWidth) / 2, W = seam.clientWidth;
+    const W = seam.clientWidth, gut = (cvW - W) / 2;
     items = [];
     for (let k = 0; ; k++) {
       const fx = (1.5 + 6 * k) * c, sx = (4.5 + 6 * k) * c;
@@ -36,7 +42,6 @@ export function nightSeam() {
       if (sx < W) items.push({ x: gut + sx, u: sx / W, seed: true, c, on: reduced ? 0 : null, off: null });
     }
   }
-  // as you cross the seam: entry 10% → cover 45%, like the day's stitch. the dusk comes up a little ahead of it
   function progress() {
     const r = seam.getBoundingClientRect(), H = innerHeight;
     p = reduced ? 1 : Math.min(1, Math.max(0, (H - r.top - .1 * H) / (.35 * H)));
@@ -46,13 +51,12 @@ export function nightSeam() {
 
   function draw(now) {
     const t = now / 1000;
-    if (fit(cv)) lay();
-    const d = cv.width / cv.clientWidth, y = cv.clientHeight / 2;
-    ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, cv.clientWidth, cv.clientHeight);
+    if (!cvW || !cvH) { if (fit(cv)) lay(); else syncBox(); }
+    const y = cvH / 2;
+    ctx.setTransform(cvD, 0, 0, cvD, 0, 0); ctx.clearRect(0, 0, cvW, cvH);
     ctx.globalCompositeOperation = 'lighter';
     let busy = false;
     for (const it of items) {
-      // lit or not follows the scroll; the moment it turns is kept for the flare
       const want = p > it.u * .92 + .04;
       if (want && it.on === null) { it.on = now; it.off = null; }
       if (!want && it.on !== null && !reduced) { it.off ??= now; if (now - it.off > 260) { it.on = null; it.off = null; } }
@@ -68,34 +72,23 @@ export function nightSeam() {
     ctx.globalCompositeOperation = 'source-over';
     return busy;
   }
-  // it breathes while it's on screen at night, ~30 fps; with reduced motion it draws once and stays
   function loop(now) {
     raf = 0;
-    if (!dark || !seen) return;
-    // set out the first frame after dark (not in the flip itself: its restyle is still pending there)
+    if (!dark || !seen || document.hidden) return;
     if (!laid) { laid = true; bake(); fit(cv); lay(); moved = true; }
-    // read where the seam is once a frame, not once per scroll event
     if (moved) { moved = false; progress(); }
     if (now - last > 32) { last = now; const busy = draw(now); if (reduced && !busy) return; }
     raf = requestAnimationFrame(loop);
   }
-  // the blooms are baked (a webgl2 pass of their own) while the evening plays, on idle, so the moment the page turns
-  // dark only has to draw them
   const bake = () => { if (!baked) { baked = true; blooms(); } };
   const kick = () => {
-    if (!dark || !seen) return;
+    if (!dark || !seen || document.hidden) return;
     if (!raf) raf = requestAnimationFrame(loop);
   };
 
-  new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; moved = true; kick(); }, { rootMargin: '20px 0px' }).observe(seam);
-  const bakeIO = new IntersectionObserver(es => {
-    if (!es[es.length - 1].isIntersecting) return;
-    bakeIO.disconnect();
-    if (dark) bake();
-    else near = true;
-  }, { rootMargin: '250px 0px' });
-  let near = false;
-  bakeIO.observe(seam);
+  // defer baking off the sunset dark-mode flip: bake only once the visitor scrolls near the seam
+  new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; moved = true; kick(); }, { rootMargin: '80px 0px' }).observe(seam);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) kick(); });
   addEventListener('scroll', () => { if (dark && seen) { moved = true; kick(); } }, { passive: true });
   const coarse = matchMedia('(pointer: coarse)');
   let lastW = innerWidth, rzT = 0;
@@ -103,14 +96,14 @@ export function nightSeam() {
     if (!dark || (innerWidth === lastW && coarse.matches)) return;
     lastW = innerWidth;
     clearTimeout(rzT);
-    rzT = setTimeout(() => { if (laid) { lay(); progress(); } kick(); }, 150);
+    rzT = setTimeout(() => { if (laid) { fit(cv); lay(); progress(); } kick(); }, 150);
   });
   const sync = () => {
     const on = root.dataset.theme === 'dark';
     if (on === dark) return;
     dark = on;
-    if (on) { if (near) bake(); moved = true; kick(); }
+    if (on) { moved = true; kick(); }
   };
-  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
   sync();
 }

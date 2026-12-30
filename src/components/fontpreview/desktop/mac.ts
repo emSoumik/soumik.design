@@ -612,19 +612,30 @@ export function mount(root: HTMLElement, mac: HTMLElement, wide: MediaQueryList)
       await wait(500, id);
     }
   }
-  let seen = false, off = false;
+  let seen = false, off = false, checkT = 0, clockT = 0;
   const pause = $('[data-pause]');
+  const clock = $('[data-clock]'), fmt = new Intl.DateTimeFormat('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  const tick = () => { clock.textContent = fmt.format(new Date()).replace(',', ''); };
+  const syncClock = () => {
+    clearInterval(clockT); clockT = 0;
+    if (seen && !document.hidden) { tick(); clockT = window.setInterval(tick, 10000); }
+  };
   function check() {
+    clearTimeout(checkT); checkT = 0;
     const ok = seen && !off && !held && !reduced.matches && wide.matches && !document.hidden;
     if (playing && !ok) { playing = false; run++; delete cur.dataset.on; delete cur.dataset.press; }
+    if (!ok || playing) return;
     // ten quiet seconds, and never under someone who is on the keyboard in here or has a menu open
     const busy = book.contains(document.activeElement) && (kbd || document.activeElement!.matches('select'));
-    if (!playing && ok && !busy && performance.now() - last > 10000) {
+    const left = 10000 - (performance.now() - last);
+    if (!busy && left <= 0) {
       playing = true;
       delete mac.dataset.mine;
       unring();
       demo(++run).catch((e) => { delete cur.dataset.press; if (!(e instanceof Stop)) throw e; });
+      return;
     }
+    checkT = window.setTimeout(check, Math.max(1000, left));
   }
   pause.addEventListener('click', () => {
     off = !off;
@@ -633,15 +644,10 @@ export function mount(root: HTMLElement, mac: HTMLElement, wide: MediaQueryList)
     if (!off) last = -1e9;
     check();
   });
-  new IntersectionObserver(([e]) => { seen = e.intersectionRatio >= .5; check(); }, { threshold: [0, .5] }).observe(book);
+  new IntersectionObserver(([e]) => { seen = e.intersectionRatio >= .5; check(); syncClock(); }, { threshold: [0, .5] }).observe(book);
   new IntersectionObserver((es, o) => { if (es.some((e) => e.isIntersecting)) { loadFonts(); o.disconnect(); } }, { rootMargin: '600px' }).observe(book);
-  document.addEventListener('visibilitychange', check);
-  setInterval(check, 1000);
-
-  const clock = $('[data-clock]'), fmt = new Intl.DateTimeFormat('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
-  const tick = () => { clock.textContent = fmt.format(new Date()).replace(',', ''); };
+  document.addEventListener('visibilitychange', () => { check(); syncClock(); });
   tick();
-  setInterval(tick, 10000);
 
   /* expand: the same laptop, moved into a dialog that fills the window */
   const full = mac.querySelector<HTMLDialogElement>('[data-full]')!, stage = $('.m-stage');

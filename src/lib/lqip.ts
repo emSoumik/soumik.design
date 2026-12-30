@@ -6,11 +6,12 @@ import sharp from 'sharp';
 const seen = new Map<string, Promise<string>>();
 /** path: as the page asks for it ("/assets/…/x.webp") */
 export const lqip = (path: string, w = 14): Promise<string> => {
-  if (!seen.has(path)) seen.set(path, (async () => {
+  const key = `${path}:${w}`;
+  if (!seen.has(key)) seen.set(key, (async () => {
     const file = `public${path}`;
     if (!existsSync(file)) return '';
     const b = await sharp(file).resize(w).webp({ quality: 30, effort: 6 }).toBuffer();
     return `data:image/webp;base64,${b.toString('base64')}`;
   })());
-  return seen.get(path)!;
+  return seen.get(key)!;
 };

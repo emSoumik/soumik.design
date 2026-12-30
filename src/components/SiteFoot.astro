@@ -4,6 +4,7 @@
 // world into the same space when its files land. class "foot" stays: the docks key off it.
 import { SOCIALS, EMAIL, MUSIC_CREDIT } from '../../js/content.js';
 import { icon } from '../../js/icons.js';
+import { minCss } from '../lib/minify';
 
 interface Props { seam?: boolean }
 const { seam = false } = Astro.props;
@@ -13,6 +14,30 @@ const links = [
   { label: 'Email', name: 'Email me', href: 'mailto:' + EMAIL, out: false },
 ];
 const music = MUSIC_CREDIT?.title ? MUSIC_CREDIT : null;
+const sfCss = minCss(`
+  .sf { --f-ink: #1f1d1b; --f-ink3: rgba(31, 29, 27, .65); --f-sans: var(--allo); --f-ease: cubic-bezier(.23, 1, .32, 1);
+    --sf-pb: var(--dock-f, max(22px, env(safe-area-inset-bottom))); --sf-top: clamp(48px, 6.5vw, 84px);
+    display: block; position: relative; z-index: 29; overflow-x: clip; padding: 0 0 var(--sf-pb); color: var(--f-ink); font: 400 14px/1.5 var(--f-sans);
+    content-visibility: auto; contain-intrinsic-size: auto 800px; -webkit-font-smoothing: antialiased; font-synthesis: none;
+    background: #04060d linear-gradient(var(--paper) var(--sf-top), color-mix(in oklab, var(--paper), #15213f 60%) calc(var(--sf-top) + 60px), #15213f calc(var(--sf-top) + 120px), #04060d calc(var(--sf-top) + 220px)) no-repeat; }
+  :root[data-theme="dark"] .sf { --f-ink: #f2f2f0; --f-ink3: rgba(242, 242, 240, .52); }
+  .sf *, .sf *::before, .sf *::after { box-sizing: border-box; }
+  .sf p { margin: 0; }
+  .sf a, .sf button { color: inherit; font: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .sf button { margin: 0; padding: 0; border: 0; background: none; cursor: pointer; text-align: inherit; }
+  .sf :focus-visible { outline: 2px solid var(--f-ink); outline-offset: 3px; border-radius: 8px; }
+  .sf svg { display: block; flex: none; }
+  .sf-in { max-width: calc(880px + 2 * var(--gut, 24px)); margin: 0 auto; padding: var(--sf-top) var(--gut, 24px) 0; }
+  .sf-ground { display: flex; justify-content: center; align-items: flex-end; height: calc(clamp(440px, 100svh - 300px, 750px) + 194px); }
+  .sf-ground[hidden] { display: none; }
+  .sf-ground a { display: grid; place-items: center; width: 48px; height: 52px; color: rgba(242, 242, 240, .7); }
+  .sf-ground a:hover { color: #f2f2f0; }
+  .sf-ground :focus-visible { outline-color: #f2f2f0; outline-offset: -3px; border-radius: 22px; }
+  .sf-ground svg { width: 21px; height: 21px; }
+  .sf .sf-night { display: none; padding-top: 14px; text-align: center; font-size: 12px; color: rgba(242, 242, 240, .52); }
+  :root[data-theme="dark"] .sf .sf-night { display: block; }
+  @media (max-width: 560px) { .sf { --sf-top: 32px; } .sf-ground { height: calc(clamp(360px, 57svh, 500px) + 150px); } }
+`);
 ---
 {seam && <div class="seam seam-end" aria-hidden="true"></div>}
 <footer class="foot sf" data-sf>
@@ -31,35 +56,26 @@ const music = MUSIC_CREDIT?.title ? MUSIC_CREDIT : null;
     )}
   </div>
 </footer>
-
-<style is:global>
-  /* --sf-pb is the room under the icons; the reading pages raise it for their dock (ReadDock) */
-  .sf { --f-ink: #1f1d1b; --f-ink3: rgba(31, 29, 27, .65); --f-sans: var(--allo); --f-ease: cubic-bezier(.23, 1, .32, 1);
-    --sf-pb: var(--dock-f, max(22px, env(safe-area-inset-bottom))); --sf-top: clamp(48px, 6.5vw, 84px);
-    display: block; position: relative; z-index: 29; overflow-x: clip; padding: 0 0 var(--sf-pb); color: var(--f-ink); font: 400 14px/1.5 var(--f-sans);
-    content-visibility: auto; contain-intrinsic-size: auto 800px; -webkit-font-smoothing: antialiased; font-synthesis: none;
-    /* the page falls away into space, the way the world's sky does (js/foot/takes/sky.js). from the page's own colour, so a dark page works too */
-    background: #04060d linear-gradient(var(--paper) var(--sf-top), color-mix(in oklab, var(--paper), #15213f 60%) calc(var(--sf-top) + 60px), #15213f calc(var(--sf-top) + 120px), #04060d calc(var(--sf-top) + 220px)) no-repeat; }
-  :root[data-theme="dark"] .sf { --f-ink: #f2f2f0; --f-ink3: rgba(242, 242, 240, .52); }
-  .sf *, .sf *::before, .sf *::after { box-sizing: border-box; }
-  .sf p { margin: 0; }
-  .sf a, .sf button { color: inherit; font: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-  .sf button { margin: 0; padding: 0; border: 0; background: none; cursor: pointer; text-align: inherit; }
-  .sf :focus-visible { outline: 2px solid var(--f-ink); outline-offset: 3px; border-radius: 8px; }
-  .sf svg { display: block; flex: none; }
-  .sf-in { max-width: calc(880px + 2 * var(--gut, 24px)); margin: 0 auto; padding: var(--sf-top) var(--gut, 24px) 0; }
-  /* as tall as what replaces it (the world's stage, the visitors' sentence and the bar), so nothing moves when it lands */
-  .sf-ground { display: flex; justify-content: center; align-items: flex-end; height: calc(clamp(440px, 100svh - 300px, 750px) + 194px); }
-  .sf-ground[hidden] { display: none; }
-  .sf-ground a { display: grid; place-items: center; width: 48px; height: 52px; color: rgba(242, 242, 240, .7); }
-  .sf-ground a:hover { color: #f2f2f0; }
-  .sf-ground :focus-visible { outline-color: #f2f2f0; outline-offset: -3px; border-radius: 22px; }
-  .sf-ground svg { width: 21px; height: 21px; }
-  .sf .sf-night { display: none; padding-top: 14px; text-align: center; font-size: 12px; color: rgba(242, 242, 240, .52); }
-  :root[data-theme="dark"] .sf .sf-night { display: block; }
-  @media (max-width: 560px) { .sf { --sf-top: 32px; } .sf-ground { height: calc(clamp(360px, 57svh, 500px) + 150px); } }
-</style>
+<style is:inline set:html={sfCss}></style>
 
 <script>
-  import '../../js/foot/index.js';
+  const foot = document.querySelector('[data-sf]');
+  if (foot) {
+    let loaded = false;
+    const boot = () => {
+      if (loaded) return;
+      loaded = true;
+      import('../../js/foot/index.js').catch((e) => { loaded = false; console.warn('[foot]', e); });
+    };
+    const arm = () => {
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver((es) => {
+          if (es.some((e) => e.isIntersecting)) { io.disconnect(); boot(); }
+        }, { rootMargin: '1200px 0px' });
+        io.observe(foot);
+      } else boot();
+    };
+    if (document.prerendering) document.addEventListener('prerenderingchange', arm, { once: true });
+    else arm();
+  }
 </script>
