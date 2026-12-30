@@ -12,3 +12,10 @@ dist/
 
 # lab with uncleared footage: built into the dev preview from this machine (npm run deploy:preview), never into git
 src/pages/lab/_invisible/
+
+# notes for working on the site: kept on this machine, not shared
+CLAUDE.md
+Changelog.md
+DESIGN-TASTE.md
+js/foot/takes/README.md
+src/pages/lab/_about/*.md
