@@ -24,6 +24,8 @@ import { createLight } from './light.js';
 import { createWorld } from './world.js';
 import { createFireflies } from './fireflies.js';
 import { createFlowers } from './flowers.js';
+import { createBlooms } from './blooms.js';
+import { OPT } from './options.js';
 import { createInsects } from './insects.js';
 import { createFar } from './far.js';
 import { curve } from './world-art.js';
@@ -33,7 +35,12 @@ import { TAKE, DRIFT as EVE0 } from './takes.js';
 const REV0 = EVE0.dev[0], REV1 = EVE0.dev[1];
 const lightAt0 = curve(EVE0.light), devAt0 = s => sstep(REV0, REV1, s);
 export const sstep = (a, b, v) => { const f = clamp((v - a) / (b - a)); return f * f * (3 - 2 * f); };
-const BUZZ = { tick: 6, land: 8, bloom: [6, 40, 10], perch: 12 };
+// a buzz of its own for each moment. DIRECT ones answer a touch, so they're never lost behind one that follows on its own
+const BUZZ = {
+  plant: 6, hold: 18, burst: [14, 30, 8], break: [5, 30, 8, 30, 12], clear: [8, 50, 8, 50, 8], full: [22, 80, 22],
+  land: 5, bloom: [5, 60, 5], merge: [12, 40, 8, 40, 4], perch: [7, 50, 7],
+};
+const DIRECT = new Set(['plant', 'hold', 'burst', 'break', 'clear', 'full']);
 // the drift: the evening is earned. it starts once the day garden has had a real stretch of planting (a gap over
 // DRIFT.gap doesn't count as planting), and takes DRIFT.ms to reach HOLD: the sun on the hills, still light enough
 // for the dark type (dark is T > .56)
@@ -60,16 +67,17 @@ const CSS = `
 .nt5-gl { image-rendering: auto; mix-blend-mode: screen; }
 .nt5-world { image-rendering: auto; }
 /* the type and top controls shift colour smoothly with the light (never blanket-overriding * with !important) */
-:root.nt5-on .hero .mark, :root.nt5-on .hero .cw, :root.nt5-on .hero .top .snd, :root.nt5-on .hero .top .tr-sep, :root.nt5-on .hero .top .clear {
+:root.nt5-on .hero .mark, :root.nt5-on .hero .cw, :root.nt5-on .hero .top .snd, :root.nt5-on .hero .top .clear {
   transition: color .8s ease, background-color .8s ease, border-color .8s ease; }
 /* the night rides the page natively: absolute at the page's top, locked to the hero's height so mobile url bars never shift it */
 :root.nt5-on .nt-layer, :root.nt5-on .nt-stage { position: absolute; }
 :root.nt5-on .nt-stage { inset: 0 0 auto 0; touch-action: pan-y; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 /* the night's one line of help, set like the day's hint just above the dock; it comes once the night is here and goes at the first plant */
-.nt5-hint { position: absolute; left: 50%; bottom: calc(var(--dock, 22px) + 68px); translate: -50% 0; font: 400 12px/1 var(--mono); color: var(--ink-2); white-space: nowrap;
-  padding: 8px 12px; pointer-events: none; opacity: 0; transition: opacity 1s ease; }
-.nt5-hint.on { opacity: .85; }
-@media (max-width: 640px) { .nt5-hint { bottom: calc(var(--dock, 22px) + 60px); font-size: 11.5px; } }
+.nt5-hint { position: absolute; left: 50%; bottom: calc(var(--dock, 22px) + 64px); translate: -50% 0; font: 400 16px/1.2 var(--allo, sans-serif); color: #f6efd2; white-space: nowrap;
+  text-shadow: 0 0 14px rgba(4, 14, 32, .9), 0 1px 3px rgba(4, 14, 32, .7); padding: 6px 12px; pointer-events: none; opacity: 0; transform: translateY(6px); filter: blur(4px); transition: opacity .4s ease, transform .4s ease, filter .4s ease; }
+.nt5-hint.on { opacity: 1; transform: none; filter: none; transition-duration: .7s; transition-timing-function: cubic-bezier(.22, 1, .36, 1); }
+@media (prefers-reduced-motion: reduce) { .nt5-hint { transform: none; filter: none; } }
+@media (max-width: 640px) { .nt5-hint { bottom: calc(var(--dock, 22px) + 58px); } }
 /* the dock at night: dark glass, the about half clear, the work half lit cream (outranks core.js's old pixel-button colours) */
 :root.nt-dark .hero .ui .nav { background: rgba(12, 17, 46, .62); box-shadow: inset 0 0 0 1px rgba(246, 239, 210, .14), inset 0 1px 0 rgba(255, 255, 255, .08), 0 18px 40px -16px rgba(0, 0, 0, .7); }
 :root.nt-dark .hero .ui .nav button[data-about] { background: transparent; }
@@ -93,11 +101,17 @@ const CSS = `
 @media (prefers-reduced-motion: reduce) { :root.nt5-on .wm-f rect { transition-delay: 0s; } }
 /* the drift: the world and its light come in behind the day page, which keeps the pointer */
 :root.nt5-drift .nt5-world, :root.nt5-drift .nt5-gl { display: block; position: absolute; }
-/* stay transparent over the emerging meadow — soft contrast shadow during desktop drift, never an opaque cream pill */
+/* stay transparent over the emerging meadow,soft contrast shadow during desktop drift, never an opaque cream pill */
 :root.nt5-drift .hero :is(.hint, .clear) { text-shadow: 0 1px 10px rgba(255, 252, 246, .75); }
 /* the day hint fades out immediately when toggling into night instead of flashing a dead pill */
 :root.nt-on .hero .hint { opacity: 0 !important; visibility: hidden; pointer-events: none; transition: opacity .26s ease, visibility 0s .26s !important; }
 `;
+
+// dev: both gardens at once, so the flower bar can switch between the first (flowers.js) and the one that ships (blooms.js)
+function eitherGarden(X) {
+  const G = { cells: createBlooms(X), light: createFlowers(X) };
+  return new Proxy({}, { get: (_, k) => (G[OPT.flowers] || G.cells)[k], has: (_, k) => k in G.cells });
+}
 
 export function createScene(N, cfg = {}) {
   const root = document.documentElement, garden = document.getElementById('garden'), hero = document.querySelector('.hero');
@@ -118,9 +132,9 @@ export function createScene(N, cfg = {}) {
     W: v0.w, H: v0.h, mobile: v0.w <= 640, P: null,
     // downAt: X.t (ms) the current press began, or -1. stillAt: X.t of the last move over 3 px. hold: a press that has
     // stayed put for 450 ms (touch only); it never plants on release
-    pointer: { x: -1e4, y: -1e4, vx: 0, speed: 0, over: false, down: false, type: 'mouse', at: 0, downAt: -1, stillAt: 0, hold: false },
+    pointer: { x: -1e4, y: -1e4, vx: 0, speed: 0, over: false, down: false, type: 'mouse', at: 0, downAt: -1, stillAt: 0, hold: false, cx: null, cy: null, vcx: 0, vcy: 0, pred: null },
     // a short buzz where the browser allows it (android); no-op elsewhere
-    haptic(kind) { const p = BUZZ[kind]; if (p) sound?.haptic?.(p); },
+    haptic(kind) { const p = BUZZ[kind]; if (p) sound?.haptic?.(p, DIRECT.has(kind)); },
     // the name with its little labels, the buttons (every .nav there is, a layout may split them) and the top bar, as
     // [x0, y0, x1, y1] in hero px (read from the page after a scroll or resize and every 8th frame; hidden ones left out)
     avoid(pad = 8) {
@@ -138,7 +152,7 @@ export function createScene(N, cfg = {}) {
     free(x, y, pad = 8) { return !X.avoid(pad).some(([a, b, c, d]) => x >= a && x <= c && y >= b && y <= d); },
     dirty: true,
   };
-  const world = createWorld(N, X), flies = createFireflies(N, X), flowers = createFlowers(X), insects = createInsects(X), far = createFar(X);
+  const world = createWorld(N, X), flies = createFireflies(N, X), flowers = import.meta.env.DEV ? eitherGarden(X) : createBlooms(X), insects = createInsects(X), far = createFar(X);
   X.world = world;
   Object.assign(X, { world, flies, flowers, insects });
   // the take this night plays (takes.js)
@@ -154,17 +168,21 @@ export function createScene(N, cfg = {}) {
   // the take's s for a light T: the last moment it's still that light (so a flat stretch at the start picks its end)
   const sAt = T => { let lo = 0, hi = EVE; if (lightAt(hi) <= T) return hi; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (lightAt(m) <= T) lo = m; else hi = m; } return lo; };
   // gl: world's core programs are built and drawn once; lightOk: light layer settled (runs in parallel during sunset)
+  // glReady(): resolves once gl is
+  let glRes = null, glWait = null;
+  const glReady = () => gl ? Promise.resolve() : (glWait ||= new Promise(r => { glRes = r; }));
   let gl = false, lightOk = false, lightSized = false, loadingShown = false, nightClearShown = false;
   // the hint is only in the page while the night is
   const hintEl = document.createElement('div'); hintEl.className = 'nt5-hint'; hintEl.setAttribute('aria-hidden', 'true');
   let hintDone = false, nightPlants = 0;
+  let fullSaid = false;
   // unified top-left clear handler (claims index.astro's #clear while night is active)
   const handleNightClear = (btn) => {
     if (!live()) return;
     const r = btn.getBoundingClientRect(), n = flowers.clear(r.left + r.width / 2, r.bottom + scrollY);
     if (!n) return;
     btn.classList.remove('dig'); void btn.offsetWidth; btn.classList.add('dig');
-    X.haptic('land'); hintDone = false; nightPlants = 0; nightClearShown = false;
+    X.haptic('clear'); hintDone = false; hintStep = hintMore = 0; nightPlants = 0; nightClearShown = false; fullSaid = false;
     clearCtrl?.resetHint?.(); clearCtrl?.show?.(false); X.dirty = true;
   };
   // the i of the name: each square of the sunflower knows its part, so it can shut into a bud and open as a moonflower
@@ -204,6 +222,20 @@ export function createScene(N, cfg = {}) {
   };
   const glow = { g: 0, px: 0, py: 0,
     touch: () => X.pointer.type !== 'mouse',
+    // where the light sits this frame: under the cursor where it will be when this frame shows, not where the last
+    // event left it. chrome predicts the path (getPredictedEvents); elsewhere the cursor's own velocity carries it one
+    // frame on. a cursor that has stopped gets no lead, so it never overshoots a still pointer
+    aim() {
+      const P = X.pointer;
+      if (glow.touch() || !P.over) return P;
+      const age = performance.now() - (P.mt || 0);
+      let x = P.cx, y = P.cy;
+      if (age < 40) {
+        if (P.pred) { x = P.pred.x; y = P.pred.y; }
+        else { const lead = Math.min(frameMs, 24); x += clamp(P.vcx * lead, -32, 32); y += clamp(P.vcy * lead, -32, 32); }
+      }
+      return { x, y: y + scrollY };
+    },
     tick(X) {
       const P = X.pointer, dt = Math.min(.05, X.dt / 1000), tc = glow.touch();
       let want = 0;
@@ -218,11 +250,11 @@ export function createScene(N, cfg = {}) {
       if (!glow.g) return;
       const P = X.pointer;
       if (glow.touch()) L.glow(P.x, P.y + 12, 54, [1, .8, .5], { halo: .6, k: .12 * glow.g, sx: 1.1 });
-      else L.glow(P.x, P.y + 3, 40, [1, .78, .46], { halo: .7, k: .07 * glow.g, sx: 1.6 });
+      else { const a = glow.aim(); L.glow(a.x, a.y + 3, 40, [1, .78, .46], { halo: .7, k: .07 * glow.g, sx: 1.6 }); }
     },
     lights() {
       if (!glow.g) return [];
-      const P = X.pointer, c = N.cell, tc = glow.touch();
+      const P = glow.aim(), c = N.cell, tc = glow.touch();
       return [{ x: P.x / c, y: (P.y + (tc ? 10 : 0)) / c, r: (tc ? 90 : 70) / c, k: (tc ? .5 : .32) * glow.g, tint: '#ffcf8a', warm: 0 }];
     },
   };
@@ -258,7 +290,13 @@ export function createScene(N, cfg = {}) {
   // while the page scrolls, the scroll gets the gpu: the meadow and the light draw every other frame (their canvases
   // ride the page on their own), and at display rate again once it stops
   let scrollAt = -1e9;
-  addEventListener('scroll', () => { scrollAt = performance.now(); syncScrollAudio(); }, { passive: true });
+  addEventListener('scroll', () => {
+    scrollAt = performance.now(); syncScrollAudio();
+    // the cursor stays put on screen while the page moves under it: keep its page position with it, or the light
+    // would ride off with the page until the mouse moved again
+    const P = X.pointer;
+    if (P.over && P.type === 'mouse' && P.cy != null) { P.y = P.cy + scrollY; P.pred = null; X.dirty = true; }
+  }, { passive: true });
   const applyResize = () => {
     const b = viewSize();
     X.W = b.w; X.H = b.h; X.mobile = b.w <= 640;
@@ -296,6 +334,8 @@ export function createScene(N, cfg = {}) {
     X.dt = dt; X.t += D.freeze ? 0 : dt; X.frame++;
     X.scrolling = performance.now() - scrollAt < 220;
     X.s = s; X.night = clamp((s - EVE) / (NIGHT - EVE));
+    // the night's sun has developed where the sundown wait left its own: that one can go now
+    if (X.sunFrom && !X.sunTaken && s > 1.1) { X.sunTaken = true; cfg.sunTaken?.(); }
     if (X.drift) { X.T = driftT(du); X.dev = driftDev(du); }
     else {
       X.T = lightAt(s); X.dev = Math.max(devAt(s), floor * clamp(s / floorS));
@@ -309,20 +349,20 @@ export function createScene(N, cfg = {}) {
     // during the drift it only sets the evening mood on the day's audio
     sound?.update(X);
     // a finger that has stayed put on bare ground becomes a hold
-    if (press && !P.hold && P.type !== 'mouse' && X.t - P.downAt >= 450 && !flowers.pressing?.()) { P.hold = true; X.haptic('tick'); X.dirty = true; }
+    // (with nobody out there's no visit to be had: it stays a tap, and plants on release)
+    if (press && !press.bug && !P.hold && P.type !== 'mouse' && X.t - P.downAt >= 450 && !flowers.pressing?.() && insects.state().length) { P.hold = true; X.haptic('hold'); X.dirty = true; }
     for (const p of parts) p.tick?.(X);
+    // the pixel butterfly flies under a still cursor, and away from it
+    // and blooms come and go under it, so the cursor is asked again a few times a second
+    if (P.over && P.type === 'mouse' && live() && (X.frame % 8 === 0 || insects.hover(P.x, P.y) !== overBug)) point(P.x, P.y);
     const showClear = target && X.night >= .98 && nightPlants >= 2 && flowers.count() > 0;
     if (showClear !== nightClearShown) {
       nightClearShown = showClear;
       if (!showClear && document.activeElement?.id === 'clear') N.toggleEl.focus();
       clearCtrl?.show?.(showClear);
     }
-    if (showClear && flowers.count() >= Math.ceil(flowers.cap() * .75)) clearCtrl?.hint?.('meadow’s full — clear to plant fresh');
-    const showHint = target && X.night >= .98 && !hintDone;
-    if (showHint !== hintEl.classList.contains('on')) {
-      if (showHint) hintEl.textContent = X.mobile || matchMedia('(hover: none)').matches ? 'tap to plant light · hold still for a visitor' : 'click anywhere to plant light';
-      hintEl.classList.toggle('on', showHint);
-    }
+    if (showClear && flowers.count() >= Math.ceil(flowers.cap() * .75)) clearCtrl?.hint?.('meadow’s full:clear to plant fresh');
+    hint();
     // the pixel world steps: it repaints when the evening moves, eight times a second for its own life, or at once
     // after input
     const Tq = Math.round(X.T * 2000 + X.dev * 1000);
@@ -346,13 +386,30 @@ export function createScene(N, cfg = {}) {
     light.end({ bk: .95, fade: 1, shade: X.nav().map(nb => [nb[0] - 6, nb[1] - 6, nb[2] + 6, nb[3] + 10, .62]) });
   }
 
+  // one line at a time: plant one; once that flower has opened, burst it; then it leaves them to it
+  let hintStep = 0, hintLine = '', hintT = 0, hintMore = 0;
+  function hint() {
+    if (hintStep === 1 && flowers.ready?.()) hintStep = 2;
+    const tap = X.mobile || noHover.matches ? 'tap' : 'click', here = target && X.night >= .98;
+    const line = !here || hintDone ? '' : hintStep === 0 ? `${tap} anywhere to plant light` : hintStep === 2 ? `${tap} the flower to burst it` : '';
+    flowers.call?.(!!line && hintStep === 2);
+    if (line === hintLine) return;
+    const was = hintLine; hintLine = line;
+    clearTimeout(hintT); hintEl.classList.remove('on');
+    // the one before has gone by the time the next comes
+    if (line) hintT = setTimeout(() => { hintEl.textContent = line; hintEl.classList.add('on'); }, was ? 420 : 0);
+  }
+
   // what the world paints the day's flowers from: hidden and still while the day garden shows; falling from FALL0 when
   // the night carries on from a drift
   const fallX = () => fallOff == null ? Object.create(X, { s: { value: -1 }, flowers: { value: { presence: () => 0 } } })
     : fallOff ? Object.create(X, { s: { value: s - fallOff } }) : X;
 
   async function start() {
-    active = true; X.active = true; X.drift = false; fallOff = 0; floor = 0; ease = null; X.ground = false;
+    // the press's wait (night-wait.js) already dropped the day's flowers: the world's copy starts long fallen
+    // and the sundown wait handed its sun over: the night's sun takes up from where it is (world.js sunAt)
+    X.sunFrom = cfg.sunFrom?.() || null; X.sunTaken = false;
+    active = true; X.active = true; X.drift = false; fallOff = cfg.fallen?.() ? -60 : 0; floor = 0; ease = null; X.ground = false;
     use();
     // the press paints first; the night is set up in the frame after it
     await painted();
@@ -375,7 +432,8 @@ export function createScene(N, cfg = {}) {
     clearCtrl?.claim?.(handleNightClear);
     // a fresh pointer: the clock starts again at 0
     Object.assign(P, { down: false, hold: false, downAt: -1, stillAt: 0, at: 0, speed: 0, vx: 0 }); press = still = brush = null;
-    X.t = 0; s = 0; X.s = 0; hintDone = false; nightPlants = 0; nightClearShown = false; hintEl.classList.remove('on'); lastT = 0; lastWorld = -1e9; lastTq = -1; darkOn = false; X.dirty = true;
+    X.t = 0; s = 0; X.s = 0; hintDone = false; hintStep = hintMore = 0; hintLine = ''; clearTimeout(hintT); hintEl.classList.remove('on'); nightPlants = 0; nightClearShown = false; lastT = 0; lastWorld = -1e9; lastTq = -1; darkOn = false; X.dirty = true;
+    fullSaid = false; poked = null;
     for (const p of parts) p.mount?.(X, N.plants);
     sound?.start(X);
     syncScrollAudio();
@@ -385,13 +443,14 @@ export function createScene(N, cfg = {}) {
   // live. its flowers as they stand now seed the meadow's first patches
   function startDrift() {
     if (X.dead) return;
+    X.sunFrom = null;
     active = true; X.active = true; X.drift = true; fallOff = null; du = 0; floor = 0; X.ground = true; ever = true;
     use();
     root.classList.add('nt5-drift');
     const b = viewSize();
     X.W = b.w; X.H = b.h; X.mobile = b.w <= 640;
     Object.assign(P, { down: false, hold: false, downAt: -1, stillAt: 0, at: 0, speed: 0, vx: 0 }); press = still = brush = null;
-    X.t = 0; s = 0; X.s = 0; hintDone = false; lastT = 0; lastWorld = -1e9; lastTq = -1; darkOn = false; X.dirty = true;
+    X.t = 0; s = 0; X.s = 0; hintDone = false; hintStep = hintMore = 0; hintLine = ''; clearTimeout(hintT); hintEl.classList.remove('on'); lastT = 0; lastWorld = -1e9; lastTq = -1; darkOn = false; X.dirty = true;
     drifted = N.capture();
     for (const p of parts) p.mount?.(X, drifted);
     stopLoop = N.loop(frame);
@@ -413,7 +472,7 @@ export function createScene(N, cfg = {}) {
     N.stage.style.height = X.H + 'px';
     document.querySelector('.hero .ui')?.append(hintEl);
     clearCtrl?.claim?.(handleNightClear);
-    nightPlants = 0; nightClearShown = false;
+    nightPlants = 0; nightClearShown = false; fullSaid = false; poked = null;
     world.mount(X, rooted(N.plants, drifted));
     fallOff = Math.max(0, s - FALL0); X.dirty = true;
     sound?.start(X);
@@ -451,7 +510,7 @@ export function createScene(N, cfg = {}) {
     N.stage.style.cursor = ''; N.stage.style.height = '';
     N.isNight = false;
   }
-  const coarse = matchMedia('(pointer: coarse)');
+  const coarse = matchMedia('(pointer: coarse)'), noHover = matchMedia('(hover: none)');
   let lastW = v0.w, lastH = v0.h, rzT = 0;
   addEventListener('resize', () => {
     if (!active) return;
@@ -470,31 +529,64 @@ export function createScene(N, cfg = {}) {
   // ---- the pointer. taps commit on release within 10 px (a scroll or a drag never plants); a press shows intent at
   // once. positions in hero px
   const st = N.stage, P = X.pointer;
-  let press = null, still = null, brush = null;
+  let press = null, still = null, brush = null, poked = null;
+  // the second tap of a double one, where something has just come apart (poked, at the tap, not the flower's heart):
+  // nothing should be planted in its wake
+  const echo = (x, y) => !!poked && performance.now() - poked.t < 500 && Math.hypot(x - poked.x, y - poked.y) < 48;
+  // a near miss on the dock or a top button (screen px): meant for the button, not the grass
+  const beside = (x, y, pad = 10) => [...document.querySelectorAll('.hero .top :is(a, button), body > .nav')].some(el => {
+    if (el.id === 'clear' ? !el.classList.contains('on') : el.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) === false) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad;
+  });
   const at = e => ({ x: e.clientX, y: e.clientY + scrollY });
   const live = () => active && target && X.night >= .5;
+  // the cursor over what a tap would take: the pixel butterfly before the flower behind it
+  let overBug = false;
+  const point = (x, y) => {
+    overBug = insects.hover(x, y);
+    if (overBug) flowers.hover(-1e4, -1e4, X);
+    const cur = overBug || flowers.hover(x, y, X) ? 'pointer' : '';
+    if (st.style.cursor !== cur) st.style.cursor = cur;
+  };
   st.addEventListener('pointermove', e => {
+    // one finger at a time: a second one, or a resting palm, is left alone
+    if (!e.isPrimary) return;
     const q = at(e), now = performance.now(), dtm = Math.max(8, now - (P.mt || now - 16));
     if (P.over) { const dx = q.x - P.x; P.speed = lerp(P.speed, Math.hypot(dx, q.y - P.y) / dtm, .35); if (P.type === 'mouse' || P.down) { P.vx = clamp(dx / dtm * 1000, -900, 900); P.at = X.t; } }
+    // screen position, its velocity over the coalesced moves (px/ms), and chrome's prediction of where it's headed
+    const co = e.getCoalescedEvents?.() || [], a = co.length > 1 ? co[0] : null, ct = a ? e.timeStamp - a.timeStamp : 0;
+    if (a && ct > 0) { P.vcx = (e.clientX - a.clientX) / ct; P.vcy = (e.clientY - a.clientY) / ct; }
+    else if (P.cx != null) { P.vcx = (e.clientX - P.cx) / dtm; P.vcy = (e.clientY - P.cy) / dtm; }
+    else P.vcx = P.vcy = 0;
+    const pr = e.getPredictedEvents?.(), pe = pr && pr[pr.length - 1];
+    P.pred = pe ? { x: pe.clientX, y: pe.clientY } : null;
+    P.cx = e.clientX; P.cy = e.clientY;
     P.mt = now; P.x = q.x; P.y = q.y; P.over = true; P.type = e.pointerType;
     if (!still || Math.hypot(q.x - still.x, q.y - still.y) > 3) { still = q; P.stillAt = X.t; }
     // a sideways drag of a finger brushes the grass: blades part along the path
     if (P.down && e.pointerType !== 'mouse' && live() && (!brush || Math.hypot(q.x - brush.x, q.y - brush.y) > 12)) { brush = q; world.nudge?.(q.x, q.y + 6, .4, 38); }
     if (press && Math.hypot(q.x - press.x, q.y - press.y) > 10) { flowers.cancel?.(X); press = null; }
-    if (live()) st.style.cursor = flowers.hover(q.x, q.y, X) ? 'pointer' : '';
+    if (live()) point(q.x, q.y);
   });
   st.addEventListener('pointerdown', e => {
-    if (e.button) return;
+    if (e.button || !e.isPrimary) return;
     const q = at(e); P.x = q.x; P.y = q.y; P.down = true; P.over = true; P.type = e.pointerType; still = q; brush = null; P.stillAt = X.t;
     // released over the name or a button, the press still ends here
     try { st.setPointerCapture(e.pointerId); } catch {}
-    if (!live()) return;
-    P.downAt = X.t; P.hold = false;
-    press = { x: q.x, y: q.y, t: performance.now() };
-    flowers.press(q.x, q.y, X);
+    press = null; P.hold = false;
+    // a finger put down to stop a fling is only that
+    if (!live() || (e.pointerType !== 'mouse' && performance.now() - scrollAt < 120)) return;
+    const bug = insects.pick(q.x, q.y);
+    // after a butterfly the flower behind is left too; after a flower, the next flower may still be tapped
+    if (!bug) { const after = echo(q.x, q.y); if ((after && poked.bug) || ((after || beside(e.clientX, e.clientY)) && !flowers.at?.(q.x, q.y))) return; }
+    P.downAt = X.t;
+    press = { x: q.x, y: q.y, sy: scrollY, bug };
+    if (!bug) flowers.press(q.x, q.y, X);
     X.dirty = true;
   });
   const up = e => {
+    if (!e.isPrimary) return;
     P.down = false; P.downAt = -1; brush = null;
     if (e.pointerType !== 'mouse') P.over = false;
     const p = press, held = P.hold; press = null; P.hold = false;
@@ -503,20 +595,43 @@ export function createScene(N, cfg = {}) {
     if (held) { flowers.cancel?.(X); return; }
     if (e.type === 'pointercancel') { flowers.cancel?.(X); return; }
     const q = at(e);
-    if (Math.hypot(q.x - p.x, q.y - p.y) > 10) { flowers.cancel?.(X); return; }
-    flowers.tap(q.x, q.y, X);
-    nightPlants++;
-    hintDone = true; X.dirty = true;
+    // the finger moved, or the page did under it: a drag or a scroll, never a plant
+    if (Math.hypot(q.x - p.x, q.y - p.y) > 10 || Math.abs(scrollY - p.sy) > 2) { flowers.cancel?.(X); return; }
+    // the pixel butterfly takes a tap before the flower behind it (the one under the press: it has moved on since),
+    // and that's no planting
+    // (the butterfly buzzes for itself: it may not break, just after gathering)
+    if (p.bug) { insects.poke(p.bug); poked = { x: q.x, y: q.y, t: performance.now(), bug: true }; }
+    else {
+      const burst = flowers.at?.(q.x, q.y), n = flowers.count();
+      // (the buzz goes before the burst, so it's the one felt over the garden's own)
+      if (burst) { X.haptic('burst'); poked = { x: q.x, y: q.y, t: performance.now() }; }
+      flowers.tap(q.x, q.y, X); nightPlants++;
+      // the line moves on with what they do. a few more planted instead of bursting one: they've got it
+      if (burst) hintDone = true; else if (hintStep === 0) hintStep = 1; else if (++hintMore > 3) hintDone = true;
+      // the planting that fills the meadow says so, once until it's cleared
+      if (!burst && !fullSaid && flowers.count() >= flowers.cap()) { fullSaid = true; X.haptic('full'); X.sound?.chime?.('full', { x: q.x / X.W }); }
+      else if (!burst && flowers.count() > n) X.haptic('plant');
+    }
+    X.dirty = true;
   };
   st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
-  st.addEventListener('pointerleave', () => { P.over = false; P.speed = 0; flowers.hover(-1e4, -1e4, X); });
+  st.addEventListener('pointerleave', e => {
+    if (!e.isPrimary) return;
+    P.over = false; P.speed = 0; flowers.hover(-1e4, -1e4, X); overBug = false; st.style.cursor = '';
+  });
+  // a long press calls a visitor, not the browser's menu
+  st.addEventListener('contextmenu', e => { if (P.type !== 'mouse') e.preventDefault(); });
 
   // ---- the toggle: works at any moment, and turns the clock round
   const tog = N.toggleEl, frames = N.iconFrames;
   let icon = 0, iconTo = 0, iconT = 0;
+  // the day's icon is the page's own (index.astro: paths, the rays in .ry groups), and it comes back as the same node:
+  // main.js keeps its rays for the loading cue and the sundown wait lifts its disc off it, so a later press finds it
+  const dayIcon = tog.querySelector('svg');
   const stepIcon = () => {
     if (icon === iconTo) { iconT = 0; return; }
-    icon += Math.sign(iconTo - icon); tog.innerHTML = N.iconSvg(frames[icon]);
+    icon += Math.sign(iconTo - icon);
+    if (icon === 0 && dayIcon) tog.replaceChildren(dayIcon); else tog.innerHTML = N.iconSvg(frames[icon]);
     iconT = setTimeout(stepIcon, reduced ? 0 : 55);
   };
   tog.removeEventListener('click', N.toggle);
@@ -525,16 +640,20 @@ export function createScene(N, cfg = {}) {
     if (want === target) return;
     target = want; X.on = want;
     // while the night can't start yet the sun stays up (main.js lights its rays as the cue); it sets once it can
-    iconTo = want ? frames.length - 1 : 0; clearTimeout(iconT); iconT = 0; if (gl || !want) stepIcon();
+    // a slow night (not built yet, or the press's wait still showing: cfg.hold, night-wait.js): the wait plays out and
+    // clears, and only then does the night start. a night that's ready starts at once
+    const held = want && cfg.hold && !active && !X.drift && (!gl || cfg.waiting?.());
+    iconTo = want ? frames.length - 1 : 0; clearTimeout(iconT); iconT = 0; if ((gl && !held) || !want) stepIcon();
     tog.setAttribute('aria-pressed', String(want)); tog.setAttribute('aria-label', want ? 'Day mode' : 'Night mode');
     if (want) sound?.unlock();
     if (sound?.toggle) sound.toggle(want); else note(want ? 4 : 2, { type: 'sine', dur: .7, gain: .022 });
     if (want) {
-      if (!gl && !loadingShown) { loadingShown = true; cfg.onLoading?.(true); }
-      if (!active) start(); else if (X.drift) cont();
+      if ((!gl || held) && !loadingShown) { loadingShown = true; cfg.onLoading?.(true); }
+      if (held) glReady().then(() => target && cfg.hold()).then(() => { if (target && !active) { loadingShown = false; start(); } });
+      else if (!active) start(); else if (X.drift) cont();
     }
     if (!want) {
-      hintEl.classList.remove('on'); leftAt = X.t;
+      hintEl.classList.remove('on'); st.style.cursor = ''; leftAt = X.t;
       if (loadingShown) { loadingShown = false; cfg.onLoading?.(false, false); }
     }
     sound?.turn?.(want, X);
@@ -568,7 +687,7 @@ export function createScene(N, cfg = {}) {
   return {
     toggle, X,
     // index.js: world's core programs are built (sunset may run); light finishes in parallel during the evening
-    ready() { gl = true; },
+    ready() { gl = true; glRes?.(); },
     lightReady() { lightOk = true; },
     isReady: () => gl,
     started: () => ever,
@@ -587,9 +706,9 @@ export function createScene(N, cfg = {}) {
       go() { D.freeze = false; },
       // start the drift now, at u of the way (0..1) to its hold
       drift(u = 0) { if (!active) startDrift(); if (X.drift) du = clamp(u); },
-      star() { far.fire(); }, comet: () => far.comet?.(), shower: () => far.shower?.(),
+      star() { far.fire(); }, comet: () => far.comet?.(), shower: () => far.shower?.(), dream: () => far.dream?.(), hold: (n, u) => far.hold(n, u),
       // a tap at hero px, as if it came from a finger
-      tap(x, y) { if (!live()) return false; flowers.tap(x, y, X); hintDone = true; X.dirty = true; return true; },
+      tap(x, y) { if (!live()) return false; if (!insects.tap(x, y)) flowers.tap(x, y, X); hintDone = true; X.dirty = true; return true; },
       plant: (x, y, fam, grown = true) => flowers.plantAt(x, y, fam, grown),
       clear: (x = X.W, y = 0) => flowers.clear(x, y),
       state: () => ({ s: +s.toFixed(2), T: +X.T.toFixed(3), dev: +X.dev.toFixed(3), night: +X.night.toFixed(2), t: Math.round(X.t), flowers: flowers.count?.(), guests: insects.state?.(), drift: X.drift ? +du.toFixed(3) : null, taps, act: Math.round(act), active }),

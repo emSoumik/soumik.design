@@ -6,6 +6,7 @@
 import '../project/project.css';
 import Watch from './Watch.astro';
 import Phone from './Phone.astro';
+import AppScreen from './AppScreen.astro';
 import BodyChart from './BodyChart.astro';
 import WalkMap from './WalkMap.astro';
 import Player from '../project/Player.astro';
@@ -16,12 +17,25 @@ const NOISE = 'https://support.apple.com/en-us/102315';
 const A = '/assets/work/vayu/';
 const C = { sindoor: '#E0301E', neem: '#22A04B', neel: '#2F3FBF', kesar: '#FF8A00', rani: '#E3197E' };
 
-// real screens of the running app, 2x, calm theme: the sky takes the colour of the air, so each city looks different
+// the running app's screens, redrawn live (AppScreen.astro): the sky takes the colour of the air, so each city looks different
+const THEN = false;
+const G = '#22A04B', Y = '#F5B700', O = '#FF8A00', R = '#E0301E';
+const hrs = (t: [string, number][]) => t.map(([h, v]) => ({ h, v }));
 const shots = [
-  { id: 'sydney', name: 'Sydney', line: 'AQI 30, good', alt: 'Vayu Today in Sydney: a green sky, AQI 30 marked good, the hour dial, and Walk, Windows, Mask and Sensitive all fine.' },
-  { id: 'bengaluru', name: 'Bengaluru', line: 'AQI 52, moderate', alt: 'Vayu Today in Bengaluru: a yellow sky, AQI 52 marked moderate, and a line that says fair air in Indiranagar, fine for most people.' },
-  { id: 'ahmedabad', name: 'Ahmedabad', line: 'AQI 138, unhealthy for sensitive groups', alt: 'Vayu Today in Ahmedabad: an orange sky, AQI 138, and advice to keep windows shut and wear a mask if you are sensitive.' },
-  { id: 'delhi', name: 'Delhi', line: 'AQI 201, very unhealthy', alt: 'Vayu Today in Delhi: a purple sky, AQI 201 marked very unhealthy, with advice to avoid outdoor activity and wear an N95.' },
+  { id: 'sydney', name: 'Sydney', line: 'AQI 30, good', alt: 'Vayu Today in Sydney: a green sky, AQI 30 marked good, the hour dial, and Walk, Windows, Mask and Sensitive all fine.',
+    sky: '#4FA586', city: 'Sydney', sub: 'New South Wales, Australia', aqi: 30, band: 'Good', dot: G, hours: hrs([['1 am', 28], ['2 am', 28], ['Now', 30], ['4 am', 31], ['5 am', 33]]),
+    head: 'Clean air in New South Wales right now. Heavier from 1 pm.', tiles: [['Walk', 'Good', G], ['Windows', 'Open', G], ['Mask', 'No', G], ['Sensitive', 'Fine', G]], clean: ['now, until 5 am', 'Holding steady'] },
+  { id: 'bengaluru', name: 'Bengaluru', line: 'AQI 52, moderate', alt: 'Vayu Today in Bengaluru: a yellow sky, AQI 52 marked moderate, and a line that says fair air in Indiranagar, fine for most people.',
+    sky: '#D9AE3E', city: 'Bengaluru', sub: 'Indiranagar, Bengaluru', aqi: 52, band: 'Moderate', dot: Y, hours: hrs([['8 pm', 52], ['9 pm', 52], ['Now', 52], ['11 pm', 53], ['12 am', 53]]),
+    head: 'Fair air in Indiranagar right now. Fine for most people.', tiles: [['Walk', 'Good', G], ['Windows', 'Open', G], ['Mask', 'No', G], ['Sensitive', 'Fine', G]], clean: ['now, until 12 am', 'Little difference through the day'] },
+  { id: 'ahmedabad', name: 'Ahmedabad', line: 'AQI 138, unhealthy for sensitive groups', alt: 'Vayu Today in Ahmedabad: an orange sky, AQI 138, and advice to keep windows shut and wear a mask if you are sensitive.',
+    sky: '#E68F54', city: 'Ahmedabad', sub: 'Gujarat, India', aqi: 138, band: 'Unhealthy for sensitive groups', dot: O, hours: hrs([['8 pm', 140], ['9 pm', 138], ['Now', 138], ['11 pm', 134], ['12 am', 133]]),
+    head: 'Air in Gujarat is a little heavy right now.', detail: 'Children, older adults and people with asthma should limit long outdoor effort.',
+    tiles: [['Walk', 'Easy', O], ['Windows', 'Shut', O], ['Mask', 'Optional', O], ['Sensitive', 'Careful', O]], clean: ['now, until 12 am', 'Little difference through the day'] },
+  { id: 'delhi', name: 'Delhi', line: 'AQI 201, very unhealthy', alt: 'Vayu Today in Delhi: a purple sky, AQI 201 marked very unhealthy, with advice to avoid outdoor activity and wear an N95.',
+    sky: '#9B78C8', city: 'Delhi', sub: 'India', aqi: 201, band: 'Very unhealthy', dot: '#7A2F9A', hours: hrs([['8 pm', 200], ['9 pm', 201], ['Now', 201], ['11 pm', 205], ['12 am', 204]]),
+    head: 'Very heavy air in Delhi right now.', detail: 'Avoid outdoor activity. Keep windows closed and wear a mask if you must go out.',
+    tiles: [['Walk', 'Avoid', R], ['Windows', 'Shut', R], ['Mask', 'N95', R], ['Sensitive', 'Stay in', R]], clean: ['now, until 12 am', 'Little difference through the day'] },
   { id: 'routes', name: 'Routes', line: 'the cleanest walk, drawn on the map', alt: 'Vayu Routes: a green route on a map from Bengaluru to Cubbon Park, 69 minutes, rated good for PM2.5.' },
 ];
 
@@ -219,6 +233,24 @@ const json = (steps: object[]) => JSON.stringify(steps.map(({ cap, ...rest }: an
         <p>Afterwards I redesigned it on the structure of Apple Health: a Summary, the Routes, the Trends, and a floating dock. The pigments and the two scripts stayed, and the app got the calm of a health app. It runs on the same pigments as the watch.</p>
       </div>
     </div>
+    {/* then and now: waits for the early screen. put its picture in .vy-then and set THEN to true */}
+    {THEN && (
+    <figure class="vy-fig">
+      <div class="vy-stage vy-tn" data-in>
+        <div class="vy-tn-col">
+          <div class="vy-then" role="img" aria-label="Early design, coming soon: an empty frame the size of the current app screen.">
+            <p><b>Early design</b>coming soon</p>
+          </div>
+          <p class="vy-tn-k"><small>Then</small>FigBuild, March 2026</p>
+        </div>
+        <div class="vy-tn-col">
+          <div class="vy-now"><Phone still /></div>
+          <p class="vy-tn-k"><small>Now</small>The app, November 2026</p>
+        </div>
+      </div>
+      <figcaption class="vy-cap">The home screen, then and now. Shardul’s concept above gave it the colour and the two scripts; the structure, the calm and the build came after.</figcaption>
+    </figure>
+    )}
     <figure class="vy-stage vy-walk vy-app" data-app={json(tabs)} tabindex="-1" aria-label="The Vayu phone app, tab by tab. The left and right arrow keys step through it." data-in>
       <div class="vy-app-vis">
         <div class="vy-app-phone"><Phone /></div>
@@ -253,7 +285,7 @@ const json = (steps: object[]) => JSON.stringify(steps.map(({ cap, ...rest }: an
     <figure class="vy-fig">
       <div class="vy-stage vy-shots-stage" data-in>
         <ol class="vy-shots" aria-label="Five screens of the Vayu app">
-          {shots.map((x) => <li><picture><source srcset={`/assets/work/vayu/vy-s-${x.id}.avif`} type="image/avif" /><img src={`/assets/work/vayu/vy-s-${x.id}.webp`} width="600" height="1301" loading="lazy" decoding="async" alt={x.alt} /></picture><p><b>{x.name}</b>{x.line}</p></li>)}
+          {shots.map((x) => <li><AppScreen kind={x.id === 'routes' ? 'routes' : 'today'} label={x.alt} {...x} /><p><b>{x.name}</b>{x.line}</p></li>)}
         </ol>
       </div>
       <figcaption class="vy-cap">The same Today screen in four cities, then Routes. Nothing here is recoloured by hand: the air sets the colour.</figcaption>
@@ -453,8 +485,7 @@ const json = (steps: object[]) => JSON.stringify(steps.map(({ cap, ...rest }: an
   /* the running app: five real screens, flat in their frames */
   .vy-shots-stage { padding: clamp(28px, 5vw, 64px) clamp(16px, 4vw, 56px) clamp(24px, 4vw, 48px); }
   .vy-shots { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(12px, 2.2vw, 30px); }
-  .vy-shots li { min-width: 0; }
-  .vy-shots img { display: block; width: 100%; height: auto; border-radius: 14.2% / 6.55%; box-shadow: 0 0 0 clamp(3px, .45vw, 5px) #0a0a0b, 0 22px 34px -22px rgba(10, 12, 20, .4); }
+  .vy-shots li { min-width: 0; padding-bottom: 22px; }
   .vy-shots p { margin: clamp(16px, 2vw, 24px) 0 0; font: 400 clamp(12px, 1.1vw, 13.5px)/1.4 var(--display); color: var(--pj-3); text-wrap: balance; }
   .vy-shots b { display: block; margin-bottom: 2px; font-weight: 500; color: var(--pj-ink); }
   @media (max-width: 760px) {
@@ -594,6 +625,16 @@ const json = (steps: object[]) => JSON.stringify(steps.map(({ cap, ...rest }: an
   .vy-concept img { display: block; width: 100%; height: auto; }
   .vy-after { margin-top: 36px; }
 
+  /* then and now: the early screen beside the current one, both the app's own proportions */
+  .vy-tn { --tk: .8; display: flex; justify-content: center; align-items: flex-start; gap: clamp(28px, 8vw, 104px); padding: clamp(32px, 5vw, 56px) 24px clamp(28px, 4vw, 44px); }
+  .vy-tn-col { display: grid; justify-items: center; gap: 22px; }
+  .vy-tn-k { display: grid; justify-items: center; gap: 4px; font-size: 14px; line-height: 1.3; color: var(--pj-ink); text-align: center; }
+  .vy-tn-k small { font: 500 11px/1 var(--mono); color: var(--pj-3); }
+  .vy-then { display: grid; place-items: center; width: calc(402px * var(--tk)); aspect-ratio: 402 / 874; border-radius: calc(54px * var(--tk)); background: #fff; border: 1px dashed rgba(31, 29, 27, .22); box-sizing: border-box; }
+  .vy-then p { display: grid; gap: 4px; justify-items: center; font-size: 14px; color: var(--pj-3); }
+  .vy-now :global(.ph) { --k: var(--tk); }
+  .vy-then b { font-weight: 500; color: var(--pj-2); }
+
   /* the phone app: the phone and, beside it, the watch at the same moment; the steps and captions are the walk's */
   .vy-app-vis { display: flex; justify-content: center; align-items: center; gap: clamp(40px, 8vw, 104px); padding: clamp(32px, 5vw, 56px) 24px clamp(28px, 4vw, 44px); }
   .vy-app-watch { display: grid; justify-items: center; gap: 22px; --vw-w: clamp(150px, 15vw, 188px); }
@@ -631,6 +672,8 @@ const json = (steps: object[]) => JSON.stringify(steps.map(({ cap, ...rest }: an
   /* ---- a phone: one column, stages edge to edge, the controls at the foot of each where the thumb is */
   @media (max-width: 760px) {
     .vy-app-vis { flex-direction: column; gap: 28px; padding-top: 28px; }
+    .vy-tn { --tk: .74; }
+    .vy-tn-col { gap: 16px; }
     .vy-app-watch { --vw-w: 138px; }
     .vy-walk-vis { grid-template-columns: 1fr; }
     .vy-walk-watch { order: -1; padding: 28px 0 8px; border-left: 0; --vw-w: 156px; }
@@ -641,6 +684,7 @@ const json = (steps: object[]) => JSON.stringify(steps.map(({ cap, ...rest }: an
     .vy-pig { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (max-width: 640px) {
+    .vy-tn { --tk: .42; gap: 14px; padding-inline: 12px; }
     .vy-head-in { gap: 18px; margin-top: 0; }
     .vy h1 { font-size: 44px; }
     .vy-one { margin-top: 10px; max-width: none; font-size: 18px; line-height: 1.38; text-wrap: pretty; }

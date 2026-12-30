@@ -1,4 +1,4 @@
-// the opener's second clause: "then built." turns to "then shipped." once the heading has landed — racing a short
+// the opener's second clause: "then built." turns to "then shipped." once the heading has landed,racing a short
 // readability dwell timer against a further scroll threshold (tuned separately for desktop and mobile), whichever
 // acts first. only the real h2's em is ever morphed (never the tide's poster).
 // ship(section, h2) -> destroy()

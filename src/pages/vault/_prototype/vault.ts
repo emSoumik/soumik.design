@@ -1,6 +1,7 @@
 // the vault wall: the demos, the rows, the filter, the wall's entrance, and a piece opening as a card (quick.ts)
 import { createReel, SCENES } from '../../../../js/work/reel.js';
-import { liveDock } from '../../projects/_prototype-whyclub/dock';
+import { liveDock, viewOf, springName } from '../../projects/_prototype-whyclub/dock';
+import { dockOverlay } from './dockread';
 import { PIECES, type Piece } from './pieces';
 import { mountQuick } from './quick';
 import { indicator } from '../../../components/project/indicator';
@@ -122,7 +123,7 @@ function init(root: HTMLElement) {
     if (p.video) demos.set(p.slug, mountFilm(p.slug, art));
     else if (p.slug === 'dock') {
       const dk = q('[data-dockcard]', art);
-      liveDock(dk, { host: q('.win', dk), head: 14, fixed: true, dwell: 2600, seen: 0.9 }); // quick, so the card never sits long as a lone pill
+      liveDock(dk, { host: q('.win', dk), head: 14, fixed: true, dwell: 2600, seen: 0.35 }); // quick, so the card never sits long as a lone pill
       demos.set(p.slug, { el: null, home: art, tilt: () => {} });
     } else demos.set(p.slug, mountShader(p, art));
   });
@@ -145,7 +146,91 @@ function init(root: HTMLElement) {
 
   // ---------- a piece, opened ----------
   const qdock = root.querySelector<HTMLElement>('[data-qdock]');
-  const qd = qdock ? liveDock(qdock, { host: q('.win', qdock), head: 14, fixed: true, dwell: 2600, seen: 0.9, onSpring: (sp) => pickSpring(sp.name), onSettle: (r) => qa('[data-dockgo]', root).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.dockgo === r.shape))) }) : null;
+  // the write-up's controls under the dock: a view (shape or panel), notes or sizes drawn on it, the glass, the tour
+  // and the last move's spring
+  const qbar = root.querySelector<HTMLElement>('[data-qdbar]');
+  const check = (on: Element) => on.parentElement!.querySelectorAll('[role=radio]').forEach((x) => {
+    x.setAttribute('aria-checked', String(x === on)); x.setAttribute('tabindex', x === on ? '0' : '-1');
+  });
+  const showView = (k: string) => {
+    if (!qbar) return;
+    qbar.dataset.view = k;
+    const b = qbar.querySelector(`[data-dv="${k}"]`);
+    if (b && b.getAttribute('aria-checked') !== 'true') check(b);
+  };
+  const ink = qdock ? dockOverlay(qdock) : null;
+  const DPANELS = ['shop', 'account', 'more'];
+  const DLABEL: Record<string, string> = { pill: 'Pill', bar: 'Bar', 'panel-shop': 'Shop', 'panel-account': 'Account', 'panel-more': 'More' };
+  const DSIZE: Record<string, string> = { pill: 'pill', bar: 'shell', panel: 'panel' };
+  const MSTATE: Record<string, string> = { tour: 'Tour', you: 'Tour', free: 'Interactive' };
+  let turn = 0;
+  let targetView: string | null = null, targetAt = 0;
+  const qv = q('.vqv', root);
+  const qd = qdock ? liveDock(qdock, {
+    host: q('.win', qdock), head: 14, fixed: true, dwell: 2600, seen: 0.25,
+    panel: () => DPANELS[turn++ % DPANELS.length],
+    onMode: (m, fromFrame) => {
+      if (qbar) qbar.dataset.mode = m;
+      if (fromFrame) targetView = null;
+      const st = qdock.querySelector('[data-stage-state]');
+      if (st) st.textContent = MSTATE[m] ?? 'Tour';
+    },
+    onEscape: () => { if (qv.hasAttribute('data-read')) void quick.read(false); },
+    onSpring: (sp) => {
+      pickSpring(sp.name);
+      if (!qbar) return;
+      q('[data-sp-name]', qbar).textContent = springName(sp);
+      q('[data-sp-v]', qbar).textContent = `${sp.durationMs} ms · response ${sp.response.toFixed(2)} s · damping ${sp.damping.toFixed(2)}`;
+      qbar.dataset.sprung = '';
+    },
+    onSettle: (r) => {
+      const v = viewOf(r);
+      const shp = qdock.querySelector('[data-stage-shape]');
+      const sz = qdock.querySelector('[data-stage-size]');
+      if (shp) shp.textContent = DLABEL[v] ?? 'Dock';
+      const box = r.shape ? r.parts[DSIZE[r.shape]] : undefined;
+      if (sz && box) sz.textContent = `${Math.round(box.w)} × ${Math.round(box.h)}`;
+      if (targetView && v !== targetView && Date.now() - targetAt < 2500) { ink?.draw(r); return; }
+      targetView = null;
+      showView(v);
+      ink?.draw(r);
+    },
+    onFit: () => ink?.redraw(),
+  }) : null;
+  if (qd) ink!.attach(qd);
+  // the notes are drawn only while the write-up is open, once the page has finished arriving
+  if (qdock) new MutationObserver(() => window.setTimeout(() => ink!.redraw(), 650)).observe(qv, { attributes: true, attributeFilter: ['data-read'] });
+  if (qbar && qd) {
+    qbar.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      const v = t.closest<HTMLElement>('[data-dv]');
+      if (v) {
+        const k = v.dataset.dv!;
+        targetView = k; targetAt = Date.now();
+        qd.takeOver(); check(v);
+        if (k.startsWith('panel-')) qd.open(k.slice(6)); else qd.go(k as 'pill' | 'bar');
+        return;
+      }
+      const di = t.closest<HTMLElement>('[data-di]');
+      if (di) { check(di); qdock!.dataset.ink = di.dataset.di; ink!.redraw(); return; }
+      const g = t.closest<HTMLElement>('[data-dg]');
+      if (g) { check(g); qd.glass(g.dataset.dg as 'light' | 'dark'); return; }
+      if (t.closest('.vqd-pause')) { targetView = null; qd.takeOver(); return; }
+      if (t.closest('.vqd-replay')) { targetView = null; qd.replay(); }
+    });
+    // radiogroups: arrows move and select, Home and End jump
+    qbar.addEventListener('keydown', (e) => {
+      const el = (e.target as HTMLElement).closest<HTMLElement>('[role=radio]');
+      if (!el) return;
+      const radios = [...el.parentElement!.querySelectorAll<HTMLElement>('[role=radio]')];
+      const i = radios.indexOf(el);
+      const to = ({ ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: radios.length - 1 } as Record<string, number>)[e.key];
+      if (to === undefined) return;
+      e.preventDefault();
+      const next = radios[(to + radios.length) % radios.length];
+      next.focus(); next.click();
+    });
+  }
   const quick = mountQuick(root, {
     pieces: PIECES,
     demoOf: (slug) => demos.get(slug)!.el,
@@ -155,54 +240,163 @@ function init(root: HTMLElement) {
   });
 
   // ---------- the write-ups ----------
-  // switches in a shader's write-up turn layers of the live demo off; the dock's buttons walk the live dock; the springs
-  // table draws the picked spring, and the dock's own moves pick theirs as they run
-  const qv = q('.vqv', root);
+  const copyLive = root.querySelector<HTMLElement>('[data-copy-live]');
+  const copyText = async (text: string) => {
+    try { await navigator.clipboard.writeText(text); return true; } catch {}
+    const t = Object.assign(document.createElement('textarea'), { value: text });
+    t.setAttribute('readonly', '');
+    t.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
+    const back = document.activeElement as HTMLElement | null;
+    document.body.append(t); t.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch {}
+    t.remove(); back?.focus({ preventScroll: true });
+    return ok;
+  };
+  const announceCopy = (msg: string) => {
+    if (!copyLive) return;
+    copyLive.textContent = '';
+    requestAnimationFrame(() => { copyLive.textContent = msg; });
+  };
+  const flashDone = (el: HTMLElement, ms = 1600) => {
+    el.classList.add('done');
+    const prev = Number(el.dataset.doneT) || 0;
+    if (prev) clearTimeout(prev);
+    el.dataset.doneT = String(window.setTimeout(() => { el.classList.remove('done'); delete el.dataset.doneT; }, ms));
+  };
+  const mkIcon = (cls: string, d: string) =>
+    `<svg class="${cls}" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  const IC_LINK = mkIcon('i-link', 'M6.8 9.2a2.9 2.9 0 0 0 4.1 0l2.3-2.3a2.9 2.9 0 0 0-4.1-4.1l-.9.9M9.2 6.8a2.9 2.9 0 0 0-4.1 0L2.8 9.1a2.9 2.9 0 0 0 4.1 4.1l.9-.9');
+  const IC_CHECK = mkIcon('i-check', 'M3.2 8.4l3.1 3.1 6.5-6.9');
+  const IC_COPY = mkIcon('i-copy', 'M5.5 5.5v-1a1.5 1.5 0 0 1 1.5-1.5h5a1.5 1.5 0 0 1 1.5 1.5v5A1.5 1.5 0 0 1 12 11h-1M4 5.5h5A1.5 1.5 0 0 1 10.5 7v5A1.5 1.5 0 0 1 9 13.5H4A1.5 1.5 0 0 1 2.5 12V7A1.5 1.5 0 0 1 4 5.5z');
+
+  // enhance headings with slug ids + desktop copy anchor buttons
+  qa<HTMLElement>('.vqv-doc', qv).forEach((docEl) => {
+    const docSlug = docEl.dataset.doc!;
+    qa<HTMLElement>('h3', docEl).forEach((h) => {
+      const label = h.textContent?.trim() || 'section';
+      const id = h.id || label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      h.id = id;
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'vqv-hx';
+      b.setAttribute('aria-label', `Copy link to ${label}`);
+      b.innerHTML = IC_LINK + IC_CHECK;
+      b.addEventListener('click', async () => {
+        const ok = await copyText(`${location.origin}/vault/${docSlug}/#${id}`);
+        announceCopy(ok ? 'Section link copied' : 'Could not copy link');
+        if (ok) flashDone(b, 1400);
+      });
+      h.prepend(b);
+    });
+    // wrap code blocks in framed cards with language label + copy button
+    qa<HTMLPreElement>('pre', docEl).forEach((pre) => {
+      if (pre.parentElement?.classList.contains('vqv-code')) return;
+      const codeEl = pre.querySelector('code');
+      const lang = pre.dataset.language || codeEl?.className.match(/language-([\w-]+)/)?.[1] || 'code';
+      const wrap = document.createElement('div');
+      wrap.className = 'vqv-code';
+      const bar = document.createElement('div');
+      bar.className = 'vqv-code-bar';
+      bar.append(Object.assign(document.createElement('span'), { textContent: lang }));
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'vqv-code-cp';
+      btn.setAttribute('aria-label', 'Copy code');
+      btn.innerHTML = IC_COPY + IC_CHECK;
+      btn.addEventListener('click', async () => {
+        const ok = await copyText(codeEl?.textContent ?? pre.textContent ?? '');
+        announceCopy(ok ? 'Code copied' : 'Could not copy code');
+        if (ok) flashDone(btn, 1400);
+      });
+      bar.append(btn);
+      pre.tabIndex = 0;
+      pre.setAttribute('role', 'region');
+      pre.setAttribute('aria-label', `${lang} code`);
+      pre.replaceWith(wrap);
+      wrap.append(bar, pre);
+    });
+  });
+
+  // switches in a shader's write-up turn layers of the live demo off; the springs
+  // instrument draws the picked spring, and the dock's own moves pick theirs as they run
   const resetLayers = () => {
     qa('[data-layer]', qv).forEach((b) => b.setAttribute('aria-pressed', 'true'));
     demos.forEach((d) => d.layers?.([1, 1, 1, 1]));
   };
-  qv.addEventListener('vqv:fill', resetLayers);
+  // each demo's controls sit under it; only the open piece's show
+  const bars = qa('[data-bar]', qv);
+  qv.addEventListener('vqv:fill', (e) => { const slug = (e as CustomEvent<string>).detail; bars.forEach((b) => { b.hidden = b.dataset.bar !== slug; }); resetLayers(); });
   new MutationObserver(() => { if (qv.hidden) resetLayers(); }).observe(qv, { attributes: true, attributeFilter: ['hidden'] });
-  qv.addEventListener('click', (e) => {
+  qv.addEventListener('click', async (e) => {
     const t = e.target as HTMLElement;
+    const cp = t.closest<HTMLElement>('[data-q="copy"]');
+    if (cp) {
+      const slug = qv.dataset.piece;
+      if (!slug) return;
+      const ok = await copyText(`${location.origin}/vault/${slug}/`);
+      announceCopy(ok ? 'Link copied' : 'Could not copy link');
+      if (ok) qa<HTMLElement>('[data-q="copy"]', qv).forEach((b) => flashDone(b, 1600));
+      return;
+    }
     const sw = t.closest<HTMLElement>('[data-layer]');
     if (sw) {
       sw.setAttribute('aria-pressed', String(sw.getAttribute('aria-pressed') !== 'true'));
       const v = [1, 1, 1, 1];
       qa('[data-layer]', sw.parentElement!).forEach((b) => { v[Number(b.dataset.layer)] = b.getAttribute('aria-pressed') === 'true' ? 1 : 0; });
-      const slug = sw.closest<HTMLElement>('[data-doc]')!.dataset.doc!;
+      const slug = sw.closest<HTMLElement>('[data-bar]')!.dataset.bar!;
       demos.get(slug)?.layers?.(v);
       return;
     }
-    const go = t.closest<HTMLElement>('[data-dockgo]');
-    if (go && qd) { qd.takeOver(); qd.go(go.dataset.dockgo as 'pill' | 'bar' | 'panel'); return; }
-    const row = t.closest<HTMLElement>('[data-spring]');
-    if (row && t.closest('button')) pickSpring(row.dataset.spring!);
+    const sp = t.closest<HTMLElement>('[data-spring]');
+    if (sp) pickSpring(sp.dataset.spring!);
+  });
+  qv.addEventListener('keydown', (e) => {
+    const el = (e.target as HTMLElement).closest<HTMLElement>('[data-springs] [role=radio]');
+    if (!el) return;
+    const radios = [...el.parentElement!.querySelectorAll<HTMLElement>('[role=radio]')];
+    const i = radios.indexOf(el);
+    const to = ({ ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: radios.length - 1 } as Record<string, number>)[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    const next = radios[(to + radios.length) % radios.length];
+    next.focus(); next.click();
   });
   let springRaf = 0;
   function pickSpring(name: string) {
     const fig = qv.querySelector<HTMLElement>('[data-springs]');
-    const row = fig?.querySelector<HTMLElement>(`[data-spring="${name}"]`);
-    if (!fig || !row) return;
-    qa('[data-spring]', fig).forEach((r) => { const on = r === row; r.toggleAttribute('data-on', on); r.querySelector('button')!.setAttribute('aria-pressed', String(on)); });
-    const r = Number(row.dataset.r), z = Number(row.dataset.z), ms = Number(row.dataset.ms);
-    // the same closed form the dock samples into linear(): x is time over the settle, y the spring's progress
+    const btn = fig?.querySelector<HTMLButtonElement>(`[data-spring="${name}"]`);
+    if (!fig || !btn) return;
+    qa<HTMLButtonElement>('[data-spring]', fig).forEach((b) => {
+      const on = b === btn;
+      b.toggleAttribute('data-on', on);
+      b.setAttribute('aria-checked', String(on));
+      b.tabIndex = on ? 0 : -1;
+    });
+    const r = Number(btn.dataset.r), z = Number(btn.dataset.z), ms = Number(btn.dataset.ms);
+    const useEl = fig.querySelector<HTMLElement>('[data-dsp-use]');
+    const specEl = fig.querySelector<HTMLElement>('[data-dsp-spec]');
+    if (useEl) useEl.textContent = `${btn.dataset.use} · ${btn.dataset.note}`;
+    if (specEl) specEl.innerHTML = `<b>${r.toFixed(2)} s</b> response · <b>${z.toFixed(2)}</b> damping · <b>${ms} ms</b>`;
+    const midEl = fig.querySelector('[data-dsp-mid]');
+    const endEl = fig.querySelector('[data-dsp-end]');
+    if (midEl) midEl.textContent = `${Math.round(ms / 2)} ms`;
+    if (endEl) endEl.textContent = `${ms} ms`;
+    // the same closed form the dock samples into linear()
     const w0 = (2 * Math.PI) / r;
     const at = (s: number) => {
       if (z >= 1) return 1 - Math.exp(-w0 * s) * (1 + w0 * s);
       const wd = w0 * Math.sqrt(1 - z * z);
       return 1 - Math.exp(-z * w0 * s) * (Math.cos(wd * s) + ((z * w0) / wd) * Math.sin(wd * s));
     };
-    const X = (f: number) => f * 320, Y = (v: number) => 120 - v * 96;
+    const X0 = 28, XW = 440, Y0 = 112, YH = 84;
+    const X = (f: number) => X0 + f * XW, Y = (v: number) => Y0 - v * YH;
     let d = '';
     for (let i = 0; i <= 96; i++) { const f = i / 96; d += `${i ? 'L' : 'M'}${X(f).toFixed(1)} ${Y(at((f * ms) / 1000)).toFixed(1)}`; }
     fig.querySelector('.dsp-curve')!.setAttribute('d', d);
+    fig.querySelector('.dsp-area')!.setAttribute('d', `${d}L${(X0 + XW).toFixed(1)} ${Y0}L${X0} ${Y0}Z`);
     const dot = fig.querySelector('.dsp-dot')!;
     const put = (f: number) => { dot.setAttribute('cx', X(f).toFixed(1)); dot.setAttribute('cy', Y(at((f * ms) / 1000)).toFixed(1)); };
     cancelAnimationFrame(springRaf);
     if (reduced.matches) return put(1);
-    // the dot runs the curve in the spring's own time
     const t0 = performance.now();
     const run = (now: number) => { const f = Math.min(1, (now - t0) / ms); put(f); if (f < 1) springRaf = requestAnimationFrame(run); };
     springRaf = requestAnimationFrame(run);

@@ -245,6 +245,10 @@ function call(card: HTMLElement) {
 }
 
 export function stories() {
+  // the app's screens are drawn at 402px wide and scaled to the room they get
+  document.querySelectorAll<HTMLElement>('[data-fit]').forEach((el) => {
+    new ResizeObserver(([e]) => el.style.setProperty('--k', String(e.contentRect.width / 402))).observe(el);
+  });
   document.documentElement.classList.add('vy-js');
   document.querySelectorAll<HTMLElement>('[data-walk]').forEach(walk);
   document.querySelectorAll<HTMLElement>('[data-app]').forEach(app);

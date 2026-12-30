@@ -1,0 +1,189 @@
+---
+// PROTOTYPE (about lab) take 6 · stage: words on the left; on the right a sticky stage that swaps to the live piece
+// each part of the story talks about (the photo, the problem statement, one whyclub order, a quick look window, the
+// focus areas). below 1100 the stage goes away and its scenes sit inline as cards after their group. every scene
+// and the live photo render once: an inline script moves them into their phone slots before first paint
+import '../../../components/about/marks.css';
+import '../../../components/about/tags.css';
+import './v6.css';
+import Tags from '../../../components/about/Tags.astro';
+import { BRIEF, FOCUS, FULL, MARKS, ME, PEEKS, QUICK, WHYCLUB, type Section } from '../../../components/about/copy';
+
+// each group of the story and the scene its inline card (phones) carries
+const GROUPS = [
+  { id: 'start', label: 'About me', ids: ['start', 'vayu'], slot: 'brief' },
+  { id: 'whyclub', label: 'Building', ids: ['whyclub'], slot: 'order' },
+  { id: 'fontpreview', label: 'Small problems', ids: ['fontpreview'], slot: 'font' },
+  { id: 'interests', label: 'Interests', ids: ['interests'], slot: 'focus' },
+];
+
+const PHRASE = 'the problem statement itself';
+const phrase = (html: string) =>
+  html.replace(PHRASE, `<button type="button" class="ph" aria-controls="t6-brief">${PHRASE}</button>`);
+
+const sentences = (t: string) => t.split(/(?<=\.)\s+/);
+const sec = (id: string) => FULL.sections.find((s) => s.id === id) as Section;
+const groups = GROUPS.map((g) => ({
+  ...g,
+  title: sec(g.ids[0]).title || FULL.title,
+  parts: QUICK.paras.filter((p) => g.ids.includes(p.to)),
+}));
+
+const go = (key: string, text: string) =>
+  `<a class="lk" href="${PEEKS[key].href}" data-peek="${key}">${MARKS[key] || ''}<span class="lt">${text}</span></a>`;
+
+const FACES = [
+  { name: 'Allo', file: 'Allo.woff2', cls: 'f-allo' },
+  { name: 'Allo Display', file: 'Allo Display.woff2', cls: 'f-head' },
+  { name: 'Pixelify Sans', file: 'Pixelify Sans.woff2', cls: 'f-px' },
+];
+const PANGRAM = 'The quick brown fox jumps over the lazy dog';
+const o = WHYCLUB.order;
+const last = WHYCLUB.system.length - 1;
+---
+<div class="t6">
+  <div class="t6-wrap">
+    <header class="t6-head">
+      <div class="t6-id">
+        <h1>{ME.full}</h1>
+        <p class="t6-role">{ME.role}, {ME.place}</p>
+        <Tags class="t6-tags" label={false} />
+      </div>
+      <div class="t6-me" data-live data-pt-me>
+        <picture>
+          <source srcset={`${ME.live.poster}.avif`} type="image/avif" />
+          <img src={`${ME.live.poster}.webp`} width={ME.live.w} height={ME.live.h} alt={ME.live.alt} fetchpriority="high" decoding="async" />
+        </picture>
+        <video muted playsinline preload="none" aria-hidden="true" tabindex="-1">
+          <source src={`${ME.live.src}.webm`} type="video/webm" />
+          <source src={`${ME.live.src}.mp4`} type="video/mp4" />
+        </video>
+      </div>
+    </header>
+
+    <div class="t6-col">
+      <div class="t6-text">
+        {groups.map((g) => (
+          <div class="t6-grp" id={`t6-g-${g.id}`} data-group={g.id} tabindex="-1" role="region" aria-labelledby={`t6-h-${g.id}`}>
+            <h2 id={`t6-h-${g.id}`}>{sentences(g.title).map((t, i) => <>{i > 0 && ' '}<span class="t6-s">{t}</span></>)}</h2>
+            {g.parts.map((p) => {
+              const s = sec(p.to);
+              return (
+                <div class="t6-part" data-sec={p.to}>
+                  <div class="t6-lw">
+                    <div class="t6-lw-in"><p set:html={p.html} /></div>
+                  </div>
+                  <div class="t6-unf" id={`t6-u-${p.to}`} inert>
+                    <div class="t6-unf-in">
+                      <section class="t6-sec" id={`t6-s-${p.to}`} tabindex="-1" aria-label={s.title || g.title}>
+                        {s.blocks.map((b) => b.t === 'p' && <p set:html={phrase(b.html)} />)}
+                      </section>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+            <button type="button" class="t6-more" aria-expanded="false" aria-controls={g.parts.map((p) => `t6-u-${p.to}`).join(' ')}>
+              <span class="t6-more-t">Read more</span><span class="t6-disc" aria-hidden="true"><span class="t6-pm"></span></span>
+            </button>
+            <div class="t6-slot" data-slot={g.slot}></div>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <div class="t6-stage-col">
+      <div class="t6-sticky">
+        <div class="t6-stage" aria-label="What this part is about" role="region">
+          <div class="t6-scene t6-sc-brief" data-scene="brief" data-on>
+            <figure class="t6-brief" id="t6-brief">
+              <p class="t6-label">{BRIEF.label}</p>
+              <blockquote class="t6-q"><p>“{BRIEF.text}”</p></blockquote>
+              <figcaption class="t6-src">{BRIEF.source}</figcaption>
+            </figure>
+            <p class="t6-picked">{BRIEF.picked}</p>
+            <p class="t6-go" set:html={go('vayu', 'Explore Vayu')} />
+          </div>
+
+          <div class="t6-scene t6-sc-order" data-scene="order" inert aria-hidden="true">
+            <p class="t6-trk-head">Order {o.id} · {o.item}, {o.size}</p>
+            <ol class="t6-trk" aria-label="One order through what I built" data-keys>
+              {WHYCLUB.system.map((st, i) => (
+                <li data-last={i === last ? '' : undefined}>
+                  <button type="button" class="t6-step" aria-expanded="false" aria-controls={`t6-st-${st.key}`}>
+                    <span class="t6-dot" aria-hidden="true"></span>
+                    <span class="t6-st-l">{st.label}</span>
+                    {st.by && <span class="t6-by">{PEEKS[st.by].title}</span>}
+                  </button>
+                  <div class="t6-st-w" id={`t6-st-${st.key}`}>
+                    <div class="t6-st-in"><p>{st.line}</p></div>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <p class="t6-go" set:html={go('whyclub', 'Explore WhyClub')} />
+          </div>
+
+          <div class="t6-scene t6-sc-font" data-scene="font" inert aria-hidden="true">
+            <button type="button" class="t6-ql" data-keys aria-label={`Font preview, showing ${FACES[0].name}. Press to switch fonts.`}>
+              <span class="t6-ql-bar" aria-hidden="true">
+                <span class="t6-ql-dots"><i></i><i></i><i></i></span>
+                <span class="t6-ql-name">{FACES[0].file}</span>
+              </span>
+              <span class="t6-ql-body" aria-hidden="true">
+                {FACES.map((f, i) => (
+                  <span class={`t6-ql-face ${f.cls}`} data-on={i === 0 ? '' : undefined}>
+                    <span class="t6-ql-aa">Aa</span>
+                    <span class="t6-ql-line">{PANGRAM}</span>
+                  </span>
+                ))}
+              </span>
+            </button>
+            <p class="t6-sr" aria-live="polite"></p>
+            <p class="t6-note"><span class="t6-fine">Press Space to switch fonts.</span><span class="t6-touch">Tap the window to switch fonts.</span></p>
+            <p class="t6-go" set:html={go('font-preview', 'Explore Font Preview')} />
+          </div>
+
+          <div class="t6-scene t6-sc-focus" data-scene="focus" inert aria-hidden="true">
+            <p class="t6-note">Tap one to see it in the story.</p>
+            <ul class="t6-fx">
+              {FOCUS.map((f) => (
+                <li>
+                  <button type="button" class="t6-fx-b" data-tag={f.key} aria-pressed="false" style={`--c: var(--tg-${f.key})`}>
+                    <span class="t6-fx-dot" aria-hidden="true"></span><span class="t6-fx-t">{f.label}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        <nav class="t6-idx" aria-label="On this page">
+          <ol>
+            {GROUPS.map((g, i) => <li><a href={`#t6-g-${g.id}`} data-idx={g.id} aria-current={i === 0 ? 'true' : undefined}>{g.label}</a></li>)}
+          </ol>
+        </nav>
+      </div>
+    </div>
+  </div>
+</div>
+<script is:inline>
+  // below 1100 the scenes live in the column: move them before first paint so nothing jumps
+  (function () {
+    if (matchMedia('(min-width: 1100px)').matches) return;
+    var r = document.querySelector('.t6');
+    if (!r) return;
+    r.querySelectorAll('[data-slot]').forEach(function (s) {
+      var sc = r.querySelector('.t6-stage [data-scene="' + s.getAttribute('data-slot') + '"]');
+      if (!sc) return;
+      sc.inert = false;
+      sc.removeAttribute('aria-hidden');
+      s.appendChild(sc);
+    });
+  })();
+</script>
+
+<script>
+  import { mountStage6 } from './v6';
+  mountStage6();
+</script>

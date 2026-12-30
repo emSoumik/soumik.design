@@ -37,6 +37,7 @@ export function createWorld(N, X) {
   const G = createGL(canvas, { alpha: true, premultipliedAlpha: true, antialias: true });
   if (!G) throw new Error('[night] needs WebGL2');
   const gl = G.gl;
+  quality.probe(gl);
   // ways: how each is drawn (settle draws them so once, ahead). STITCH only runs during desktop drift, so compile on demand
   const SKY = G.program(G.FS_VS, SKY_FS, { ways: [['byte', 0]] }), GARD = G.program(G.FS_VS, GARD_FS, { ways: [['canvas', 'over']] });
   let STITCH = null;
@@ -252,7 +253,43 @@ export function createWorld(N, X) {
   // ---- where things are at T (px), and what the other parts read (cells, as before)
   const sunR = () => clamp(Math.min(W, H) * .045, 22, 46), moonR = () => clamp(Math.min(W, H) * (X.mobile ? .045 : .034), 15, 32);
   // a take may swell it near the hills with big (the low sun looks larger)
-  function sunAt(T) { return { x: W * (SUNX(T) - (X.mobile ? .1 : 0)), y: H * SUNY(T) * (X.mobile ? .88 : 1), r: sunR() * (1 + (X.take?.big || 0) * sstep(.25, .52, T)) }; }
+  const sunAt0 = T => ({ x: W * (SUNX(T) - (X.mobile ? .1 : 0)), y: H * SUNY(T) * (X.mobile ? .88 : 1), r: sunR() * (1 + (X.take?.big || 0) * sstep(.25, .52, T)) });
+  function sunAt(T) {
+    const b = sunAt0(T);
+    // the sundown wait (night-wait/sun.js) handed its sun over at f, still sinking at (vx, vy) px/s from t0 (the wall
+    // clock its own disc runs on). one sunset: the sun carries on along that line, and the night's path takes it over
+    // with a smooth max (down) and min (west), so it never stops, never climbs, never drifts east, and the night's
+    // descent grows out of the wait's slow sink instead of starting again
+    const f = X.sunFrom; if (!f || X.drift) return b;
+    // a night ready at once (no wait): the sun leaves the button and glides down onto its own path, joining it at T .5
+    // with the path's own pace (the last quarter blends into it). one cubic whose control points never climb; turned
+    // back, it goes the same way home into the button
+    if (f.btn) {
+      const T0 = f.T0 ??= T, TJ = .5;
+      if (T >= TJ) return b;
+      const q = clamp((T - T0) / (TJ - T0)), e = q * q * (2 - q); // from rest at the button, arriving with pace
+      const pj = sunAt0(TJ), pk = sunAt0(TJ - .03), tl = Math.hypot(pj.x - pk.x, pj.y - pk.y) || 1;
+      const p1 = { x: f.x - W * .12, y: f.y + H * (X.mobile ? .05 : .08) };
+      const p2 = { x: pj.x - (pj.x - pk.x) / tl * H * .16, y: Math.max(p1.y, pj.y - (pj.y - pk.y) / tl * H * .16) };
+      const w = 1 - e, c = { x: w ** 3 * f.x + 3 * w * w * e * p1.x + 3 * w * e * e * p2.x + e ** 3 * pj.x, y: w ** 3 * f.y + 3 * w * w * e * p1.y + 3 * w * e * e * p2.y + e ** 3 * pj.y };
+      const k = sstep(.75, 1, q);
+      return { x: lerp(c.x, b.x, k), y: lerp(c.y, b.y, k), r: lerp(f.r, b.r, sstep(0, .45, q)) };
+    }
+    // reduced motion hands over a still disc: it holds until the path comes down to it
+    if (f.t0 == null) return { x: Math.min(f.x, b.x), y: Math.max(f.y, b.y), r: lerp(f.r, b.r, sstep(.08, .45, T)) };
+    const el = Math.max(0, (performance.now() - (f.t0 ?? performance.now())) / 1e3);
+    const ec = Math.min(el, 3), ay = f.y + (f.vy || 0) * ec, ax = f.x + (f.vx || 0) * ec; // the carried sink stops once the night's path has it
+    const wy = H * .16, wx = W * .02;
+    const smax = (a, c, w) => (a + c + Math.hypot(a - c, w)) / 2, smin = (a, c, w) => (a + c - Math.hypot(a - c, w)) / 2;
+    // offsets so the blend equals the carried line exactly where it starts
+    if (f.dy == null) { f.dy = ay > b.y ? wy * wy / (4 * (ay - b.y)) : 0; f.dx = b.x > ax ? wx * wx / (4 * (b.x - ax)) : 0; }
+    // exactly on the carried line while the wait's disc dissolves into this one (scene.js sunTaken, s > 1.1), then
+    // the night's path takes over (both terms only ever add: down, west)
+    const g = sstep(1.3, 2.6, el);
+    const y = ay + g * Math.max(0, (f.dy ? smax(ay - f.dy, b.y, wy) : Math.max(ay, b.y)) - ay);
+    const x = ax - g * Math.max(0, ax - (f.dx ? smin(ax + f.dx, b.x, wx) : Math.min(ax, b.x)));
+    return { x, y, r: lerp(f.r, b.r, sstep(.08, .45, T)) };
+  }
   // the moon comes up from behind the right flank and eases to rest high, a little right of the middle (a take may time
   // it with moon: [from, to] seconds, and say at which light it shows with moonT: [from, to])
   function moonAt(s) {
@@ -325,7 +362,7 @@ export function createWorld(N, X) {
     // the day's garden hands over to its copy (the same pixels) before the first flower lets go
     garden.style.opacity = s * (X.take?.fall || 1) > .04 ? '0' : '1';
     quality.tick(X.dt);
-    // a clearing being planned for a comet or a meteor counts as the sky moving, reduced motion too
+    // a clearing opening for a falling star counts as the sky moving, reduced motion too
     const clr = (X.clear || []).map(g => (g.k ?? 1).toFixed(2)).join();
     const due = X.t - skyAt >= (tr.on ? SKY_TRAIN_MS : SKY_MS) && (!X.reduced || clr !== skyC);
     const stitch = stitching(X);
@@ -371,7 +408,7 @@ export function createWorld(N, X) {
       .f('u_far', ...pick('far', T)).f('u_near', ...pick('near', T)).f('u_fA', ...pick('fA', T)).f('u_fB', ...pick('fB', T))
       .f('u_cLit', ...pick('cLit', T)).f('u_cDark', ...pick('cDark', T)).f('u_cloudA', num('cloudA', T)).f('u_mist', num('mist', T))
       .f('u_hillA', 1).f('u_hillB', 1).f('u_stars', sstep(...(X.take?.starsT || [.6, .97]), T))
-      .f('u_sun', sun.x, sun.y, sun.r).f('u_sunA', sstep(.03, .16, T)).f('u_squash', 1 - .13 * sstep(.4, .6, T))
+      .f('u_sun', sun.x, sun.y, sun.r).f('u_sunA', X.sunFrom && !X.drift ? 1 : sstep(.03, .16, T)).f('u_squash', 1 - .13 * sstep(.4, .6, T))
       .f('u_sunCol', ...lerpC([1, .72, .34], [.97, .5, .2], sstep(.25, .58, T))).f('u_sunCore', ...lerpC([1, .96, .84], [1, .92, .72], sstep(.25, .58, T)))
       .f('u_sunLow', clamp(1 - (R1(sun.x / W) * H - sun.y) / (sun.r * 5))).f('u_sunRim', Math.abs(R1(sun.x / W) * H - sun.y) < sun.r * 3.5 && num('glowK', T) > 0 ? 1 : 0)
       .f('u_moon', moon.x, moon.y, moon.r).f('u_moonA', sstep(0, .08, moon.m) * sstep(...(X.take?.moonT || [.55, .7]), T)).f('u_moonCol', ...lerpC([1, .84, .62], [.95, .94, .89], sstep(.1, .7, moon.m)))

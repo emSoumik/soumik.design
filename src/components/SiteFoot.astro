@@ -210,7 +210,7 @@ const ext = (s: { label: string }) => s.label + ' (opens in a new tab)';
     filter: drop-shadow(0 1px 1px rgba(31, 29, 27, .04)) drop-shadow(0 6px 14px rgba(31, 29, 27, .06));
   }
   :root[data-theme="dark"] .c4-bg-wrap { filter: none; }
-  .c4-ring, .c4-bg { position: absolute; border-radius: 999px; clip-path: inset(0 var(--cut, 0px) round 999px); }
+  .c4-ring, .c4-bg { position: absolute; border-radius: 999px; clip-path: inset(0 var(--cr, 0px) 0 var(--cl, 0px) round 999px); }
   .c4-ring { inset: -1px; background: var(--f-ring); }
   .c4-bg { inset: 0; background: var(--f-surface); }
   /* a px past the ring on every side, so open it covers the ring too and no white fringe shows at its edge */

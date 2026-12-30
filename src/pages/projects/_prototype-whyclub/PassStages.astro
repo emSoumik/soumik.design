@@ -43,10 +43,10 @@ const notes = {
     ['barcode', 'Barcode', barcode],
   ],
 };
-interface Props { caption?: string }
-const { caption } = Astro.props;
+interface Props { caption?: string; contained?: boolean }
+const { caption, contained = false } = Astro.props;
 ---
-<figure class="ps" data-mode="m" data-layout="dots" data-src={`${P}index.html`} data-notes={JSON.stringify(notes)}>
+<figure class="ps" data-mode="m" data-layout="dots" data-contained={contained ? '' : undefined} data-src={`${P}index.html`} data-notes={JSON.stringify(notes)}>
   <div class="band">
     <div class="box">
       <div class="live"></div>
@@ -89,8 +89,10 @@ const { caption } = Astro.props;
 <style>
   .ps { --soft: #fff; --e: cubic-bezier(.23, 1, .32, 1); --e2: cubic-bezier(.32, .72, 0, 1);
     width: 100vw; margin-left: 50%; translate: -50% 0; overflow: clip; }
+  .ps[data-contained] { width: 100%; margin-left: 0; translate: none; }
   /* the plane is the colour the pass's notches are cut in, so the live pass has no visible edge */
   .band { background: var(--soft); border-block: 1px solid rgba(31, 29, 27, .1); padding: clamp(32px, 5vw, 64px) 0 clamp(24px, 3vw, 36px); }
+  .ps[data-contained] .band { border: 1px solid var(--line); border-radius: clamp(14px, 1.5vw, 20px); }
 
   .band { display: flex; flex-direction: column; }
   /* the box follows the pass's own height as scans arrive; the stage track sits right under it */
@@ -214,7 +216,7 @@ const { caption } = Astro.props;
       let lead = false;
       pad = phone ? 0 : PAD;
       if (phone) { fw = W; k = 1; }
-      else if (mode() === 'm') { fw = 392 + pad * 2; k = 1; lead = W >= 1000; }
+      else if (mode() === 'm') { fw = 392 + pad * 2; k = 1; lead = W >= 920; }
       else { fw = 1024 + pad * 2; lead = W >= 1400; k = Math.min(1, (lead ? W - 528 : W - 32) / 960); } // 960 = the wide pass's width inside its frame
       left = (W - fw * k) / 2;
       ps.dataset.layout = lead ? 'lead' : 'dots';

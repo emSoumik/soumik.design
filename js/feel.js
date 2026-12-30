@@ -686,6 +686,11 @@ export const feel = {
   // sound back on: a little hello
   hello() {
     sound((t) => [0, 2, 4].forEach((s, k) => tine(t + k * .07, deg(s + 2), .07, { dur: .8 })), 1);
+    haptic(8);
+  },
+  // a switch that makes its own sound (the night): only the fingertip tick
+  press() {
+    haptic(8);
   },
   // 0 = day, 1 = dusk: the mix darkens a little (a lowpass easing down to ~6 kHz) and the room opens a little
   mood(v) {

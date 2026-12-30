@@ -41,7 +41,6 @@ Scroll down and the garden hands over to the projects: WhyClub, Vayu and Font Pr
 | The projects | WhyClub: one line on what it is and who made it, a link to the full case study, then five screens in the order you shop, home playing in the middle. Vayu: the phone app looping through its three tabs in a device, the watch beside it. Font Preview: its Finder and Quick Look demo, looping. WhyClub's screens stand straight on the page, in the same row its case study opens on, so opening it carries them across; Vayu and Font Preview share a stage. Each has a link. In night mode the whole section turns pitch black. |
 | Case studies and the blog | Written in MDX at `/projects/` and `/blog/`, in the same paper, ink and type as the garden. The old `/work/` links redirect. Vayu and Font Preview are built by hand instead: Vayu's watch runs live in HTML with its walk drawn as a map and its film in a player with chapters, and Font Preview has a working Finder and Quick Look you can drive with the keyboard. |
 | The vault | `/vault/`: shaders, components and experiments, one canvas each, every one running live, with a fold that says how it works and why. |
-| The About card | Tap about me in the dock at the bottom (projects sits beside it) and the bee flies over and turns into the card. |
 | Night | The sun in the top bar sets the garden into a night valley: the valley develops out of the white page, the sun comes down and lingers on the hills before it sets, then an afterglow and the moon comes up (about 6 s). Then a train crossing the bridge, fireflies, light you plant with a tap. Its code is its own chunk, fetched on idle, and the night is built ahead on idle (its shaders compile in the background), so a press starts it in the next frame. Its music is a synthesized pad, so nothing to download. |
 
 The garden also looks after itself. Plant past 40 (24 on a phone) and, after a little while, the oldest flowers unpick one at a time, several seconds apart, until it's back to 40.
@@ -103,6 +102,9 @@ js/                     the home page's scripts, bundled by Astro as they are
   feel.js               sound design and haptics
   night/                night mode: index.js mounts it, scene.js tells the story, takes.js how the day turns, world.js draws the valley, sound.js and pad.js are its sound
   foot/                 the footer's behaviour (index.js), and the visit counter and its map card (counter/)
+  dock.js, dock/        the home dock: its highlight, the place you're in, the ride to the top
+  social/               the profile cards: a window on wide screens, the finder on phones
+  night-wait.js         what a slow night shows while it loads: the sundown, sometimes the last train (pick())
   icons.js              the line icons (socials, copy, arrows)
   garden/
     pixels.js           the pixel garden: planting, growing, the self-clearing loop
@@ -112,7 +114,6 @@ js/                     the home page's scripts, bundled by Astro as they are
     butterflies.js      the butterflies
     watercolour.js      the old watercolour garden
   companions/
-    about.js            the About card the bee morphs into
     mochi.js            mochi the cat (switched off for now)
   work/
     work.js             the projects section on the home page
@@ -163,8 +164,6 @@ Markdown images (`![alt](./shot.png)`) are optimised automatically. For more, th
 | To change | Edit |
 |---|---|
 | Email, socials, project links | `js/content.js` |
-| What the bee says on the About card (keep each fact short, it sits in a small bubble) | `FACTS` in `js/content.js` |
-| The About card text | `js/companions/about.js` |
 | Projects section copy | `js/work/work.js` |
 | The Vayu and Font Preview pages | `src/components/vayu/Vayu.astro`, `src/components/fontpreview/FontPreview.astro` (the demo's files, fonts and facts are in `fontpreview/data.ts`) |
 | A film's chapters | the `chapters` passed to `Player` (seconds and a name) |
@@ -181,6 +180,7 @@ Markdown images (`![alt](./shot.png)`) are optimised automatically. For more, th
 | How a case study opens from home and the projects list | `transition` in its frontmatter: `window`, `wake` or `type` (leave it out for a quiet fade). Mark the element it opens out of with `data-pt-src="<slug>"`. The transitions themselves are in `src/components/transitions/PageTransitions.astro`. |
 | How loud the night's music, nature and train are | `NAT` and `MIX` in `js/night/sound.js`, the track's `gain` in `js/night/music.js`, `LEVEL` in `js/night/train.js`, the pad's `peak` in `js/night/pad.js`. In dev the night shows a mixer to set them by ear (`t` sends a train). |
 | How the day turns into night (speed, how the valley comes in, how the day's flowers go) | `TAKE` in `js/night/takes.js`. |
+| Which flowers the night grows, their size, brightness and how many | `KIND`, `size()` and `cap()` in `js/night/blooms.js`; pixel size: `size` in `js/night/options.js`. |
 | Which train the night plays | `TAKE` in `js/night/train.js` (`crossing`, `tatan` or `glide`; the dev mixer switches them live) |
 | The visit counter | `js/foot/counter/days.js` (the line and its day bars) and `places.js` (the map card it opens). Data from `/api/visits` and `/api/visits/places` in `worker/index.ts`; it shows only while `/api/visits` answers. Dev mock: `?visits=views,visitors`. |
 | The night's music credit | `MUSIC_CREDIT` in `js/content.js`; the footer shows it only at night. |

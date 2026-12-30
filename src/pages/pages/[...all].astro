@@ -21,23 +21,15 @@ const pages = [
 
 const variants = [
   { href: '/?garden=ink', label: 'Home, watercolour garden', desc: 'The old garden, switched on with a query flag.' },
-  { href: '/#about', label: 'Home, about card open', desc: 'Opens the about card on load.' },
 ];
 
-// each lab page lists its takes as chips, so ten directions don't become ten rows
+// only the about lab remains
 const lab = [
   {
-    href: '/lab/whyclub/',
-    label: 'WhyClub overview',
-    desc: 'Five takes on the overview, then the case study.',
-    takes: [] as { href: string; label: string }[],
-  },
-  { href: '/lab/dock/', label: 'Dock', desc: 'Four takes on the live dock, stacked to compare.', takes: [] as { href: string; label: string }[] },
-  {
-    href: '/lab/case/',
-    label: 'WhyClub case study',
-    desc: 'Ten directions for the case study.',
-    takes: Array.from({ length: 10 }, (_, i) => ({ href: `/lab/case/?v=${i + 1}`, label: String(i + 1) })),
+    href: '/lab/about/',
+    label: 'About',
+    desc: 'Takes on the about page.',
+    takes: [1, 4, 5, 6].map((v) => ({ href: `/lab/about/${v}/`, label: String(v) })),
   },
   { href: '/blog/the-part-you-cant-screenshot/', label: 'After chat, I want an interface I can grab', desc: 'The essay on what comes after the chat box.', takes: [] as { href: string; label: string }[] },
 ];

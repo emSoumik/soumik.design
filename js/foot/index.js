@@ -148,7 +148,8 @@ export function mountFoot(root = document.querySelector('[data-sf]')) {
     const fit = () => {
       const W = m.offsetWidth, H = m.offsetHeight, open = !!m.dataset.open;
       const f = faces[open ? 'b' : 'a'];
-      bg.style.setProperty('--cut', `${Math.max(0, (W - f.offsetWidth) / 2)}px`);
+      bg.style.setProperty('--cl', `${Math.max(0, f.offsetLeft)}px`);
+      bg.style.setProperty('--cr', `${Math.max(0, W - f.offsetLeft - f.offsetWidth)}px`);
       if (!ink) return;
       const r = open
         ? { x: f.offsetLeft - 1, y: -1, w: f.offsetWidth + 2, h: H + 2 }
@@ -177,6 +178,7 @@ export function mountFoot(root = document.querySelector('[data-sf]')) {
     ro.observe(faces.a);
     ro.observe(faces.b);
     offs.push(() => ro.disconnect());
+    on(m, 'foot:fit', fit); // it moved or its faces line up another way, at the same size
     document.fonts?.ready.then(fit);
     fit();
     return { m, set, fit };
@@ -286,4 +288,13 @@ export function mountFoot(root = document.querySelector('[data-sf]')) {
     ios.forEach((io) => io.disconnect());
     offs.forEach((f) => f());
   };
+}
+
+// the lower half of the footer on the home page: the map (js/foot/takes/). it comes down as the footer nears, and the plain
+// footer stays if it can't. in dev it's there at once, on every page, with Meadow and Orbit to switch to
+const takes = () => import('./takes/index.js').then((m) => m.mountTakes()).catch((e) => console.warn('[foot]', e));
+if (import.meta.env.DEV) takes();
+else {
+  const foot = document.querySelector('.nav') && document.querySelector('[data-sf]');
+  if (foot && 'IntersectionObserver' in window) new IntersectionObserver((es, io) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); takes(); } }, { rootMargin: '1200px 0px' }).observe(foot);
 }

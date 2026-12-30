@@ -146,13 +146,15 @@ void main() {
 }`;
 
 // ---- out: bloom on, a gentle shoulder for the highlights, to sRGB with a dither under one step so the dark falloffs
-// never band. opaque on black, for the screen blend
+// never band. premultiplied: a body hides what's behind it by its own coverage, light alone only as much as a screen
+// blend would
 export const OUT_FS = `#version 300 es
 ${COMMON}
 in vec2 v_uv; out vec4 o;
 uniform sampler2D u_scene, u_bloom; uniform float u_bk, u_fade; uniform vec4 u_shade[4], u_shadeK;
 void main() {
-  vec3 c = texture(u_scene, v_uv).rgb + texture(u_bloom, v_uv).rgb * u_bk;
+  vec4 sc = texture(u_scene, v_uv);
+  vec3 c = sc.rgb + texture(u_bloom, v_uv).rgb * u_bk;
   float L = max(c.r, max(c.g, c.b)), k = .7;
   if (L > k) c *= (k + (1. - k) * (1. - exp(-(L - k) / (1. - k)))) / L;
   // the light keeps off the buttons: a soft-edged hollow round each box
@@ -163,9 +165,11 @@ void main() {
     sh = max(sh, u_shadeK[i] * (1. - smoothstep(-6. * u_dpr, 44. * u_dpr, d)));
   }
   c *= (1. - sh) * u_fade;
+  float cov = clamp(sc.a, 0., 1.) * (1. - sh) * u_fade;
   vec2 px = gl_FragCoord.xy;
   vec3 s = toSrgb(c) + (hash4(ivec2(px), 5u).y - .5) / 255.;
-  o = vec4(max(s, 0.), 1.);
+  s = clamp(s, 0., 1.);
+  o = vec4(s, max(cov, dot(s, vec3(1. / 3.))));
 }`;
 
 // ---- a butterfly made of light, after the reference: polar coordinates with the angle folded about the body (so
@@ -178,6 +182,7 @@ ${COMMON}
 in vec2 v_p; out vec4 o;
 uniform float u_time, u_seed, u_open, u_k, u_flare, u_grow, u_disp, u_lobe, u_rays, u_streak, u_reach;  // reach: the light's extent, in box halves
 uniform vec3 u_tint, u_ring; uniform vec4 u_fore, u_hind;
+uniform vec2 u_beat;  // a beat of light: how far out it has run, how strong (0: none, and nothing changes)
 uniform float u_lean, u_openH;  // ring: a touch [x, y, age 0..1] in the box (age 1: none); lean: the nearer side shows more; openH: the hind pair's own open amount
 float h3(ivec3 c) { return float(pcg(uint(c.x) + pcg(uint(c.y) * 7919u + pcg(uint(c.z) + 77u)))) * (1. / 4294967296.); }
 float vn3(vec3 p) {
@@ -214,6 +219,7 @@ void main() {
     float I = exp(-pow(d / R, 1.15) * 2.6) * (1. - u_rays * .55 + u_rays * 1.1 * fine * fine)
             + exp(-pow(dh / Rh, 1.15) * 2.6) * (1. - u_rays * .55 + u_rays * 1.1 * fineh * fineh);
     c[k] = I + .45 * exp(-d * d * 420.);
+    if (u_beat.y > 0.) c[k] += I * u_beat.y * (exp(-sq((r - u_beat.x - .06 * off) / .2)) + .3 * exp(-sq((r - u_beat.x * .5) / .24)));
     // a touch: a ring of light travelling across the wing (in unfolded wing space, so it folds with the wing),
     // split into colour like the rest, and only where the wing already carries light
     float ra = u_ring.z;
@@ -232,89 +238,96 @@ void main() {
   o = vec4(col * u_k * edge, 1.);
 }`;
 
-// ---- a meteor: a straight streak in its own px frame, x from the tail (0) to the head (u_len), y across. thin and
-// cold at the tail, warming to a tiny white head, so it reads as burning out from behind
-export const STREAK_FS = `#version 300 es
-${COMMON}
-in vec2 v_p; out vec4 o;
-uniform float u_len, u_w, u_k, u_head; uniform vec3 u_col, u_hot;
-${HOLE}
+// ---- falling stars, one instance each. a star hangs, lets go and runs down a way that bows a little; nothing is
+// carried between frames. every point of the line is lit by how long ago the head passed it: bright and fine just
+// behind, then a trail that widens, goes ragged and dissolves, so a whole sky of them draws in one call.
+// local space: x along the way from its start, y across it (down is negative); the way is y = -u_bend x²
+export const FALL_EASE = 1.25;
+export const FALL_VS = `#version 300 es
+precision highp float;
+layout(location = 0) in vec4 a_path;   // start x, y (css px), length, the second it appears
+layout(location = 1) in vec4 a_look;   // seconds it runs, core half-width px, brightness, warmth
+layout(location = 2) in vec4 a_life;   // seconds the trail stays, head glow radius px, seconds it hangs first, seed
+uniform vec2 u_view, u_dir; uniform float u_T, u_cut, u_bend;
+out vec2 v_p; out vec2 v_s;
+flat out vec4 v_look, v_life; flat out vec3 v_run;   // run: length, how far the head is, seconds since it appeared
 void main() {
-  vec2 p = v_p; float h = clamp(p.x / u_len, 0., 1.);
-  float d = length(vec2(max(-p.x, 0.) + max(p.x - u_len, 0.), p.y));
-  float w = u_w * mix(.3, 1., h);
-  // the halo gaussian, so it's gone well inside the quad
-  float core = exp(-d * d / (w * w)), halo = exp(-d * d / (w * w * 16.)) * .2;
-  vec2 hp = p - vec2(u_len, 0.);
-  float head = exp(-dot(hp, hp) / (u_w * u_w * 3.)) * u_head;
-  vec3 c = mix(u_col, u_hot, h * h * h) * (core + halo) * pow(h, 1.7) + u_hot * head * 1.6;
-  o = vec4(c * u_k * hole(), 1.);
+  float u = u_T - a_path.w, hang = a_life.z, L = a_path.z;
+  // not yet, long gone, or never to set out: nothing to draw
+  if (u < 0. || u > hang + a_look.x + a_life.x || a_path.w > u_cut) { gl_Position = vec4(2., 2., 0., 1.); return; }
+  float head = L * pow(clamp((u - hang) / a_look.x, 0., 1.), ${FALL_EASE.toFixed(3)});
+  float pad = max(3.1 * a_life.y, 9. * a_look.y + 6.), far = head + pad;
+  vec2 q = vec2(gl_VertexID & 1, (gl_VertexID >> 1) & 1);
+  v_p = vec2(mix(-pad, far, q.x), mix(-u_bend * far * far - pad, pad, q.y));
+  vec2 p = a_path.xy + u_dir * v_p.x + vec2(-u_dir.y, u_dir.x) * v_p.y;
+  v_s = p; v_look = a_look; v_life = a_life; v_run = vec3(L, head, u);
+  gl_Position = vec4(p.x / u_view.x * 2. - 1., 1. - p.y / u_view.y * 2., 0., 1.);
 }`;
 
-// ---- a shooting star, after meteor photographs: a hair-thin streak on a near-straight path (p0 → p1 → p2, screen
-// px), only the stretch from u_t0 (the tail) to u_t1 (the head) burning. thinnest and faintest at the tail, it runs
-// through the colours a real one shows: a faint rose at the tail, pale gold along the body, white touched with green
-// at the head (u_col: the tail, u_hot: the head), with a small soft head and no blob. u_w: core width, u_k: brightness
-export const METEOR_FS = `#version 300 es
+export const FALL_FS = `#version 300 es
 ${COMMON}
-${BEZ}
 ${HOLE}
 in vec2 v_p; out vec4 o;
-uniform vec2 u_p0, u_p1, u_p2; uniform float u_t0, u_t1, u_w, u_k, u_head; uniform vec3 u_col, u_hot;
+flat in vec4 v_look, v_life; flat in vec3 v_run;
+uniform float u_k, u_bend; uniform float u_ridge[33]; uniform vec3 u_moon;
+// the name's ivory and the moon's blue: the only two colours
+const vec3 IVORY = vec3(1., .9, .68), ICE = vec3(.84, .91, 1.), BLUE = vec3(.34, .53, 1.);
 void main() {
-  vec2 dt = bez(v_p, u_p0, u_p1, u_p2); float t = dt.y, d = dt.x;
-  float f = clamp((t - u_t0) / max(u_t1 - u_t0, 1e-4), 0., 1.);
-  float on = smoothstep(u_t0, u_t0 + (u_t1 - u_t0) * .6, t) * (1. - smoothstep(u_t1, u_t1 + .003, t));
-  float w = u_w * mix(.3, 1., f);
-  float core = exp(-d * d / (w * w)), halo = exp(-d * d / (w * w * 10.)) * .12;
-  vec3 gold = vec3(1., .8, .5);
-  vec3 col = f < .55 ? mix(u_col, gold, smoothstep(0., .55, f)) : mix(gold, u_hot, smoothstep(.55, 1., f));
-  vec2 hp = mix(mix(u_p0, u_p1, u_t1), mix(u_p1, u_p2, u_t1), u_t1) - v_p;
-  float head = exp(-dot(hp, hp) / (u_w * u_w * 1.8)) * u_head;
-  vec3 c = col * (core + halo) * on * pow(f, 1.6) + u_hot * head * .9;
-  o = vec4(c * u_k * hole(), 1.);
+  float px = 1. / u_dpr, x = v_p.x;
+  float L = v_run.x, head = v_run.y, u = v_run.z;
+  float dur = v_look.x, w = v_look.y, wake = v_life.x, R = v_life.y, hang = max(v_life.z, .15), seed = v_life.w;
+  float on = clamp(x, 0., head), f = on / L;
+  // seconds since the head passed here, and how old the trail is for its shape
+  float age = max(u - v_life.z - dur * pow(f, ${(1 / FALL_EASE).toFixed(4)}), 0.), a = min(age / wake, 1.);
+  float bow = v_p.y + u_bend * x * x;
+  // most of a quad is empty sky: leave it before any of the costly parts
+  if (abs(bow) > (abs(x - head) < 3.1 * R ? max(17. * w, 3.1 * R) : 17. * w)) { o = vec4(0.); return; }
+  // high winds pull an old trail out of true
+  float rag = (sin(x * .043 + seed * 37.) * .6 + sin(x * .019 + seed * 91.) * .4) * smoothstep(.02, .7, a) * w * 2.6;
+  float past = max(-x, 0.) + max(x - head, 0.);
+  float d = length(vec2(past, bow)), dw = length(vec2(past, bow - rag));
+  // a star's light along its own way: it kindles, burns fullest past the middle and thins to nothing
+  float burn = smoothstep(0., .22, f) * (1. - smoothstep(.55, 1., f));
+  // ---- the fresh line: a fine core in a tight sheath, narrowing as it cools
+  float tau = dur * .17 + .07, hot = exp(-age / tau);
+  float wr = w * (.38 + .62 * exp(-age / (tau * 1.8))), wd = max(wr, .7 * px);
+  float core = exp(-sq(d / wd)) * (wr / wd) * hot + exp(-sq(d / (w * 3.6))) * hot * .1;
+  // ---- the trail: a soft band that spreads and thins, with a fine grain in the big ones
+  float sw = w * (1.2 + 4.2 * sqrt(a)), stay = sq(1. - a) * smoothstep(0., tau * 1.5, age);
+  float trail = exp(-sq(dw / sw)) * stay * .11 * sqrt(w / sw * 2.) + exp(-sq(dw / max(w * .62, .65 * px))) * stay * .17;
+  vec2 cell = floor(vec2(x, v_p.y - rag) / 1.7);
+  float grain = R > 5. && a > .1 ? smoothstep(.9, 1., fract(sin(dot(cell, vec2(12.9898, 78.233)) + seed * 91.) * 43758.5453)) * exp(-sq(dw / (sw * .9)))
+    * sq(1. - a) * smoothstep(.1, .3, a) * smoothstep(5., 9., R) * (.65 + .35 * sin(u * 4. + x * .37)) : 0.;
+  // ---- the head: it swells where it hangs, then burns as it goes and is out before the line's end
+  float swell = smoothstep(0., hang, u), run = clamp((u - v_life.z) / dur, 0., 1.);
+  float alive = swell * (1. - smoothstep(.72, 1., run));
+  vec2 hp = vec2(x - head, v_p.y + u_bend * head * head);
+  float r = length(hp), pr = w * .95, pd = max(pr, .7 * px), gr = max(R * mix(.3, 1., swell), .5);
+  float point = exp(-sq(r / pd)) * (pr / pd) * 1.25 * alive;
+  float glow = (exp(-sq(r / (gr * .5))) * .3 + exp(-r / (gr * .75)) * .055 * (1. - smoothstep(1.6, 3.1, r / gr))) * alive;
+  vec3 lit = mix(ICE, IVORY, v_look.w);
+  vec3 col = mix(lit, BLUE, smoothstep(0., tau * 2.8, age));
+  // the brighter of line and point, never their sum, so the head doesn't stack into a blob
+  vec3 c = max(col * core * burn, mix(lit, vec3(1.), .55) * point) + mix(BLUE, lit, .22) * trail * burn
+    + mix(BLUE, ICE, .5) * grain * .2 * burn + lit * glow;
+  // it sets behind the hills, and dims round the moon
+  float i = clamp(v_s.x / u_view.x * 32., 0., 31.999); int k = int(i);
+  float ridge = mix(u_ridge[k], u_ridge[k + 1], fract(i));
+  float vis = (1. - smoothstep(ridge - 30., ridge + 2., v_s.y)) * smoothstep(u_moon.z * 1.1, u_moon.z * 2.6, length(v_s - u_moon.xy));
+  o = vec4(c * v_look.z * u_k * vis * hole(), 1.);
 }`;
 
-// ---- the comet: a long tail curving back from the head (p0) out through p1 to p2, from a hair at the head to u_wt
-// across at the end. white-hot by the head; further out it fans into soft parallel bands, the way the painted comets
-// split their light, but in gentle colours: ice blue on the inner side, pale aqua, white down the middle, champagne
-// gold, a dusty rose on the outer edge. combed into faint striae, a hot line down its middle near the head and a
-// little dust glinting in it. p: screen px
-export const COMET_FS = `#version 300 es
+// the river under a falling star: its light broken on the swells into short glints, spreading toward the bank
+export const GLINT_FS = `#version 300 es
 ${COMMON}
-${BEZ}
-${HOLE}
-in vec2 v_p; out vec4 o;
-uniform vec2 u_p0, u_p1, u_p2; uniform float u_wh, u_wt, u_core, u_k, u_time, u_spark, u_side, u_clip;
+in vec2 v_s; out vec4 o;
+uniform float u_time, u_k, u_x, u_yw, u_shore, u_w;
 void main() {
-  vec2 dt = bez(v_p, u_p0, u_p1, u_p2); float t = dt.y;
-  vec2 B = mix(mix(u_p0, u_p1, t), mix(u_p1, u_p2, t), t);
-  vec2 T = normalize(mix(u_p1 - u_p0, u_p2 - u_p1, t) + 1e-5), q = v_p - B;
-  float s = (T.x * q.y - T.y * q.x) * u_side, a = dot(q, T);
-  float w = mix(u_wh, u_wt, pow(t, .6));
-  // past either end, the light rounds off
-  float cap = exp(-a * a / (w * w * .6 + 4.));
-  float u = s / w;
-  float comb = noise(vec2(u * 4. + t * 1.2, t * 4. - u_time * .05)), fine = noise(vec2(u * 11., t * 9. + 2.));
-  float str = .5 + .62 * comb + .2 * fine;
-  float body = exp(-u * u * 1.25);
-  float env = pow(1. - t, 2.) * (.35 + .65 * smoothstep(0., .05, t)) * cap;
-  // the bands part as the tail widens: five soft stripes across it, each its own colour
-  float sp = mix(.2, 1., smoothstep(0., .45, t)), ws = 0.; vec3 cb = vec3(0);
-  for (int i = 0; i < 5; i++) {
-    float ui = (float(i) - 2.) * .4 * sp, gi = exp(-sq((u - ui) / .19));
-    vec3 ci = i == 0 ? vec3(.5, .68, 1.) : i == 1 ? vec3(.55, .95, .9) : i == 2 ? vec3(1., .97, .93) : i == 3 ? vec3(1., .82, .55) : vec3(1., .58, .66);
-    cb += mix(ci, vec3(1.), .3) * gi; ws += gi;
-  }
-  vec3 col = mix(vec3(1., .96, .9), cb / max(ws, 1e-3), smoothstep(.04, .3, t));
-  vec3 c = col * body * str * env * (.7 + .4 * min(ws, 1.)) * 1.1;
-  float cw = u_core * (1. + t * 4.);
-  c += vec3(1., .94, .82) * exp(-s * s / (cw * cw)) * exp(-t * 9.) * 1.6 * cap;
-  vec2 cell = floor(v_p / 5.);
-  vec4 h = hash4(ivec2(cell) + ivec2(8192), 9u);
-  float sd = length(v_p - (cell + .2 + .6 * h.xy) * 5.), tw = .5 + .5 * sin(u_time * (1. + 2. * h.w) + h.z * 60.);
-  c += vec3(1., .78, .5) * step(.9, h.z) * exp(-sd * sd / .7) * tw * exp(-u * u) * pow(1. - t, .8) * smoothstep(.03, .15, t) * cap * u_spark * 1.2;
-  c *= mix(.22, 1., smoothstep(u_clip - 30., u_clip + 10., v_p.y)) * hole();
-  o = vec4(c * u_k, 1.);
+  float dw = v_s.y - u_yw, depth = max(u_shore - u_yw, 1.);
+  float n = noise(vec2(v_s.x / 13. + sin(v_s.y * .7) * .6, v_s.y / 2.3 - u_time * 1.2)) * .68
+    + noise(vec2(v_s.x / 5., v_s.y / 1.4 + u_time * 1.8)) * .32;
+  float spread = u_w * (.55 + dw * .022);
+  float column = exp(-sq((v_s.x - u_x + (noise(vec2(v_s.y / 5., u_time * .9)) - .5) * spread) / spread));
+  float edge = smoothstep(0., 3., dw) * (1. - smoothstep(depth * .5, depth, dw));
+  o = vec4(mix(vec3(.6, .73, 1.), vec3(1., .9, .68), .25) * smoothstep(.55, .78, n) * column * edge * u_k, 1.);
 }`;
-

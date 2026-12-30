@@ -20,10 +20,12 @@ import { clamp } from './core.js';
 const CL = new Float32Array(12);
 export function skyUniforms(prog, c) {
   const { T, pick, num, X } = c;
-  // the paths comets and meteors are about to take (far.js plans them), so the clouds can part there
+  // the lanes the falling stars are about to take (far.js plans them), so the clouds can part there
   CL.fill(0);
   (X.clear || []).slice(0, 2).forEach((g, i) => { CL.set([g.ax, g.ay, g.bx, g.by], i * 4); CL[8 + i * 2] = g.r || 0; CL[9 + i * 2] = clamp(g.k ?? 1); });
   prog.f('u_clrA', CL[0], CL[1], CL[2], CL[3]).f('u_clrB', CL[4], CL[5], CL[6], CL[7]).f('u_clrK', CL[8], CL[9], CL[10], CL[11]);
+  // how far the sky has hushed for them, and the brightest star's head [x, y, k], whose light the clouds catch
+  prog.f('u_hush', X.hush || 0).f('u_star', ...(X.star || [0, 0, 0]));
   for (const k of ['pk3', 'pk2', 'flank', 'hill', 'mead', 'house', 'roof', 'win', 'water', 'mistC', 'bridge', 'wf', 'roseC']) prog.f('u_' + k, ...pick(k, T));
   prog.f('u_band', ...pick('band', T)).f('u_rng', ...pick('rng', T)).f('u_cRim', ...pick('cRim', T)).f('u_gTip', ...pick('gTip', T))
     .f('u_mob', X.mobile ? 1 : 0).f('u_rose', num('rose', T)).f('u_lake', num('lake', T)).f('u_high', num('high', T)).f('u_heap', num('heap', T)).f('u_wisp', num('wisp', T));
@@ -251,35 +253,72 @@ uniform vec3 u_sun, u_moon; uniform vec4 u_br;
 // the look's own, set in skyUniforms()
 uniform vec3 u_band, u_rng, u_cRim, u_gTip;
 uniform float u_high, u_heap, u_wisp, u_sunLow, u_sunRim;   // sunRim: the sun is near the skyline, so the crest takes a rim
-uniform vec4 u_clrA, u_clrB; uniform vec4 u_clrK;   // where a comet or meteor will cross: two segments, (r, k) for each
+uniform vec4 u_clrA, u_clrB; uniform vec4 u_clrK;   // where a star will fall: two segments, (r, k) for each
+uniform float u_hush; uniform vec3 u_star;          // the sky hushed for falling stars (0..1); a bright one's head, x y k
 ${NOISE}
 ${LINES}
 float vn1(float x, float s) { float i = floor(x), f = fract(x); return mix(h21(vec2(i, s)), h21(vec2(i + 1., s)), f * f * (3. - 2. * f)); }
 float fade_w(float a) { return smoothstep(0., .35, a); }
 vec3 graphite(vec3 c, float k) { return mix(c, c * vec3(.56, .55, .64), clamp(k, 0., 1.)); }
-// ---- the night sky: dust stars thick along a faint river of light, plainer stars, a few big coloured ones with glints
+// ---- the night sky, still and deep: pinpoints of very uneven brightness gathered in loose drifts along a faint river
+// of light, with empty dark between; a handful of clear stars and a few bright ones in a small round halo. most hold
+// perfectly still, one in five breathes slowly. bright ones come out first, the dust last
+vec3 deepSky(vec2 p, float px, float across);
 vec3 stars(vec2 p, float px) {
   vec3 acc = vec3(0);
   float across = dot(p / u_view.y - vec2(u_view.x / u_view.y * .62, .16), vec2(.5, .866));
-  float band = exp(-across * across / .022) * (.35 + .9 * (vn(p * .004 + 2.) * .65 + vn(p * .0081 + 19.) * .35));
+  float drift = smoothstep(.34, .7, vn(p * .004 + 2.) * .65 + vn(p * .0081 + 19.) * .35), dense = drift * drift;
+  float band = exp(-across * across / .022) * (.12 + .88 * drift);
   for (int L = 0; L < 4; L++) {
-    float cs = L == 0 ? 7. : L == 1 ? 17. : L == 2 ? 41. : 113.;
+    float cs = L == 0 ? 7. : L == 1 ? 17. : L == 2 ? 61. : mix(180., 130., u_mob);
     vec2 g = floor(p / cs);
-    float fl = float(L), h = h21(g + fl * 31.7), h2 = h21(g + 7.1 + fl), h3 = h21(g + 13.9 - fl), h4 = h21(g + 3.3 + fl * 5.);
-    if (h > (L == 0 ? .04 + .5 * band : L == 1 ? .26 + .25 * band : L == 2 ? .45 : .55)) continue;
-    vec2 at = (g + .15 + .7 * vec2(h2, h3)) * cs, d = p - at;
-    float b = L == 0 ? .12 + .22 * h4 : L == 1 ? .26 + .4 * h4 * h4 : L == 2 ? .5 + .4 * h4 : .8 + .4 * h4;
-    float show = smoothstep(h3 * .85, h3 * .85 + .12, u_stars);
-    float tw = .7 + .3 * sin(u_time * (.4 + 1.7 * h2) + h * 40.);
-    float r = max(L == 0 ? .32 : L == 1 ? .45 + .3 * h4 : L == 2 ? .7 + .5 * h4 : 1. + .8 * h4, px * .62);
-    float v = exp(-dot(d, d) / (r * r));
-    if (L >= 2) { vec2 a = abs(d); v += (exp(-a.x * .55) * exp(-a.y * a.y * 2.) + exp(-a.y * .55) * exp(-a.x * a.x * 2.)) * (L == 3 ? .22 : .08) * h4; }
-    // white most of all, then blue, gold, and now and then rose or violet, like the painted skies
-    vec3 tint = h2 < .14 ? vec3(1., .78, .55) : h2 < .52 ? vec3(1., .97, .92) : h2 < .8 ? vec3(.72, .84, 1.) : h2 < .91 ? vec3(1., .66, .86) : vec3(.8, .7, 1.);
-    acc += tint * v * b * show * tw;
+    float fl = float(L), h = h21(g + (L == 3 ? 126.1 : fl * 31.7));   // 126.1: a salt that spreads the bright ones, clear of the name
+    float th = L == 0 ? .02 + .26 * dense + .25 * band : L == 1 ? .015 + .18 * dense + .15 * band : L == 2 ? .05 + .09 * drift : .2;
+    if (h > th) continue;
+    float h2 = h21(g + 7.1 + fl), h3 = h21(g + 13.9 - fl), h4 = h21(g + 3.3 + fl * 5.), q = h4 * h4;
+    // a steep fall-off: most barely there, few clear
+    float b = L == 0 ? .1 + .5 * q * q : L == 1 ? .16 + .7 * q * q * h4 : L == 2 ? .34 + .46 * q : .9 + .35 * h4;
+    float r0 = L == 0 ? .5 : L == 1 ? .55 + .25 * q : L == 2 ? .75 + .35 * h4 : 1.15 + .45 * h4, r = max(r0, px * .62);
+    // jittered over the whole cell but for the star's own reach (R), so nothing is cut at an edge
+    float R = L == 3 ? 11. + 5. * h4 : r * (L == 0 ? 1.5 : 1.9);
+    vec2 d = p - (g * cs + R + (cs - 2. * R) * vec2(h2, h3));
+    float dd = dot(d, d), v = exp(-dd / (r * r));
+    if (L == 3) { float o = max(1. - dd / (R * R), 0.); v += o * o * o * o * .13; }
+    float s0 = (3. - fl) * .2 + .15 * fract(h3 * 7.), show = smoothstep(s0, s0 + .2, u_stars);
+    // periods of 4 to 9 s, shallow; the sky only redraws 12 times a second
+    float tw = fract(h2 * 29.) < .2 ? 1. - (L == 3 ? .3 : .2) * (.5 + .5 * sin(u_time * 6.2832 / (4. + 5. * fract(h4 * 23.)) + h2 * 40.)) : 1.;
+    // white to pale blue, about one in eight a faint gold
+    vec3 tint = fract(h3 * 17.3) < .125 ? vec3(1., .87, .64) : mix(vec3(.97, .98, 1.), vec3(.72, .83, 1.), fract(h2 * 13.7));
+    // the thresholds drift across a star, so one near its line fades rather than being cut
+    float in_ = L == 3 ? 1. : smoothstep(0., .02, th - h);
+    acc += tint * (v * b * show * tw * in_ * sq(r0 / r));   // dimmer where the pixel widens it
   }
-  return acc + vec3(.42, .55, .95) * band * .045 * smoothstep(.3, 1., u_stars);
+  acc *= 1. + .35 * u_hush;
+  acc += vec3(.42, .55, .95) * band * .034 * smoothstep(.4, 1., u_stars);
+  if (u_hush > 0.) acc += deepSky(p, px, across) * u_hush * smoothstep(.6, 1., u_stars);
+  return acc;
 }
+// ---- what the eye finds once the sky has hushed: the river of light itself, mottled and split by a dark lane, and a
+// dust of far finer stars, thickest along it
+vec3 deepSky(vec2 p, float px, float across) {
+  float wide = exp(-across * across / .034), m = 0., river = 0.;
+  if (wide > .02) {   // away from the river there's only the dust, and no noise to pay for
+    m = vn(p * .0105 + 31.) * .62 + vn(p * .027 + 7.) * .38;
+    float lane = 1. - .55 * exp(-sq((across + (vn(p * .006 + 3.) - .5) * .16) / .03));
+    river = wide * lane * smoothstep(.22, .82, m);
+  }
+  vec3 acc = mix(vec3(.3, .44, .9), vec3(.55, .66, .92), m) * river * .17;
+  vec2 g = floor(p / 4.5);
+  float h = h21(g + 53.7);
+  if (h < .026 + .2 * river) {
+    vec2 d = p - (g + .2 + .6 * vec2(h21(g + 11.3), h21(g + 29.9))) * 4.5;
+    float q = h21(g + 3.9), r = max(.55, px * .62);
+    acc += mix(vec3(.75, .84, 1.), vec3(1., .93, .8), step(.86, h21(g + 8.8))) * exp(-dot(d, d) / (r * r)) * (.12 + .5 * q * q) * sq(.55 / r);
+  }
+  return acc;
+}
+// the hush: the sky draws a deeper blue, most overhead, so what falls through it reads
+vec3 hushed(vec3 c, float t) { return c * mix(vec3(1), vec3(.55, .62, .8), u_hush * (1. - .65 * smoothstep(.15, 1., t))); }
 // ---- clouds, the way they're painted in the films: each cloud a heap of soft puffs summed into one field, so a
 // mass has one torn cotton outline; inside it the field's own contours trace the lumps, and every contour turned to
 // the light gets a thin bright rim and a lit plane fading in from it. that is the look: many lit edges inside the
@@ -325,7 +364,7 @@ float billow(vec2 p) {
   for (int i = 0; i < 4; i++) { s += a * abs(vn(p) * 2. - 1.); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 3.1; a *= .5; }
   return s / .9375;
 }
-// how much cloud may stay at p: thinned along the path a comet or meteor is about to take, softly, so the clouds
+// how much cloud may stay at p: thinned along the lane a star is about to fall down, softly, so the clouds
 // draw apart there instead of showing a hole
 float segD(vec2 p, vec4 s) { vec2 a = s.xy, d = s.zw - a; float h = clamp(dot(p - a, d) / max(dot(d, d), 1.), 0., 1.); return length(p - a - d * h); }
 float clearing(vec2 p) {
@@ -344,7 +383,7 @@ vec3 cloudLayer(vec2 p, float dx, float S, float asp, float seed, int kind, vec4
   float e = cenv(kind, q, E, p.x);
   if (e < .05) return vec3(0);
   vec2 w = q + warp * S * .45 * (vec2(vn(q / (S * 2.2) + seed), vn(q / (S * 2.2) + seed + 5.2)) - .5);
-  float em = (.12 + 1.1 * e) * smoothstep(.05, .2, e) * clearing(p);
+  float em = (.12 + 1.1 * e) * smoothstep(.05, .2, e) * clearing(p) * (1. - .34 * u_hush);
   if (em < .04) return vec3(0);
   puffGrid(w, S, asp, seed, grow, em);
   if (D_ < .06) return vec3(0);
@@ -372,10 +411,13 @@ vec3 cloudLayer(vec2 p, float dx, float S, float asp, float seed, int kind, vec4
 }
 // how near the sun a cloud is (0..1), set in main(): near it the edges facing it burn gold
 float SN_ = 0.;
+// and how near a falling star's head is (0..1)
+float SL_ = 0.;
 vec3 cloudCol(vec3 L, vec3 sky, float air, vec3 rimC) {
   vec3 cc = mix(u_cDark, u_cLit, smoothstep(.08, .92, L.y));
   cc = mix(cc, rimC, clamp(L.z, 0., 1.) * mix(.85, .55, u_lw));
   if (SN_ > .002) cc = 1. - (1. - cc) * exp(-u_sunCol * SN_ * (.2 + 1.4 * clamp(L.z, 0., 1.) + .4 * L.y));
+  if (SL_ > .002) cc = 1. - (1. - cc) * exp(-vec3(.5, .64, .95) * SL_ * (.12 + .8 * clamp(L.z, 0., 1.) + .2 * L.y));
   // thin parts let the sky through
   return mix(cc, sky, clamp(air + (1. - L.x) * .35, 0., 1.));
 }
@@ -433,7 +475,7 @@ vec3 skyGrad(vec2 p) {
   float H = u_view.y, hz = H * mix(.585, .515, u_mob), t = clamp(p.y / hz, 0., 1.);
   vec3 c = t < .55 ? mix(u_top, u_mid, smoothstep(0., 1., t / .55)) : mix(u_mid, u_hor, smoothstep(0., 1., (t - .55) / .45));
   c = mix(c, u_band, u_glowK * exp(-sq((t - .87) / .085)) * (.55 + .45 * exp(-abs(p.x - u_sun.x) / (u_view.x * .45))));
-  c = sunLight(c, p, 0.);
+  c = sunLight(hushed(c, t), p, 0.);
   c += u_moonCol * u_moonA * exp(-length(p - u_moon.xy) / (u_moon.z * 7.)) * .14;
   return c + rose(p);
 }
@@ -750,6 +792,7 @@ void main() {
   // the hot band low along the horizon at sunset, orange under rose, hottest toward the sun
   float sunSide = exp(-abs(p.x - u_sun.x) / (Wv * .45));
   c = mix(c, u_band, u_glowK * exp(-sq((t - .87) / .085)) * (.55 + .45 * sunSide));
+  c = hushed(c, t);
   if (u_stars > 0. && p.y < hz * .95) c += stars(p, px) * (1. - smoothstep(hz * .55, hz * .95, p.y)) * smoothstep(0., .3, u_stars);
   // the moon: a soft halo, then the disc with its seas, warm while it's low
   vec2 dm = p - u_moon.xy; float dmo = length(dm), MR = u_moon.z;
@@ -776,6 +819,7 @@ void main() {
   vec2 lp = mix(u_sun.xy, u_moon.xy, u_lw);
   vec3 rimC = u_cRim;
   SN_ = u_glowK > 0. ? u_sunA * u_glowK * exp(-length(p - u_sun.xy) / (SR * 5.)) : 0.;
+  SL_ = u_star.z > 0. ? u_star.z * exp(-sq(length(p - u_star.xy) / (H * .3))) : 0.;
   if (u_cloudA > 0.) {
     float ck = clamp(Wv / H, .5, 1.), sc = H * ck, fade = smoothstep(0., .35, u_cloudA);
     // high: rows of small flat cloudlets in the evening that loosen into bigger torn scraps by night
