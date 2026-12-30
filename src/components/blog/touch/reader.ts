@@ -47,6 +47,8 @@ function lay(p: Place) {
   path = p === 'thread' ? [{ s: 0, x: lx, y: y(0) }, ...marks.map((s, i) => ({ s, x: lx, y: y(i) })), { s: end, x: lx, y: y(n - 1) }] : [{ s: 0, x: o.x, y: o.y }, { s: end, x: o.x, y: o.y - end }];
   ball.style.transform = `scale(${p === 'thread' ? .5 : o.d / 24})`;
   anims.forEach((x) => x.cancel()); anims = [];
+  // where it is without the timeline, which only starts with the page's second frame
+  const now0 = at(scrollY); dot.style.transform = `translate3d(${now0.x}px, ${now0.y}px, 0)`;
   if ('ScrollTimeline' in window) try {
     const timeline = new (window as any).ScrollTimeline({ source: html });
     anims.push(dot.animate(path.map((q) => ({ offset: q.s / end, transform: `translate3d(${q.x}px, ${q.y}px, 0)` })), { fill: 'both', timeline, rangeStart: '0px', rangeEnd: `${end}px` } as any));
@@ -181,6 +183,8 @@ marked();
 // ---- measured again whenever the layout changes: width, text size, a late font, an opened note
 let q = 0;
 const again = () => { cancelAnimationFrame(q); q = requestAnimationFrame(() => { level(); measure(); }); };
+// and once right now: a page readied in the background gets no frames, and the button has to be in place on its first one
+level(); measure();
 new ResizeObserver(again).observe($('.tc'));
 addEventListener('resize', again);
 document.fonts?.ready.then(again);

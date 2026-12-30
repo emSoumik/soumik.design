@@ -30,8 +30,9 @@
 <link rel="preload" href="assets/lora_regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
 <script>if(!matchMedia('(prefers-reduced-motion: reduce)').matches){var h=document.documentElement;h.classList.add('motion');setTimeout(function(){window.READER_ON||h.classList.remove('motion')},6000)}</script>
+<script src="/trip.js"></script>
 <script src="config.js" defer></script>
-<script src="page.js" defer></script>
+<script src="page.js" defer blocking="render"></script>
 </head>
 <body>
 <a class="skip" href="#note">Skip to the note</a>
@@ -52,7 +53,7 @@
       <div class="sheet b"><picture><source type="image/avif" srcset="assets/calm/button-520.avif 520w, assets/calm/button-880.avif 880w" sizes="(max-width:700px) 46vw, 340px"><img src="assets/calm/button-520.webp" srcset="assets/calm/button-520.webp 520w, assets/calm/button-880.webp 880w" sizes="(max-width:700px) 46vw, 340px" width="720" height="920" alt="A blog page titled The weight of a button, with huge black type and an orange key." decoding="async"></picture></div>
       <div class="sheet c"><picture><source type="image/avif" srcset="assets/calm/letter-520.avif 520w, assets/calm/letter-880.avif 880w" sizes="(max-width:700px) 46vw, 340px"><img src="assets/calm/letter-520.webp" srcset="assets/calm/letter-520.webp 520w, assets/calm/letter-880.webp 880w" sizes="(max-width:700px) 46vw, 340px" width="720" height="920" alt="A blog page showing a very large red lowercase g." decoding="async" loading="lazy"></picture></div>
       <div class="sheet d"><picture><source type="image/avif" srcset="assets/calm/dunes-520.avif 520w, assets/calm/dunes-880.avif 880w" sizes="(max-width:700px) 46vw, 340px"><img src="assets/calm/dunes-520.webp" srcset="assets/calm/dunes-520.webp 520w, assets/calm/dunes-880.webp 880w" sizes="(max-width:700px) 46vw, 340px" width="720" height="920" alt="A blog page titled Walking with the dunes, with a photograph of sand." decoding="async" loading="lazy"></picture></div>
-      <div class="phone">
+      <div class="phone" data-pt-hero="reader" data-pt-out="90">
         <div class="screen">
           <div class="strip"><picture><source type="image/avif" srcset="assets/calm/strip-540.avif 540w, assets/calm/strip-780.avif 780w" sizes="(max-width:700px) 74vw, 320px"><img src="assets/calm/strip-540.webp" srcset="assets/calm/strip-540.webp 540w, assets/calm/strip-780.webp 780w" sizes="(max-width:700px) 74vw, 320px" width="390" height="1490" alt="Reader’s home screen: a story about an architect leads, with more from other blogs below it." decoding="async"></picture></div>
           <div class="bar" aria-hidden="true"><picture><source type="image/avif" srcset="assets/calm/bar-540.avif 540w, assets/calm/bar-780.avif 780w" sizes="(max-width:700px) 74vw, 320px"><img src="assets/calm/bar-540.webp" srcset="assets/calm/bar-540.webp 540w, assets/calm/bar-780.webp 780w" sizes="(max-width:700px) 74vw, 320px" width="390" height="110" alt="" decoding="async"></picture></div>

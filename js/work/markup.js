@@ -101,7 +101,7 @@ export function workHtml({ cases = [], standalone = false, tiny: t = {} } = {}) 
           </p>
         </header>
         <figure class="wk-fig" data-wk-r style="--d:.08s">
-          <div class="wk-stage wk-st-fp wk-st-flat" data-pt-src="vayu">${clip(V('vy-walk'), VY_ALT, { poster: V('vy-walk-poster'), cls: 'wk-day' })}${clip(V('vy-walk-night'), '', { poster: V('vy-walk-night-poster'), cls: 'wk-night' })}</div>
+          <div class="wk-stage wk-st-fp wk-st-flat" data-pt-src="vayu" data-pt-film data-pt-at=".3722,.0689,.2556" data-pt-cut="2.08,.167">${clip(V('vy-walk'), VY_ALT, { poster: V('vy-walk-poster'), cls: 'wk-day' })}${clip(V('vy-walk-night'), '', { poster: V('vy-walk-night-poster'), cls: 'wk-night' })}</div>
           <div class="vyf-slot" aria-hidden="true"></div>
         </figure>
       </article>
@@ -115,7 +115,7 @@ export function workHtml({ cases = [], standalone = false, tiny: t = {} } = {}) 
           </p>
         </header>
         <figure class="wk-fig" data-wk-r style="--d:.08s">
-          <div class="wk-stage wk-st-fp wk-st-flat">${clip(R('reader-film'), RD_ALT, { poster: R('reader-film-poster'), cls: 'wk-day' })}${clip(R('reader-film-night'), '', { poster: R('reader-film-night-poster'), cls: 'wk-night' })}</div>
+          <div class="wk-stage wk-st-fp wk-st-flat" data-pt-src="reader" data-pt-at=".3042,.1733,.3917" data-pt-cut="2.08,.165">${clip(R('reader-film'), RD_ALT, { poster: R('reader-film-poster'), cls: 'wk-day' })}${clip(R('reader-film-night'), '', { poster: R('reader-film-night-poster'), cls: 'wk-night' })}</div>
         </figure>
       </article>
 
@@ -129,7 +129,7 @@ export function workHtml({ cases = [], standalone = false, tiny: t = {} } = {}) 
           </p>
         </header>
         <figure class="wk-fig" data-wk-r style="--d:.08s">
-          <div class="wk-stage wk-st-fp wk-st-flat" data-pt-src="font-preview">${clip(F('fp-film'), FP_ALT, { poster: F('fp-film-poster'), cls: 'wk-day' })}${clip(F('fp-film-night'), '', { poster: F('fp-film-night-poster'), cls: 'wk-night' })}</div>
+          <div class="wk-stage wk-st-fp wk-st-flat" data-pt-src="font-preview" data-pt-at=".1924,.1744,.6146" data-pt-cut=".642,.022">${clip(F('fp-film'), FP_ALT, { poster: F('fp-film-poster'), cls: 'wk-day' })}${clip(F('fp-film-night'), '', { poster: F('fp-film-night-poster'), cls: 'wk-night' })}</div>
         </figure>
       </article>
 

@@ -45,8 +45,9 @@ const refs = data.refs.filter((id) => REFS[id]);
       <p class="bp-lede">{data.description}</p>
     </header>
     {data.cover
-      ? <div class="cover"><Picture src={data.cover} alt={data.coverAlt ?? ''} widths={[720, data.cover.width]} sizes="(min-width: 1140px) 1080px, calc(100vw - 32px)" formats={['avif']} fallbackFormat="webp" loading="eager" /></div>
+      ? <div class="cover" data-pt-hero={entry.id}><Picture src={data.cover} alt={data.coverAlt ?? ''} widths={[720, data.cover.width]} sizes="(min-width: 1140px) 1080px, calc(100vw - 32px)" formats={['avif']} fallbackFormat="webp" loading="eager" /></div>
       : <PostHeader kind={data.header ?? 'garden'} slug={entry.id} />}
+    <i id="pt-ready" hidden></i>
     <div class="prose">
       <Content components={components} />
     </div>

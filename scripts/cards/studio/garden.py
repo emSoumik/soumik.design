@@ -7,16 +7,23 @@ HEAD = ['.....P.P.....', '...P.PPP.P...', '..PPPpppPPP..', '.PPPpCCcpPPP.', '..P
 STEM = ['......g......', '......g......', '..LL..g......', '..dLL.g..LL..', '...dLLg.LLd..', '.....dgLLd...', '......g......']
 PAL = {'P': '#ffc52e', 'p': '#ee9a12', 'm': '#a9713a', 'C': '#80501f', 'c': '#5f3615', 'g': '#1f7a37', 'L': '#35a64b', 'd': '#146029'}
 
-def build(L, scale, samples):
-    L.scene(samples=samples, scale=scale, transparent=False, world=0.42)
-    L.key(power=4200, size=4.0, pos=(-16, 11, 10))
+def build(L, scale, samples, cover=False):
+    s = L.scene(samples=samples, scale=scale, transparent=False, world=0.42)
+    cx, cy, wide, tall = 0, 0, 12.6, 6.9
+    if cover:  # the blog's cover (cover.py): no words, 4:3, the flower in the middle with room to be cropped
+        mid = L.at(882, 332); cx, cy, wide, tall = mid.x, mid.y, 11.6, 8.8
+        s.render.resolution_y = int(1800 * scale)
+        s.camera.location = (cx, cy, 10.67 * 135 / 36)
+        L.area((cx - 16, cy + 11, 10), 4200, 4.0, target=(cx, cy, 0))
+    else:
+        L.key(power=4200, size=4.0, pos=(-16, 11, 10))
     random.seed(4)
 
     # linen: warp and weft, each thread its own thickness, going over and under
     linen = [L.mat('l%d' % i, L.rgb(c), rough=0.85, Sheen_Weight=0.4) for i, c in enumerate(['#f3f2ef', '#f7f6f3', '#efeeea', '#f5f4f1'])]
     pitch = 0.062
     for axis in (0, 1):
-        span, run = (12.6, 6.9) if axis == 0 else (6.9, 12.6)
+        span, run = (wide, tall) if axis == 0 else (tall, wide)
         n, m = int(span / pitch), int(run / pitch) + 1
         for i in range(n):
             a = -span / 2 + i * pitch
@@ -27,9 +34,9 @@ def build(L, scale, samples):
                 slub = .006 * math.sin(k * .09 + i * 1.7) + .004 * math.sin(k * .23 + i)
                 z = -0.07 + 0.016 * (1 if (i + k + axis) % 2 else -1)
                 j = a + random.uniform(-.006, .006) + slub
-                pts.append((j, b, z) if axis == 0 else (b, j, z))
+                pts.append((cx + j, cy + b, z) if axis == 0 else (cx + b, cy + j, z))
             L.curve(pts, pitch * 0.53 * fat, random.choice(linen), res=2, taper=lambda t: 1 + random.uniform(-.14, .14))
-    L.mesh('back', [(-7, -4, -.10), (7, -4, -.10), (7, 4, -.10), (-7, 4, -.10)], [(0, 1, 2, 3)], m=linen[2], smooth=False)
+    L.mesh('back', [(cx + x, cy + y, -.10) for x, y in ((-7, -5), (7, -5), (7, 5), (-7, 5))], [(0, 1, 2, 3)], m=linen[2], smooth=False)
 
     silk = {}
     def thread(k, shade):

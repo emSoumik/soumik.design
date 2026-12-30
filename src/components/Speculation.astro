@@ -4,8 +4,18 @@
 // for a project once its link has been on screen a moment and for the rest at the press; on 2g or data saver nothing.
 // safari/firefox fall back to hover/visible html fetch
 const REDIRECTS = ['/work', '/work/*'];
+// a post or a project is readied the moment its link is pointed at (on a phone, when it comes to rest on screen), so the press
+// has nothing to wait for; the rest a beat later
 const rules = JSON.stringify({
   prerender: [{
+    source: 'document',
+    where: { and: [
+      { href_matches: ['/blog/*', '/projects/*'] },
+      { not: { href_matches: REDIRECTS } },
+      { not: { selector_matches: '[rel~=nofollow], [target], [download], [href^="#"]' } },
+    ] },
+    eagerness: 'eager',
+  }, {
     source: 'document',
     where: { and: [
       { href_matches: '/*' },

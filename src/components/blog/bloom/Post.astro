@@ -20,14 +20,15 @@ const [wide, tall] = await Promise.all([lqip(`${B}.webp`, 24), lqip(`${B}-p.webp
   <Fragment slot="head"><script is:inline>document.documentElement.dataset.theme = 'dark';</script></Fragment>
   <article class="bl">
     <header class="bl-top" data-bloom="iris">
-      <div class="bl-sheet" data-wait style={`--wide:url(${wide});--tall:url(${tall});--sheen:rgba(255,255,255,.07)`}>
+      <div class="bl-sheet" data-pt-hero="why-my-portfolio-is-a-garden" data-wait style={`--wide:url(${wide});--tall:url(${tall});--sheen:rgba(255,255,255,.07)`}>
         <picture><source media="(max-aspect-ratio: 66/100)" type="image/avif" srcset={`${B}-p.avif`} /><source media="(max-aspect-ratio: 66/100)" srcset={`${B}-p.webp`} /><source type="image/avif" srcset={`${B}.avif`} /><img src={`${B}.webp`} alt="" width="2750" height="1375" fetchpriority="high" /></picture>
         <canvas aria-hidden="true"></canvas>
       </div>
-      <h1>{data.title}</h1>
-      <p class="bl-by"><img src="/assets/brand/avatar.webp" alt="" width="32" height="32" /><b>Soumik Halder</b><time datetime={iso(data.date)}>{day(data.date)}</time><span>{minutes} min read</span>{data.draft && <span>Draft</span>}</p>
-      <button type="button" class="bl-turn">Tap for another flower</button>
+      <h1 data-pt-word>{data.title}</h1>
+      <p class="bl-by" data-pt-word><img src="/assets/brand/avatar.webp" alt="" width="32" height="32" /><b>Soumik Halder</b><time datetime={iso(data.date)}>{day(data.date)}</time><span>{minutes} min read</span>{data.draft && <span>Draft</span>}</p>
+      <button type="button" class="bl-turn" data-pt-word>Tap for another flower</button>
     </header>
+    <i id="pt-ready" hidden></i>
     <div class="bl-story"><slot /></div>
     {next && <a class="bl-next" href={`/blog/${next.id}/`}><span>Read next</span><b>{next.data.title}</b></a>}
   </article>

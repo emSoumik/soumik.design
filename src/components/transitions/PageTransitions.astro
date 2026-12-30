@@ -1,16 +1,16 @@
 ---
 // page transitions between documents (cross-document view transitions). each kind of trip has its own:
-//   seam    home <-> blog, blog <-> post: the garden's stitched border runs down the screen and stitches the new page
+//   seam    home <-> blog: the garden's stitched border runs down the screen and stitches the new page
 //           in above it; going back towards the garden it runs up and unpicks the page
 //   window  a case study opens out of its live product, like an app opening, and closes back into it
 //   lineup  window's take when both pages show the same row of screens (data-pt-lineup="<slug>", each screen data-at,
 //           each name data-pt-nm): the screens and their names slide across as themselves, the rest rises in under them
-//   wake    a watch taps twice, its black screen grows to fill the view, then the page wakes out of it
-//   type    the page zooms out of a quick look window like pressing space
+//   carry   the picture pressed becomes the picture on the page it opens, and goes back into the card on the way out: the posts,
+//           vayu, font preview and reader. the thing in the picture is lined up on both pages (carry.js, where the attributes are)
 //   quiet   everything else: the page fades and rises 8px
-// on every trip but the wake the dock carries across: it moves and crossfades between the two pages' docks (a settled dock
+// on every trip the dock carries across: it moves and crossfades between the two pages' docks (a settled dock
 // opens into the pill), stays above the seam, and its current-page dot slides to the new segment
-// a case study picks window, wake or type with `transition` in its frontmatter; the element it opens out of carries
+// a case study picks window or carry with `transition` in its frontmatter; the element it opens out of carries
 // data-pt-src="<slug>" (home: js/work/work.js, the projects list: pages/projects/index.astro).
 // browsers without cross-document view transitions just navigate. reduced motion gets a 120ms crossfade.
 // this renders in <head> so the pagereveal listener is in place before the first frame. the css lives in transitions.css:
@@ -18,12 +18,15 @@
 import { published } from '../../lib/content';
 import { minJs } from '../../lib/minify';
 import transitionsHref from './transitions.css?url';
+import carryJs from './carry.js?raw';
 
 const kinds = Object.fromEntries((await published('work')).flatMap((e) => (e.data.transition ? [[e.id, e.data.transition]] : [])));
+kinds.reader = 'carry';   // plain html in public/, with its own half of the trip (pages/trip.js.ts)
 const slug = /^\/projects\/([^/]+)\/?$/.exec(Astro.url.pathname)?.[1];
 const expect = slug && kinds[slug] === 'window';
 const raw = String.raw`
 (function (KINDS, CSS_HREF) {
+  ${carryJs}
   var root = document.documentElement;
   var KEY = 'pt.trip';
   var ptSame = false;
@@ -47,7 +50,7 @@ const raw = String.raw`
     var n = JSON.parse(sessionStorage.getItem(KEY) || 'null');
     if (n && n.to === path(location.href) && Date.now() - n.t < 5000) {
       var nt = performance.getEntriesByType('navigation')[0], whole = nt && nt.type === 'back_forward' || isAbout(n.to);
-      document.write('<link rel="expect" href="#' + (whole && n.to !== '/' ? 'pt-end' : 'pt-dock') + '" blocking="render">');
+      document.write('<link rel="expect" href="#' + (whole && n.to !== '/' ? 'pt-end' : n.pic ? 'pt-ready' : 'pt-dock') + '" blocking="render">');
     }
   } catch (err) {}
   var settle;
@@ -64,6 +67,7 @@ const raw = String.raw`
   function slugOf(p) { var m = /^\/projects\/([^/]+)\/$/.exec(p || ''); return m ? m[1] : null; }
   function depth(p) { return p === '/' ? 0 : p === '/blog/' ? 1 : 2; }
   function inGarden(p) { return p === '/' || p.indexOf('/blog/') === 0; }
+  function postOf(p) { var m = /^\/blog\/([^/]+)\/$/.exec(p || ''); return m ? m[1] : null; }
   function isList(p) { return p === '/' || p === '/projects/'; }
 
   // which transition a trip gets, worked out the same way on both pages
@@ -72,8 +76,10 @@ const raw = String.raw`
     if (!from || !to || from === to) return { kind: 'quiet' };
     if ((s = slugOf(to)) && isList(from) && KINDS[s]) return { kind: KINDS[s], dir: 'open', slug: s };
     if ((s = slugOf(from)) && isList(to) && KINDS[s]) return { kind: KINDS[s], dir: 'close', slug: s };
+    if ((s = postOf(to)) && from === '/blog/') return { kind: 'carry', dir: 'open', slug: s };
+    if ((s = postOf(from)) && to === '/blog/') return { kind: 'carry', dir: 'close', slug: s };
     if (isAbout(to) !== isAbout(from)) return { kind: 'me', dir: isAbout(to) ? 'open' : 'close' };
-    if (inGarden(from) && inGarden(to)) return { kind: 'seam', dir: depth(to) >= depth(from) ? 'down' : 'up' };
+    if (inGarden(from) && inGarden(to) && !(postOf(from) && postOf(to))) return { kind: 'seam', dir: depth(to) >= depth(from) ? 'down' : 'up' };
     return { kind: 'quiet' };
   }
 
@@ -115,7 +121,6 @@ const raw = String.raw`
 
   // the dock (home's .nav, the reading pages' .rdock) and its dot. a settled dock's dot is as faint as the rest, so it stays put
   function dock(t) {
-    if (t.kind === 'wake') return; // the watch's black screen fills the view; nothing floats over it
     name(document.getElementById('pt-dock'), 'pt-mast');
     if (!root.classList.contains('rd-quiet')) name(document.querySelector('.rd-dot'), 'pt-dot');
   }
@@ -136,7 +141,7 @@ const raw = String.raw`
     named = []; added = [];
     root.classList.remove('pt-leaving');
     ['pt', 'ptDir', 'ptMast'].forEach(function (k) { delete root.dataset[k]; });
-    ['--pt-t', '--pt-r', '--pt-b', '--pt-l', '--pt-rad', '--pt-x', '--pt-y', '--pt-s', '--pt-cx', '--pt-cy', '--pt-cs', '--pt-ix', '--pt-iy', '--pt-irad', '--pt-paper'].forEach(function (p) { root.style.removeProperty(p); });
+    ['--pt-t', '--pt-r', '--pt-b', '--pt-l', '--pt-rad', '--pt-cx', '--pt-cy', '--pt-cs', '--pt-ix', '--pt-iy', '--pt-irad', '--pt-paper', '--pt-was', '--pt-ox', '--pt-oy', '--pt-ow', '--pt-oh', '--pt-oc'].forEach(function (p) { root.style.removeProperty(p); });
   }
   function done(vt) { vt.finished.then(cleanup, cleanup); }
   function set(t) { root.dataset.pt = t.kind; if (t.dir) root.dataset.ptDir = t.dir; }
@@ -145,13 +150,6 @@ const raw = String.raw`
     s.setProperty('--pt-t', r.y + 'px'); s.setProperty('--pt-l', r.x + 'px');
     s.setProperty('--pt-r', (innerWidth - r.x - r.w) + 'px'); s.setProperty('--pt-b', (innerHeight - r.y - r.h) + 'px');
     s.setProperty('--pt-rad', (rad || 0) + 'px');
-  }
-  // the screen scaled to the source's width, centred on it
-  function fit(r) {
-    var s = Math.max(.05, r.w / innerWidth);
-    root.style.setProperty('--pt-s', s);
-    root.style.setProperty('--pt-x', r.x + 'px');
-    root.style.setProperty('--pt-y', (r.y + (r.h - innerHeight * s) / 2) + 'px');
   }
   // the screen scaled to cover the source, and the source's rect in the scaled page's own coordinates
   function cover(r, rad) {
@@ -163,8 +161,7 @@ const raw = String.raw`
     st.setProperty('--pt-iy', Math.max(0, (vh - r.h / s) / 2) + 'px');
     st.setProperty('--pt-irad', (rad || 0) / s + 'px');
   }
-  // no source on screen: the wake's watch grows out of a small screen in the middle; the others fade (quiet), since a
-  // window opening out of nothing reads as a glitch
+  // no source on screen: it fades (quiet), since a window opening out of nothing reads as a glitch
   function middle() { var w = Math.min(320, innerWidth * .4), h = w * 1.2; return { x: (innerWidth - w) / 2, y: (innerHeight - h) / 2, w: w, h: h }; }
 
   // the last link pressed, for browsers whose pageswap doesn't say where it's going
@@ -175,11 +172,11 @@ const raw = String.raw`
     // a case study's way back to the page it was opened from goes back in history instead: that page comes back as it
     // was left (scrolled to the row, its screens mounted), so the screens can slide home. a fresh load mounts them too late
     var nav = window.navigation, here = path(location.href), prev;
-    if (!a || !nav || !nav.canGoBack || !slugOf(here) || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target) return;
+    if (!a || !nav || !nav.canGoBack || !(slugOf(here) || postOf(here)) || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target) return;
     // only the way back to the list itself: /#about (the dock's about, its bud) must open the card, not go back
     if (a.hash && a.hash !== '#projects') return;
     try { prev = nav.entries()[nav.currentEntry.index - 1]; } catch (err) { return; }
-    if (prev && path(prev.url) === path(a.href) && isList(path(a.href))) { e.preventDefault(); nav.back(); }
+    if (prev && path(prev.url) === path(a.href) && (slugOf(here) ? isList(path(a.href)) : path(a.href) === '/blog/')) { e.preventDefault(); nav.back(); }
   }, true);
 
   var SNAP_KEY = 'pt.snap';
@@ -208,14 +205,15 @@ const raw = String.raw`
       snapCv.width = tw; snapCv.height = th;
       var ctx = snapCv.getContext('2d');
       if (!ctx) return null;
-      if (isVid) {
+      if (isVid && drawSrc === m) {
         var srcRatio = mw / mh, dstRatio = tw / th;
         var sx = 0, sy = 0, sw = mw, sh = mh;
         if (srcRatio > dstRatio) { sw = mh * dstRatio; sx = (mw - sw) / 2; }
         else { sh = mw / dstRatio; }
         ctx.drawImage(drawSrc, sx, sy, sw, sh, 0, 0, tw, th);
       } else {
-        // 5-arg drawImage draws the full underlying bitmap (avoids srcset density-scaled naturalWidth crop)
+        // 5-arg drawImage draws the full underlying bitmap (avoids srcset density-scaled naturalWidth crop, for a video's
+        // still too: cut by its naturalWidth, only the top left corner came along)
         ctx.drawImage(drawSrc, 0, 0, tw, th);
       }
       var url = snapCv.toDataURL('image/webp', .82);
@@ -302,15 +300,16 @@ const raw = String.raw`
       }
     }
     if (t.kind === 'me') name(t.dir === 'open' ? avatar() : portrait(), 'pt-me');
-    if (t.dir === 'open' && t.kind !== 'me') {
+    if (t.kind === 'carry') note.pic = carry.leave(t.slug, t.dir, name);
+    if (t.dir === 'open' && t.kind === 'window') {
       var src = source(t.slug);
       if (src) {
         note.rect = src.rect; note.rad = src.rad;
-        // the window carries the product's screen itself; wake and type keep the whole thing (bezel, window).
+        // the window carries the product's screen itself.
         // with a row named, the screen holding the product is already pt-ph-<n>; the fallback grows that one
         var held = row && src.el.closest('[data-at]');
         if (held && row.ph[held.dataset.at]) note.main = 'pt-ph-' + held.dataset.at;
-        else if (!row) name(t.kind === 'window' ? src.media : src.el, 'pt-src');
+        else if (!row) name(src.media, 'pt-src');
       }
     }
     try { sessionStorage.setItem(KEY, JSON.stringify(note)); }
@@ -339,6 +338,8 @@ const raw = String.raw`
     var t = reduced.matches ? { kind: 'quiet' } : trip(from, here);
     set(t);
     done(vt);
+    // back on the blog from a post: it's as you left it, without its entrance (pages/blog/index.astro)
+    if (here === '/blog/' && postOf(from)) root.classList.add('pt-back');
     if (reduced.matches) return;
 
     dock(t);
@@ -353,6 +354,10 @@ const raw = String.raw`
       return;
     }
     if (t.kind === 'quiet') return;
+    if (t.kind === 'carry') {
+      if (!carry.land(vt, t.slug, t.dir, note && note.pic, name)) { root.dataset.pt = 'quiet'; delete root.dataset.ptDir; }
+      return;
+    }
     if (t.kind === 'me') {
       var me = t.dir === 'open' ? portrait() : avatar();
       if (me) name(me, 'pt-me'); else { root.dataset.pt = 'quiet'; delete root.dataset.ptDir; }
@@ -380,24 +385,20 @@ const raw = String.raw`
       return;
     }
 
-    if (t.dir && t.kind !== 'wake' && !(t.dir === 'open' ? note && note.rect : source(t.slug))) { root.dataset.pt = 'quiet'; delete root.dataset.ptDir; return; }
+    if (t.dir && !(t.dir === 'open' ? note && note.rect : source(t.slug))) { root.dataset.pt = 'quiet'; delete root.dataset.ptDir; return; }
     if (t.dir === 'open') {
       var r = note && note.rect || middle();
       inset(r, note && note.rad || 16);
-      fit(r);
       cover(r, note && note.rad || 16);
-      if (t.kind === 'window' && note && note.rect) {
+      if (note && note.rect) {
         var frame = add('pt-frame');
         if (note.main) { frame.style.viewTransitionName = note.main; frame.style.viewTransitionClass = 'pt-main'; }
       }
-      if (t.kind === 'wake') add('pt-veil');
     } else {
       var src = source(t.slug);
       var b = src ? src.rect : middle();
       inset(b, src ? src.rad : 16);
-      fit(b);
       cover(b, src ? src.rad : 16);
-      if (t.kind === 'wake') add('pt-veil');
     }
   });
 

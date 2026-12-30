@@ -19,9 +19,9 @@ const work = defineCollection({
     // what the eyebrow calls it: most are case studies, an idea that never shipped is a concept, a tool anyone can use is open source
     kind: z.enum(['case study', 'concept', 'open source']).default('case study'),
     // how the page opens from the home page and the projects list (components/transitions): out of its live product
-    // like an app (window), a watch screen waking (wake), or a quick look zoom with the title flicking through faces (type).
+    // like an app (window), or its picture becomes the page's picture (carry).
     // leave it out for the quiet fade
-    transition: z.enum(['window', 'wake', 'type']).optional(),
+    transition: z.enum(['window', 'carry']).optional(),
     // drafts show in dev and on preview deploys, never on soumik.design
     draft: z.boolean().default(false),
   }),
