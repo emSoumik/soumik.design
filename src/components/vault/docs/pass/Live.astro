@@ -1,0 +1,33 @@
+---
+// the store's own pass (built into /assets/work/whyclub/pass/), printing itself as the page opens, and one control for where
+// the order is. the control sits above it, so it stays put when a later stage makes the pass longer
+import Switch from '../../../../pages/projects/_whyclub/Switch.astro';
+---
+<figure class="op-live op-fig">
+  <Switch label="Where the order is" of={[['confirmed', 'Paid'], ['packed', 'Packed'], ['shipped', 'Shipped'], ['delivered', 'Home']]} />
+  <div class="op-win"></div>
+  <figcaption>This is the store’s real pass, with a made-up order.</figcaption>
+</figure>
+<style is:global>
+  .op-fig { --out: var(--ease); --move: cubic-bezier(.32, .72, 0, 1); }
+  .op-fig .sw button { border: 0; background: none; font: 500 15px/1 var(--allo); cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .op-fig figcaption { font: 400 15px/1.5 var(--allo); color: var(--ink-2); text-align: center; text-wrap: balance; }
+</style>
+<style>
+  .op-live { display: grid; justify-items: center; width: 100vw; margin: 32px 0 0 50%; translate: -50% 0; overflow-x: clip; }
+  .op-win { position: relative; width: min(1192px, 100vw); height: 656px; margin-top: 4px; }
+  .op-win :global(iframe) { display: block; width: 100%; height: 760px; border: 0; background: none; color-scheme: light; }
+  figcaption { position: relative; }
+  /* a thumb scrolls straight past it */
+  @media (pointer: coarse) { .op-win :global(iframe) { pointer-events: none; } }
+  /* a tablet gets the tall one too: laid flat, its small words crowd each other there */
+  @media (max-width: 999px) { .op-win { width: min(504px, 100vw); height: 736px; } .op-win :global(iframe) { height: 1100px; } }
+</style>
+<script>
+  import { pass, choose } from './pass';
+  const fig = document.querySelector<HTMLElement>('.op-live')!, win = fig.querySelector<HTMLElement>('.op-win')!, narrow = matchMedia('(max-width: 999px)');
+  const p = pass(win, 'The WhyClub order pass, live', innerWidth < 504 ? 4 : 56, (h) => { win.style.height = narrow.matches ? `${h + 8}px` : ''; });
+  let now = 'confirmed';
+  // the stage it's already on prints again
+  choose(fig.querySelector('.sw')!, (v) => { p.send(v === now ? { replay: true } : { stage: v }); now = v; });
+</script>

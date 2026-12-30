@@ -1,0 +1,42 @@
+import Print from './pass/Print.astro';
+import Stages from './pass/Stages.astro';
+import Resize from './pass/Resize.astro';
+import Tried from './pass/Tried.astro';
+
+### After you pay, you wait
+
+A shirt takes days to arrive, and this is the page you keep coming back to. The first version was plain. I wanted it to feel like something you own, like a concert ticket, and still tell you where your order is.
+
+### It comes out like paper
+
+At first the pass slid up like any other panel, and paper doesn’t move like that. A small printer nudges the paper out, waits, ticks a few times, then lets the rest glide.
+
+So I drew that speed as one line, and the pass follows it. The whole print takes 1.7 seconds.
+
+<Print />
+
+### You can tell the stage before you read
+
+Each stage has its own colour and its own picture. A flower opens when you’ve paid. A box means it’s packed. A light travels along a route once it ships, and more flowers open when it’s home.
+
+The words never run ahead of the order. Until someone packs your shirt, the pass says packing is next.
+
+<Stages />
+
+### A ticket on a phone, a boarding pass on a laptop
+
+On a phone the pass is tall and narrow, like a ticket. On a laptop that shape looked lost, so it lies flat, with the picture on the left and a stub on the right.
+
+<Resize />
+
+### The ticket wasn’t the only idea
+
+I started with three: a plain receipt, a timeline and a ticket. The ticket won. It took six rounds over two days to get from there to the one at the top.
+
+<Tried />
+
+### The pictures are drawn on your device
+
+None of the four pictures is an image or a video in the store. One small program, called a shader, draws them on your device’s graphics chip. It’s told the stage and its colour, and it does the rest. On a laptop the light also follows your cursor.
+
+It stops drawing when you scroll past, so it doesn’t waste battery. If you’ve asked your device for less motion, you get one still picture. If the graphics chip can’t draw it, you get a plain gradient in the same colour.

@@ -1,0 +1,10 @@
+---
+// the four pictures side by side, as the store draws them, with the store's own words in them
+const of = [['confirmed', 'Paid: a flower opens. It says “You’re in.”'], ['packed', 'Packed: a box with a tag. It says “All packed.”'], ['shipped', 'Shipped: a light moves along a route. It says “On its way.”'], ['delivered', 'Home: small flowers open. It says “It’s home.”']];
+---
+<figure class="op-four wide">{of.map(([n, alt]) => <picture><source srcset={`/assets/vault/order-pass/${n}.avif`} type="image/avif" /><img src={`/assets/vault/order-pass/${n}.webp`} width="1100" height="566" alt={alt} loading="lazy" decoding="async" /></picture>)}</figure>
+<style>
+  .op-four { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  img { width: 100%; height: auto; border-radius: clamp(18px, 2.4vw, 27px); }
+  @media (max-width: 640px) { .op-four { grid-template-columns: minmax(0, 1fr); } }
+</style>

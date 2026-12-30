@@ -1,0 +1,51 @@
+---
+// the same pass on a wide screen and a narrow one. on a laptop its edge drags, and it stands up once it's too narrow to lie flat;
+// on a phone there's no room for that, so the two are shown
+const pic = (n: string, w: number, h: number, alt: string) => ({ n, w, h, alt });
+const two = [pic('wide', 1400, 753, 'The pass on a laptop: a wide boarding pass with a stub on the right'), pic('tall', 720, 1292, 'The pass on a phone: a tall ticket')];
+---
+<figure class="op-size op-fig wide">
+  <div class="op-room"><div class="op-in"></div><div class="op-edge" role="slider" tabindex="0" aria-label="Width of the pass" aria-valuemin="360" aria-valuemax="924" aria-valuenow="924" aria-valuetext="Boarding pass"></div></div>
+  <div class="op-two">{two.map((p) => <picture><source srcset={`/assets/vault/order-pass/${p.n}.avif`} type="image/avif" /><img src={`/assets/vault/order-pass/${p.n}.webp`} width={p.w} height={p.h} alt={p.alt} loading="lazy" decoding="async" /></picture>)}</div>
+  <figcaption class="op-drag">Drag the edge, as if you were making the window narrower.</figcaption>
+</figure>
+<style>
+  .op-room { position: relative; height: 566px; touch-action: pan-y; }
+  .op-in { position: absolute; left: 50%; top: 0; width: 1100px; height: 740px; margin-left: -550px; transform-origin: 50% 0; transition: transform .45s var(--move); }
+  .op-in :global(iframe) { display: block; width: 100%; height: 100%; margin: 0 auto; border: 0; background: none; pointer-events: none; color-scheme: light; }
+  .op-edge { position: absolute; left: 50%; top: 32px; width: 44px; height: 503px; margin-left: -22px; cursor: ew-resize; touch-action: none; user-select: none; -webkit-user-select: none; transform: translateX(484px); }
+  .op-edge::before { content: ''; position: absolute; left: 19px; top: 50%; width: 6px; height: 64px; margin-top: -32px; border-radius: 3px; background: rgba(31, 29, 27, .3); transition: background-color .15s ease, transform .2s var(--ease); }
+  .op-edge:is([data-held], :focus-visible)::before { background: var(--ink); transform: scaleY(1.15); } .op-edge:focus-visible { outline: none; }
+  .op-edge.op-rest { transition: transform .35s var(--ease); }
+  @media (hover: hover) and (pointer: fine) { .op-edge:hover::before { background: var(--ink); } }
+  .op-two { display: none; }
+  @media (max-width: 1099px), (pointer: coarse) {
+    .op-room, .op-drag { display: none; } .op-two { display: grid; justify-items: center; gap: 32px; }
+    .op-two img { width: min(100%, 720px); height: auto; border-radius: clamp(12px, 3.1vw, 24px); filter: drop-shadow(0 14px 22px rgba(20, 20, 24, .14)); } .op-two picture + picture { width: min(64%, 280px); } .op-two picture + picture img { border-radius: 20px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .op-in, .op-edge, .op-edge.op-rest, .op-edge::before { transition: none; } }
+</style>
+<script>
+  import { pass } from './pass';
+  const room = document.querySelector<HTMLElement>('.op-room')!, box = room.querySelector<HTMLElement>('.op-in')!, edge = room.querySelector<HTMLElement>('.op-edge')!;
+  const MAX = 924, TALL = 360, FLIP = 760; // the pass's own widths: laid flat, stood up, and where it changes over
+  const SMALL = .76; // the tall one is drawn smaller, so both fit the same room
+  const REACH = 22; // from the pass's side to the middle of the handle
+  let w = MAX, frame: HTMLIFrameElement | null = null;
+  const size = (to: number) => {
+    w = Math.min(MAX, Math.max(TALL, to));
+    const flat = w >= FLIP;
+    if (frame) frame.style.width = `${flat ? Math.max(768, w + 176) : 504}px`;
+    box.style.transform = flat ? '' : `scale(${SMALL})`;
+    edge.setAttribute('aria-valuenow', String(Math.round(w))); edge.setAttribute('aria-valuetext', flat ? 'Boarding pass' : 'Ticket');
+  };
+  const put = (still = false) => { edge.style.transform = `translateX(${(still && w < FLIP ? (TALL * SMALL) / 2 : w / 2) + REACH}px)`; };
+  const rest = () => { if (w < FLIP) size(TALL); edge.classList.add('op-rest'); put(true); };
+  size(MAX); put();
+  new IntersectionObserver(([e], io) => { if (!e.isIntersecting) return; io.disconnect(); const p = pass(box, 'The order pass at any width', 56); frame = p.frame; frame.tabIndex = -1; p.send({ stage: 'packed' }); size(w); }, { rootMargin: '400px' }).observe(room);
+  let grip = 0;
+  edge.addEventListener('pointerdown', (e) => { if (e.button) return; edge.setPointerCapture(e.pointerId); edge.dataset.held = ''; edge.classList.remove('op-rest'); const r = room.getBoundingClientRect(); grip = e.clientX - (r.left + r.width / 2) - w / 2; });
+  edge.addEventListener('pointermove', (e) => { if (!edge.hasPointerCapture(e.pointerId)) return; const r = room.getBoundingClientRect(); size((e.clientX - (r.left + r.width / 2) - grip) * 2); put(); });
+  for (const ev of ['pointerup', 'pointercancel'] as const) edge.addEventListener(ev, () => { delete edge.dataset.held; rest(); });
+  edge.addEventListener('keydown', (e) => { const to = ({ ArrowLeft: w - 60, ArrowRight: w < FLIP ? FLIP : w + 60, Home: TALL, End: MAX } as Record<string, number>)[e.key]; if (to === undefined) return; e.preventDefault(); size(to); rest(); });
+</script>

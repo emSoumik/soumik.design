@@ -1,0 +1,215 @@
+---
+// the vault's board, opened in place. there's no overlay and no filter: tap a piece and it grows where it lies, the others
+// move over and keep running, and its words come up beside it. tap another and the two trade places.
+// the first visit deals the pieces out of a pile, and a press on the title gathers them up and deals them again
+import { PIECES } from './pieces'; import Media from './Media.astro'; import Words from './Words.astro';
+---
+<section class="bv" aria-labelledby="bv-t">
+  <header class="bv-top"><h1 id="bv-t"><svg viewBox="0 -800 1000 800" aria-hidden="true">{[0, 1, 2, 3, 4].map(() => <path />)}</svg>Vault</h1>
+    <p class="bv-hint">Six little things that <span>won’t</span> <span>sit</span> <span>still</span>. Poke one.</p></header>
+  <script is:inline>
+    // held back until the pile is ready, so the board isn't seen laid out first. never for long, whatever happens
+    try { if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !new URLSearchParams(location.search).get('piece') && !sessionStorage.getItem('vault:dealt')) { document.documentElement.dataset.deal = ''; setTimeout(() => delete document.documentElement.dataset.deal, 2500); } } catch {}
+  </script>
+  <ul class="bd">{PIECES.map((p, i) => (
+    <li style={`--ar:${p.ar}`} data-it={p.slug} data-ar={p.ar}>
+      <div class="bd-art"><div class="bd-in"><Media p={p} eager={i < 3} /></div>{p.slug === 'dock' && <canvas class="bd-try" aria-hidden="true"></canvas>}<button type="button" class="bd-hit" aria-expanded="false" aria-controls={`bw-${p.slug}`} aria-label={p.name}></button>
+        {p.film && <button type="button" class="bd-snd" data-sound aria-pressed="false" aria-label={`Sound, ${p.name}`}><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="M2.5 6h2.2L8 3.2v9.6L4.7 10H2.5z" fill="currentColor"/><path class="on" d="M10.4 5.6a3.4 3.4 0 0 1 0 4.8M12.2 3.8a6 6 0 0 1 0 8.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path class="off" d="m10.5 6 3.5 4m0-4-3.5 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>}</div>
+      <p class="bd-cap" aria-hidden="true">{p.name}</p>
+      <div class="bd-w" id={`bw-${p.slug}`} inert><Words p={p} sound={false} /><button type="button" class="bd-x" aria-label="Close"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m3.5 3.5 9 9m0-9-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg></button></div>
+    </li>))}
+  </ul>
+</section>
+<style is:global>
+  main.page:has(> .bv) { padding: 0; }
+  .bv { max-width: 1200px; margin: 0 auto; padding: clamp(28px, 6vw, 72px) 16px 96px; color: var(--ink); }
+  @media (min-width: 640px) { .bv { padding-inline: 24px; } } @media (min-width: 1024px) { .bv { padding-inline: 40px; } }
+  .bv h1 { width: max-content; margin: 0; font: 500 clamp(48px, 4.6vw, 64px)/1 var(--allo-head); letter-spacing: -.035em; white-space: nowrap; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  /* the bead's lines: one em square standing on the baseline, taking no room */
+  .bv h1 svg { width: 1em; height: .8em; margin-right: -1em; overflow: visible; vertical-align: baseline; pointer-events: none; position: relative; display: inline-block; } .bv h1 path { fill: none; stroke: #fff; stroke-linecap: round; stroke-linejoin: round; }
+  .bv-top { display: grid; justify-items: start; gap: 10px; margin-bottom: clamp(24px, 2.6vw, 36px); }
+  .bv-hint { margin: 0; font: 400 16px/1.45 var(--allo); color: var(--ink-2); text-wrap: balance; }
+  /* the three words do what they say, one at a time */
+  .bv-hint span { display: inline-block; color: var(--ink); transform-origin: 50% 80%; animation: bv-fidget 5.3s ease-in-out 2s infinite; } .bv-hint span + span { animation-duration: 6.7s; animation-delay: 3.1s; } .bv-hint span + span + span { animation-duration: 5.9s; animation-delay: 4.4s; }
+  @keyframes bv-fidget { 0%, 14%, 100% { transform: none; } 3.5% { transform: translateY(-2px) rotate(-3deg); } 7% { transform: rotate(2.2deg); } 10.5% { transform: rotate(-.9deg); } }
+  html[data-deal] .bd { visibility: hidden; } .bd[data-piled] li :is(.bd-cap, .bd-try, .bd-snd) { opacity: 0; transition: none; } .bd-snd { transition: opacity .25s ease; }
+  /* the dock's note, written by hand.ts in the dock's own box so the arrow lands on it at any size. a panel needs the room,
+     so it steps out while one is open, and stays out once a tab's been pressed */
+  .bd-try { position: absolute; left: 50%; bottom: 0; width: min(100%, 392px); aspect-ratio: 392 / 418; translate: -50% 0; color: var(--ink); pointer-events: none; transition: opacity .25s ease; }
+  .bd-art:is([data-used], :has(.md-dock[data-shape="panel"])) .bd-try { opacity: 0; }
+  /* sound, on the card itself: it can be heard without opening it */
+  .bd-snd { position: absolute; right: 10px; bottom: 10px; z-index: 1; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: #fff; color: var(--ink); box-shadow: 0 0 0 1px rgba(31, 29, 27, .1), 0 2px 8px rgba(31, 29, 27, .08); transform-origin: 100% 100%; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .bd-snd::after { content: ""; position: absolute; inset: -4px; } .bd-snd svg { transition: scale .16s var(--ease); } .bd-snd:active svg { scale: .88; } .bd-snd:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .bd-snd :is(.on, .off) { transition: opacity .18s ease; } .bd-snd[aria-pressed="false"] .on, .bd-snd[aria-pressed="true"] .off { opacity: 0; }
+  /* before the script takes over, the same rows from css alone */
+  .bd { --t: 300px; position: relative; display: flex; flex-wrap: wrap; gap: 44px 12px; margin: 0; padding: 0; list-style: none; }
+  .bd li { flex: var(--ar) 1 calc(var(--ar) * var(--t)); }
+  .bd-art { position: relative; aspect-ratio: var(--ar); }
+  .bd-in { position: absolute; inset: 0; border-radius: 20px; overflow: hidden; box-shadow: 0 0 0 1px rgba(31, 29, 27, .08); transition: scale .18s var(--ease), box-shadow .2s ease; }
+  .bd-hit { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; border-radius: 20px; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .bd-hit:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .bd-art:has(.bd-hit:active) .bd-in { scale: .985; }
+  @media (hover: hover) and (pointer: fine) { .bd-art:has(.bd-hit:hover) .bd-in { box-shadow: 0 0 0 1px rgba(31, 29, 27, .24); } }
+  .bd-cap { margin: 0; padding-top: 11px; font: 500 14px/1.3 var(--allo); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: opacity .24s ease .16s; }
+  .bd-w { display: none; }
+  /* laid out by the script: everything is placed on the board and only ever moved and scaled as a whole */
+  .bd[data-laid] { display: block; } .bd[data-laid] :is(.bd-art, .bd-cap, .bd-w) { position: absolute; left: 0; top: 0; } .bd[data-laid] .bd-art { aspect-ratio: auto; transform-origin: 0 0; }
+  .bd[data-moving] .bd-art { will-change: transform; }
+  .bd li[data-open] .bd-cap { opacity: 0; transition: opacity .1s ease-out; }
+  .bd li[data-open] .bd-hit { cursor: zoom-out; } .bd li[data-open][data-it="dock"] .bd-hit { display: none; }
+  .bd[data-laid] .bd-w { display: block; opacity: 0; visibility: hidden; transition: opacity .1s ease-out, visibility 0s .1s; }
+  .bd li[data-open] .bd-w { opacity: 1; visibility: visible; transition: opacity .34s ease .2s, visibility 0s; }
+  .bd-w .wd-n { padding-right: 44px; }
+  .bd-x { position: absolute; right: -10px; top: -9px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink-2); cursor: pointer; transition: color .15s, transform .16s var(--ease); } .bd-x:active { transform: scale(.94); }
+  @media (hover: hover) and (pointer: fine) { .bd-x:hover { color: var(--ink); } }
+  @media (max-width: 639px) { .bd-snd { right: 8px; bottom: 8px; width: 36px; height: 36px; } .bd-snd::after { inset: -5px; } .bd { --t: 150px; gap: 40px 10px; } .bd-in, .bd-hit { border-radius: 16px; } }
+  @media (prefers-reduced-motion: reduce) { .bd-in { transition: none; } .bv-hint span { animation: none; } }
+</style>
+<script>
+  import { mountWord } from './word';
+  import { mountHand } from './hand';
+  import { live, all, reduced, asked } from './live';
+  type R = { x: number; y: number; w: number; r: number };
+  const board = document.querySelector<HTMLElement>('.bd')!, title = document.querySelector<HTMLElement>('.bv-top')!, foot = document.querySelector<HTMLElement>('body > .foot, .foot');
+  const its = all('li', board).map((li) => ({ li, slug: li.dataset.it!, ar: Number(li.dataset.ar), art: li.querySelector<HTMLElement>('.bd-art')!, inn: li.querySelector<HTMLElement>('.bd-in')!, cap: li.querySelector<HTMLElement>('.bd-cap')!, words: li.querySelector<HTMLElement>('.bd-w')!, hit: li.querySelector<HTMLButtonElement>('.bd-hit')!, tags: all('.bd-snd', li),
+    run: live(li.querySelector<HTMLElement>('.md')!, li.querySelector<HTMLElement>('.bd-w')), now: { x: 0, y: 0, w: 0, r: 0 } as R, v: { x: 0, y: 0, w: 0, r: 0 } as R, to: { x: 0, y: 0, w: 0, r: 0 } as R, L: 0, wait: 0 }));
+  type It = (typeof its)[number];
+  const word = mountWord(document.querySelector<HTMLElement>('#bv-t')!, reduced);
+  const CAP = 44;
+  let settled = () => {};
+  let on = -1, W = 0, H = 0, raf = 0, last = 0;
+  // the page around the board moves with it: how far the title and the footer still are from where they belong
+  const page = { t: 0, tv: 0, f: 0, fv: 0 };
+
+  // rows that fill the width, each piece in its own shape: of every way to split them, the one closest to a target height.
+  // the two flowers are a pair, so a row never ends between them,
+  // and the whole board starts with them: with the dock beside them on a laptop, on their own on a phone
+  function rows(list: It[], target: number, gap: number) {
+    const n = list.length, first = W >= 640 ? 3 : 2, h = (a: number, b: number) => (W - gap * (b - a - 1)) / list.slice(a, b).reduce((s, i) => s + i.ar, 0);
+    const best: { c: number; to: number }[] = Array(n + 1); best[n] = { c: 0, to: n };
+    for (let i = n - 1; i >= 0; i--) { best[i] = { c: Infinity, to: n }; for (let j = i + 1; j <= n; j++) { if (list[j - 1].slug === 'daisy' && list[j]?.slug === 'rose') continue; if (n === its.length && i < first && j > first || n === its.length && W >= 640 && j !== first && j !== n) continue; const c = Math.log(h(i, j) / target) ** 2 + best[j].c; if (c < best[i].c) best[i] = { c, to: j }; } }
+    const out: { items: It[]; h: number }[] = []; for (let i = 0; i < n; i = best[i].to) out.push({ items: list.slice(i, best[i].to), h: h(i, best[i].to) });
+    return out;
+  }
+  // where everything goes. an open piece leaves its row and takes one of its own there, on the side it was already on
+  function plan() {
+    const phone = W < 640, gap = phone ? 10 : 12, T = phone ? 200 : W >= 980 ? 350 : 260, base = rows(its, T, gap), spot = new Map<It, R>();
+    let y = 0, block = { y: 0, h: 0 };
+    const row = (r: { items: It[]; h: number }) => { let x = 0; r.items.forEach((i) => { spot.set(i, { x, y, w: i.ar * r.h, r: 0 }); x += i.ar * r.h + gap; }); y += r.h + CAP; };
+    if (on < 0) base.forEach(row);
+    else {
+      const o = its[on], at = base.findIndex((r) => r.items.includes(o)), r0 = base[at], x0 = r0.items.slice(0, r0.items.indexOf(o)).reduce((s, i) => s + i.ar * r0.h + gap, 0), right = !phone && r0.items.length > 1 && x0 + o.ar * r0.h / 2 > W / 2;
+      const rest = rows(its.filter((i) => i !== o), phone ? 150 : 200, gap), cut = Math.min(at, rest.length);
+      rest.slice(0, cut).forEach(row);
+      const side = Math.min(340, W * .36), space = Math.min(56, W * .05), w = phone ? Math.min(W, innerHeight * .45 * o.ar) : Math.min(W - side - space, innerHeight * .58 * o.ar), h = w / o.ar;
+      const x = phone ? (W - w) / 2 : right ? W - w : 0;
+      spot.set(o, { x, y, w, r: 0 });
+      o.words.style.width = `${phone ? W : side}px`;
+      const wh = o.words.offsetHeight, bh = phone ? h + 22 + wh : Math.max(h, wh);
+      o.words.style.transform = `translate(${phone ? 0 : right ? x - space - side : w + space}px, ${phone ? y + h + 22 : y + (bh - wh) / 2}px)`;
+      block = { y, h: bh }; y += bh + (phone ? 36 : 40);
+      rest.slice(cut).forEach(row);
+    }
+    return { spot, block, h: y };
+  }
+  function draw(i: It) {
+    const s = i.now.w / i.L, h = i.now.w / i.ar;
+    i.art.style.transform = `translate(${i.now.x}px, ${i.now.y}px)${Math.abs(i.now.r) > .01 ? ` translate(${i.now.w / 2}px, ${h / 2}px) rotate(${i.now.r}deg) translate(${-i.now.w / 2}px, ${-h / 2}px)` : ''}${Math.abs(s - 1) > .0005 ? ` scale(${s})` : ''}`;
+    i.inn.style.borderRadius = Math.abs(s - 1) > .0005 ? `${(W < 640 ? 16 : 20) / s}px` : '';
+    i.tags.forEach((t) => { t.style.transform = Math.abs(s - 1) > .0005 ? `scale(${1 / s})` : ''; });
+    i.cap.style.transform = `translate(${i.now.x}px, ${i.now.y + h}px)`;
+  }
+  const size = (i: It, w: number) => { if (Math.abs(i.L - w) < .01) return; i.L = w; i.art.style.width = `${w}px`; i.art.style.height = `${w / i.ar}px`; };
+  const around = () => { title.style.transform = page.t ? `translateY(${page.t}px)` : ''; if (foot) foot.style.transform = page.f ? `translateY(${page.f}px)` : ''; };
+  function rest() {
+    cancelAnimationFrame(raf); raf = 0; delete board.dataset.moving; page.t = page.tv = page.f = page.fv = 0; around();
+    its.forEach((i) => { Object.assign(i.now, i.to); i.v = { x: 0, y: 0, w: 0, r: 0 }; i.wait = 0; size(i, i.to.w); draw(i); if (!piled) i.art.style.zIndex = ''; }); settled();
+  }
+  // one critically damped spring for all of it. a new choice mid-move carries on from where things are, at the speed they have
+  function tick(t: number) {
+    const dt = Math.min(.032, Math.max(.001, (t - last) / 1000)), k = 2 * Math.PI / .52, e = Math.exp(-k * dt); last = t; let busy = false;
+    const go = (d: number, v: number): [number, number] => { const q = (v + k * d) * dt, nd = (d + q) * e, nv = (v - k * q) * e; if (Math.abs(nd) > .2 || Math.abs(nv) > 4) busy = true; return [nd, nv]; };
+    its.forEach((i) => { if (t < i.wait) { busy = true; return; } for (const a of ['x', 'y', 'w', 'r'] as const) { const [d, v] = go(i.now[a] - i.to[a], i.v[a]); i.now[a] = i.to[a] + d; i.v[a] = v; } });
+    [page.t, page.tv] = go(page.t, page.tv); [page.f, page.fv] = go(page.f, page.fv);
+    if (!busy) return rest();
+    its.forEach(draw); around(); raf = requestAnimationFrame(tick);
+  }
+  // ---- the pile ----
+  let piled = false, dealing = 0;
+  const LEAN = [-4, 5, -7, 3, -2, 8];
+  function pile() {
+    const h = W < 640 ? 170 : 230; piled = true; board.dataset.piled = '';
+    its.forEach((i, k) => { const w = i.ar * h; i.to = { x: (W - w) / 2 + LEAN[k] * 1.5, y: 24 + LEAN[(k + 2) % 6], w, r: LEAN[k] }; i.art.style.zIndex = String(its.length - k); });
+  }
+  const deal = () => { const t = performance.now(); clearTimeout(dealing); lay(); its.forEach((i, k) => { i.wait = t + k * 85; }); };
+  // the title's press: everything back in the pile, then out again
+  function gather() {
+    if (on >= 0 || piled || reduced.matches) return; if (scrollY > 4) scrollTo({ top: 0, behavior: 'instant' });
+    pile(); const t = performance.now(); its.forEach((i, k) => { size(i, Math.max(i.to.w, i.now.w)); draw(i); i.wait = t + (its.length - 1 - k) * 45; }); board.dataset.moving = '';
+    if (!raf) { last = t; raf = requestAnimationFrame(tick); } clearTimeout(dealing); dealing = window.setTimeout(deal, 950);
+  }
+  function lay(o: { snap?: boolean; frame?: number } = {}) {
+    W = board.clientWidth; clearTimeout(dealing); if (piled) { piled = false; delete board.dataset.piled; } const p = plan(), s0 = scrollY, h0 = H; H = p.h; board.style.height = `${H}px`;
+    its.forEach((i) => { i.to = p.spot.get(i)!; i.wait = 0; });
+    // bring it into view only if it isn't already
+    if (o.frame !== undefined) {
+      const f = its[o.frame], b = on >= 0 ? p.block : { y: f.to.y, h: f.to.w / f.ar }, top = board.getBoundingClientRect().top + scrollY + b.y, room = innerHeight - 84;
+      if (top < scrollY + 12 || top + b.h > scrollY + room) scrollTo({ top: Math.max(0, top - Math.max(16, (room - b.h) / 2)), behavior: 'instant' });
+    }
+    const ds = scrollY - s0;
+    if (o.snap || reduced.matches) return rest();
+    its.forEach((i) => { i.now.y += ds; size(i, Math.max(i.to.w, i.now.w)); draw(i); });
+    page.t += ds; page.f += ds + h0 - H; around(); board.dataset.moving = '';
+    if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
+  }
+  function open(n: number, o: { url?: boolean; snap?: boolean } = {}) {
+    if (n === on) return; const was = on; on = n;
+    its.forEach((i, k) => { i.li.toggleAttribute('data-open', k === n); i.hit.setAttribute('aria-expanded', String(k === n)); i.words.inert = k !== n; i.art.style.zIndex = k === n ? '2' : k === was ? '1' : ''; });
+    if (o.url !== false) { // one step in history while something's open, so back closes it
+      const u = new URL(location.href); n < 0 ? u.searchParams.delete('piece') : u.searchParams.set('piece', its[n].slug);
+      if (n >= 0 && was < 0) history.pushState({ ...(history.state ?? {}), bv: 1 }, '', u); else if (n < 0 && history.state?.bv) history.back(); else history.replaceState(history.state, '', u);
+    }
+    if (its[n]?.slug !== 'dock') board.querySelector('[data-used]')?.removeAttribute('data-used');
+    word.quiet(n >= 0);
+    if (was >= 0) { its[was].run.hold(false); its[was].run.hear(false); } if (n >= 0) { its[n].run.hold(true); its[n].run.hear(true); }
+    lay({ frame: n < 0 ? was : n, snap: o.snap });
+  }
+  const close = () => { const i = on; open(-1); if (i >= 0) its[i].hit.focus({ preventScroll: true }); };
+  its.forEach((i, k) => {
+    i.hit.addEventListener('click', () => (k === on ? close() : open(k)));
+    i.li.querySelector('.bd-x')!.addEventListener('click', close);
+    i.art.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; const b = i.art.getBoundingClientRect(); i.run.tilt((e.clientX - b.left) / b.width - .5, (e.clientY - b.top) / b.height - .5); });
+    i.art.addEventListener('pointerleave', () => i.run.tilt(0, 0));
+  });
+  document.querySelector('main')!.addEventListener('click', (e) => { if (on >= 0 && !(e.target as Element).closest('.bd-art, .bd-w, a, button')) close(); });
+  addEventListener('keydown', (e) => {
+    if (on < 0 || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'Escape') close(); else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); open((on + (e.key === 'ArrowRight' ? 1 : -1) + its.length) % its.length); its[on].hit.focus({ preventScroll: true }); }
+  });
+  const slugAt = () => its.findIndex((i) => i.slug === asked());
+  addEventListener('popstate', () => open(slugAt(), { url: false }));
+  board.dataset.laid = '';
+  const first = slugAt(); if (first >= 0) open(first, { url: false, snap: true }); else {
+    lay({ snap: true }); const root = document.documentElement;
+    if ('deal' in root.dataset) {
+      pile(); its.forEach((i) => { Object.assign(i.now, i.to); size(i, i.to.w); draw(i); }); delete root.dataset.deal; dealing = window.setTimeout(deal, 420);
+      try { sessionStorage.setItem('vault:dealt', '1'); } catch {}
+    }
+  }
+  document.querySelector('#bv-t')!.addEventListener('click', gather);
+  // once a tab in the open dock has been pressed, its note has done its job. put back, it's ready to ask again
+  const dock = its.find((i) => i.slug === 'dock')!, box = dock.art.querySelector<HTMLElement>('.md-dock')!;
+  const hand = mountHand(dock.art.querySelector<HTMLCanvasElement>('.bd-try')!, reduced); let near = false;
+  // written when there's a dock to point at, the board is still and it's on screen: "try me", and once it's open with its tabs
+  // out, "click here" at shop
+  function note() { const say = its[on] === dock && box.dataset.shape === 'bar' ? 'shop' : 'try'; if (near && hand.up !== say && box.dataset.ready && !piled && !board.dataset.moving) hand.write(say); }
+  new IntersectionObserver(([e]) => { near = e.isIntersecting; note(); }, { threshold: .6 }).observe(dock.art);
+  // its own demo may be showing a panel as it opens, so only one that comes after the tabs counts as pressed
+  let tabs = false;
+  new MutationObserver(() => { if (its[on] !== dock) tabs = false; else if (box.dataset.shape !== 'panel') tabs = true; else if (tabs) dock.art.dataset.used = ''; note(); }).observe(box, { attributes: true, attributeFilter: ['data-shape', 'data-ready'] });
+  settled = note;
+  new ResizeObserver(() => { if (board.clientWidth !== W) lay({ snap: true }); }).observe(board);
+  document.fonts?.ready.then(() => { if (on >= 0 && !raf) lay({ snap: true }); });
+  const io = new IntersectionObserver((es) => es.forEach((e) => { const i = its.find((x) => x.art === e.target)!; e.isIntersecting ? i.run.on() : i.run.off(); }), { rootMargin: '12% 0px' });
+  its.forEach((i) => io.observe(i.art));
+</script>

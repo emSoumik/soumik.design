@@ -7,7 +7,7 @@
 // apps cache previews by url, so each card's file name carries a hash of what's on it: change a title, get a new url.
 import { createHash } from 'node:crypto';
 import { published, day } from './content';
-import { PIECES } from '../pages/vault/_prototype/pieces';
+import { PIECES } from '../components/vault/pieces';
 import type { Spec, Art, Shot } from './og-card/render';
 
 export interface Card { src: string; width: number; height: number; type: string; alt: string; gif?: string; video?: string }

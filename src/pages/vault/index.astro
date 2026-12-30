@@ -1,11 +1,11 @@
 ---
-// the vault: a wall of live pieces that open in place (the markup in _prototype/VaultLab.astro, the behaviour in vault.ts)
+// the vault: a board of live pieces that open in place (src/components/vault/Board.astro, the pieces in pieces.ts)
 import Base from '../../layouts/Base.astro';
-import VaultLab from './_prototype/VaultLab.astro';
+import Board from '../../components/vault/Board.astro';
 import { cardFor } from '../../lib/og';
 
 const card = await cardFor('vault');
 ---
 <Base image={card} title="Vault" description="Shaders, components and experiments by Soumik Halder, each one running live, with how it works and why it exists.">
-  <VaultLab />
+  <Board />
 </Base>
