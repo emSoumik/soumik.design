@@ -1,0 +1,11 @@
+---
+// one month's page in the page's iphone. several can lie in the same screen (the phone's year wipes one over the last), so
+// this is only what goes in the slot
+import type { months } from './made';
+interface Props { of: (typeof months)[number]; on?: boolean; style?: string }
+const { of: m, on, style } = Astro.props, src = `/assets/work/whyclub/made/${m.k.toLowerCase()}.v2`;
+---
+<div class:list={['lay', 'mth', { on }]} data-dark={m.dark ? '' : undefined} style={`background:${m.bg};${style ?? ''}`}><picture><source srcset={`${src}.avif`} type="image/avif" /><img src={`${src}.webp`} width="520" height="1056" alt={`${m.m}. ${m.alt}`} loading="lazy" decoding="async" draggable="false" /></picture></div>
+<style>
+  .mth { position: absolute; inset: 0; opacity: 1; visibility: visible; } .mth img { display: block; position: absolute; left: 0; top: 54px; width: 393px; height: 798px; user-select: none; -webkit-user-select: none; }
+</style>

@@ -7,7 +7,7 @@ const { label, of, start = 0, set, class: cls } = Astro.props;
 <style>
   .sw { position: relative; display: grid; grid-template-columns: repeat(var(--c), minmax(0, 1fr)); padding: 4px; border-radius: 14px; background: #efeff0; font-size: 15px; }
   .sw::before { content: ''; position: absolute; left: 4px; top: 4px; bottom: 4px; width: calc((100% - 8px) / var(--c)); border-radius: 10px; background: #fff; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .06), 0 1px 3px rgba(0, 0, 0, .12); transform: translateX(calc(var(--i, 0) * 100%)); transition: transform .32s var(--move); }
-  .sw:has(:nth-child(2)[aria-checked='true']) { --i: 1; } .sw:has(:nth-child(3)[aria-checked='true']) { --i: 2; } .sw:has(:nth-child(4)[aria-checked='true']) { --i: 3; }
+  .sw:has(:nth-child(2)[aria-checked='true']) { --i: 1; } .sw:has(:nth-child(3)[aria-checked='true']) { --i: 2; } .sw:has(:nth-child(4)[aria-checked='true']) { --i: 3; } .sw:has(:nth-child(5)[aria-checked='true']) { --i: 4; }
   .sw button { position: relative; min-width: 76px; height: 40px; padding: 0 14px; border-radius: 10px; text-align: center; white-space: nowrap; color: #666; transition: color .2s ease, transform .16s var(--out); }
   .sw button::after { content: ''; position: absolute; inset: -4px 0; }
   .sw [aria-checked='true'] { color: var(--ink); } .sw button:active { transform: scale(.97); }

@@ -2,14 +2,14 @@
 // the small print, lined up: where ideas came from and what things are made with
 const a = (h: string, t: string) => `<a href="${h}" target="_blank" rel="noopener">${t}</a>`;
 const rows: [string, string][] = [
-  ['Menu', `After ${a('https://x.com/dannyjpwilliams/status/2099861544326848811', 'Danny Williams’ dock that unfolds')}`],
-  ['Safari’s bar', `After ${a('https://joshpuckett.me/seamless-mobile-safari', 'Josh Puckett’s seamless mobile Safari')}`],
-  ['Loading', `After ${a('https://skelecho.vercel.app/', 'SkelEcho')} by Yi Xiang`],
-  ['Intro', `After a work in progress by ${a('https://x.com/Mike_Andreuzza/status/2114825408046911962', 'Michael Andreuzza')}`],
-  ['Notes', `After ${a('https://neat-annotations.syabro.com/', 'neat-annotations')} by syabro`],
-  ['Fonts', `Manrope and Faculty Glyphic, the store’s own. ${a('https://allo.joshpuckett.me', 'Allo')} by Josh Puckett in the intro`],
+  ['Menu', `${a('https://x.com/dannyjpwilliams/status/2099861544326848811', 'The unfolding dock')} by Danny Williams`],
+  ['Safari’s bar', `${a('https://joshpuckett.me/seamless-mobile-safari', 'Seamless mobile Safari')} by Josh Puckett`],
+  ['Loading', `${a('https://skelecho.vercel.app/', 'SkelEcho')} by Yi Xiang`],
+  ['Intro', `Inspired by a work in progress from ${a('https://x.com/Mike_Andreuzza/status/2114825408046911962', 'Michael Andreuzza')}`],
+  ['Notes', `${a('https://neat-annotations.syabro.com/', 'neat-annotations')} by syabro`],
+  ['Fonts', `${a('https://fonts.google.com/specimen/Manrope', 'Manrope')} and ${a('https://fonts.google.com/specimen/Faculty+Glyphic', 'Faculty Glyphic')} in the store, ${a('https://allo.joshpuckett.me', 'Allo')} by Josh Puckett in the intro`],
   ['Photos', 'Real shirts on AI models'],
-  ['Empty bag', 'Animated with Midjourney'],
+  ['Empty screens', `Animated with ${a('https://www.midjourney.com', 'Midjourney')}`],
   ['Icons', `${a('https://simpleicons.org', 'Simple Icons')} and ${a('https://lobehub.com/icons', 'LobeHub')}`],
 ];
 ---
@@ -17,7 +17,7 @@ const rows: [string, string][] = [
 <style>
   dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; margin: 72px 0 0; font-size: 15px; line-height: 1.5; }
   div { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 16px; align-items: baseline; } dt { color: var(--ink); } dd { margin: 0; max-width: 25em; color: var(--soft); }
-  dd :global(a) { position: relative; color: inherit; text-decoration-thickness: 1px; text-underline-offset: .28em; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); transition: color .2s ease; } dd :global(a)::after { content: ''; position: absolute; inset: -10px -4px; }
-  @media (hover: hover) and (pointer: fine) { dd :global(a:hover) { color: var(--ink); } }
+  dd :global(a) { position: relative; color: var(--ink); font-weight: 700; text-decoration: none; } dd :global(a)::after { content: ''; position: absolute; inset: -10px -4px; }
+  @media (hover: hover) and (pointer: fine) { dd :global(a:hover) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .28em; } }
   @media (max-width: 900px) { dl { grid-template-columns: minmax(0, 1fr); margin-top: 48px; } }
 </style>

@@ -6,7 +6,7 @@ const A = '/assets/work/whyclub/';
 ---
 <div class="fast">
   <div class="feel">
-    <div class="wall box"><div class="scr"><picture><source srcset={`${A}store/hero-star.avif`} type="image/avif" /><img src={`${A}store/hero-star.webp`} alt="" loading="lazy" decoding="async" draggable="false" /></picture><button type="button" class="open">Shop the drop</button>
+    <div class="wall box"><div class="scr"><picture><source srcset={`${A}store/hero-star.avif`} type="image/avif" /><img src={`${A}store/hero-star.webp`} width="900" height="1600" alt="" loading="lazy" decoding="async" draggable="false" /></picture><button type="button" class="open">Shop the drop</button>
       <span class="sheet" aria-hidden="true"><b>Please, I’m a Star</b><span>₹1,599</span><i>Select a size</i></span></div></div>
     <div class="cap"><p>Press “Shop the drop”. <span class="soft"><span class="say">The store gets the product page ready while you look, so it answers in about 0.08 seconds.</span><span class="say" hidden>It used to sit still for up to half a second on a slow phone.</span></span></p><Switch label="Speed of the tap" of={[['slow', 'Before'], ['quick', 'Now']]} start={1} /></div>
   </div>
@@ -28,10 +28,12 @@ const A = '/assets/work/whyclub/';
   @media (prefers-reduced-motion: reduce) { .sheet { transition: none; } }
 </style>
 <script>
-  const root = document.querySelector<HTMLElement>('.feel')!, scr = root.querySelector<HTMLElement>('.scr')!, sw = [...root.querySelectorAll<HTMLButtonElement>('.sw button')], say = root.querySelectorAll<HTMLElement>('.say');
-  let quick = true, t = 0, back = 0;
-  const shut = () => { clearTimeout(t); clearTimeout(back); scr.classList.remove('in'); };
-  scr.querySelector('.open')!.addEventListener('click', () => { shut(); t = window.setTimeout(() => { scr.classList.add('in'); back = window.setTimeout(shut, 2200); }, quick ? 80 : 450); });
-  const pick = (i: number) => { quick = i === 1; shut(); sw.forEach((x, j) => { x.setAttribute('aria-checked', String(i === j)); x.tabIndex = i === j ? 0 : -1; }); say[0].hidden = !quick; say[1].hidden = quick; };
-  sw.forEach((x, i) => { x.addEventListener('click', () => pick(i)); x.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); pick(1 - i); sw[1 - i].focus(); } }); });
+  document.querySelectorAll<HTMLElement>('.feel').forEach((root) => {
+    const scr = root.querySelector<HTMLElement>('.scr')!, sw = [...root.querySelectorAll<HTMLButtonElement>('.sw button')], say = root.querySelectorAll<HTMLElement>('.say');
+    let quick = true, t = 0, back = 0;
+    const shut = () => { clearTimeout(t); clearTimeout(back); scr.classList.remove('in'); };
+    scr.querySelector('.open')!.addEventListener('click', () => { shut(); t = window.setTimeout(() => { scr.classList.add('in'); back = window.setTimeout(shut, 2200); }, quick ? 80 : 450); });
+    const pick = (i: number) => { quick = i === 1; shut(); sw.forEach((x, j) => { x.setAttribute('aria-checked', String(i === j)); x.tabIndex = i === j ? 0 : -1; }); say[0].hidden = !quick; say[1].hidden = quick; };
+    sw.forEach((x, i) => { x.addEventListener('click', () => pick(i)); x.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); pick(1 - i); sw[1 - i].focus(); } }); });
+  });
 </script>

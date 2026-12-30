@@ -1,26 +1,33 @@
 ---
-// the store's own bottom bar, the real component with nothing around it. tap a tab and it opens out of the bar.
-// the box holds the open height, so the page never moves; whatever is showing stays in the middle of it
+// the store's own bottom bar, the real component, playing by itself as it does in the vault: button, bar, menu, round again,
+// with the vault's handwritten note pointing at it. touch it and it's yours, and the note moves to shop until you've opened one.
+// the box holds the open height, so the page never moves
 import { fixedHeight } from '../../projects/_prototype-whyclub/dock';
 // light: on a coloured ground the bar's own grey glass goes dull, so it's whiter there
 const { light } = Astro.props as { light?: boolean };
 ---
-<div class="nb" data-light={light ? '' : undefined} style={`--h:${fixedHeight(14)}`}><div class="win"></div></div>
+<div class="nb" data-light={light ? '' : undefined} style={`--h:${fixedHeight(14)}`}><div class="win"></div><canvas class="note" aria-hidden="true"></canvas></div>
 <style>
-  .nb { container-type: inline-size; width: min(392px, 100%); margin-inline: auto; overflow: clip; }
-  .win { position: relative; height: var(--h); overflow: hidden; transform: translateY(calc((var(--h) - var(--dock, 76px) - 12px) / -2)); }
+  .nb { position: relative; container-type: inline-size; width: min(392px, 100%); margin-inline: auto; overflow: clip; }
+  .win { position: relative; height: var(--h); overflow: hidden; }
   .win :global(iframe) { background: none !important; }
+  .note { position: absolute; left: 0; bottom: 0; width: 100%; aspect-ratio: 392 / 418; pointer-events: none; color: #1a1a1a; transition: opacity .25s ease; } .nb:is([data-used], [data-shape='panel']) .note { opacity: 0; }
+  @media (prefers-reduced-motion: reduce) { .note { transition: none; } }
 </style>
 <script>
   import { liveDock } from '../../projects/_prototype-whyclub/dock';
+  import { mountHand } from '../../../components/vault/hand';
   document.querySelectorAll<HTMLElement>('.nb').forEach((nb) => {
     const host = nb.querySelector<HTMLElement>('.win')!, keys = [...(nb.closest('section')?.querySelectorAll<HTMLButtonElement>('.menu-go button') ?? [])];
     const mark = (v: string) => keys.forEach((k) => { const on = k.dataset.v === v; k.setAttribute('aria-checked', String(on)); k.tabIndex = on ? 0 : -1; });
-    const d = liveDock(nb, { host, head: 14, fixed: true, onSettle: (r) => mark(r.shape === 'panel' && r.panel ? r.panel : 'bar') });
-    const press = (k: HTMLButtonElement) => { const v = k.dataset.v!; mark(v); if (v === 'bar') d.go('bar'); else d.open(v); };
+    const d = liveDock(nb, { host, head: 14, fixed: true, dwell: 2600, seen: .4, onSettle: (r) => mark(r.shape === 'panel' && r.panel ? r.panel : r.shape === 'pill' ? 'pill' : 'bar') });
+    const press = (k: HTMLButtonElement) => { const v = k.dataset.v!; mark(v); d.takeOver(); if (v === 'bar' || v === 'pill') d.go(v); else d.open(v); };
     keys.forEach((k, i) => { k.addEventListener('click', () => press(k)); k.addEventListener('keydown', (e) => { const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (by) { e.preventDefault(); const to = keys[(i + by + keys.length) % keys.length]; to.focus(); press(to); } }); });
-    // no tour: it waits to be tapped
-    d.takeOver();
+    // "try me" while it plays; once it's yours and the tabs are out, "click here" at shop, until a menu has been opened
+    const hand = mountHand(nb.querySelector<HTMLCanvasElement>('.note')!, matchMedia('(prefers-reduced-motion: reduce)')); let near = false;
+    const note = () => { const yours = nb.dataset.mode === 'free', say = yours && nb.dataset.shape === 'bar' ? 'shop' : 'try'; if (yours && nb.dataset.shape === 'panel') nb.dataset.used = ''; if (near && nb.dataset.ready && !('used' in nb.dataset) && hand.up !== say) hand.write(say); };
+    new IntersectionObserver(([e]) => { near = e.isIntersecting; note(); }, { threshold: .6 }).observe(nb);
+    new MutationObserver(note).observe(nb, { attributes: true, attributeFilter: ['data-shape', 'data-ready', 'data-mode'] });
     // its own page is a soft grey; here it stands on whatever is behind it
     new MutationObserver((_, o) => { const f = host.querySelector('iframe'); if (!f) return; o.disconnect(); f.addEventListener('load', () => f.contentDocument!.head.insertAdjacentHTML('beforeend', '<style>html,body,.photo,[data-storefront-background]{background:none!important}' + (nb.hasAttribute('data-light') ? '.morph-dock__shell{--dock-glass:rgba(255,255,255,.72)!important}' : '') + '</style>')); }).observe(host, { childList: true });
   });

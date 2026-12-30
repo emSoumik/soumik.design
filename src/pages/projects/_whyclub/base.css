@@ -2,6 +2,8 @@
 @font-face { font-family: 'Manrope'; font-weight: 200 800; font-display: swap; src: url(/assets/work/whyclub/pass/fonts/manrope-latin.woff2) format('woff2'); }
 /* allo with its roundness turned all the way down and its optical size left live (OFL, allo-OFL.txt) */
 @font-face { font-family: 'Allo Sharp'; font-weight: 300 700; font-display: swap; src: url(/assets/fonts/allo-sharp-latin.woff2) format('woff2'); }
+/* the letters these pages use, a third less to fetch (scripts/font-core.sh). a later rule wins, so the full one only loads for anything else */
+@font-face { font-family: 'Allo Sharp'; font-weight: 300 700; font-display: swap; src: url(/assets/fonts/allo-sharp-core.woff2) format('woff2'); unicode-range: U+0020-007E, U+00A0, U+00A9, U+00B0, U+00B1-00B3, U+00B5, U+00B7, U+00D7, U+00E9, U+2013-2014, U+2018-2019, U+201C-201D, U+2022, U+2026, U+2190-2199, U+2212, U+2318, U+2713, U+2715; }
 /* the page wears the store's own manrope; faculty glyphic is only inside the screens. nothing here comes from the rest of
    the site. Small.astro sets the size and the layout; this is only the ground they stand on */
 .wcs {
@@ -15,6 +17,12 @@
 .wcs :focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 4px; }
 .wcs :where(svg) { display: block; }
 .wcs p { text-wrap: pretty; }
+/* a press answers at once and lets go softly. (screens with their own press keep it; theirs are left out so it isn't doubled) */
+.wcs :where(a, button, summary) { transition: opacity .16s ease-out, scale .16s ease-out; }
+.wcs :is(button, summary):active:not(.sw button, .tale button, .play, .iphone button, .cut button, .step button) { scale: .97; }
+.wcs a:active { opacity: .55; }
+.wcs .iphone .dots button:active, .wcs .cut .dots button:active, .wcs .open:active { scale: .97; }
+@media (prefers-reduced-motion: reduce) { .wcs :is(button, summary):active { scale: none !important; } }
 .wcs .iphone { text-align: center; }
 .wcs .soft { color: var(--soft); }
 /* the light behind a screen: a wall that is a little darker at the top, no hue */

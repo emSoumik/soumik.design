@@ -8,23 +8,29 @@
 interface Shot {
   src: string; alt: string; caption?: string; video?: boolean; dark?: boolean;
   solo?: boolean; art?: boolean; desc?: string; live?: 'dock';
+  // a 480px rendition exists beside the file (name.480.avif/.webp), and this is the width it's drawn at
+  sizes?: string;
 }
 interface Props extends Shot { crop?: boolean; class?: string; 'data-at'?: number; view?: boolean; title?: string; small?: boolean; eager?: boolean }
-const { src, alt, caption, desc, video = false, crop = false, art = false, class: cls, 'data-at': at, view = true, title, small = false, eager = false } = Astro.props;
+const { src, alt, caption, desc, video = false, crop = false, art = false, class: cls, 'data-at': at, view = true, title, small = false, eager = false, sizes } = Astro.props;
+const set = (ext: string) => small ? `${src}.s.${ext} 400w, ${src}.${ext} 784w` : sizes ? `${src}.480.${ext} 480w, ${src}.${ext} 784w` : undefined;
+const at_ = small ? '200px' : sizes;
 ---
 <figure class:list={['scr', { crop, art }, cls]} data-at={at} data-view={view ? '' : undefined} data-title={caption ?? title} data-desc={desc ?? alt}
   tabindex={view ? 0 : undefined} role={view ? 'button' : undefined} aria-label={view ? `Open ${caption ?? title ?? 'screen'} larger` : undefined}>
   <div class="glass">
+    {/* a recording is never fetched until something plays it; its still is the background too (one file, avif where it can be) */}
     {video ? (
-      <video muted loop playsinline disablepictureinpicture preload={eager ? 'auto' : 'none'} poster={`${src}.webp`} style={`background:url(${src}.webp) top / cover no-repeat`} aria-label={alt}>
+      <video muted loop playsinline disablepictureinpicture preload="none" poster={`${src}.avif`} style={`background:url(${src}.webp) top / cover no-repeat;background:image-set(url(${src}.avif) type('image/avif'), url(${src}.webp) type('image/webp')) top / cover no-repeat`} aria-label={alt}>
+        <source src={`${src}.v2.mp4`} type="video/mp4" media="(max-width: 760px)">
         <source src={`${src}.v2.webm`} type="video/webm">
         <source src={`${src}.v2.mp4`} type="video/mp4">
       </video>
       <button type="button" class="play" aria-label="Play recording" hidden>▶</button>
     ) : (
       <picture>
-        <source srcset={small ? `${src}.s.avif 400w, ${src}.avif 784w` : `${src}.avif`} sizes={small ? '200px' : undefined} type="image/avif">
-        <img src={`${src}.webp`} srcset={small ? `${src}.s.webp 400w, ${src}.webp 784w` : undefined} sizes={small ? '200px' : undefined} data-full={small ? `${src}.webp` : undefined} width={art || crop ? undefined : 784} height={art || crop ? undefined : 1696} alt={alt} loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : undefined} decoding="async" draggable="false">
+        <source srcset={set('avif') ?? `${src}.avif`} sizes={at_} type="image/avif">
+        <img src={`${src}.webp`} srcset={set('webp')} sizes={at_} data-full={small ? `${src}.webp` : sizes ? `${src}.avif` : undefined} width={art || crop ? undefined : 784} height={art || crop ? undefined : 1696} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" draggable="false">
       </picture>
     )}
   </div>
@@ -41,6 +47,11 @@ const { src, alt, caption, desc, video = false, crop = false, art = false, class
     background: rgba(17, 17, 17, .72); color: #fff; font: 400 13px/1 var(--display); cursor: pointer; }
   .play:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
   .play[hidden] { display: none; }
+  .play { transition: scale .16s ease-out; } .play:active { scale: .97; }
+  /* not in the reel, where a finger resting on a screen is the start of a swipe */
+  .scr[data-view] .glass { transition: scale .16s ease-out; }
+  :global(.open:not(.reel)) .scr[data-view]:active .glass { scale: .98; }
+  @media (prefers-reduced-motion: reduce) { .scr[data-view] .glass, .play { transition: none; } .scr[data-view]:active .glass, .play:active { scale: none !important; } }
   .glass { position: relative; aspect-ratio: 392 / 848; border-radius: 11.5cqw; overflow: hidden; background: #fff;
     box-shadow: 0 0 0 .5px rgba(22, 20, 15, .14), 0 10px 30px -16px rgba(40, 30, 15, .28); }
   .crop .glass { aspect-ratio: auto; border-radius: 7cqw; }

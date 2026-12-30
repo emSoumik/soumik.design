@@ -1,0 +1,130 @@
+---
+// the case study on a phone, its own page and not the laptop's made narrow (Small.astro). the reader is already holding a
+// phone, so none is drawn: the store's working screens run at their real size. every part is one plain sentence, a line or
+// two under it, then one thing to touch. shares only the live screens and the facts with the laptop
+import Cut from '../Cut.astro'; import Switch from '../Switch.astro'; import Out from '../Out.astro'; import Index from '../Index.astro'; import Tale from '../Tale.astro'; import Credits from '../Credits.astro';
+import Home from '../Home.astro'; import Shop from '../Shop.astro'; import Product from '../Product.astro'; import Bag from '../Bag.astro';
+import Dock from './Dock.astro'; import Pay from './Pay.astro'; import Split from './Split.astro'; import Order from './Order.astro'; import Scale from './Scale.astro'; import Year from './Year.astro'; import Found from '../Found.astro';
+interface Props { link: string }
+const { link } = Astro.props;
+const at: [string, string][] = [['p-overview', 'Start'], ['p-home', 'Home'], ['p-shop', 'Adding'], ['p-product', 'Product'], ['p-buy', 'Paying'], ['p-quiet', 'Waiting'], ['p-out', 'Taken out'], ['p-how', 'How it works'], ['p-found', 'Being found'], ['p-year', 'The year'], ['p-next', 'Next']];
+const P = '/assets/work/whyclub/process/';
+const gone = [
+  ['A long opening animation.', 'It held back the first photo by over 3 seconds.'],
+  ['Photos that slid to a stop by themselves.', 'Phones already scroll well.'],
+  ['Musical tap sounds.', 'They sounded like a game. Now a tap is a soft click.'],
+];
+---
+<div class="hand">
+  <Index at={at} pill />
+
+  <section id="p-overview" class="pad story">
+    <Tale short />
+    <p class="soft">A personal project, designed and built from scratch: product design, interactions, frontend and backend.</p>
+  </section>
+
+  <section id="p-home">
+    <div class="pad"><h2>The shirts are loud, so the store stays quiet.</h2>
+      <p>One photo fills the screen. The menu sits at the bottom, by your thumb, and opens right where it is.</p></div>
+    <div class="stage front"><Cut label="The store’s home page" y={0} h={712}><Home /></Cut><Dock /></div>
+    <p class="note">Swipe the photo, or tap the menu.</p>
+  </section>
+
+  <section>
+    <div class="pad"><h2>The shirt is real. The model is AI.</h2>
+      <p>I put a photo of the shirt on a generated model and matched the light.</p></div>
+    <div class="pair">{[['tee', 'The black Please, I’m a Star T-shirt on white.'], ['front', 'A generated model wearing the same shirt.']].map(([n, alt]) => <picture class={n}><source srcset={`${P}${n}.avif`} type="image/avif" /><img src={`${P}${n}.webp`} width="800" height="1000" alt={alt} loading="lazy" decoding="async" /></picture>)}</div>
+  </section>
+
+  <section id="p-shop">
+    <div class="pad"><h2>You shouldn’t need a page for every shirt.</h2>
+      <p>Press +, pick a size, keep looking. My first version hid this until you pointed a mouse at a shirt, and phones don’t have a mouse.</p></div>
+    <div class="stage wall band"><div class="sheet" style="--h:748"><Cut label="The shop and quick add" y={92} h={748}><Shop /></Cut></div></div>
+    <p class="note">Press + on any shirt.</p>
+  </section>
+
+  <section id="p-product">
+    <div class="pad"><h2>My menu got in the way of the Buy button.</h2>
+      <p>Both wanted the bottom of the screen. So the menu left this page, and Back, your bag and Buy share one bar. It has a cost: Home is one tap further away.</p></div>
+    <div class="stage"><div class="wall band"><div class="sheet" style="--h:748"><Cut label="The product page" y={104} h={748}><Product /></Cut></div></div>
+      <p class="note">Pick a size and watch the bar.</p>
+      <Switch class="key" label="Product page" of={[['dock', 'Before'], ['bar', 'Now']]} start={1} set="nav" /></div>
+  </section>
+
+  <section id="p-buy">
+    <div class="pad"><h2>You don’t need an account to buy.</h2>
+      <p>Press Checkout and pay. Most stores go quiet after that. Here your order turns into a ticket that changes as the parcel moves.</p></div>
+    <Pay />
+  </section>
+
+  <section id="p-quiet">
+    <div class="pad"><h2>My first loading screen looked frozen.</h2>
+      <p>It was a pale outline with a light too faint to see. Now the shapes are solid, they fill in from the top, and the page lands exactly where they were.</p></div>
+    <Split />
+  </section>
+
+  <section>
+    <div class="pad"><h2>Empty doesn’t have to look blank.</h2>
+      <p>When the bag or the wishlist is empty, it shows this animation. I made the first and last frame, and Midjourney animated between them.</p></div>
+    <div class="stage bags"><Cut label="The empty bag and wishlist" y={98} h={606}><Bag /></Cut>
+      <Switch class="key" label="Which one is empty" of={[['bag', 'Bag'], ['wishlist', 'Wishlist']]} set="what" /></div>
+  </section>
+
+  <section id="p-out" class="pad">
+    <h2>Some of my ideas made the store worse. I took them out.</h2>
+    <ul>{gone.map(([a, b]) => <li>{a} <span class="soft">{b}</span></li>)}</ul>
+  </section>
+
+  <section id="p-how">
+    <div class="pad"><h2>Now the part you can’t see.</h2>
+      <p>One order, from both sides: what you touch on top, and what answers underneath.</p></div>
+    <Order />
+  </section>
+
+  <section>
+    <div class="pad"><h2>The home page got four times lighter.</h2>
+      <p>This is how much a phone has to download the first time, to scale. It used to bring things you couldn’t see yet.</p></div>
+    <Scale />
+    <p class="pad after">A tap opens a product in about 0.08 seconds, because the store gets it ready while you look.</p>
+  </section>
+
+  <section id="p-found">
+    <div class="pad"><h2>You can find it on Google, or just ask.</h2>
+      <p>I did the SEO too, so Google can read every shirt’s price and stock. AI agents get the whole store as one short text file. ChatGPT or Muse can order for you on the website, and you approve the payment.</p></div>
+    <Found />
+  </section>
+
+  <section id="p-year">
+    <div class="pad"><h2>The store, month by month.</h2>
+      <p>This is the store as it really was in each month, from its old versions. What you see is on top, and what runs behind it is underneath.</p></div>
+    <Year />
+  </section>
+
+  <section id="p-next" class="pad story">
+    <Tale end />
+    <Out link={link} />
+    <details><summary>Credits</summary><Credits /></details>
+  </section>
+</div>
+<style>
+  .hand { display: grid; gap: 88px; padding: clamp(40px, var(--rest, 64px) * .36, 64px) 0 80px; font-size: 17px; line-height: 1.5; overflow-x: clip; }
+  /* a jump lands clear of the pill */
+  section { min-width: 0; scroll-margin-top: 72px; } .pad { padding-inline: 20px; }
+  h2 { max-width: 13em; font-size: clamp(27px, 7.7vw, 34px); line-height: 1.14; letter-spacing: -.036em; word-spacing: .05em; text-wrap: balance; } h2 + p { margin-top: 12px; color: var(--soft); max-width: 31em; }
+  .pad + :global(*) { margin-top: 28px; } .pad.after { margin-top: 24px; text-wrap: balance; }
+  .story :global(.tale) { font-size: clamp(25px, 7.1vw, 32px); line-height: 1.44; letter-spacing: -.036em; } .story :global(.tale p) { text-wrap: pretty; } .story > p { margin-top: 28px; }
+  .note { margin-top: 16px; padding-inline: 20px; text-align: center; color: var(--soft); }
+  section :global(.key) { width: max-content; margin: 18px auto 0; }
+
+  /* a screen with nothing drawn round it: its own corners on a soft wall. never taller than the glass it's read on */
+  .band { display: grid; justify-items: center; padding: 24px 12px; } .sheet { width: min(100%, 420px, (100svh - 96px) * 393 / var(--h)); border-radius: 34px; overflow: hidden; background: #fff; box-shadow: 0 0 0 .5px rgba(20, 20, 24, .08), 0 22px 40px -12px rgba(20, 20, 24, .16); isolation: isolate; }
+
+  /* the home page has no edge at all: it's the width of the phone it's read on. what sat on the screen's foot now sits on the photo's */
+  .front { position: relative; max-width: 480px; margin-inline: auto; } .front :global(.in) { height: 712px; } .front :global(.hm .wm) { top: 30px; } .front :global(.hm .words) { top: 436px; } .front :global(.hm .dots) { top: 562px; } .front :global(.hm .dock) { display: none; } .front :global(.hm .roll img) { clip-path: none; }
+
+  .pair { display: grid; grid-template-columns: 1fr 1fr; } .pair picture { background: #f4f4f4; } .pair img { display: block; width: 100%; height: auto; } .tee img { mix-blend-mode: multiply; }
+  .bags { max-width: 480px; margin-inline: auto; }
+  ul { display: grid; gap: 16px; margin-top: 24px; } li { max-width: 27em; }
+  details { margin-top: 28px; } summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--soft); cursor: pointer; list-style: none; -webkit-tap-highlight-color: transparent; } summary::-webkit-details-marker { display: none; } summary::after { content: ''; width: 7px; height: 7px; margin: -3px 0 0 10px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; rotate: 45deg; transition: rotate .25s var(--out), translate .25s var(--out); } [open] summary::after { rotate: 225deg; translate: 0 3.5px; } details :global(dl) { margin-top: 12px; }
+  @media (prefers-reduced-motion: reduce) { summary::after { transition: none; } }
+</style>

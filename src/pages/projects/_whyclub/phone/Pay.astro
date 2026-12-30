@@ -1,0 +1,37 @@
+---
+// paying and what follows, in one place: the bag, and when Checkout goes through, the ticket prints where the bag was.
+// left alone, it pays by itself once, so nobody misses the ticket. one control says where the order is
+import Cut from '../Cut.astro'; import Switch from '../Switch.astro'; import Cart from '../Cart.astro'; import Pass from '../Pass.astro';
+---
+<div class="buy" data-at="bag">
+  <div class="wall band"><div class="slip"><Cut label="The bag and checkout" x={12} w={369} y={146} h={574}><Cart /></Cut></div><div class="tk" inert><Cut label="The order ticket" y={92} h={684} clear><Pass /></Cut></div></div>
+  <Switch class="where" label="Where the order is" of={[['bag', 'Bag'], ['confirmed', 'Paid'], ['packed', 'Packed'], ['shipped', 'Shipped'], ['delivered', 'Delivered']]} />
+</div>
+<style>
+  .band { display: grid; place-items: center; padding: 20px 12px; overflow: hidden; } .band > * { grid-area: 1 / 1; --fit: calc((100svh - 150px) * 393 / 684); }
+  .slip { width: min(100%, 396px, var(--fit)); border-radius: 26px; overflow: hidden; background: #fff; transition: transform .55s var(--move), opacity .3s ease; } .tk { width: min(100%, 420px, var(--fit)); transition: opacity .2s ease; }
+  /* the bag slides down out of the way and the ticket prints from the top */
+  .buy:not([data-at='bag']) .slip { transform: translateY(46%) scale(.94); opacity: 0; pointer-events: none; } [data-at='bag'] .tk { opacity: 0; pointer-events: none; }
+  .buy :global(.where) { width: min(100% - 40px, 400px); margin: 18px auto 0; font-size: 14px; } .buy :global(.where button) { min-width: 0; padding: 0; } .buy :global(.where:has(:nth-child(5)[aria-checked='true'])) { --i: 4; }
+  @media (prefers-reduced-motion: reduce) { .slip, .tk { transition: none; } .buy:not([data-at='bag']) .slip { transform: none; } }
+</style>
+<script>
+  document.querySelectorAll<HTMLElement>('.buy').forEach((r) => {
+    const cart = r.querySelector<HTMLElement>('.crt')!, pass = r.querySelector<HTMLElement>('.ops')!, slip = r.querySelector<HTMLElement>('.slip')!, tk = r.querySelector<HTMLElement>('.tk')!, b = [...r.querySelectorAll<HTMLButtonElement>('.where button')];
+    let at = 'bag', on = false, going = 0, self = 0, own = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    r.addEventListener('pointerdown', () => { own = true; clearTimeout(self); }); r.addEventListener('keydown', () => { own = true; clearTimeout(self); });
+    const tell = (el: HTMLElement, type: string, detail?: string) => el.dispatchEvent(new CustomEvent(type, { detail }));
+    const mark = (v: string) => { at = v; b.forEach((x) => { const y = x.dataset.v === v; x.setAttribute('aria-checked', String(y)); x.tabIndex = y ? 0 : -1; }); };
+    const to = (v: string) => {
+      clearTimeout(going); const was = at; mark(v); r.dataset.at = v; slip.inert = v !== 'bag'; tk.inert = v === 'bag';
+      if (v === 'bag') { tell(pass, 'rest'); tell(cart, 'rest'); if (on) tell(cart, 'beat'); } else { if (was === 'bag') { tell(cart, 'rest'); } tell(pass, 'set', v); if (was === 'bag') tell(pass, 'beat', v); }
+    };
+    b.forEach((x, i) => { x.addEventListener('click', () => to(x.dataset.v!)); x.addEventListener('keydown', (e) => { const d = { ArrowLeft: b.length - 1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); const n = b[(i + d) % b.length]; to(n.dataset.v!); n.focus(); } }); });
+    // paid: long enough to read it, then the ticket
+    cart.addEventListener('paid', () => { clearTimeout(going); going = window.setTimeout(() => to('confirmed'), 750); });
+    new IntersectionObserver(([e]) => { const v = e.isIntersecting; if (v === on) return; on = v; clearTimeout(self);
+      // after the bag has shown that its numbers move
+      if (v && !own && at === 'bag') self = window.setTimeout(() => { own = true; r.querySelector<HTMLElement>('.crt .pay')!.click(); }, 4600);
+      if (at === 'bag') tell(cart, v ? 'beat' : 'rest'); else if (v) tell(pass, 'beat', at); else tell(pass, 'rest'); }, { threshold: .4 }).observe(r);
+  });
+</script>

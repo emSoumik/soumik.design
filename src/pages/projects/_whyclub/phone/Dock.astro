@@ -1,0 +1,23 @@
+---
+// the store's own menu on the foot of the home photo, where it lives in the store. it takes only the height it needs, so
+// the photo above it still swipes
+---
+<div class="pd"><div class="win"></div></div>
+<style>
+  .pd { position: absolute; inset: auto 0 0; pointer-events: none; } .win { position: relative; overflow: hidden; } .win :global(iframe) { background: none !important; pointer-events: auto; }
+</style>
+<script>
+  import { liveDock } from '../../_prototype-whyclub/dock';
+  document.querySelectorAll<HTMLElement>('.pd').forEach((pd) => {
+    const host = pd.querySelector<HTMLElement>('.win')!, home = pd.parentElement!.querySelector<HTMLElement>('.hm')!;
+    // the photos hold still while the menu is open over them
+    let shut = true;
+    const still = (v: boolean) => { if (v === shut) return; shut = v; home.dispatchEvent(new CustomEvent(v ? 'beat' : 'rest')); };
+    const d = liveDock(pd, { host, head: 14, maxScale: 1.25, onMove: (r) => { if (r.shape === 'panel') still(false); }, onSettle: (r) => still(r.shape !== 'panel') });
+    // no tour: it waits to be tapped
+    d.takeOver();
+    new MutationObserver((_, o) => { const f = host.querySelector('iframe'); if (!f) return; o.disconnect(); f.addEventListener('load', () => f.contentDocument!.head.insertAdjacentHTML('beforeend', '<style>html,body,.photo,[data-storefront-background]{background:none!important}.morph-dock__shell{--dock-glass:rgba(244,244,246,.86)!important}</style>')); }).observe(host, { childList: true });
+    // tap the photo to put an open menu away
+    pd.parentElement!.addEventListener('click', (e) => { if (!pd.contains(e.target as Node) && d.last?.shape === 'panel') d.go('bar'); });
+  });
+</script>

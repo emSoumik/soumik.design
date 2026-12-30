@@ -1,160 +1,78 @@
 ---
-// how it was made, april to november 2026. every date is the first or last commit on that piece (why-club's git log). the
+// how it was made, may to november 2026. every date is the first or last commit on that piece (why-club's git log). the
 // split between the two helpers is by kind of work, and only "mostly" true: the log doesn't say which one wrote what.
-// with room it's one picture, above the ground what you see and below it what runs behind, and it plays itself once. on a
-// phone the picture is turned on its side: the same two halves, edge to edge, with the months down the seam. a block is as
-// tall as the work was long, grows in as you scroll to its month, and opens where it is when it's tapped (the first starts open, to show they do)
-import Mark from './Mark.astro';
-type Item = { n: string; a: string; b?: string; r: number; t: string; m?: string; out?: 'r' | 'l' };
-// where each month starts across the picture. the busy months get the room, the quiet ones only their place
-const M = [['Apr', 3, 0], ['May', 4, .1], ['Jun', 5, .21], ['Jul', 6, .24], ['Aug', 7, .29], ['Sep', 8, .32], ['Oct', 9, .49], ['Nov', 10, .83]] as [string, number, number][];
-const DAYS = [30, 31, 30, 31, 31, 30, 31, 25];
-const at = (s: string, end = 0) => { const [d, m] = s.split(' '), i = M.findIndex((x) => x[0] === m), from = M[i][2], to = M[i + 1]?.[2] ?? 1; return from + ((+d - 1 + end) / DAYS[i]) * (to - from); };
-const seen: Item[] = [
-  { n: 'First pages', a: '9 Apr', b: '9 May', r: 0, out: 'r', t: 'Home, shop, bag, checkout and account.' },
-  { n: 'Phone version', a: '7 May', b: '6 Jun', r: 1, out: 'r', t: 'A menu by your thumb, and scrolling that keeps up.' },
-  { n: 'Sound and touch', a: '29 Jul', r: 2, out: 'r', t: 'Taps make a soft sound, and you feel a small buzz.' },
-  { n: 'Version 2', a: '14 Sep', b: '18 Sep', r: 0, out: 'r', t: 'A full check of the old store, then new pages, type and colour.' },
-  { n: 'The menu', a: '25 Sep', b: '14 Oct', r: 1, t: 'The bar by your thumb that grows into the menu.' },
-  { n: 'Quick add', a: '10 Oct', b: '20 Oct', r: 0, t: 'Press + and pick a size without leaving the shop.' },
-  { n: 'Loading screens', a: '10 Oct', b: '4 Nov', r: 2, t: 'From a pale outline to shapes that match the page.' },
-  { n: 'Order ticket', a: '14 Oct', b: '29 Oct', r: 3, t: 'The ticket that changes as your parcel moves.' },
-  { n: 'Buy bar', a: '29 Oct', b: '8 Nov', r: 0, t: 'The menu left the product page. Back, bag and Buy share one bar.' },
-  { n: 'Faster taps', a: '20 Nov', b: '23 Nov', r: 1, out: 'l', t: 'Pages get ready before you press, and photos load only when they’re needed.' },
-];
-const behind: Item[] = [
-  { n: 'Orders and accounts', a: '9 Apr', b: '7 May', r: 0, m: 'convex', out: 'r', t: 'The database, and everything it has to remember about an order.' },
-  { n: 'Payments', a: '6 May', b: '9 May', r: 1, m: 'razorpay', out: 'r', t: 'Razorpay and coupons, with every price checked on the server.' },
-  { n: 'Sign in', a: '6 May', b: '22 May', r: 2, m: 'convex', out: 'r', t: 'With Google or a code by email, and a check that keeps bots out.' },
-  { n: 'Guest orders', a: '22 Sep', b: '25 Sep', r: 0, m: 'convex', out: 'r', t: 'Buy without an account. Sign in later with a code by email and your orders are there.' },
-  { n: 'Courier tracking', a: '14 Oct', b: '20 Oct', r: 1, m: 'shiprocket', out: 'r', t: 'Shiprocket’s scans move the ticket along.' },
-  { n: 'Order emails', a: '15 Oct', b: '26 Oct', r: 2, m: 'convex', out: 'r', t: 'One at every stop, matching the ticket.' },
-  { n: 'Checkout', a: '16 Oct', b: '7 Nov', r: 3, m: 'razorpay', t: 'Razorpay’s quick checkout, with cash on delivery. If a payment fails, you can try again.' },
-  { n: 'Stock for each size', a: '20 Oct', r: 0, m: 'convex', out: 'r', t: 'The store knows how many of each size are left, so it can’t sell the last M twice.' },
-];
-// the story, a month at a time: what the picture says as it plays
-const months = [
-  { m: 'April', k: 'Apr', h: 'The first store', t: 'I started with the pages and the database together.' },
-  { m: 'May', k: 'May', h: 'Checkout works', t: 'It went from pretend screens to a store that could take a payment.' },
-  { m: 'July', k: 'Jul', h: 'Sound and touch', t: 'A quieter month, spent on how a tap feels.' },
-  { m: 'September', k: 'Sep', h: 'Version 2', t: 'I checked the whole store, then designed it again.' },
-  { m: 'October', k: 'Oct', h: 'Everything around the shirt', t: 'The busiest month: finding a shirt, paying for it and waiting for it.' },
-  { m: 'November', k: 'Nov', h: 'Less in the way', t: 'One Buy bar, and pages that open faster.' },
-];
+// one timeline in two halves on the same five months: above, what you see, with the store itself in each month standing on
+// its bars in a row of iphones; below, what runs behind it. point at a phone and everything built that month lights up. the phones
+// come up out of the ground once, in order; nothing else moves by itself. on a tablet there isn't the width for five, so
+// it's the phone's year instead (phone/Year.astro)
+import Mark from './Mark.astro'; import Year from './phone/Year.astro'; import IPhone from './IPhone.astro'; import Month from './Month.astro';
+import { at, behind, seen, months, fresh, type Item } from './made';
 const pos = (i: Item) => `--x:${at(i.a) * 100}%;--w:${(at(i.b ?? i.a, 1) - at(i.a)) * 100}%;--r:${i.r}`;
 const when = (i: Item) => (!i.b ? i.a : i.a.slice(-3) === i.b.slice(-3) ? `${i.a.split(' ')[0]} to ${i.b}` : `${i.a} to ${i.b}`);
-const lanes = [{ k: 'claude', who: 'What you see', by: 'mostly with Claude', of: seen }, { k: 'codex', who: 'What runs behind it', by: 'mostly with Codex', of: behind }];
-const long = (i: Item) => { const d = (x: string) => { const [n, m] = x.split(' '); return Date.UTC(2026, M.find((y) => y[0] === m)![1], +n) / 864e5; }; return i.b ? d(i.b) - d(i.a) + 1 : 1; };
-const PLAY = 'M8 5.5v13l10.5-6.5z', STOP = 'M8 6v12M16 6v12';
+const rows = (l: Item[]) => `--rows:${Math.max(...l.map((i) => i.r)) + 1}`;
+const of = (i: Item) => (i.a.endsWith('Apr') ? 'May' : i.a.slice(-3));
 ---
 <div class="made">
   <div class="wide">
     <div class="pic">
-      {lanes.map((l, j) => <Fragment>
-        <div class:list={['lane', l.k]}>
-          <p class="who"><span class="logo"><Mark of={l.k} /></span><span>{l.who}<span class="by">{l.by}</span></span></p>
-          <ol style={`--rows:${Math.max(...l.of.map((i) => i.r)) + 1}`}>{l.of.map((i) => (
-            <li class={i.out && `out-${i.out}`} style={pos(i)} data-at={at(i.a)}><button type="button" aria-pressed="false" data-t={i.t} data-d={when(i)}><i>{i.m && <Mark of={i.m} />}</i><span>{i.n}</span></button></li>
-          ))}</ol>
-        </div>
-        {j === 0 && <div class="axis" aria-hidden="true">{months.map((m, i) => { const from = M.find((x) => x[0] === m.k)![2]; return <span class="mo" data-from={from} data-h={m.h} data-t={m.t} style={`left:${from * 100}%`}>{m.m}</span>; })}</div>}
-      </Fragment>)}
-      <div class="head" aria-hidden="true"><b></b></div>
+      <div class="lane claude">
+        <p class="who"><span class="logo"><Mark of="claude" /></span><span>What you see <span class="by">(frontend and design)</span><span class="by own">Mostly built with Claude</span></span></p>
+        <ol class="row">{months.map((m, j) => <li style={`--j:${j}`}><button type="button" aria-pressed="false" data-k={m.k} data-w={`${m.m}.`} data-t={`${m.t} ${fresh(m.k)}`}><span class="ph"><IPhone label={`The store in ${m.m}`}><Month of={m} on /></IPhone></span><span class="mo">{m.m}</span></button></li>)}</ol>
+        <ol class="bars" style={rows(seen)}>{seen.map((i) => (
+          <li class={i.out && `out-${i.out}`} style={pos(i)}><button type="button" aria-pressed="false" data-of={of(i)} data-w={`${i.n}, ${when(i)}.`} data-t={i.t}><i></i><span>{i.n}</span></button></li>
+        ))}</ol>
+      </div>
+      <div class="lane codex">
+        <p class="who"><span class="logo"><Mark of="codex" /></span><span>What runs behind it <span class="by">(backend, checkout, admin panel)</span><span class="by own">Mostly built with Codex</span></span></p>
+        <ol class="bars" style={rows(behind)}>{behind.map((i) => (
+          <li class={i.out && `out-${i.out}`} style={pos(i)}><button type="button" aria-pressed="false" data-of={of(i)} data-w={`${i.n}, ${when(i)}.`} data-t={i.t}><i>{i.m && <Mark of={i.m} />}</i><span>{i.n}</span></button></li>
+        ))}</ol>
+      </div>
     </div>
-    <div class="foot">
-      <button type="button" class="play" aria-label="Play the timeline"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d={PLAY} /><path class="halt" d={STOP} /></svg></button>
-      <p class="say"><span class="what">April to November.</span> <span class="soft">Point at a bar, or press it.</span></p>
-    </div>
+    <p class="say"><span class="what">May to November.</span> <span class="soft">Point at a phone or a bar, or press it.</span></p>
   </div>
 
-  <div class="tall">
-    <div class="tops">{lanes.map((l) => <p class={l.k}><span class="logo"><Mark of={l.k} /></span><span>{l.who}<span class="by">{l.by}</span></span></p>)}</div>
-    <ol>{months.map((m) => <li>
-      <h3 aria-label={m.m}><span>{m.k}</span></h3>
-      {lanes.map((l) => <ul class={`half ${l.k}-half`} aria-label={l.who}>{l.of.filter((i) => i.a.endsWith(m.k)).map((i, n) => (
-        <li style={`--d:${long(i)};--n:${n}`}><button type="button" aria-expanded={i === seen[0] ? 'true' : 'false'}><span class="nm">{i.m && <Mark of={i.m} />}{i.n}</span><span class="more"><span><span class="d">{when(i)}</span>{i.t}</span></span></button></li>
-      ))}</ul>)}
-    </li>)}</ol>
-    <p class="hint">Taller blocks took longer. <span class="soft">Tap one to read about it.</span></p>
-  </div>
+  <div class="slim"><Year /></div>
 </div>
 <style>
-  .made { container-type: inline-size; --claude: #d97757; } .tall { display: none; }
-  .logo { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 12px; color: #fff; background: var(--claude); } .codex .logo { background: #fff; color: #141414; } .logo :global(svg) { width: 27px; height: 27px; } .by { display: block; color: var(--soft); }
+  .made { container-type: inline-size; --claude: #d97757; } .slim { display: none; }
+  .logo { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 12px; color: #fff; background: var(--claude); } .codex .logo { background: #fff; color: #141414; } .logo :global(svg) { width: 27px; height: 27px; }
+  .who { display: flex; align-items: center; gap: 14px; line-height: 1.35; } .by { color: var(--soft); } .own { display: block; } .codex .by { color: #a5a5ac; }
 
-  .pic { position: relative; border-radius: var(--r); overflow: hidden; } .lane { padding: 28px 28px 32px; } .claude.lane { background: linear-gradient(180deg, #e6e7e9, #f4f5f6); } .codex.lane { background: linear-gradient(180deg, #0d0d0f, #1c1c20); color: #fff; }
-  .who { display: flex; align-items: center; gap: 14px; line-height: 1.35; } .codex .who .by { color: #a5a5ac; }
-  .lane ol { position: relative; height: calc(var(--rows) * 52px - 8px); margin: 32px 0 0; padding: 0; list-style: none; } .lane li { position: absolute; left: var(--x); top: calc(var(--r) * 52px); width: max(var(--w), 14px); transition: opacity .35s ease; }
-  .lane button { position: relative; display: flex; align-items: center; gap: 9px; width: 100%; height: 44px; font-size: 15px; white-space: nowrap; }
-  .lane button::before { content: ''; position: absolute; inset: 0; border-radius: 10px; background: #f0bfab; transition: background-color .2s ease; } .codex button::before { background: #3a3a41; }
-  .lane button > * { position: relative; } .lane button i { display: none; } .lane button span { padding-left: 12px; } .codex button i { display: block; margin-left: 13px; } .codex button span { padding: 0; } .codex i :global(svg) { width: 18px; height: 18px; }
+  .pic { --in: calc(100cqw - 56px); border-radius: var(--r); overflow: hidden; } .lane { padding: 26px 28px 28px; } .claude { background: linear-gradient(180deg, #e3e4e7, #f3f4f5); } .codex { position: relative; background: linear-gradient(180deg, #0d0d0f, #1c1c20); color: #fff; }
+  .row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 24px 0 0; padding: 0; list-style: none; }
+  .row button { display: grid; justify-items: center; width: 100%; } .ph { display: block; width: min(calc(var(--in) * .142), 190px); transition: transform .3s var(--move); } .ph :global(.iphone) { pointer-events: none; }
+  .mo { padding: 14px 0 12px; font-size: 15px; line-height: 24px; color: #5d5d62; transition: color .25s ease; } .row [aria-pressed='true'] .mo { color: var(--ink); } .row [aria-pressed='true'] .ph { transform: translateY(-8px); }
+  /* out of the ground, one month after another */
+  .wait li { clip-path: inset(-80px -40px 60px); } .wait .ph { transform: translateY(calc(100% + 80px)); } .up li { clip-path: inset(-80px -40px 60px); } .up .ph { transition: transform .9s var(--out) calc(var(--j) * .13s); }
+
+  .bars { position: relative; height: calc(var(--rows) * 46px - 6px); margin: 24px 0 0; padding: 0; list-style: none; } .bars li { position: absolute; left: var(--x); top: calc(var(--r) * 46px); width: max(var(--w), 14px); }
+  .bars button { position: relative; display: flex; align-items: center; gap: 9px; width: 100%; height: 40px; font-size: 15px; white-space: nowrap; } .bars button > * { position: relative; } .bars button::after { content: ''; position: absolute; inset: -3px 0; }
+  .bars button::before { content: ''; position: absolute; inset: 0; border-radius: 10px; background: #3a3a41; transition: background-color .25s ease; } .bars i { display: block; margin-left: 13px; } .bars i :global(svg) { width: 18px; height: 18px; }
+  .claude .bars { margin-top: 0; } .claude .bars button { gap: 0; } .claude .bars button::before { background: #efc9b9; } .claude .bars button:is([aria-pressed='true'], .lit)::before { background: var(--claude); } .claude .bars li:is(.out-r, .out-l) button { color: #4c4a48; } .claude .bars li:is(.out-r, .out-l) button:is([aria-pressed='true'], .lit) { color: #141414; }
   /* too short to hold its name: the name stands beside it */
-  .out-r button { width: max-content; } .out-r button::before { width: max(calc(var(--bar, 0) * 1px), 14px); right: auto; }
-  .out-l button { position: absolute; right: 0; justify-content: flex-end; width: max-content; } .out-l button::before { left: auto; width: calc(var(--bar, 0) * 1px); } .out-l button span { padding: 0 calc(var(--bar, 0) * 1px + 12px) 0 0; } .out-r button span { padding-left: calc(var(--bar, 0) * 1px + 12px); }
-  .codex .out-r button i { margin-left: calc(max(var(--bar, 0) * 1px, 14px) + 12px); } .codex .out-r button span { padding: 0; }
-  .lane button[aria-pressed='true']::before { background: var(--claude); } .codex button[aria-pressed='true']::before { background: #fff; } .codex li:not(.out-r) button[aria-pressed='true'] { color: #141414; }
-  .axis { position: relative; height: 56px; margin-inline: 28px; font-size: 14px; line-height: 56px; white-space: nowrap; } .mo { position: absolute; color: var(--soft); transition: color .25s ease; } .mo.now { color: var(--ink); }
-  /* while it plays: what hasn't happened yet waits, faint, and a line shows where in the year it is */
-  .playing .lane li:not(.come) { opacity: .22; } .head { position: absolute; inset: 0 28px; pointer-events: none; opacity: 0; transition: opacity .3s ease; } .playing .head { opacity: 1; } .head b { position: absolute; inset: 0 auto 0 0; width: 100%; } .head b::before { content: ''; position: absolute; inset: 0 auto 0 -1px; width: 2px; background: var(--claude); }
-  .foot { display: grid; justify-items: center; gap: 10px; padding-top: 18px; text-align: center; } .say { min-height: 3em; max-width: 34em; }
-  .play { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #f1f1f2; transition: transform .16s var(--out), background-color .2s ease; } .play:active { transform: scale(.95); } .play svg { grid-area: 1 / 1; width: 20px; height: 20px; }
-  .play path { stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; fill: none; transition: opacity .18s ease; } .play .go { fill: currentColor; stroke-width: 1.4; } .halt, .playing .go { opacity: 0; } .playing .halt { opacity: 1; }
-  @media (hover: hover) and (pointer: fine) { .lane button:hover::before { background: #e59a7d; } .codex button:hover::before { background: #55555e; } .play:hover { background: #e6e6e8; } }
+  .out-r button { width: max-content; } .out-r button::before { width: max(calc(var(--bar, 0) * 1px), 14px); right: auto; } .out-r i { margin-left: calc(max(var(--bar, 0) * 1px, 14px) + 12px); }
+  .out-l button { position: absolute; right: 0; width: max-content; padding-right: calc(max(var(--bar, 0) * 1px, 14px) + 12px); } .out-l button::before { left: auto; width: max(calc(var(--bar, 0) * 1px), 14px); } .out-l i { margin-left: 0; }
+  .bars button:is([aria-pressed='true'], .lit)::before { background: #fff; } .bars li:not(.out-r, .out-l) button:is([aria-pressed='true'], .lit) { color: #141414; }
+  .say { min-height: 3em; max-width: 40em; margin: 0 auto; padding-top: 18px; text-align: center; text-wrap: balance; }
+  @media (hover: hover) and (pointer: fine) { .bars button:not([aria-pressed='true'], .lit):hover::before { background: #55555e; } .claude .bars button:not([aria-pressed='true'], .lit):hover::before { background: #e8b19a; } }
 
-  @container (max-width: 819px) {
-    .wide { display: none; } .tall { --seam: 46px; display: block; position: relative; max-width: 620px; margin-inline: auto; }
-    /* the two halves behind everything, with the white seam between them */
-    .tops, .tall > ol > li { display: grid; grid-template-columns: minmax(0, 1fr) var(--seam) minmax(0, 1fr); } .tops { position: relative; padding: 20px 0 28px; } .tall > ol { position: relative; margin: 0; padding: 0 0 20px; list-style: none; }
-    .tops::before, .tops::after, .tall > ol::before, .tall > ol::after { content: ''; position: absolute; inset: 0 calc(50% + var(--seam) / 2) 0 0; background: #eceded; } .tops::after, .tall > ol::after { inset: 0 0 0 calc(50% + var(--seam) / 2); background: #111113; }
-    .tops p { position: relative; z-index: 1; display: grid; justify-items: start; gap: 14px; padding: 0 14px; font-size: 16px; line-height: 1.35; } .tops .codex { grid-column: 3; color: #fff; } .tops .codex .by { color: #a5a5ac; } .tops .logo { width: 44px; height: 44px; }
-    .tall h3 { grid-column: 2; grid-row: 1; z-index: 1; font-size: 14px; line-height: 44px; text-align: center; color: var(--soft); } .tall h3 span { position: sticky; top: 76px; display: block; transition: color .3s ease; } .now h3 span { color: var(--ink); }
-    .half { grid-row: 1; z-index: 1; display: grid; align-content: start; gap: 6px; padding: 0 8px 22px; } .claude-half { grid-column: 1; } .codex-half { grid-column: 3; }
-    .tall button { display: grid; align-content: start; width: 100%; min-height: calc(44px + var(--d) * 1.5px); padding: 11px 12px; border-radius: 10px; background: #f0bfab; font-size: 15px; line-height: 22px; text-align: left; transition: background-color .2s ease, color .2s ease; }
-    .codex-half button { background: #35353b; color: #fff; } .nm { display: flex; gap: 8px; text-wrap: balance; } .nm :global(svg) { flex: none; width: 17px; height: 17px; margin-top: 2.5px; }
-    .more { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows .32s var(--move), opacity .2s ease, visibility 0s .32s; } .more > span { min-height: 0; overflow: hidden; font-size: 14px; line-height: 20px; } .d { display: block; padding: 8px 0 4px; opacity: .72; }
-    .tall button[aria-expanded='true'] { background: var(--claude); } .codex-half button[aria-expanded='true'] { background: #fff; color: #141414; } [aria-expanded='true'] .more { grid-template-rows: 1fr; opacity: 1; visibility: visible; transition: grid-template-rows .36s var(--move), opacity .28s ease .08s, visibility 0s; }
-    /* time runs down, so a block grows down from the day it started */
-    .half li { transition: clip-path .7s var(--out) calc(var(--n) * 90ms); clip-path: inset(0 0 0 0 round 10px); } .wait .half li { clip-path: inset(0 0 100% 0 round 10px); }
-    :global(.wcs) .hint { padding: 16px 20px 0; text-align: center; text-wrap: balance; }
-  }
-  /* a phone: out to both edges of the glass */
-  @container (max-width: 720px) { .tall { max-width: none; margin-inline: -20px; } }
-  @media (prefers-reduced-motion: reduce) { .lane button::before, .lane li, .play, .head, .half li, .tall button, .more, .tall [aria-expanded='true'] .more { transition: none; } }
+  @container (max-width: 920px) { .bars button { font-size: 14px; } }
+  @container (max-width: 819px) { .wide { display: none; } .slim { display: block; max-width: 480px; margin-inline: auto; } .slim :global(.year) { border-radius: var(--r); } }
+  @media (prefers-reduced-motion: reduce) { .ph, .mo, .bars button::before { transition: none !important; } }
 </style>
 <script>
-  const root = document.querySelector<HTMLElement>('.made')!, wide = root.querySelector<HTMLElement>('.wide')!, still = matchMedia('(prefers-reduced-motion: reduce)');
-  // ---- the picture ----
-  const lis = [...wide.querySelectorAll<HTMLElement>('.lane li')], b = lis.map((l) => l.querySelector('button')!), mo = [...wide.querySelectorAll<HTMLElement>('.mo')], say = wide.querySelector('.say')!, what = say.querySelector('.what')!, more = say.querySelector('.soft')!, play = wide.querySelector<HTMLButtonElement>('.play')!, head = wide.querySelector<HTMLElement>('.head b')!;
+  const root = document.querySelector<HTMLElement>('.made')!, wide = root.querySelector<HTMLElement>('.wide')!, row = wide.querySelector<HTMLElement>('.row')!;
+  const phones = [...row.querySelectorAll('button')], bars = [...wide.querySelectorAll<HTMLButtonElement>('.bars button')], what = wide.querySelector('.what')!, more = wide.querySelector('.say .soft')!;
   // the short bars' real width, for the names beside them
-  const fit = () => b.forEach((x) => x.style.setProperty('--bar', String(x.parentElement!.offsetWidth))); new ResizeObserver(fit).observe(root); fit();
-  const tell = (a: string, t: string) => { what.textContent = a; more.textContent = t; }, press = (x?: Element) => b.forEach((y) => y.setAttribute('aria-pressed', String(x === y)));
-  // each month gets the same time to be read, however wide it is
-  const EACH = 2600, from = mo.map((m) => Number(m.dataset.from)); let raf = 0, t = 0, last = 0, now = -1;
-  function draw() {
-    const i = Math.min(mo.length - 1, Math.floor(t / EACH)), x = Math.min(1, from[i] + (t / EACH - i) * ((from[i + 1] ?? 1) - from[i]));
-    head.style.transform = `translateX(${x * 100}%)`; lis.forEach((l) => l.classList.toggle('come', Number(l.dataset.at) <= x));
-    if (i !== now) { now = i; mo.forEach((m, k) => m.classList.toggle('now', k === i)); tell(`${mo[i].textContent}. ${mo[i].dataset.h}.`, mo[i].dataset.t!); }
+  const fit = () => bars.forEach((x) => x.style.setProperty('--bar', String(x.parentElement!.offsetWidth))); new ResizeObserver(fit).observe(root); fit();
+  const pick = (x: HTMLButtonElement) => {
+    [...phones, ...bars].forEach((y) => y.setAttribute('aria-pressed', String(x === y))); bars.forEach((y) => y.classList.toggle('lit', !!x.dataset.k && y.dataset.of === x.dataset.k));
+    what.textContent = x.dataset.w!; more.textContent = x.dataset.t!;
+  };
+  [...phones, ...bars].forEach((x) => { x.addEventListener('click', () => pick(x)); x.addEventListener('focus', () => { if (x.matches(':focus-visible')) pick(x); }); x.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && x.getAttribute('aria-pressed') !== 'true') pick(x); }); });
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    row.classList.add('wait');
+    new IntersectionObserver(([e], io) => { if (!e.isIntersecting) return; io.disconnect(); row.classList.replace('wait', 'up'); setTimeout(() => row.classList.remove('up'), 1600); }, { threshold: .45 }).observe(row);
   }
-  // stopping always leaves the whole picture showing
-  function halt() { cancelAnimationFrame(raf); raf = 0; now = -1; wide.classList.remove('playing'); play.setAttribute('aria-label', 'Play the timeline'); mo.forEach((m) => m.classList.remove('now')); }
-  function step(ms: number) { t += Math.min(64, ms - last); last = ms; if (t >= EACH * mo.length) { halt(); t = 0; tell('April to November.', 'Point at a bar, or press it.'); return; } draw(); raf = requestAnimationFrame(step); }
-  function start() { press(); wide.classList.add('playing'); play.setAttribute('aria-label', 'Pause the timeline'); last = performance.now(); draw(); raf = requestAnimationFrame(step); }
-  let own = false; play.addEventListener('click', () => { own = true; raf ? halt() : start(); });
-  const pick = (x: HTMLButtonElement) => { own = true; if (raf) halt(); press(x); tell(`${x.querySelector('span')!.textContent}, ${x.dataset.d}.`, x.dataset.t!); };
-  b.forEach((x) => { x.addEventListener('click', () => pick(x)); x.addEventListener('focus', () => { if (x.matches(':focus-visible')) pick(x); }); x.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && x.getAttribute('aria-pressed') !== 'true') pick(x); }); });
-  // it plays once when you get to it, unless you've already touched it, and waits while it's off screen
-  let seen = false, held = false;
-  new IntersectionObserver(([e]) => {
-    if (e.intersectionRatio < .15 && raf) { halt(); held = true; } else if (e.intersectionRatio >= .6 && (held || (!seen && !own && !still.matches))) { seen = true; held = false; start(); }
-  }, { threshold: [0, .15, .6] }).observe(wide.querySelector('.pic')!);
-
-  // ---- the phone's: a month grows in when it's reached, and one block is open at a time ----
-  const tall = root.querySelector<HTMLElement>('.tall')!, rows = [...tall.querySelectorAll<HTMLElement>(':scope > ol > li')], blocks = [...tall.querySelectorAll<HTMLButtonElement>('button')];
-  if (!still.matches) {
-    // only what's still below the screen waits
-    rows.forEach((x) => x.classList.toggle('wait', x.getBoundingClientRect().top > innerHeight));
-    const come = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting || e.boundingClientRect.top < 0) { e.target.classList.remove('wait'); come.unobserve(e.target); } }), { rootMargin: '0px 0px -18% 0px' }); rows.forEach((x) => come.observe(x));
-  }
-  const mid = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('now', e.isIntersecting)), { rootMargin: '-45% 0px -55% 0px' }); rows.forEach((x) => mid.observe(x));
-  blocks.forEach((x) => x.addEventListener('click', () => { const open = x.getAttribute('aria-expanded') !== 'true'; blocks.forEach((y) => y.setAttribute('aria-expanded', String(y === x && open))); }));
 </script>

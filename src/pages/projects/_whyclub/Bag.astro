@@ -1,54 +1,69 @@
 ---
-// the store's empty bag: line-drawn bags dropping into a stack. the screen is the film's own grey and the film's edges
-// fade into it, so there's no rectangle to see
+// the store with nothing in it: bags dropping into a stack for the empty bag, tags dropping into one for the empty wishlist
+// (data-what picks). the screen is the film's own grey and the film's edges fade into it, so there's no rectangle to see.
+// left alone it plays the bag, then goes over to the wishlist, once
 const A = '/assets/work/whyclub/';
 ---
-<div class="lay nobag" data-lay="bag">
-  <img class="wm" src={A + 'wordmark.svg'} alt="WhyClub" />
-  <div class="film" aria-hidden="true">
-    <picture><source srcset={A + 'empty/bag.avif'} type="image/avif" /><img src={A + 'empty/bag.webp'} width="720" height="540" alt="" /></picture>
+<div class="lay nobag" data-lay="bag" data-what="bag">
+  <img loading="lazy" decoding="async" class="wm" src={A + 'wordmark.svg'} alt="WhyClub" />
+  {['bag', 'wishlist'].map((k) => <div class="film" data-k={k} aria-hidden="true">
+    <picture><source srcset={`${A}empty/${k}.avif`} type="image/avif" /><img src={`${A}empty/${k}.webp`} width="720" height="540" alt="" loading="lazy" decoding="async" /></picture>
     <video muted loop playsinline preload="none" disableremoteplayback tabindex="-1" width="720" height="540">
-      <source src={A + 'empty/bag.v2.webm'} type="video/webm" /><source src={A + 'empty/bag.v2.mp4'} type="video/mp4" />
+      <source src={`${A}empty/${k}.v2.mp4`} type="video/mp4" media="(max-width: 760px)" /><source src={`${A}empty/${k}.v2.webm`} type="video/webm" /><source src={`${A}empty/${k}.v2.mp4`} type="video/mp4" />
     </video>
     <canvas width="746" height="840"></canvas>
-  </div>
-  <p class="title">Your bag is empty</p>
-  <p class="sub">Latest drops are waiting.</p>
-  <span class="shop" aria-hidden="true">Shop the drop</span>
+  </div>)}
+  {[['bag', 'Your bag is empty', 'Latest drops are waiting.', 'Shop the drop'], ['wishlist', 'Your wishlist is empty', 'Save the items you love for later.', 'Shop now']].map(([k, t, u, go]) => <div class="tx" data-k={k}><p class="title">{t}</p><p class="sub">{u}</p><span class="shop" aria-hidden="true">{go}</span></div>)}
 </div>
 <style>
   /* #e5e5e5 is the film's ground until the film itself can say (see the script) */
   .nobag { background: #e5e5e5; text-align: center; }
-  .nobag > * { position: absolute; }
+  .nobag > *, .tx > * { position: absolute; } .tx { inset: 0; }
+  [data-k] { opacity: 0; visibility: hidden; transition: opacity .25s ease, visibility 0s .25s; } [data-what='bag'] [data-k='bag'], [data-what='wishlist'] [data-k='wishlist'] { opacity: 1; visibility: visible; transition: opacity .3s ease; }
   .wm { left: 113px; top: 63px; width: 167px; }
   /* the film's own shape is 8:9 (its pixels aren't square; the posters' are, so they're squeezed to match).
      nudged left to centre the stack, edges faded just outside where the bags come to rest */
   .film { left: -9px; top: 105px; width: 373px; height: 420px; -webkit-mask-image: linear-gradient(90deg, transparent 2.5%, #000 9%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent 2.5%, #000 9%, #000 94%, transparent); }
   .film picture, .film img, .film video, .film canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
   .film img, .film canvas { -webkit-mask-image: linear-gradient(transparent, #000 6%, #000 95%, transparent); mask-image: linear-gradient(transparent, #000 6%, #000 95%, transparent); }
+  /* the wishlist's ground isn't even, so its edges take longer to fade; its bag stands a little left in the film */
+  .film[data-k='wishlist'] { left: 10px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); } .film[data-k='wishlist'] :is(img, canvas) { -webkit-mask-image: linear-gradient(transparent, #000 10%, #000 84%, transparent); mask-image: linear-gradient(transparent, #000 10%, #000 84%, transparent); }
   video, canvas { opacity: 0; } .playing canvas { opacity: 1; } .playing .film img { visibility: hidden; }
   .title, .sub { left: 20px; right: 20px; }
   .title { top: 544px; font-weight: 700; font-size: 23px; line-height: 30px; letter-spacing: -.01em; }
   .sub { top: 582px; font-size: 15px; line-height: 22px; color: rgba(0, 0, 0, .6); }
   .shop { left: 111.5px; top: 632px; width: 170px; height: 48px; border-radius: 24px; display: grid; place-items: center; background: #000; color: #fff; font-weight: 700; font-size: 16px; }
+  @media (prefers-reduced-motion: reduce) { [data-k] { transition: none !important; } }
 </style>
 <script>
-  const root = document.querySelector<HTMLElement>('.nobag')!, v = root.querySelector('video')!, c = root.querySelector('canvas')!, still = matchMedia('(prefers-reduced-motion: reduce)');
-  // the film is painted through a canvas: a bare video gets its greys lifted by the browser and shows as a box
-  const g = c.getContext('2d')!;
-  let f = 0, seen = false;
-  const draw = () => {
-    if (v.readyState > 1) {
-      g.drawImage(v, 0, 0, c.width, c.height);
-      // the ground takes its grey from a corner of the first frame, so the two always match
-      if (!seen) { seen = true; const [r, gr, b] = g.getImageData(4, c.height / 2, 1, 1).data; root.style.background = `rgb(${r} ${gr} ${b})`; root.classList.add('playing'); }
-    }
-    f = requestAnimationFrame(draw);
-  };
-  // the poster stays until there's a frame, and for good under reduced motion
-  const stop = () => { cancelAnimationFrame(f); v.pause(); };
-  const play = () => { if (still.matches) return; stop(); v.muted = true; v.play().catch(() => {}); draw(); };
-  root.addEventListener('beat', play);
-  root.addEventListener('rest', stop);
-  if (root.classList.contains('on')) play();
+  document.querySelectorAll<HTMLElement>('.nobag').forEach((root) => {
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    const films = Object.fromEntries([...root.querySelectorAll<HTMLElement>('.film')].map((film) => {
+      const v = film.querySelector('video')!, c = film.querySelector('canvas')!;
+      // the film is painted through a canvas: a bare video gets its greys lifted by the browser and shows as a box
+      const g = c.getContext('2d')!;
+      let f = 0, grey = '';
+      const draw = () => {
+        if (v.readyState > 1) {
+          g.drawImage(v, 0, 0, c.width, c.height);
+          // the ground takes its grey from the edges of the first frame, so the two always match
+          if (!grey) { const at = (film.dataset.k === 'bag' ? [[.005, .5]] : [[.02, .5], [.98, .5], [.1, .95], [.9, .95], [.02, .8], [.98, .8]]).map(([x, y]) => g.getImageData(x * c.width, y * c.height, 1, 1).data[0]), m = Math.round(at.reduce((a, b) => a + b) / at.length); grey = `rgb(${m} ${m} ${m})`; film.classList.add('playing'); }
+          root.style.background = grey;
+        }
+        f = requestAnimationFrame(draw);
+      };
+      // the poster stays until there's a frame, and for good under reduced motion
+      const stop = () => { cancelAnimationFrame(f); v.pause(); };
+      const play = () => { if (still.matches) return; stop(); v.muted = true; v.play().catch(() => {}); draw(); };
+      return [film.dataset.k!, { play, stop }];
+    }));
+    let on = false, own = false, turn = 0;
+    const now = () => root.dataset.what!;
+    const show = (k: string) => { root.dataset.what = k; for (const n in films) if (n !== k || !on) films[n].stop(); if (on) films[k].play(); };
+    const play = () => { on = true; show(now()); clearTimeout(turn); if (!own && !still.matches && now() === 'bag') turn = window.setTimeout(() => { own = true; show('wishlist'); root.dispatchEvent(new CustomEvent('moved', { detail: 'wishlist' })); }, 5200); };
+    root.addEventListener('beat', play);
+    root.addEventListener('set', (e) => { own = true; clearTimeout(turn); show((e as CustomEvent).detail); });
+    root.addEventListener('rest', () => { on = false; clearTimeout(turn); for (const n in films) films[n].stop(); });
+    if (root.classList.contains('on')) play();
+  });
 </script>
