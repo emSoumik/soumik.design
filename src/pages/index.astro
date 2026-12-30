@@ -42,11 +42,16 @@ const HINT_TAP = hintChars('tap anywhere to grow a flower');
 <meta property="og:url" content="https://soumik.design/">
 <meta property="og:title" content="Soumik - Design Engineer Portfolio">
 <meta property="og:description" content="I’m Soumik Halder, a Design Engineer working in UX, UI, product and interaction design.">
+{CARD.gif && <meta name="preview:gif" content={new URL(CARD.gif, Astro.site)}>}
 <meta property="og:image" content={card}>
 <meta property="og:image:type" content={CARD.type}>
 <meta property="og:image:width" content={CARD.width}>
 <meta property="og:image:height" content={CARD.height}>
 <meta property="og:image:alt" content={CARD.alt}>
+{CARD.video && <meta property="og:video" content={new URL(CARD.video, Astro.site)}>}
+{CARD.video && <meta property="og:video:type" content="video/mp4">}
+{CARD.video && <meta property="og:video:width" content={CARD.width}>}
+{CARD.video && <meta property="og:video:height" content={CARD.height}>}
 <meta property="profile:first_name" content="Soumik">
 <meta property="profile:last_name" content="Halder">
 <meta name="twitter:card" content="summary_large_image">

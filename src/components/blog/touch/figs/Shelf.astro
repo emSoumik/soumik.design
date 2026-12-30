@@ -1,0 +1,88 @@
+---
+// the reading list as a stack on the table, spines up, so every title reads the right way round. slide one out and what i'm keeping
+// from it is beside the pile. each spine is its own path-traced cloth or paper; L and T are half its length and thickness, as rendered
+import Obj from '../Obj.astro';
+const BOOKS = [
+  { s: 'Designing Fluid Interfaces', t: 'Designing Fluid Interfaces', m: 'Apple, 2018. A talk', L: 6.2, T: 0.62, fg: '#1d2a33', j: 6, k: 'Answer the moment someone touches, and let them change their mind halfway. If they can’t interrupt it, it’s just a video they started.', u: 'https://developer.apple.com/videos/play/wwdc2018/803/' },
+  { s: 'Human Interface Guidelines', t: 'Apple Human Interface Guidelines: The Apple Desktop Interface', m: 'Apple, 1987. A book', L: 7.2, T: 0.93, fg: '#2a2927', j: 0, k: 'Let people see a thing and point at it, so they don’t have to remember a command and type it. That reads differently now that so much software wants you typing again.', u: 'https://andymatuschak.org/files/papers/Apple%20Human%20Interface%20Guidelines%201987.pdf' },
+  { s: 'A Brief Rant', t: 'A Brief Rant on the Future of Interaction Design', m: 'Bret Victor, 2011. An essay', L: 5.6, T: 0.57, fg: '#eceae5', j: 13, k: 'Hands can feel weight and edges and turn things over, and a flat screen uses very little of that. Touch beats a text box, and it’s still a long way short of what hands can do.', u: 'https://worrydream.com/ABriefRantOnTheFutureOfInteractionDesign/' },
+  { s: 'The Computer for the 21st Century', t: 'The Computer for the 21st Century', m: 'Mark Weiser, 1991. An essay', L: 6.9, T: 0.68, fg: '#eef1ea', j: 3, k: 'The technology that matters most stops being something you notice, the way writing did. A train time that’s already there when I look is a small version of that.', u: 'https://www.scientificamerican.com/article/the-computer-for-the-21st-century/' },
+  { s: 'Guidelines for Human-AI Interaction', t: 'Guidelines for Human-AI Interaction', m: 'Saleema Amershi and others, 2019. A paper', L: 7.1, T: 0.62, fg: '#262422', j: 9, k: 'Say what the system can do before someone has to guess. Plan for the moment it’s wrong, too, and make that easy to put right.', u: 'https://doi.org/10.1145/3290605.3300233' },
+  { s: 'Human-Centered AI', t: 'Human-Centered Artificial Intelligence', m: 'Ben Shneiderman, 2020. A paper', L: 5.9, T: 0.78, fg: '#e9edf4', j: 2, k: 'You don’t have to give up one to get the other. A machine can do a lot by itself while you still hold the controls, which is what I want from that Saturday.', u: 'https://aisel.aisnet.org/thci/vol12/iss3/1/' },
+  { s: 'People + AI Guidebook', t: 'People + AI Guidebook', m: 'Google PAIR. A guide', L: 6.5, T: 0.8, fg: '#241a0c', j: 11, k: 'Help people work out how much to trust the thing, which means being open about where it’s shaky. Then design what happens after it fails.', u: 'https://pair.withgoogle.com/guidebook-v2/' },
+  { s: 'Design Justice', t: 'Design Justice', m: 'Sasha Costanza-Chock, 2020. A book', L: 6.8, T: 0.92, fg: '#f3eaee', j: 5, k: 'A design meant for everyone can quietly leave whole groups of people out. It’s worth asking who got to help decide, and that goes for my own screens too.', u: 'https://designjustice.mitpress.mit.edu/' },
+  { s: 'Chat is AI’s command line', t: 'Chat is AI’s command line', m: 'Amelia Wattenberger, 2026. An essay', L: 6.3, T: 0.62, fg: '#1f2a22', j: 8, k: 'Talking is fine for pointing something in a rough direction and clumsy for small adjustments. People should be able to get their hands on the work itself.', u: 'https://wattenberger.com/thoughts/ai-is-still-in-its-terminal-era' },
+];
+---
+<figure class="tf bk" data-shelf>
+  <figcaption><slot /></figcaption>
+  <div class="bk-two">
+    <div class="bk-pile" role="tablist" aria-orientation="vertical" aria-label="The reading list">
+      {BOOKS.map((b, i) => (
+        <button type="button" role="tab" id={`bk-t${i}`} aria-controls={`bk-p${i}`} aria-selected={i === 0 ? 'true' : 'false'} aria-label={b.t} tabindex={i === 0 ? 0 : -1} style={`--L:${b.L};--T:${b.T};--fg:${b.fg};--j:${b.j}px`}>
+          <span class="bk-b bk-s"><Obj n={`book${i}-s`} w={1080} h={420} /></span><span class="bk-b"><Obj n={`book${i}`} w={1080} h={420} /><span class="bk-n">{b.s}</span></span>
+        </button>
+      ))}
+    </div>
+    <div class="bk-desk">
+      {BOOKS.map((b, i) => (
+        <div role="tabpanel" id={`bk-p${i}`} aria-labelledby={`bk-t${i}`} class:list={[i === 0 && 'is-on']}>
+          <p class="bk-t">{b.t}</p>
+          <p class="bk-m">{b.m}</p>
+          <p class="bk-k">{b.k}</p>
+          <a class="lk" href={b.u} target="_blank" rel="noopener">Open it</a>
+        </div>
+      ))}
+    </div>
+  </div>
+</figure>
+
+<style is:global>
+  /* 30px to the renderer's unit. the shadows all lie on the sheet, under every book */
+  .bk figcaption { margin: 0 auto 34px; }
+  .bk { --sx: 1; }
+  .bk-two { display: grid; grid-template-columns: 448px 1fr; column-gap: 68px; align-items: start; }
+  .bk-pile { position: relative; isolation: isolate; display: grid; }
+  .bk-pile button { display: block; width: 100%; height: calc(var(--T) * 60px + 1px); padding: 0; border: 0; background: none; cursor: pointer; outline: none; text-align: left; -webkit-tap-highlight-color: transparent; }
+  .bk-b { position: relative; display: flex; align-items: center; width: calc(var(--L) * 60px * var(--sx)); height: calc(var(--T) * 60px); margin-left: var(--j); transition: translate .55s cubic-bezier(.3, 1.25, .5, 1); }
+  .bk-b img { position: absolute; left: calc((var(--L) - 8.4) * 30px * var(--sx)); top: calc((var(--T) - 2) * 30px); width: calc(540px * var(--sx)); height: 210px; }
+  .bk-pile .bk-s { position: absolute; z-index: -1; top: 0; left: 0; } .bk-pile button { position: relative; }
+  .bk-n { position: relative; padding-left: 32px; font: 500 15px/1 var(--allo); letter-spacing: .005em; color: var(--fg); white-space: nowrap; }
+  .bk-pile [aria-selected=true] .bk-b { translate: 30px 0; }
+  .bk-pile button:active .bk-b { transition-duration: .2s; }
+  .bk-pile button:focus-visible .bk-b { outline: 2px solid var(--ink); outline-offset: 2px; }
+  @media (hover: hover) and (pointer: fine) { .bk-pile button[aria-selected=false]:hover .bk-b { translate: 7px 0; } }
+  .bk-desk { display: grid; padding-top: 4px; }
+  .bk-desk > div { grid-area: 1 / 1; visibility: hidden; opacity: 0; }
+  .bk-desk > .is-on { visibility: visible; opacity: 1; transition: opacity .25s ease-out; }
+  .bk-t { font: 540 calc(24px * var(--k))/1.18 var(--allo-head); font-variation-settings: "ROND" 0; letter-spacing: -.012em; color: var(--ink); text-wrap: balance; }
+  .bk-m { margin-top: 8px; font: 400 var(--t-s)/1.4 var(--allo); color: var(--ink-2); }
+  .bk-k { margin: 22px 0 20px; font: 400 calc(17px * var(--k))/1.55 var(--allo); color: var(--body); text-wrap: pretty; }
+  .bk-desk .lk { font: 400 var(--t-s)/1.4 var(--allo); }
+  /* a shadow is lighter than a black page, so at night it goes */
+  :root[data-theme=dark] .bk-s { display: none; }
+  @media (max-width: 900px) { .bk { --sx: .86; } .bk-two { grid-template-columns: 392px 1fr; column-gap: 40px; } }
+  @media (max-width: 700px) {
+    .bk { --sx: .79; }
+    .bk-two { grid-template-columns: 1fr; row-gap: 40px; }
+    .bk-pile [aria-selected=true] .bk-b { translate: 16px 0; }
+    .bk-n { font-size: 14.5px; padding-left: 25px; }
+  }
+</style>
+
+<script>
+  import { feel } from '../../../../../js/feel.js';
+  document.querySelectorAll<HTMLElement>('[data-shelf]').forEach((fig) => {
+    const tabs = [...fig.querySelectorAll<HTMLButtonElement>('[role=tab]')], desks = [...fig.querySelectorAll('[role=tabpanel]')];
+    const pick = (i: number, focus = false) => {
+      tabs.forEach((t, n) => { t.setAttribute('aria-selected', String(n === i)); t.tabIndex = n === i ? 0 : -1; });
+      desks.forEach((d, n) => d.classList.toggle('is-on', n === i));
+      feel.scrub(i / (tabs.length - 1), 0);
+      if (focus) tabs[i].focus();
+    };
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => pick(i));
+      t.addEventListener('keydown', (e) => { const d = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0; if (d) { e.preventDefault(); pick((i + d + tabs.length) % tabs.length, true); } });
+    });
+  });
+</script>

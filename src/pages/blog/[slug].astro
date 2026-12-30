@@ -11,9 +11,11 @@ import { published, day, iso, indexBlogPosts } from '../../lib/content';
 import { cardFor, readMinutes } from '../../lib/og';
 
 export async function getStaticPaths() {
+  // posts with a route of their own, next to this file
+  const OWN = ['the-part-you-cant-screenshot', 'why-my-portfolio-is-a-garden'];
   const all = await published('blog');
   // newest first, so the one before a post in the list is the next one written
-  return all.map((entry, i) => ({ params: { slug: entry.id }, props: { entry, newer: all[i - 1], older: all[i + 1] } }));
+  return all.map((entry, i) => ({ params: { slug: entry.id }, props: { entry, newer: all[i - 1], older: all[i + 1] } })).filter((p) => !OWN.includes(p.params.slug));
 }
 const { entry, newer, older } = Astro.props;
 const { data } = entry;
@@ -33,10 +35,10 @@ const refs = data.refs.filter((id) => REFS[id]);
     <div class="bp-progress" aria-hidden="true"></div>
     <header class="bp-head">
       <p class="bp-meta">
-        <a href="/blog/">blog</a>
-        <time datetime={iso(data.date)}>{day(data.date).toLowerCase()}</time>
+        <a href="/blog/">Blog</a>
+        <time datetime={iso(data.date)}>{day(data.date)}</time>
         <span>{minutes} min read</span>
-        {data.draft && <span class="draft">draft</span>}
+        {data.draft && <span class="draft">Draft</span>}
       </p>
       <h1 class="bp-title"><Title text={data.title} accent={data.accent} /></h1>
       <p class="bp-lede">{data.description}</p>

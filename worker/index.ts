@@ -1,5 +1,8 @@
 // range worker: static assets answer Range with a full 200, which Safari won't play.
-// only the video paths in wrangler.jsonc (run_worker_first) come through here, plus /api/visits and /api/visits/places.
+// only the video paths in wrangler.jsonc (run_worker_first) come through here, plus /api/visits and /api/visits/places,
+// and / and /about/ for their link previews (preview.ts).
+
+import { preview } from './preview';
 
 interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
@@ -229,7 +232,8 @@ export default {
     const url = new URL(request.url);
     const ext = url.pathname.split('.').pop() ?? '';
     const type = TYPES[ext];
-    if (!type) return env.ASSETS.fetch(request);
+    // of the rest, only the pages with a link preview that moves come through
+    if (!type) return preview(request, env.ASSETS);
 
     const rangeHeader = request.headers.get('Range');
     const ifRange = request.headers.get('If-Range');

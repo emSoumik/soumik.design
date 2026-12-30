@@ -27,7 +27,7 @@
 
   html {
     /* index heads: one size, left aligned, eyebrow above */
-    :is(.index-head h1, .bi-head h1, .vlt-intro h1) {
+    :is(.index-head h1, .vlt-intro h1) {
       font: var(--t-w1) var(--t-hi)/var(--t-lh1) var(--t-face) !important; letter-spacing: var(--t-ls1) !important; margin-top: 14px !important; text-align: left; text-wrap: balance; overflow-wrap: break-word;
     }
     /* article heads (case study, post, hand-built project pages): one size */
@@ -37,7 +37,7 @@
     .bp-title { max-width: none !important; }
     .vy h1 [lang="hi"] { font-size: .84em !important; letter-spacing: 0 !important; }
     /* section heads */
-    :is(.prose h2, .blog .prose h2, .vy .vy-sec h2, .pj h2, .wk-h2, .wk-title, .sk-h2, .sk-title, .bi-post h2, .vlt-name h2) {
+    :is(.prose h2, .blog .prose h2, .vy .vy-sec h2, .pj h2, .wk-h2, .wk-title, .sk-h2, .sk-title, .vlt-name h2) {
       font: var(--t-w2) var(--t-h2)/var(--t-lh2) var(--t-face) !important; letter-spacing: var(--t-ls2) !important; text-wrap: balance; overflow-wrap: break-word;
     }
     :is(.wk-title, .sk-title) { line-height: var(--t-lh1) !important; }
@@ -49,21 +49,21 @@
     .vlt-cap h2 { font: var(--t-w2) var(--t-sm)/1.2 var(--t-face) !important; letter-spacing: var(--t-ls2) !important; }
     .wk-hi-dev, .vy h1 [lang="hi"] { font-family: "Tiro Devanagari Hindi", "Kohinoor Devanagari", serif !important; font-weight: 400 !important; }
     /* the emphasised clause */
-    :is(.wk-hi, .bp-title, .prose h2, .bi-head h1, .bi-post h2, .ab-top h2) :is(em, i) {
+    :is(.wk-hi, .bp-title, .prose h2, .ab-top h2) :is(em, i) {
       font-style: var(--t-em-style) !important; font-family: var(--t-em-face) !important; font-size: var(--t-em-size) !important; font-weight: var(--t-em-w) !important; letter-spacing: -.01em !important;
     }
     /* eyebrows */
-    :is(.eyebrow, .wk-label, .sk-label, .bi-head p:first-child) {
+    :is(.eyebrow, .wk-label, .sk-label) {
       font: var(--t-eb-w) var(--t-eb-size)/1 var(--t-eb-face) !important; letter-spacing: var(--t-eb-ls) !important; text-transform: var(--t-eb-t) !important;
     }
     /* the little labels that used the pixel face: Allo with tabular figures, so dates and counts line up */
-    :is(.bp-meta, .bi-post .meta, .blog .px, .bp-end h2, .bp-near span, .bp-refs li > span, .bi-post .go) { font-family: var(--t-meta) !important; font-variant-numeric: tabular-nums; }
+    :is(.bp-meta, .blog .px, .bp-end h2, .bp-near span, .bp-refs li > span) { font-family: var(--t-meta) !important; font-variant-numeric: tabular-nums; }
     /* roundness, the one axis the titles carry (Allo Display, 0 sharp to 100 round): each section sets its own, so the
        type changes character without a new face. case studies sit just under the default so the longer reads stay
        clear, the blog is warmer, the work and the about card are the roundest, the vault is the sharpest.
        later rules win ties, so the blog's .prose comes after the case studies' */
     :is(.vy h1, .vy .vy-sec h2, .pj h1, .pj h2, .pj h3, .article-head h1, .prose h2, .prose h3) { font-variation-settings: "ROND" 35 !important; }
-    :is(.bi-head h1, .bi-post h2, .bp-title, .blog .prose h2, .blog .prose h3, .card h2, .post h2) { font-variation-settings: "ROND" 70 !important; }
+    :is(.bp-title, .blog .prose h2, .blog .prose h3, .card h2, .post h2) { font-variation-settings: "ROND" 70 !important; }
     :is(.vlt-intro h1, .vlt-name h1, .vlt-name h2, .vlt-cap h2) { font-variation-settings: "ROND" 0 !important; }
     :is(.wk-hi, .wk-h2, .wk-title, .sk-h2, .sk-title, .ab-top h2) { font-variation-settings: "ROND" 100 !important; }
     .blog .prose h3 { font-family: var(--t-kick) !important; }

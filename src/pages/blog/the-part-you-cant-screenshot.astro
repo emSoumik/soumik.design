@@ -1,0 +1,18 @@
+---
+// this post is a page of its own (components/blog/touch), so its styles never reach another post
+import { getEntry, render } from 'astro:content';
+import Essay from '../../components/blog/touch/Essay.astro';
+import Aside from '../../components/blog/touch/Aside.astro';
+import Strips from '../../components/blog/touch/figs/Strips.astro';
+import Phone from '../../components/blog/touch/figs/Phone.astro';
+import Shelf from '../../components/blog/touch/figs/Shelf.astro';
+import Metro from '../../components/blog/touch/figs/Metro.astro';
+import Film from '../../components/blog/touch/figs/Film.astro';
+import Saturday from '../../components/blog/touch/figs/Saturday.astro';
+import { cardFor, readMinutes } from '../../lib/og';
+const entry = (await getEntry('blog', 'the-part-you-cant-screenshot'))!;
+const { Content } = await render(entry);
+---
+<Essay data={entry.data} minutes={readMinutes(entry.body)} card={await cardFor(`blog/${entry.id}`)}>
+  <Content components={{ Aside, Strips, Phone, Shelf, Metro, Film, Saturday }} />
+</Essay>

@@ -1,0 +1,32 @@
+---
+// "Why my portfolio is a garden". one real flower fills the first screen. touch it and it comes apart into pixels, tap and the next one
+// comes out of them, and the page takes that flower's own backdrop with it. then the words, on a page that has gone dark
+// (pixels.ts the flower, bloom.ts the page). the flowers are pictures from mjpro.ai, by ciguleva
+import { getEntry } from 'astro:content';
+import '../../../styles/site.css';
+import './bloom.css';
+import Base from '../../../layouts/Base.astro';
+import { day, iso, indexBlogPosts } from '../../../lib/content';
+import type { Card } from '../../../lib/og';
+interface Props { data: { title: string; description: string; date: Date; updated?: Date; draft: boolean }; minutes: number; card: Card }
+const { data, minutes, card } = Astro.props;
+const next = await getEntry('blog', 'the-part-you-cant-screenshot');
+const B = '/assets/blog/bloom/iris';
+---
+<Base title={data.title} description={data.description} type="article" published={data.date} updated={data.updated} noindex={!indexBlogPosts || data.draft} image={card} back={{ href: '/blog/', label: 'the blog' }}>
+  <Fragment slot="head"><script is:inline>document.documentElement.dataset.theme = 'dark';</script></Fragment>
+  <article class="bl">
+    <header class="bl-top" data-bloom="iris">
+      <div class="bl-sheet">
+        <picture><source media="(max-aspect-ratio: 66/100)" type="image/avif" srcset={`${B}-p.avif`} /><source media="(max-aspect-ratio: 66/100)" srcset={`${B}-p.webp`} /><source type="image/avif" srcset={`${B}.avif`} /><img src={`${B}.webp`} alt="" width="2750" height="1375" fetchpriority="high" /></picture>
+        <canvas aria-hidden="true"></canvas>
+      </div>
+      <h1>{data.title}</h1>
+      <p class="bl-by"><img src="/assets/brand/avatar.webp" alt="" width="32" height="32" /><b>Soumik Halder</b><time datetime={iso(data.date)}>{day(data.date)}</time><span>{minutes} min read</span>{data.draft && <span>Draft</span>}</p>
+      <button type="button" class="bl-turn">Tap for another flower</button>
+    </header>
+    <div class="bl-story"><slot /></div>
+    {next && <a class="bl-next" href={`/blog/${next.id}/`}><span>Read next</span><b>{next.data.title}</b></a>}
+  </article>
+</Base>
+<script>import './bloom.ts';</script>

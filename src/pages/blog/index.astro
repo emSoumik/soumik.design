@@ -1,47 +1,67 @@
 ---
+// the blog. a quiet evening sky, then the posts, each with a cover of its own
+import '../../styles/site.css';
 import { Picture } from 'astro:assets';
 import Base from '../../layouts/Base.astro';
-import PostHeader from '../../components/blog/PostHeader.astro';
-import Title from '../../components/blog/Title.astro';
+import Sky from '../../components/blog/index/Sky.astro';
+import mouse from '../../components/blog/index/cover-mouse.png';
+import iris from '../../components/blog/index/cover-iris.png';
 import { published, day, iso } from '../../lib/content';
 import { cardFor, readMinutes } from '../../lib/og';
-
-const posts = await published('blog');
-// the same count the post page shows
-const minutes = readMinutes;
-const card = await cardFor('blog');
+const posts = await published('blog'), card = await cardFor('blog');
+// a post without a picture here uses the cover in its own frontmatter
+const COVER: Record<string, ImageMetadata> = { 'the-part-you-cant-screenshot': mouse, 'why-my-portfolio-is-a-garden': iris };
 ---
 <Base image={card} title="Blog" description="Notes from Soumik Halder, a design engineer, on designing things and then building them.">
-  <div class="blog bi">
-    <header class="bi-head">
-      <p>blog</p>
-      <h1><span class="sr">Blog: </span>Designing, then <em>building</em></h1>
-      <p>Notes on designing things, then building them. Most of them you can play with.</p>
-    </header>
-    {posts.length ? (
-      <ul class="bi-list">
-        {posts.map(({ id, data, body }) => (
-          <li>
-            <a class="bi-post" href={`/blog/${id}/`}>
-              <div>
-                <p class="meta">
-                  <time datetime={iso(data.date)}>{day(data.date).toLowerCase()}</time>
-                  <span>{minutes(body)} min read</span>
-                  {data.draft && <span class="draft">draft</span>}
-                </p>
-                <h2><Title text={data.title} accent={data.accent} /></h2>
-                <p>{data.description}</p>
-                <span class="go">read it <i aria-hidden="true">→</i></span>
-              </div>
-              <div class="shot">
-                {data.cover
-                  ? <Picture src={data.cover} alt="" widths={[400, 760]} sizes="(min-width: 761px) 380px, calc(100vw - 32px)" formats={['avif']} fallbackFormat="webp" />
-                  : <PostHeader kind={data.header ?? 'garden'} slug={id} mini />}
-              </div>
-            </a>
-          </li>
-        ))}
-      </ul>
-    ) : <p class="empty">Nothing here yet. Soon.</p>}
+  <Fragment slot="head"><script is:inline>document.documentElement.dataset.theme = 'dark';</script></Fragment>
+  <div class="bx">
+    <Sky />
+    <h1><span class="sr">Blog. </span><span class="ln"><span>Notes on designing things,</span></span> <span class="ln"><span>then building them</span></span></h1>
+    <ol>
+      {posts.map(({ id, data, body }, i) => { const c = COVER[id] ?? data.cover; return (
+        <li><a href={`/blog/${id}/`}>
+          {c && <div class="bx-c"><Picture src={c} alt="" widths={[480, 800, 1200]} sizes="(max-width: 760px) calc(100vw - 40px), min(44vw, 600px)" formats={['avif']} fallbackFormat="webp" quality={72} loading={i < 2 ? 'eager' : 'lazy'} /></div>}
+          <h2>{data.title}</h2>
+          <p>{data.description}</p>
+          <small><time datetime={iso(data.date)}>{day(data.date)}</time><span>{readMinutes(body)} min read</span>{data.draft && <span>Draft</span>}</small>
+        </a></li>
+      ); })}
+    </ol>
+    {!posts.length && <p class="bx-none">Nothing here yet. Soon.</p>}
   </div>
 </Base>
+<style is:global>
+  :root { --paper: #08080a; --ink: #f7f6f3; --ink-2: rgba(247, 246, 243, .72); --ink-3: rgba(247, 246, 243, .58); --body: rgba(247, 246, 243, .8); --line: rgba(247, 246, 243, .18); color-scheme: dark; }
+  html, body { background: #08080a; } .page:has(.bx) { max-width: none; padding: 0; }
+  .bx { position: relative; padding: 0 var(--gut) clamp(110px, 16vh, 180px); color: var(--body); } .bx > :not(.sk) { position: relative; }
+  .bx h1 { display: grid; place-content: center; justify-items: center; height: 79svh; margin: 0; padding-bottom: 5svh; font: 580 clamp(40px, 6.1vw, 104px)/1.02 var(--allo-head); font-variation-settings: "ROND" 0; letter-spacing: -.042em; text-align: center; color: #fff; }
+  /* each line comes up out of its own edge, then the cards follow */
+  .bx .ln { display: block; overflow: hidden; padding: .06em .06em .2em; margin-bottom: -.2em; } .bx .ln > span { display: block; animation: bx-ln 1.5s cubic-bezier(.2, .8, .2, 1) both; } .bx .ln + .ln > span { animation-name: bx-ln2; }
+  @keyframes bx-ln { from { transform: translateY(112%); } 80%, to { transform: none; } } @keyframes bx-ln2 { 0%, 9% { transform: translateY(112%); } to { transform: none; } }
+  .bx ol { list-style: none; margin: 0 auto; padding: 0; max-width: 1240px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 88px clamp(24px, 3vw, 44px); animation: bx-up 2.1s cubic-bezier(.2, .8, .2, 1) both; }
+  @keyframes bx-up { 0%, 34% { translate: 0 24svh; opacity: 0; } to { translate: 0 0; opacity: 1; } }
+  .bx a { display: block; text-decoration: none; color: inherit; -webkit-tap-highlight-color: transparent; border-radius: 16px; } .bx a:focus-visible { outline: 2px solid #fff; outline-offset: 8px; }
+  .bx-c { aspect-ratio: 4/3; border-radius: 16px; overflow: hidden; background: #17181b; } .bx-c img { display: block; width: 100%; height: 100%; object-fit: cover; } .bx-c :is(picture) { display: contents; }
+  .bx h2 { margin: 26px 0 0; font: 600 clamp(27px, 2.35vw, 35px)/1.1 var(--allo-head); font-variation-settings: "ROND" 0; letter-spacing: -.03em; color: var(--ink); text-wrap: balance; }
+  .bx a p { margin: 10px 0 0; max-width: 31em; font: 400 17px/1.5 var(--allo); color: var(--body); text-wrap: pretty; }
+  .bx small { display: flex; gap: 14px; margin-top: 14px; font: 400 15px/1.3 var(--allo); color: var(--ink-2); font-variant-numeric: tabular-nums; } .bx-none { text-align: center; }
+  @media (hover: hover) and (pointer: fine) { .bx a:hover h2 { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; } } .bx a:active .bx-c { opacity: .88; }
+  @media (max-width: 760px) { .bx { padding-inline: 20px; } .bx ol { grid-template-columns: minmax(0, 1fr); gap: 64px; } .bx h1 { font-size: min(12vw, 56px); } .bx h2 { margin-top: 20px; font-size: 29px; } .bx-c { border-radius: 14px; } }
+  @media (prefers-reduced-motion: reduce) { .bx ol, .bx .ln > span { animation: none !important; } }
+  .seam { display: none; }
+  .rdock { background: rgba(28, 28, 30, .94) !important; } .rdock::before { box-shadow: 0 0 0 1px rgba(255, 255, 255, .16) !important; } .rdock .rd-me, .rdock .rd-me .rd-lb { color: #1f1d1b !important; }
+</style>
+<!-- unprocessed on purpose: the build folds animation-timeline into the animation shorthand, which browsers throw away -->
+<style is:inline>
+  /* parallax, on the page's own scroll: the sky and the headline hang back, the cards come up at two speeds, their pictures drift inside them */
+  @supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .bx .sk { animation: bx-sky linear both; animation-timeline: scroll(root); animation-range: 0 100svh; } @keyframes bx-sky { to { transform: translateY(var(--sky, 46svh)); } }
+      .bx h1 { animation: bx-head linear both; animation-timeline: scroll(root); animation-range: 0 78svh; } @keyframes bx-head { 25% { opacity: 1; } 85%, to { opacity: 0; } to { transform: translateY(40svh); } }
+      .bx li { animation: bx-rise linear both; animation-timeline: scroll(root); animation-range: 0 66svh; --y: 3svh; } .bx li:nth-child(even) { --y: 14svh; } @keyframes bx-rise { from { transform: translateY(var(--y)); } to { transform: none; } }
+      .bx-c { view-timeline: --c block; } .bx-c img { height: 116%; animation: bx-in linear both; animation-timeline: --c; } @keyframes bx-in { from { transform: translateY(-13.7%); } to { transform: none; } }
+      /* one column: the sky stays nearer its place, so the last light isn't behind the words */
+      @media (max-width: 760px) { .bx .sk { --sky: 10svh; } .bx li, .bx li:nth-child(even) { animation-timeline: view(); animation-range: entry 0% cover 45%; --y: 110px; } .bx li:first-child { animation: none; } }
+    }
+  }
+</style>

@@ -1,0 +1,27 @@
+---
+// the 2007 lock screen, live, with two notes beside it. the notes let go once you've slid it
+import Pen from '../Pen.astro';
+import Iphone from './Iphone.astro';
+---
+<figure class="tf ph">
+  <div class="ph-stage">
+    <Iphone uid="tc-phone" />
+    <Pen to="right" class="ph-a">All the manual<br>anyone needed</Pen>
+    <Pen to="left" class="ph-b">Let go halfway<br>and it slips back</Pen>
+  </div>
+  <figcaption><slot /></figcaption>
+</figure>
+
+<style is:global>
+  .ph-stage { position: relative; }
+  .ph-stage .ip-phone { box-shadow: 0 34px 50px -34px rgba(0, 0, 0, .55), 0 8px 16px -10px rgba(0, 0, 0, .35); }
+  .ph .pen { transition: opacity .25s var(--ease); }
+  .ph:has(.ip:not([data-state=locked])) .pen { opacity: 0; }
+  /* both lines end level with the knob's track */
+  .ph-a { right: calc(50% + 176px); top: 474px; } .ph-b { left: calc(50% + 176px); top: 474px; }
+  @media (max-width: 900px) {
+    /* no room beside it: the notes go on the paper above and under the phone */
+    .ph .ph-a { display: none; }
+    .ph .ph-b { display: none; }
+  }
+</style>

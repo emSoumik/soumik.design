@@ -2,3 +2,5 @@
 /work/ /projects/ 301
 /work/:slug /projects/:slug/ 301
 /work/:slug/ /projects/:slug/ 301
+/blog/a-garden-that-tends-itself /blog/why-my-portfolio-is-a-garden/ 301
+/blog/a-garden-that-tends-itself/ /blog/why-my-portfolio-is-a-garden/ 301

@@ -1,0 +1,39 @@
+/* the garden post: the flower's own backdrop, then night. type is the site's, set quietly */
+:root { --paper: #07080b; --ink: #f7f6f3; --ink-2: rgba(247, 246, 243, .74); --ink-3: rgba(247, 246, 243, .6); --body: rgba(247, 246, 243, .86); --line: rgba(247, 246, 243, .16); --col: 600px; --side: 24px; color-scheme: dark; }
+html, body { background: #07080b; } .page:has(.bl) { max-width: none; padding: 0; } html { overflow-x: clip; }
+.bl { font: 400 18px/1.62 var(--allo); color: var(--body); }
+.bl-sheet { position: absolute; inset: 0; overflow: hidden; } .bl-sheet picture, .bl-sheet canvas { position: absolute; inset: 0; width: 100%; height: 100%; } .bl-sheet picture img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; } .bl-sheet canvas { opacity: 0; } .bl-sheet.is-live canvas { opacity: 1; }
+
+.bl-top { position: relative; height: 100svh; min-height: 620px; text-align: center; color: #fff; user-select: none; -webkit-user-select: none; }
+/* the flower stands on the page: its backdrop goes down into the dark */
+.bl-top::after { content: ""; position: absolute; inset: auto 0 0; height: 50%; background: linear-gradient(rgba(7, 8, 11, 0.000) 0%, rgba(7, 8, 11, 0.011) 8.8%, rgba(7, 8, 11, 0.059) 17.6%, rgba(7, 8, 11, 0.147) 26.4%, rgba(7, 8, 11, 0.271) 35.2%, rgba(7, 8, 11, 0.420) 44%, rgba(7, 8, 11, 0.581) 52.8%, rgba(7, 8, 11, 0.738) 61.6%, rgba(7, 8, 11, 0.872) 70.4%, rgba(7, 8, 11, 0.965) 79.2%, rgba(7, 8, 11, 1.000) 88%); pointer-events: none; }
+.bl-top .bl-sheet { touch-action: pan-y; cursor: pointer; }
+.bl-top h1 { position: relative; z-index: 1; margin: 0; padding: clamp(52px, 8.6svh, 92px) 20px 0; font: 600 clamp(41px, 5.3vw, 88px)/1 var(--allo-head); font-variation-settings: "ROND" 0; letter-spacing: -.04em; color: #fff; text-wrap: balance; pointer-events: none; }
+.bl-by { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 14px; margin: clamp(16px, 2.4svh, 26px) 0 0; font: 400 15px/1.3 var(--allo); color: rgba(255, 255, 255, .8); pointer-events: none; } .bl-by img { width: 32px; height: 32px; border-radius: 50%; margin-right: -5px; background: #ffd84d; } .bl-by b { font-weight: 540; color: #fff; }
+.bl-turn { position: absolute; z-index: 2; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); translate: -50% 0; min-height: 44px; padding: 0 18px; border: 0; background: none; color: rgba(255, 255, 255, .86); font: 480 15px/1 var(--allo); cursor: pointer; white-space: nowrap; transition: opacity .4s; } .bl-turn:focus-visible { outline: 2px solid #fff; outline-offset: -4px; border-radius: 10px; }
+
+.bl-story { padding-top: clamp(72px, 10vw, 128px); } .bl-story > :is(p, h2) { width: min(100% - 2 * var(--side), var(--col)); margin-inline: auto; }
+.bl-story > p { margin-top: 1.1em; text-wrap: pretty; } .bl-story > p:first-child { margin-top: 0; font-size: clamp(22px, 1.9vw, 26px); line-height: 1.42; letter-spacing: -.016em; color: var(--ink); }
+.bl-story > h2 { margin-top: clamp(104px, 11vw, 152px); font: 580 clamp(33px, 3.2vw, 46px)/1.06 var(--allo-head); font-variation-settings: "ROND" 0 !important; letter-spacing: -.032em; color: var(--ink); text-align: center; text-wrap: balance; } .bl-story > h2 + p { margin-top: 26px; }
+.bl-story a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+
+.bs { margin: clamp(56px, 7vw, 96px) 0; } .bs figcaption { margin: 18px auto 0; padding: 0 var(--side); max-width: 30em; text-align: center; font: 400 15px/1.45 var(--allo); color: var(--ink-2); text-wrap: balance; }
+.bs-frame { position: relative; inset: auto; width: min(100%, 1240px); height: min(70svh, 640px); margin: max(-14svh, -130px) auto 0; border-radius: 0; touch-action: pan-y; }
+.bs-frame input { position: absolute; inset: 22% 0 0; width: 100%; height: 78%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; -webkit-appearance: none; appearance: none; } .bs-frame input::-webkit-slider-thumb { -webkit-appearance: none; width: 44px; height: 700px; }
+.bs-line { position: absolute; top: 60%; left: var(--x, 50%); width: 44px; height: 44px; margin: -22px; border-radius: 50%; background: #fff; box-shadow: 0 2px 14px rgba(0, 0, 0, .4); pointer-events: none; } .bs-line::before, .bs-line::after { content: ""; position: absolute; top: 18px; width: 7px; height: 7px; border: solid #17181b; border-width: 0 0 2px 2px; rotate: 45deg; left: 12px; } .bs-line::after { left: auto; right: 12px; rotate: 225deg; } .bs-frame:not(.is-held) input:focus-visible ~ .bs-line { outline: 2px solid #fff; outline-offset: 4px; }
+.bs-frame:not(.is-live) .bs-line { display: none; }
+/* no box: the lotus sits in the page's own dark */
+.bs-frame :is(picture, canvas) { -webkit-mask: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent), linear-gradient(transparent 16%, #000 30%, #000 84%, transparent); -webkit-mask-composite: source-in; mask: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent), linear-gradient(transparent 16%, #000 30%, #000 84%, transparent); mask-composite: intersect; }
+@media (max-width: 760px) { .bs-frame :is(picture, canvas) { -webkit-mask: linear-gradient(transparent 16%, #000 30%, #000 84%, transparent); mask: linear-gradient(transparent 16%, #000 30%, #000 84%, transparent); } }
+
+.bs-night { display: flex; flex-direction: column-reverse; margin-bottom: 0; } .bs-night figcaption { margin: 0 auto 8px; } .bs-sky { position: relative; height: 100svh; overflow: hidden; -webkit-mask: linear-gradient(transparent, #000 16%, #000 88%, transparent); mask: linear-gradient(transparent, #000 16%, #000 88%, transparent); }
+.bs-night img, .bs-night iframe { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border: 0; transition: opacity 1.4s; } .bs-night iframe { opacity: 0; } .bs-night.is-live iframe { opacity: 1; }
+.bl-story > .bs-night + p { margin-top: 24px; font-size: clamp(22px, 1.9vw, 26px); line-height: 1.42; letter-spacing: -.016em; color: var(--ink); }
+
+.bl-next { display: block; width: min(100% - 2 * var(--side), 720px); margin: clamp(88px, 10vw, 136px) auto 0; text-align: center; text-decoration: none; color: var(--ink-2); font-size: 16px; } .bl-next b { display: block; margin-top: 8px; font: 600 clamp(30px, 3.4vw, 48px)/1.06 var(--allo-head); letter-spacing: -.034em; color: var(--ink); text-wrap: balance; } .bl-next b::after { content: "\a0→"; } @media (hover: hover) { .bl-next:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; } }
+@media (max-width: 760px) { .bl { font-size: 17.5px; } .bl-top h1 { font-size: min(12.2vw, 54px); padding-top: 60px; } .bs-frame { height: 62svh; } .bl-by { gap: 4px 10px; padding: 0 16px; font-size: 14px; } .bl-by img { width: 28px; height: 28px; margin-right: -3px; } }
+@media (prefers-reduced-motion: reduce) { .bs-night img, .bs-night iframe { transition: none; } }
+.rdock { background: rgba(28, 28, 30, .94) !important; } .rdock::before { box-shadow: 0 0 0 1px rgba(255, 255, 255, .16) !important; } .rdock .rd-me, .rdock .rd-me .rd-lb { color: #1f1d1b !important; }
+
+/* the footer's strip of stitched flowers stays home: this page has its own */
+.seam { display: none; }
