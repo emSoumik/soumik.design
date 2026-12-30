@@ -47,7 +47,7 @@ const lineup = () => [
 // the lineup's entrance: the four phones spring out from behind home once the row is in view (see the css)
 // a bare screen in the case study's glass: the bezel is drawn as rings, so it never changes the screen's size.
 // data-at pairs it with the same screen in the case study's opening, so the page transition can carry it across
-const screen = (media, at, pt) => `<div class="wk-scr" data-at="${at}"><div class="wk-glass"${pt ? ` data-pt-src="${pt}"` : ''}>${media}</div></div>`;
+const screen = (media, at, pt) => `<div class="wk-scr" data-at="${at}"><div class="wk-glass"${pt ? ` data-pt-src="${pt}"` : ''}${media.includes('data:image') ? ' data-wait' : ''}>${media}</div></div>`;
 const arrow = '<span aria-hidden="true">→</span>';
 const out = '<span aria-hidden="true">↗</span>';
 // a site's own favicon, for the outside links

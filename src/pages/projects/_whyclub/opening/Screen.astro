@@ -5,6 +5,7 @@
 // screens and the full one on sharper; the zoom row scales its phones with a transform, so it never sets this. the full
 // file is on data-full for the viewer, which would otherwise open the small one
 // every one opens in the viewer: its caption is the title there, desc (or the alt) the line under it
+import { lqip } from '../../../../lib/lqip';
 interface Shot {
   src: string; alt: string; caption?: string; video?: boolean; dark?: boolean;
   solo?: boolean; art?: boolean; desc?: string; live?: 'dock';
@@ -14,14 +15,16 @@ interface Shot {
 interface Props extends Shot { crop?: boolean; class?: string; 'data-at'?: number; view?: boolean; title?: string; small?: boolean; eager?: boolean }
 const { src, alt, caption, desc, video = false, crop = false, art = false, class: cls, 'data-at': at, view = true, title, small = false, eager = false, sizes } = Astro.props;
 const set = (ext: string) => small ? `${src}.s.${ext} 400w, ${src}.${ext} 784w` : sizes ? `${src}.480.${ext} 480w, ${src}.${ext} 784w` : undefined;
+// the same picture a dozen pixels wide, under the real one until it lands
+const tiny = art || crop ? '' : await lqip(`${src}.webp`), under = tiny ? `url(${tiny}) top / cover no-repeat` : '';
 const at_ = small ? '200px' : sizes;
 ---
 <figure class:list={['scr', { crop, art }, cls]} data-at={at} data-view={view ? '' : undefined} data-title={caption ?? title} data-desc={desc ?? alt}
   tabindex={view ? 0 : undefined} role={view ? 'button' : undefined} aria-label={view ? `Open ${caption ?? title ?? 'screen'} larger` : undefined}>
-  <div class="glass">
+  <div class="glass" data-wait={under ? '' : undefined}>
     {/* a recording is never fetched until something plays it; its still is the background too (one file, avif where it can be) */}
     {video ? (
-      <video muted loop playsinline disablepictureinpicture preload="none" poster={`${src}.avif`} style={`background:url(${src}.webp) top / cover no-repeat;background:image-set(url(${src}.avif) type('image/avif'), url(${src}.webp) type('image/webp')) top / cover no-repeat`} aria-label={alt}>
+      <video muted loop playsinline disablepictureinpicture preload="none" poster={`${src}.avif`} style={`background:url(${src}.webp) top / cover no-repeat;background:image-set(url(${src}.avif) type('image/avif'), url(${src}.webp) type('image/webp')) top / cover no-repeat${under && `, ${under}`}`} aria-label={alt}>
         <source src={`${src}.v2.mp4`} type="video/mp4" media="(max-width: 760px)">
         <source src={`${src}.v2.webm`} type="video/webm">
         <source src={`${src}.v2.mp4`} type="video/mp4">
@@ -30,7 +33,7 @@ const at_ = small ? '200px' : sizes;
     ) : (
       <picture>
         <source srcset={set('avif') ?? `${src}.avif`} sizes={at_} type="image/avif">
-        <img src={`${src}.webp`} srcset={set('webp')} sizes={at_} data-full={small ? `${src}.webp` : sizes ? `${src}.avif` : undefined} width={art || crop ? undefined : 784} height={art || crop ? undefined : 1696} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" draggable="false">
+        <img src={`${src}.webp`} srcset={set('webp')} sizes={at_} data-full={small ? `${src}.webp` : sizes ? `${src}.avif` : undefined} width={art || crop ? undefined : 784} height={art || crop ? undefined : 1696} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" draggable="false" style={under && `background:${under}`}>
       </picture>
     )}
   </div>

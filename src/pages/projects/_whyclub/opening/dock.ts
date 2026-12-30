@@ -2,6 +2,7 @@
 // in an iframe, walks it between its three shapes, plays the tour (pill, bar, panel, round again), notices when the
 // person takes over, and either keeps the window as tall as the dock frame by frame or, with `fixed`, holds it at the
 // open panel's height for good so nothing below the figure ever moves
+import { leave } from '../../../../lib/bones';
 export type Shape = 'bar' | 'panel' | 'pill';
 export type Rect = { x: number; y: number; w: number; h: number };
 export interface Spring { name: string; response: number; damping: number; durationMs: number; easing: string; seq: number }
@@ -245,7 +246,7 @@ export function liveDock(root: HTMLElement, o: Opts) {
     if (booting) {
       if (want && d.shape !== want) return step();
       booting = false; want = null; rest = d.shape;
-      frame!.style.opacity = '1'; root.dataset.ready = 'true';
+      frame!.style.opacity = '1'; leave(host); root.dataset.ready = 'true';
       o.onSettle?.(d); announce(d.shape); queue();
       return;
     }

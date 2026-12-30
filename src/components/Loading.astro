@@ -1,0 +1,25 @@
+---
+// one look for anything still on its way. put data-wait on the box: a soft light passes over what's in it (a tiny blurred
+// version of the picture from lib/lqip.ts, or bones drawn in the shape of the real thing) until the picture lands, when the
+// attribute goes. a piece that isn't a picture (the live dock, the order pass) takes its own bones away with leave().
+// transform only, so it keeps moving while the phone is busy, and it stops by itself after a while
+import { minCss, minJs } from '../lib/minify';
+const css = minCss(`
+[data-wait]::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(100deg, transparent 22%, var(--sheen, rgba(255, 255, 255, .6)) 50%, transparent 78%); transform: translateX(-100%); animation: wait-sheen 1.7s cubic-bezier(.45, 0, .4, 1) 14 both; }
+@keyframes wait-sheen { 70%, to { transform: translateX(100%); } }
+.bones { position: absolute; inset: 0; overflow: hidden; pointer-events: none; transition: opacity .3s cubic-bezier(.23, 1, .32, 1); }
+.bones i { position: absolute; display: block; background: #ececee; }
+.bones.is-off { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { [data-wait]::after { content: none; } .bones { transition: none; } }
+`);
+// load and error don't bubble, so they're caught on the way down. a film's still has no load event: its picture is asked for by hand
+const js = minJs(`(function () {
+  var off = function (e) { var t = e.target, b = t.tagName === 'IMG' && t.closest('[data-wait]'); if (b && !b.classList.contains('bones')) b.removeAttribute('data-wait'); };
+  document.addEventListener('load', off, true); document.addEventListener('error', off, true);
+  document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('[data-wait] > video[poster]').forEach(function (v) { if (v.parentElement.querySelector('img')) return; var i = new Image(), done = function () { v.parentElement.removeAttribute('data-wait'); }; i.onload = i.onerror = done; i.src = v.poster; });
+  });
+})();`);
+---
+<style is:inline set:html={css}></style>
+<script is:inline set:html={js}></script>

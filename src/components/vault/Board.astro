@@ -2,7 +2,11 @@
 // the vault's board, opened in place. there's no overlay and no filter: tap a piece and it grows where it lies, the others
 // move over and keep running, and its words come up beside it. tap another and the two trade places.
 // the first visit deals the pieces out of a pile, and a press on the title gathers them up and deals them again
-import { PIECES } from './pieces'; import Media from './Media.astro'; import Words from './Words.astro';
+import { PIECES } from './pieces'; import Media from './Media.astro'; import Words from './Words.astro'; import { lqip } from '../../lib/lqip';
+// the pile the first visit is dealt from, drawn by css alone until the script picks it up: same places, same lean (LEAN and
+// pile() below), each card a tiny blurred version of its picture
+const LEAN = [-4, 5, -7, 3, -2, 8];
+const heap = (await Promise.all(PIECES.map(async (p, k) => { const src = p.film ? `/assets/vault/${p.film}-poster` : p.still ? `/assets/vault/${p.still}` : ''; return `--ar:${p.ar};--x:${LEAN[k] * 1.5}px;top:${24 + LEAN[(k + 2) % 6]}px;rotate:${LEAN[k]}deg${src ? `;background-image:url(${await lqip(`${src}.webp`)})` : ''}`; }))).reverse();
 ---
 <section class="bv" aria-labelledby="bv-t">
   <header class="bv-top"><h1 id="bv-t"><svg viewBox="0 -800 1000 800" aria-hidden="true">{[0, 1, 2, 3, 4].map(() => <path />)}</svg>Vault</h1>
@@ -11,6 +15,7 @@ import { PIECES } from './pieces'; import Media from './Media.astro'; import Wor
     // held back until the pile is ready, so the board isn't seen laid out first. never for long, whatever happens
     try { if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !new URLSearchParams(location.search).get('piece') && !sessionStorage.getItem('vault:dealt')) { document.documentElement.dataset.deal = ''; setTimeout(() => delete document.documentElement.dataset.deal, 2500); } } catch {}
   </script>
+  <div class="bd-heap" aria-hidden="true">{heap.map((st) => <i style={st}></i>)}</div>
   <ul class="bd">{PIECES.map((p, i) => (
     <li style={`--ar:${p.ar}`} data-it={p.slug} data-ar={p.ar}>
       <div class="bd-art"><div class="bd-in"><Media p={p} eager={i < 3} /></div>{p.slug === 'dock' && <canvas class="bd-try" aria-hidden="true"></canvas>}<button type="button" class="bd-hit" aria-expanded="false" aria-controls={`bw-${p.slug}`} aria-label={p.name}></button>
@@ -32,6 +37,8 @@ import { PIECES } from './pieces'; import Media from './Media.astro'; import Wor
   /* the three words do what they say, one at a time */
   .bv-hint span { display: inline-block; color: var(--ink); transform-origin: 50% 80%; animation: bv-fidget 5.3s ease-in-out 2s infinite; } .bv-hint span + span { animation-duration: 6.7s; animation-delay: 3.1s; } .bv-hint span + span + span { animation-duration: 5.9s; animation-delay: 4.4s; }
   @keyframes bv-fidget { 0%, 14%, 100% { transform: none; } 3.5% { transform: translateY(-2px) rotate(-3deg); } 7% { transform: rotate(2.2deg); } 10.5% { transform: rotate(-.9deg); } }
+  .bd-heap { display: none; position: relative; height: 0; } html[data-deal] .bd-heap { display: block; }
+  .bd-heap i { --h: 230px; position: absolute; left: calc(50% + var(--x)); translate: -50% 0; height: var(--h); width: calc(var(--h) * var(--ar)); border-radius: 20px; background: #fff center / cover no-repeat; box-shadow: 0 0 0 1px rgba(31, 29, 27, .08); } @media (max-width: 687px) { .bd-heap i { --h: 170px; border-radius: 16px; } }
   html[data-deal] .bd { visibility: hidden; } .bd[data-piled] li :is(.bd-cap, .bd-try, .bd-snd) { opacity: 0; transition: none; } .bd-snd { transition: opacity .25s ease; }
   /* the dock's note, written by hand.ts in the dock's own box so the arrow lands on it at any size. a panel needs the room,
      so it steps out while one is open, and stays out once a tab's been pressed */

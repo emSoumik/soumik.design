@@ -1,0 +1,45 @@
+---
+// a post that's still being written says so once, just as you start reading: a small note at the top with a caret still
+// blinking at its end. it leaves by itself after a few seconds (it waits while you point at it), and shows once per visit
+interface Props { id: string }
+const { id } = Astro.props;
+---
+<div class="dn" data-dn={id} role="status"><p hidden><b>Still a draft.</b> Parts of it will change<i aria-hidden="true"></i></p><button type="button" aria-label="Close" hidden><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<style is:global>
+  .dn { position: fixed; z-index: 26; left: 50%; top: max(14px, calc(env(safe-area-inset-top) + 8px)); display: flex; align-items: center; max-width: calc(100vw - 24px); padding-left: 18px; border-radius: 99px;
+    background: #fff; color: var(--ink-2); box-shadow: 0 0 0 1px var(--line), 0 14px 32px -18px rgba(31, 29, 27, .45); font: 400 14px/1.3 var(--allo); white-space: nowrap;
+    opacity: 0; visibility: hidden; transform: translate(-50%, -10px); transition: opacity .2s ease, transform .2s ease, visibility 0s .2s; }
+  [data-theme="dark"] .dn { background: #17181c; box-shadow: 0 0 0 1px rgba(247, 246, 243, .12); }
+  .dn.is-on { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity .36s var(--ease), transform .5s var(--ease), visibility 0s; }
+  .dn p { margin: 0; } .dn b { font-weight: 600; color: var(--ink); }
+  .dn i { display: inline-block; width: 1.5px; height: 1.05em; margin-left: 3px; vertical-align: -.16em; background: var(--dot, var(--ink)); animation: dn-caret 1.1s steps(1) infinite; animation-play-state: paused; } .dn.is-on i { animation-play-state: running; }
+  @keyframes dn-caret { 55%, to { opacity: 0; } }
+  .dn button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 99px; background: none; color: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: color .15s ease, scale .15s ease-out; } .dn [hidden] { display: none; }
+  .dn button:active { scale: .92; } .dn button:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
+  @media (hover: hover) and (pointer: fine) { .dn button:hover { color: var(--ink); } }
+  @media (prefers-reduced-motion: reduce) { .dn, .dn.is-on { transform: translate(-50%, 0); transition: none; } .dn i { animation: none; } }
+  @media print { .dn { display: none; } }
+</style>
+<script>
+  const el = document.querySelector<HTMLElement>('[data-dn]'), head = document.querySelector('article > header');
+  const key = `draft:${el?.dataset.dn}`;
+  let seen = false; try { seen = !!sessionStorage.getItem(key); } catch {}
+  if (el && head && !seen) {
+    let t = 0;
+    const kids = [...el.children] as HTMLElement[];
+    const leave = () => { clearTimeout(t); el.classList.remove('is-on'); setTimeout(() => el.remove(), 260); };
+    const stay = () => { clearTimeout(t); }, go = (ms: number) => { clearTimeout(t); t = window.setTimeout(leave, ms); };
+    // the title has gone, so they're reading, and the note never lies over it
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) return;
+      io.disconnect(); kids.forEach((k) => { k.hidden = false; });
+      try { sessionStorage.setItem(key, '1'); } catch {}
+      requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('is-on')));
+      go(7000);
+    }, { rootMargin: '-72px 0px 0px 0px' });
+    io.observe(head);
+    el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') stay(); }); el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') go(2000); });
+    el.addEventListener('focusin', stay); el.addEventListener('focusout', () => go(2000));
+    el.querySelector('button')!.addEventListener('click', leave);
+  }
+</script>

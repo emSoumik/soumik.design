@@ -1,18 +1,21 @@
 ---
 // one piece's picture: its still, and whatever live.ts puts over it. it fills the box it's given
 import { fixedHeight } from '../../pages/projects/_whyclub/opening/dock';
+import DockBones from '../../pages/projects/_whyclub/opening/DockBones.astro';
+import { lqip } from '../../lib/lqip';
 import type { Piece } from './pieces';
 interface Props { p: Piece; eager?: boolean; }
 const { p, eager } = Astro.props;
 // the widest still on a phone's first screen, so the one the page is judged by
 const big = p.slug === 'order-pass';
 const src = p.film ? `/assets/vault/${p.film}-poster` : p.still ? `/assets/vault/${p.still}` : '';
+const tiny = src && await lqip(`${src}.webp`);
 ---
-<div class="md" data-media={p.slug} data-scenes={p.scenes.join(',')}>
-  {src && <picture><source srcset={`${src}.avif`} type="image/avif" /><img src={`${src}.webp`} alt="" loading={eager || big ? 'eager' : 'lazy'} fetchpriority={big ? 'high' : undefined} decoding="async" draggable="false" /></picture>}
+<div class="md" data-media={p.slug} data-scenes={p.scenes.join(',')} data-wait={tiny ? '' : undefined}>
+  {src && <picture><source srcset={`${src}.avif`} type="image/avif" /><img src={`${src}.webp`} alt="" loading={eager || big ? 'eager' : 'lazy'} fetchpriority={big ? 'high' : undefined} decoding="async" draggable="false" style={tiny && `background:url(${tiny}) center / cover no-repeat`} /></picture>}
   {/* phones get the smaller cut, h.264 first (decoded in hardware) */}
   {p.film && <video muted loop playsinline preload="none" aria-hidden="true"><source src={`/assets/vault/${p.film}-m.v2.mp4`} type="video/mp4" media="(max-width: 700px)" /><source src={`/assets/vault/${p.film}-m.v2.webm`} type="video/webm" media="(max-width: 700px)" /><source src={`/assets/vault/${p.film}.v2.webm`} type="video/webm" /><source src={`/assets/vault/${p.film}.v2.mp4`} type="video/mp4" /></video>}
-  {p.slug === 'dock' && <div class="md-dock"><div class="win" style={`height:${fixedHeight(14)}`}></div></div>}
+  {p.slug === 'dock' && <div class="md-dock"><div class="win" style={`height:${fixedHeight(14)}`}><DockBones /></div></div>}
 </div>
 <style is:global>
   .md { position: absolute; inset: 0; overflow: hidden; background: #fff; }

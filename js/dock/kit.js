@@ -4,7 +4,7 @@
 const K = 310, C = 32, DT_MAX = 0.032, EPS_X = 0.15, EPS_V = 0.5;
 const OUT_S = 0.075, IN_DELAY = 0.055, IN_S = 0.18;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-export const NAMES = [['whyclub', 'whyclub'], ['vayu', 'vayu'], ['fontpreview', 'font preview']];
+export const NAMES = [['whyclub', 'whyclub'], ['vayu', 'vayu'], ['reader', 'reader'], ['fontpreview', 'font preview']];
 
 export const css = `
 html.dt .nav { clip-path: none; transform: none; gap: 2px; -webkit-backdrop-filter: none; backdrop-filter: none; transition: none; }
