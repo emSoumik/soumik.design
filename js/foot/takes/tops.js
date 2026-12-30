@@ -27,15 +27,17 @@ function carets(el, x) {
   const now = Math.min(4, x.d?.now || 1), main = `${people(x.total)} found this page.${x.d?.now ? ` ${x.d.now === 1 ? 'Now it’s just you.' : `${x.d.now} of us are still reading.`}` : ''}`, first = `${people(x.total)} found this page.`;
   el.innerHTML = `${hidden(x)}<p class="tp-doc" aria-hidden="true"><span></span></p>`; const doc = el.querySelector('.tp-doc'), words = doc.firstChild, txt = document.createTextNode(''); words.append(txt);
   const C = Array.from({ length: Math.max(now, 1) }, (_, i) => { const e = document.createElement('i'); e.className = 'tp-car'; e.style.cssText = tint(i); e.innerHTML = `<span>${i ? 'Someone' : 'You'}</span>`; e.setAttribute('data-idle', ''); doc.append(e); return { e, at: 0 }; });
-  let run = 0, dead = false, on = false, started = false, hop = 0, back = 0, mark = [];
+  let run = 0, dead = false, on = false, started = false, hop = 0, mark = [];
+  // each sentence is typed out once. after that it's simply there, however often you come back to it
+  const typed = new Set();
   const box = (i) => { const r = document.createRange(), n = txt.length, b = doc.getBoundingClientRect(); if (!n) return { x: b.width / 2, y: 0, h: 40 }; const k = Math.min(i, n); r.setStart(txt, k ? k - 1 : 0); r.setEnd(txt, k || 1); const q = [...r.getClientRects()].pop(); return { x: (k ? q.right : q.left) - b.left, y: q.top - b.top, h: q.height }; };
   const put = (c) => { const q = box(c.at); c.e.style.height = `${q.h * .84}px`; c.e.style.transform = `translate(${q.x.toFixed(1)}px, ${(q.y + q.h * .08).toFixed(1)}px)`; };
   const lay = () => C.forEach(put), clear = () => { mark.forEach((n) => n.remove()); mark = []; };
   const pick = (c, a, b) => { clear(); if (a >= b) return; const r = document.createRange(); r.setStart(txt, a); r.setEnd(txt, b); const o = doc.getBoundingClientRect(); mark = [...r.getClientRects()].map((q) => { const n = document.createElement('i'); n.className = 'tp-pick'; n.style.cssText = `--c:${c.e.style.getPropertyValue('--c')};left:${q.left - o.left}px;top:${q.top - o.top}px;width:${q.width}px;height:${q.height}px`; doc.append(n); return n; }); };
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const write = async (to, who) => {
-    const id = ++run, c = C[who % C.length], ok = () => id === run && !dead; clear();
-    if (x.reduced) { txt.data = to; C.forEach((k, i) => { k.at = [to.length, to.indexOf(' '), to.indexOf('.')][i] ?? 0; }); return lay(); }
+    const id = ++run, c = C[who % C.length], ok = () => id === run && !dead, again = typed.has(to); typed.add(to); clear();
+    if (x.reduced || again) { C.forEach((k) => { k.e.removeAttribute('data-busy'); k.e.setAttribute('data-idle', ''); }); txt.data = to; C.forEach((k, i) => { k.at = [to.length, to.indexOf(' '), to.indexOf('.')][i] ?? 0; }); return lay(); }
     const was = txt.data; let a = 0; while (a < was.length && a < to.length && was[a] === to[a]) a++; while (a && a < was.length && was[a - 1] !== ' ') a--; // whole words change, as a person would do it
     let z = 0; while (z < was.length - a && z < to.length - a && was[was.length - 1 - z] === to[to.length - 1 - z]) z++; while (z && to[to.length - z] !== ' ') z--;
     c.e.removeAttribute('data-idle'); c.at = was.length - z; put(c); await wait(was ? 260 : 60); if (!ok()) return;
@@ -46,13 +48,22 @@ function carets(el, x) {
     c.e.removeAttribute('data-busy'); c.e.setAttribute('data-idle', '');
   };
   const place = (o) => { const p = x.pts[o.i], mine = o.kind === 'you'; if (!p) return null; return mine ? `${fmt(p.n)} of them from ${country(p.code)}, like you.` : `${people(p.n)} came from ${country(p.code)}.`; };
-  let on0 = null; const say = (o) => { if (!started) { on0 = o; return; } clearTimeout(back); const t = o.kind === 'you' || o.kind === 'land' ? place(o) : null; if (!t) { if (txt.data !== main) write(main, 1); return; } write(t, 0); back = setTimeout(() => write(main, 2), 6500); };
+  // the map's own tour (your country, the world again, the replay when you come back down) moves the sentence only to say
+  // something new. a place you pick always shows, and leaving it brings the sentence back
+  let on0 = null, picked = false; const say = (o) => {
+    if (!started) { on0 = o; return; }
+    if (o.kind === 'sun') return;
+    const t = ((o.kind === 'you' || o.kind === 'land') && place(o)) || main;
+    if (t === txt.data || (o.kind !== 'land' && !picked && typed.has(t))) return;
+    picked = o.kind === 'land';
+    write(t, t === main ? 1 : 0);
+  };
   const start = async () => { if (started) return; started = true; await write(first, 1); await wait(500); if (!dead && txt.data === first) await write(main, 2); if (on0 && (on0.i >= 0) && !dead) { await wait(1200); say(on0); } };
   const rove = () => { hop = setTimeout(() => { if (on && !x.reduced && C.length > 1) { const k = C[1 + Math.floor(Math.random() * (C.length - 1))]; if (k.e.hasAttribute('data-idle') && txt.length) { const s = [...txt.data].flatMap((l, i) => (l === ' ' ? [i] : [])).concat(txt.length); k.at = s[Math.floor(Math.random() * s.length)]; put(k); } } rove(); }, 1700 + Math.random() * 1600); };
   // your caret goes where you point
   doc.addEventListener('pointermove', (e) => { const c = C[0]; if (e.pointerType !== 'mouse' || !c.e.hasAttribute('data-idle')) return; const p = document.caretPositionFromPoint?.(e.clientX, e.clientY) || document.caretRangeFromPoint?.(e.clientX, e.clientY), i = p?.offset ?? p?.startOffset; if ((p?.offsetNode || p?.startContainer) === txt && i !== c.at) { c.at = i; put(c); } });
   const ro = new ResizeObserver(lay); ro.observe(el); document.fonts?.ready.then(lay); const off = seen(el, (v) => { on = v; if (v) start(); }); rove(); lay();
-  return { tell: say, off() { dead = true; run++; clearTimeout(hop); clearTimeout(back); off(); ro.disconnect(); } };
+  return { tell: say, off() { dead = true; run++; clearTimeout(hop); off(); ro.disconnect(); } };
 }
 
 export function mountTop(el, x) {

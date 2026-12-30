@@ -92,12 +92,13 @@ export function makeSky(cv) {
       const key = JSON.stringify(o); if (key === last || !w) return; last = key;
       const [a, b] = row(O_LAND, o.l).map((x) => unlab(x));
       if (dead) { // no webgl: the same colours as a plain gradient
-        const keys = runs[(o.page > .5 ? 0 : 2) + (o.up > .5 ? 1 : 0)], c = row(keys, o.l).map((x) => `rgb(${unlab(x).join(' ')})`), y = o.y - o.r; cv.style.visibility = 'hidden';
+        const keys = runs[(o.page > .5 ? 0 : 2) + (o.up > .5 ? 1 : 0)], c = row(keys, o.l).map((x) => `rgb(${unlab(x).join(' ')})`), y = o.y - o.r; cv.style.visibility = 'hidden'; cv.parentElement.setAttribute('data-drawn', '');
         cv.parentElement.style.background = `radial-gradient(circle at ${o.x}px ${o.y}px, rgb(${b.join(' ')}) ${o.r - 260}px, rgb(${a.join(' ')}) ${o.r}px, ${[...O_AT].reverse().map((t, i) => `${c[7 - i]} ${o.r + 1 + (1 - t) * y}px`).join(', ')})`; return;
       }
       gl.viewport(0, 0, cv.width, cv.height); gl.uniform1i(u.T, 0); gl.uniform2f(u.S, w, h); gl.uniform2f(u.C, o.x, o.y); gl.uniform2f(u.M, ...o.drift); gl.uniform3f(u.G, ...o.sun); gl.uniform3f(u.X, ...a.map((v) => v / 255)); gl.uniform3f(u.Y, ...b.map((v) => v / 255));
       for (const [k, x] of Object.entries({ D: dpr, R: o.r, L: o.l, U: o.up, P: o.page, A: o.disc })) gl.uniform1f(u[k], x);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      cv.parentElement.setAttribute('data-drawn', '');
     },
     destroy() { gone = true; gl?.getExtension('WEBGL_lose_context')?.loseContext(); },
   };

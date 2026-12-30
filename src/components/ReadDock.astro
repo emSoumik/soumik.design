@@ -1,7 +1,7 @@
 ---
 // the reading pages' nav: the home page's dock, low in the middle, so every page is steered from the same place.
-// back · about me (yellow) · projects · blog · vault. reading down, it settles into the page where it stands: a faint
-// trace of itself, still in its place. scroll up, reach the end, point at it or tap it and it's back
+// back · about me (yellow) · projects · blog · vault. it rests blended into the page, there but not asking to be looked
+// at. scroll up, point at it or touch it and it comes forward, slowly
 interface Props { back: { href: string; label: string } }
 const { back } = Astro.props;
 const here = Astro.url.pathname;
@@ -28,30 +28,31 @@ const LINKS: [string, string, string][] = [['projects', '/projects/', '/projects
 </nav>
 
 <style is:global>
-  /* settling only moves opacity and scale. it comes back quicker than it goes: leaving should pass unnoticed, a call is answered at once */
-  .rdock { --rd-low: max(22px, calc(env(safe-area-inset-bottom) + 12px)); position: fixed; z-index: 30; left: 50%; bottom: var(--rd-low); translate: -50% 0;
+  /* at rest it's quiet frosted glass with faint words. scrolled up it's solid again, slowly, so it's noticed and never jumps */
+  .rdock { --rd-low: max(22px, calc(env(safe-area-inset-bottom) + 12px)); position: fixed; z-index: 30; left: 50%; bottom: var(--rd-low); translate: -50% 3px; scale: .96;
     display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 99px; font: 500 15px/1 var(--pixel); letter-spacing: .01em; contain: layout;
-    background: rgba(255, 255, 255, .94);
-    transform-origin: 50% 100%; transition: opacity 260ms cubic-bezier(.23, 1, .32, 1), scale 420ms cubic-bezier(.23, 1, .32, 1); }
+    background: rgba(255, 255, 255, .55); -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
+    transform-origin: 50% 100%; transition: opacity 900ms cubic-bezier(.45, 0, .2, 1), scale 900ms cubic-bezier(.45, 0, .2, 1), translate 900ms cubic-bezier(.45, 0, .2, 1), background-color 900ms cubic-bezier(.45, 0, .2, 1); }
+  .rdock.rd-up, .rdock:has(:focus-visible) { scale: 1; translate: -50% 0; background: #fff; transition-duration: 700ms; }
+  .rdock > :is(a, .rd-more) { opacity: .52; transition: opacity 800ms ease; }
+  .rdock:is(.rd-up, :has(:focus-visible)) > :is(a, .rd-more) { opacity: 1; }
   .rdock::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
-    box-shadow: 0 0 0 1px rgba(31, 29, 27, .1), 0 16px 36px -18px rgba(31, 29, 27, .5), 0 2px 6px -3px rgba(31, 29, 27, .18); }
-  /* frosted glass only where it's cheap to keep re-blurring: fine pointers. touch gets a plain near-opaque pill */
-  @media (hover: hover) and (pointer: fine) {
-    .rdock { background: rgba(255, 255, 255, .86); -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4); }
-  }
-  @media (hover: none) { .rdock { background: #fff; } }
+    box-shadow: 0 0 0 1px rgba(31, 29, 27, .1), 0 16px 36px -18px rgba(31, 29, 27, .5), 0 2px 6px -3px rgba(31, 29, 27, .18); opacity: .4; transition: opacity 800ms ease; }
+  .rdock:is(.rd-up, :has(:focus-visible))::before { opacity: 1; }
   /* one highlight for the whole dock (js/dock/highlight.js): it slides to the stop under the pointer or the focus */
   .rdock .dk-hl { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: rgba(31, 29, 27, .065); opacity: 0; clip-path: inset(50% round 99px);
     transition: clip-path .24s var(--ease), opacity .16s var(--ease), background-color .16s var(--ease); }
   .rdock .dk-hl.on { opacity: 1; }
   .rdock .dk-hl.down { background: rgba(31, 29, 27, .11); }
   .rdock a { position: relative; display: inline-flex; align-items: center; min-height: 44px; border-radius: 99px; color: var(--ink); white-space: nowrap; -webkit-tap-highlight-color: transparent;
-    transition: background-color .25s var(--ease), color .25s var(--ease), transform .16s var(--ease); }
+    transition: background-color .25s var(--ease), color .25s var(--ease), transform .16s var(--ease), opacity .8s ease; }
   .rdock a:active { transform: scale(.96); }
   .rdock a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 99px; }
   .rd-back { justify-content: center; width: 44px; color: var(--ink-2); }
   .rd-back svg { transition: transform .3s var(--spring); }
-  .rd-me { padding: 0 18px 0 5px; background: #ffd84d; color: #1f1d1b; }
+  .rd-me { padding: 0 18px 0 5px; background: rgba(255, 216, 77, .55); color: #1f1d1b; }
+  .rdock .rd-me { transition: background-color 700ms ease, transform .16s var(--ease), opacity 800ms ease; }
+  .rdock:is(.rd-up, :has(:focus-visible)) .rd-me { background: #ffd84d; }
   .rd-ic { position: relative; width: 34px; height: 34px; display: grid; place-items: center; }
   .rd-ic picture { display: contents; }
   .rd-ic img { width: 30px; height: 30px; object-fit: contain; transition: transform .5s var(--spring); }
@@ -69,54 +70,48 @@ const LINKS: [string, string, string][] = [['projects', '/projects/', '/projects
   /* only the label clips (it folds away on narrow phones); clipping the stops would cut their focus rings */
   .rd-lb { overflow: hidden; max-width: 320px; }
   .rd-lb { padding-left: 9px; }
-  /* phones: a short fade of the page keeps scraps of text out from under the dock. it goes when the dock settles */
+  /* phones: a short fade of the page keeps scraps of text out from under the dock. it goes when the dock settles, and
+     the footer's dark ground passes over it (z 29) */
   @media (max-width: 640px) {
-    body::after { content: ""; position: fixed; z-index: 29; left: 0; right: 0; bottom: 0; height: calc(max(22px, calc(env(safe-area-inset-bottom) + 12px)) + 28px); pointer-events: none;
+    body::after { content: ""; position: fixed; z-index: 28; left: 0; right: 0; bottom: 0; height: calc(max(22px, calc(env(safe-area-inset-bottom) + 12px)) + 28px); pointer-events: none;
       background: linear-gradient(to top, var(--paper) 30%, rgba(255, 255, 255, 0)); transition: opacity 260ms var(--ease); }
     html.rd-quiet body::after { opacity: 0; transition: opacity 640ms cubic-bezier(.45, 0, .2, 1); }
   }
   @media (hover: hover) and (pointer: fine) {
     .rd-back:hover svg { transform: translateX(-2px); }
-    .rd-me:hover { background: #ffcc1f; }
+    .rdock .rd-me:hover { background: #ffcc1f; }
     .rd-me:hover img { transform: rotate(-8deg) scale(1.08); }
   }
 
-  /* settled: still there, barely, and the yellow drains so only ink is left. :where keeps this weak, so a page that hides
-     the dock outright still wins */
-  html.rd-quiet .rdock:where(:not(:has(:focus-visible))) { opacity: .2; scale: .97; transition: opacity 640ms cubic-bezier(.45, 0, .2, 1), scale 640ms cubic-bezier(.45, 0, .2, 1); }
-  html.rd-quiet .rdock:where(:not(:has(:focus-visible))) .rd-me { background: transparent; transition: background-color 640ms cubic-bezier(.45, 0, .2, 1); }
-  html.rd-quiet .rdock:where(:not(:has(:focus-visible))) .rd-me .rd-lb { color: var(--ink) !important; transition: color 640ms cubic-bezier(.45, 0, .2, 1); }
-  /* a mouse wakes it by resting on it (touch leaves :hover stuck on, so there a tap does it, in the script). the short wait
-     lets a pointer cross without setting it off */
+  /* over the footer's dark ground it goes dark and see-through with it, so it doesn't stand out as a white slab */
+  html.rd-night:not([data-theme="dark"]) .rdock { --ink: #fff; --ink-2: rgba(255, 255, 255, .66); background: rgba(24, 31, 52, .45); }
+  html.rd-night:not([data-theme="dark"]) .rdock:is(.rd-up, :has(:focus-visible)) { background: #18203a; }
+  html.rd-night:not([data-theme="dark"]) .rdock::before { box-shadow: 0 0 0 1px rgba(255, 255, 255, .12); }
+  html.rd-night:not([data-theme="dark"]) .rdock .rd-me { background: rgba(255, 255, 255, .1); color: #fff; }
+  html.rd-night:not([data-theme="dark"]) .rdock .rd-ic::before { content: ""; position: absolute; inset: 1px; border-radius: 50%; background: #ffd84d; opacity: .9; }
+  html.rd-night:not([data-theme="dark"]) .rdock .rd-ic img { position: relative; }
+  html.rd-night:not([data-theme="dark"]) .rdock .dk-hl { background: rgba(255, 255, 255, .12); }
+  html.rd-night:not([data-theme="dark"]) .rdock .rd-seg + .rd-seg::before { background: rgba(255, 255, 255, .16); }
+
+  /* a mouse brings it forward by resting on it (touch leaves :hover stuck on, so there a press does it, in the script). the
+     short wait lets a pointer cross without setting it off */
   @media (hover: hover) and (pointer: fine) {
-    html.rd-quiet .rdock:hover { opacity: 1; scale: 1; transition: opacity 260ms cubic-bezier(.23, 1, .32, 1) 70ms, scale 420ms cubic-bezier(.23, 1, .32, 1) 70ms; }
-    html.rd-quiet .rdock:hover .rd-me { background: #ffd84d; transition: background-color 260ms cubic-bezier(.23, 1, .32, 1) 70ms, transform .16s var(--ease); }
-    html.rd-quiet .rdock:hover .rd-me .rd-lb { color: #1f1d1b !important; transition: color 260ms cubic-bezier(.23, 1, .32, 1) 70ms; }
+    .rdock:hover { scale: 1; translate: -50% 0; background: #fff; transition-duration: 500ms; transition-delay: 70ms; }
+    .rdock:hover > :is(a, .rd-more) { opacity: 1; }
+    .rdock:hover::before { opacity: 1; } .rdock:hover .rd-me { background: #ffd84d; }
+    html.rd-night:not([data-theme="dark"]) .rdock:hover { background: #18203a; }
   }
   /* the keyboard never waits for it */
   .rdock:has(:focus-visible) { transition: none; }
 
-  /* shut: only the face is left, the way the home dock closes. for the ride to the top on every page, and on a case study
-     while reading down, where it also drifts to the left corner. it closes, then travels; coming back, travels then opens */
-  .rdock .rd-back { transition: width .5s cubic-bezier(.65, 0, .35, 1) .22s, opacity .3s ease .3s, color .25s var(--ease), transform .16s var(--ease); overflow: hidden; }
-  .rd-more { max-width: 260px; transition: max-width .5s cubic-bezier(.65, 0, .35, 1) .22s, opacity .3s ease .3s; }
-  .rd-more:not(:has(:focus-visible)) { overflow: hidden; }
-  .rd-lb { max-width: 110px; transition: max-width .5s cubic-bezier(.65, 0, .35, 1) .22s, padding .5s cubic-bezier(.65, 0, .35, 1) .22s, opacity .3s ease .3s; }
-  .rdock .rd-me { transition: padding .5s cubic-bezier(.65, 0, .35, 1) .22s, background-color .25s var(--ease), transform .16s var(--ease); }
-  :is(html.dk-fly .rdock, html.rd-quiet .rdock.rd-study):not(:has(:focus-visible)) { gap: 0;
-    .rd-back { width: 0; opacity: 0; transition: width .5s cubic-bezier(.65, 0, .35, 1), opacity .2s ease; }
-    .rd-more { max-width: 0; opacity: 0; transition: max-width .5s cubic-bezier(.65, 0, .35, 1), opacity .2s ease; }
-    .rd-lb { max-width: 0; padding: 0; opacity: 0; transition: max-width .5s cubic-bezier(.65, 0, .35, 1), padding .5s cubic-bezier(.65, 0, .35, 1), opacity .2s ease; }
-    .rd-me { padding: 0 5px; }
-    .rd-dot, .dk-hl { opacity: 0; }
-  }
-  html.rd-quiet .rdock.rdock.rdock.rd-study:not(:has(:focus-visible)) { translate: calc(max(16px, 2vw) - 50vw) var(--dk-y, 0px); opacity: .34;
-    transition: translate .8s cubic-bezier(.65, 0, .35, 1) .28s, opacity .8s ease .28s, scale .8s ease; }
-  html .rdock.rdock.rdock.rd-study { transition: translate .7s cubic-bezier(.65, 0, .35, 1), opacity .3s ease, scale .4s ease; }
-  @media (hover: hover) and (pointer: fine) { html.rd-quiet .rdock.rdock.rdock.rd-study:hover { opacity: 1; } }
+  /* a case study is full of things to press, so there it leaves altogether: straight down, whole, in one short move, and up again
+     the same way */
+  html.rd-quiet .rdock.rd-study:not(:has(:focus-visible)) { translate: -50% calc(100% + var(--rd-low) + 6px); opacity: 0; scale: 1; pointer-events: none;
+    transition: translate .36s cubic-bezier(.5, 0, .75, .4), opacity .2s ease .14s; }
+  .rdock.rd-study { transition: translate .7s cubic-bezier(.22, 1, .36, 1), opacity .6s ease, scale .7s ease, background-color .6s ease; }
 
   /* room under the footer, so at the very bottom the dock floats on paper, not on the credits */
-  body > .foot { padding-bottom: calc(max(22px, calc(env(safe-area-inset-bottom) + 12px)) + 72px); }
+  body > .foot { --sf-pb: calc(max(22px, calc(env(safe-area-inset-bottom) + 12px)) + 72px); }
 
   @media (max-width: 640px) {
     .rdock { font-size: 13.5px; }
@@ -131,15 +126,15 @@ const LINKS: [string, string, string][] = [['projects', '/projects/', '/projects
   /* reduced motion: it only fades */
   @media (prefers-reduced-motion: reduce) {
     .rdock, .rdock a, .rdock .dk-hl { transition: opacity .15s !important; }
-    html.rd-quiet .rdock { scale: 1 !important; }
+    html .rdock { scale: 1; translate: -50% 0; }
+    html.rd-quiet .rdock.rd-study:not(:has(:focus-visible)) { translate: -50% 0; }
   }
 </style>
 
 <script>
   import { dockGlide } from '../../js/dock/highlight.js';
-  import { rise } from '../../js/dock/rise.js';
   const dock = document.querySelector('.rdock');
-  if (dock) { dockGlide(dock, '.rd-back, .rd-seg', '.rd-me'); rise(dock); }
+  if (dock) dockGlide(dock, '.rd-back, .rd-seg', '.rd-me');
 </script>
 
 <script is:inline>
@@ -149,7 +144,14 @@ const LINKS: [string, string, string][] = [['projects', '/projects/', '/projects
   // a case study: any page under /projects/ but the list itself
   var study = /^\/projects\/./.test(location.pathname);
   if (study) dock.classList.add('rd-study');
-  var y0 = 0, sh = 0, ih = 0, tl = null, quiet = false, ticking = false, woke = false;
+  var night = Infinity, up = false, mark = 0, y0 = 0, sh = 0, ih = 0, tl = null, quiet = false, ticking = false;
+  // which way they're going: a little up brings it forward, a real move down lets it blend back
+  function lift(v) { up = v; dock.classList.toggle('rd-up', v); }
+  function way(y) {
+    if (up ? y < mark : y > mark) mark = y;
+    else if (!up && mark - y > 6) { lift(true); mark = y; }
+    else if (up && y - mark > 24) { lift(false); mark = y; }
+  }
   function settle(on) {
     if (on === quiet) return;
     quiet = on;
@@ -167,8 +169,11 @@ const LINKS: [string, string, string][] = [['projects', '/projects/', '/projects
     ticking = false;
     if (!sh) return;
     var y = pos();
-    // up at the top of the screen it never settles
-    if (y < 120 || y >= sh - ih - 80 || html.classList.contains('dk-up')) { settle(false); y0 = y; return; }
+    // the dock's middle is over the footer's dark
+    html.classList.toggle('rd-night', y + ih - 52 > night);
+    // a page too short to scroll can't be asked to come forward, so there it simply is
+    if (sh - ih > 200) way(y); else lift(true);
+    if (y < 120 || y >= sh - ih - 80) { settle(false); y0 = y; return; }
     // y0 is the furthest point the current way, so a turn is measured from where it happened: a little up brings the
     // dock straight back, and it takes a real move down to settle it
     if (quiet ? y > y0 : y < y0) y0 = y;
@@ -179,7 +184,9 @@ const LINKS: [string, string, string][] = [['projects', '/projects/', '/projects
   function measure() {
     var first = !sh;
     sh = html.scrollHeight; ih = innerHeight;
-    if (first) { y0 = scrollY; if (window.ScrollTimeline) tl = new ScrollTimeline({ source: html }); }
+    var foot = document.querySelector('.foot.sf');
+    night = foot ? foot.getBoundingClientRect().top + scrollY + 170 : Infinity;
+    if (first) { y0 = mark = scrollY; if (window.ScrollTimeline) tl = new ScrollTimeline({ source: html }); }
     read();
   }
   if (window.ResizeObserver) {
@@ -189,20 +196,14 @@ const LINKS: [string, string, string][] = [['projects', '/projects/', '/projects
   addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(read); } }, { passive: true });
   // the viewport's height alone can change (a phone's url bar) without resizing anything observed
   addEventListener('resize', function () { ih = innerHeight; }, { passive: true });
-  dock.addEventListener('dock:fly', function () { settle(false); y0 = pos(); });
   // the stop you're already on takes you back to the top, the way a phone's tab bar does
   dock.addEventListener('click', function (e) {
     var a = e.target.closest('a[aria-current="page"]');
-    if (!a || woke || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || a.pathname !== location.pathname || pos() < 8) return;
+    if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || a.pathname !== location.pathname || pos() < 8) return;
     e.preventDefault();
     scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   });
-  // a finger on the settled dock wakes it; it doesn't go anywhere until you can see where you're going
-  dock.addEventListener('pointerdown', function (e) { woke = quiet && (study || e.pointerType === 'touch'); });
-  dock.addEventListener('pointercancel', function () { woke = false; });
-  dock.addEventListener('click', function (e) {
-    if (!woke) return;
-    woke = false; e.preventDefault(); settle(false); y0 = pos();
-  }, true);
+  // a finger on it brings it forward as it presses
+  dock.addEventListener('pointerdown', function () { lift(true); mark = pos(); });
 })();
 </script>

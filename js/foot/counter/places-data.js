@@ -46,7 +46,7 @@ async function load() {
   const hit = readCache();
   if (hit) return hit;
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 6000);
+  const timer = setTimeout(() => ctrl.abort(), 12000);
   try {
     const res = await fetch('/api/visits/places', { signal: ctrl.signal });
     const out = res.ok ? clean(await res.json()) : null;

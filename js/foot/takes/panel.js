@@ -1,4 +1,4 @@
-// under every map: the deck (decks.js) and the bottom bar with the capsule in its middle. it keeps which
+// under every map: the deck (decks.js). it keeps which
 // place you're on, and what there is to say about any of them
 import { useCss, plural } from '../counter/shared.js';
 import { HOME, DOTS, W, sun, height, time, clock, zoneOf, fromZone, cellOf, lonOf, people, country, spring, fitCanvas, lightCell } from './world.js';
@@ -17,25 +17,20 @@ const CSS = `
 .dl-tag { position: absolute; left: 0; top: 0; padding: 6px 10px; border-radius: 8px; background: var(--f-ink); color: var(--f-paper); font: 500 12.5px/1.25 var(--f-sans); white-space: nowrap; pointer-events: none; opacity: 0; }
 .dl-tag[data-on] { opacity: 1; }
 .dl-row { position: relative; margin-top: 30px; }
-/* the bottom bar: the capsule in the middle, just over the dock (js/foot/takes/index.js moves the real one in) */
-.ft[data-panel] .ft-end { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; margin-top: 34px; }
-.ft-end > :last-child { justify-self: end; }
-.ft-hi { min-width: 0; }
-@media (max-width: 720px) { .ft[data-panel] .ft-end { grid-template-columns: 1fr auto; row-gap: 12px; margin-top: 26px; } .ft-hi { grid-column: 1 / -1; grid-row: 1; } }
 @media (max-width: 560px) { .dl-row { margin-top: 18px; } }
 @media (prefers-reduced-motion: no-preference) { .dl-tag { transition: opacity 140ms var(--f-ease); } }
 `;
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 export const wrap = (c) => ((c + W / 2) % W + W) % W - W / 2; // columns from the camera, the short way round the world
 
-export function panel(el, { d, places, you, reduced, phone, since, end, above = '', pick, deck }) {
+export function panel(el, { d, places, you, reduced, phone, since, above = '', pick, deck }) {
   useCss('ft-css-panel', CSS); el.dataset.panel = '';
   const first = places?.length ? places[0][1] : 1;
   const pts = (places || []).filter(([c]) => DOTS[c]).map(([code, n]) => ({ code, n, at: DOTS[code], sky: lightCell(code), v: Math.sqrt(n / first), big: spring(0, 16) }));
   const count = Math.max(d?.countries || 0, pts.length), all = pts.length, home = cellOf(HOME.lat, HOME.lon);
   if (you && !DOTS[you]) you = null;
   el.innerHTML = above + `<div class="ft-bleed"><div class="dl-stage" tabindex="0" role="slider" aria-label="Visitors by country, biggest first. Escape shows the whole world" aria-valuemin="0" aria-valuemax="${all}" aria-valuenow="0"><canvas aria-hidden="true"></canvas><span class="dl-me" aria-hidden="true"><img src="/assets/brand/avatar.webp" alt="" width="22" height="22"></span><span class="dl-tag" aria-hidden="true"></span></div></div>` +
-    `<div class="dl-row" role="group" aria-label="Show on the map"></div><div class="ft-end">${end.copy}<div class="ft-hi"></div>${end.up}</div>`;
+    `<div class="dl-row" role="group" aria-label="Show on the map"></div>`;
   const $ = (s) => el.querySelector(s), stage = $('.dl-stage'), row = $('.dl-row');
   const P = { on: null, pts, all, home, you, stage, row, sel: spring(0, 14), day: '#fbd274', night: '#6fa0cc' };
   const where = (kind = P.on.kind, i = P.on.i) => {

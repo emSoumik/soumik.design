@@ -61,7 +61,7 @@ async function load() {
   const hit = readCache();
   if (hit) return hit;
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 4000);
+  const timer = setTimeout(() => ctrl.abort(), 12000);
   try {
     const res = await fetch('/api/visits', { signal: ctrl.signal });
     const out = res.ok ? clean(await res.json()) : null;
@@ -75,3 +75,7 @@ async function load() {
 }
 
 export const getVisits = () => (memo ||= load().then((d) => { if (!d) memo = null; return d; }));
+
+// cloudflare's line about this request, which names the visitor's country ('' where there's none to ask)
+let line;
+export const getTrace = () => (line ||= fetch('/cdn-cgi/trace', { signal: AbortSignal.timeout(2500) }).then((r) => r.text()).catch(() => ''));

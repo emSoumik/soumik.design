@@ -349,7 +349,7 @@ const pageCss = minCss(`
 
   /* the words run under the dock: once the garden is behind you, a short fade of the page keeps scraps of text out from under it */
   @media (max-width: 640px) {
-    body::after { content: ""; position: fixed; z-index: 29; left: 0; right: 0; bottom: 0; height: calc(var(--dock-f) + 28px); pointer-events: none;
+    body::after { content: ""; position: fixed; z-index: 28; left: 0; right: 0; bottom: 0; height: calc(var(--dock-f) + 28px); pointer-events: none;
       background: linear-gradient(to top, #fff 30%, rgba(255, 255, 255, 0)); opacity: 0; transition: opacity .2s var(--ease); }
     html.past body::after { opacity: 1; }
     :root[data-theme="dark"] body::after { background: linear-gradient(to top, #000 30%, rgba(0, 0, 0, 0)); }
@@ -608,7 +608,7 @@ const pageCss = minCss(`
   </span>
 </nav>
 
-<SiteFoot seam counter />
+<SiteFoot seam />
 
 <script is:inline set:html={earlyJs}></script>
 <script src="../../js/main.js"></script>

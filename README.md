@@ -94,15 +94,15 @@ src/
     project/            the film player with chapters, for the hand-built project pages
     fontpreview/        the Font Preview page: desktop/ (MacBook demo), phone/ (small self-playing Mac that expands), Specs + Install (shared), data.ts for its files and copy
   layouts/Base.astro    the head, masthead and footer of every page but home
-  components/SiteFoot.astro  the footer of every page, home included (behaviour in js/foot/)
+  components/SiteFoot.astro  the footer of every page, home included (links in the HTML, the world drawn by js/foot/)
   styles/site.css       the reading pages' styles
 js/                     the home page's scripts, bundled by Astro as they are
   main.js               wires the page together (start here)
   content.js            copy and links: email, socials, project links, the bee's facts
   feel.js               sound design and haptics
   night/                night mode: index.js mounts it, scene.js tells the story, takes.js how the day turns, world.js draws the valley, sound.js and pad.js are its sound
-  foot/                 the footer's behaviour (index.js), and the visit counter and its map card (counter/)
-  dock/                 the home dock: its highlight, the place you're in, the ride to the top
+  foot/                 the footer's world (takes/), and the visit counts it shows (counter/)
+  dock/                 the home dock: its highlight, the place you're in, stepping down at the footer
   social/               the profile cards: a window on wide screens, the finder on phones
   loader/               the first visit's loader: six squares that become the letters of the name
   tide/                 the scroll from the garden to the projects
@@ -182,12 +182,12 @@ Markdown images (`![alt](./shot.png)`) are optimised automatically. For more, th
 | What a tapped flower turns into | each family's `forms` in `js/garden/flora.js`. `RIPEN` sets how long growing takes and `TURNS` the two transitions and their lengths (ripple for a same-size head, scatter for a bigger or smaller one). |
 | How many butterflies | `FLY_MAX` in `js/main.js` |
 | Bring mochi back | set `MOCHI = true` in `js/main.js` |
-| How a case study opens from home and the projects list | `transition` in its frontmatter: `window`, `wake` or `type` (leave it out for a quiet fade). Mark the element it opens out of with `data-pt-src="<slug>"`. The transitions themselves are in `src/components/transitions/PageTransitions.astro`. |
+| How a case study opens from home and the projects list | `transition` in its frontmatter: `window` or `carry` (leave it out for a quiet fade). Mark the element it opens out of with `data-pt-src="<slug>"`; for `carry`, also the picture it becomes with `data-pt-hero="<slug>"` (see `carry.js` there). The transitions themselves are in `src/components/transitions/PageTransitions.astro`. |
 | How loud the night's music, nature and train are | `NAT` and `MIX` in `js/night/sound.js`, the track's `gain` in `js/night/music.js`, `LEVEL` in `js/night/train.js`, the pad's `peak` in `js/night/pad.js`. In dev the night shows a mixer to set them by ear (`t` sends a train). |
 | How the day turns into night (speed, how the valley comes in, how the day's flowers go) | `TAKE` in `js/night/takes.js`. |
 | Which flowers the night grows, their size, brightness and how many | `KIND`, `size()` and `cap()` in `js/night/blooms.js`; pixel size: `size` in `js/night/options.js`. |
 | Which train the night plays | `TAKE` in `js/night/train.js` (`crossing`, `tatan` or `glide`; the dev mixer switches them live) |
-| The visit counter | `js/foot/counter/days.js` (the line and its day bars) and `places.js` (the map card it opens). Data from `/api/visits` and `/api/visits/places` in `worker/index.ts`; it shows only while `/api/visits` answers. Dev mock: `?visits=views,visitors`. |
+| The visit counts in the footer | `js/foot/takes/` (the sentence and map). Data from `/api/visits` and `/api/visits/places` in `worker/index.ts` |
 | The night's music credit | `MUSIC_CREDIT` in `js/content.js`; the footer shows it only at night. |
 | The link preview | Home and 404: `CARD` in `src/lib/og.ts`. `og-card-v3.png` (1200×630, under 300KB) is what most apps show; `og-card-v4.mp4` plays in iMessage (`og:video`) and `og-card-v4.gif` (under 47 frames) replaces the PNG for LinkedIn, Slack and Discord (`worker/preview.ts`). Use new file names when they change, apps cache by URL. Every post, project, `/blog`, `/projects` and `/vault` gets its own card drawn at build time from its title (`src/lib/og-card/render.ts`, served at `/og/…-<hash>.png`): the blog as a plain journal page (number, date and read time in a narrow column, the title in the blog's Allo Display with a pixel flower for its first i, the description under it), projects and the vault as one big stitched word with flowers planted on its letters (a project can give three of its own screens to climb the card instead, a flower on each: `ART` in `src/lib/og.ts`); a new post gets one with no extra step. What each card says is in `cards()` in `src/lib/og.ts`; bump `VERSION` there after changing the drawing. A blog post with a `cover` previews with that cover instead |
 

@@ -5,17 +5,17 @@
 // the map is flat, so the ground is too: a plate laid along one long low arc. `put` and `back` are the only projection, for
 // dots, labels and taps alike
 import { useCss } from '../counter/shared.js';
+import { retry } from '../retry.js';
 import { HOME, DOTS, sun, height, land, time, lonOf, people, spring, loop, fitCanvas, note } from './world.js';
-import { FW, FH, fine } from './land-fine.js';
-import { NW, NH, CODES, nearLand } from './land-near.js';
 import { panel, lim, ease, mix, LEVELS, levelOf, ramp } from './panel.js';
 import { makeSky } from './sky.js';
 import { makeDots } from './dots.js';
 
 const CSS = `
 .ft[data-hz] { position: relative; isolation: isolate; --f-ring: rgba(243, 246, 232, .2); --f-paper: #0a1328; --f-surface: rgba(12, 24, 52, .62); --f-ink: #fff; --f-ink2: rgba(247, 248, 238, .88); --f-ink3: rgba(243, 246, 232, .8); --f-line: rgba(243, 246, 232, .17); --f-line2: rgba(243, 246, 232, .34); --f-wash: rgba(255, 255, 255, .08); }
-.hz-sky { position: absolute; z-index: -1; top: 0; left: calc(50% - 50vw); width: 100vw; bottom: calc(-96px - var(--dock-f, max(22px, env(safe-area-inset-bottom)))); overflow: hidden; pointer-events: none; background: #04060d; }
-html.dk-rise .hz-sky { bottom: calc(-1 * var(--dock-f, 22px)); } /* the dock has left its seat (js/dock/rise.js), so the ground ends with the icons */
+.hz-sky { position: absolute; z-index: -1; top: 0; left: calc(50% - 50vw); width: 100vw; bottom: calc(-1 * var(--sf-pb, 22px)); overflow: hidden; pointer-events: none; opacity: 0; }
+.hz-sky::after { content: ''; position: absolute; inset: 0 0 auto; height: 48px; background: linear-gradient(var(--paper), transparent); } /* no seam under a page that's nearly black */
+.hz-sky[data-drawn] { opacity: 1; transition: opacity .5s ease; } /* until its first picture the footer's own ground shows */
 .ft[data-hz] .dl-stage { overflow: clip; } /* what's round the back of the globe mustn't lengthen the page */
 .hz-sky canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hz-far { position: absolute; inset: 0 0 auto; height: 300px; opacity: 0; }
@@ -23,9 +23,6 @@ html.dk-rise .hz-sky { bottom: calc(-1 * var(--dock-f, 22px)); } /* the dock has
 .hz-sky[data-live] .hz-far i { animation-play-state: running; }
 @keyframes hz-tw { 50% { opacity: .95; } }
 @media (prefers-reduced-motion: reduce) { .hz-far i { animation: none; opacity: .6; } }
-/* the capsule on a dark sky: white ink, so what sits on it is dark, as at night */
-.ft[data-hz] .c4 { --on2: rgba(8, 18, 32, .6); --on-wash: rgba(8, 18, 32, .07); --on-wash2: rgba(8, 18, 32, .12); }
-.ft[data-hz] .c4:not([data-open]):has(.c4-say:hover) .c4-ink { background: #fff; }
 `;
 const R = Math.PI / 180, LAT = (r) => 84 - (r + .5) * 2.88, turn = (d) => ((d + 180) % 360 + 360) % 360 - 180;
 const smooth = (a, b, x) => { x = lim((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
@@ -52,7 +49,10 @@ export function mount(el, o) {
   const lump = (lo, la) => .5 + .25 * (Math.sin(lo * .21 + Math.sin(la * .17) * 2) + Math.sin(la * .29 - lo * .11 + 1.7)), bright = (lo, la) => lim(lump(lo, la) * .85 + f0() * .6 - .2, .12, 1);
   L.forEach((c, i) => { const lo = lonOf(c.c), la = LAT(c.r), j = f0(); A.lo[i] = lo; A.la[i] = la; A.far[i] = away(lo, la); A.lag[i] = Math.min(1, A.far[i] / 62) * .8 + j * .2; A.turn[i] = j - .5; A.b[i] = mix(.55, 1, bright(lo, la)); });
   // the fine dots are only for going close, long after the first frame, so they're laid once the scene is up, in tasks of their own
-  let chip = null, rows = []; const fineDots = () => {
+  // their map is most of the footer's weight, so it's a file of its own too, and the world is drawn without waiting for it
+  let chip = null, rows = []; const fineDots = () => retry(() => Promise.all([import('./land-fine.js'), import('./land-near.js')])).then(([{ FW, FH, fine }, { NW, NH, CODES, nearLand }]) => {
+    if (!alive) return;
+    for (const p of lamps) p.id = CODES.indexOf(p.code);
     const isLand = fine(), F = [];
     for (let r = 0; r < FH - 14; r++) { const la = 84 - (r + .5) * .96, n = FW; for (let j = 0; j < n; j++) { const lo = -180 + (j + .5) * 360 / n; if (!isLand(Math.min(FW - 1, Math.floor(lo + 180)), r)) continue;
       F.push(lo, la, bright(lo, la), away(lo, la), 999); } }
@@ -66,11 +66,10 @@ export function mount(el, o) {
       rows = near;
       then(() => { chip = makeDots([C, F], (l) => RAMP[levelOf(l)].match(/\d+/g).slice(0, 3).map(Number)); if (w) chip?.size(w, h, Math.min(2, devicePixelRatio || 1)); run(); });
     });
-  };
+  }, () => {});
   const then = (fn) => setTimeout(() => { if (alive) fn(); }, 0);
-  for (const p of pts) p.id = CODES.indexOf(p.code);
   // a visitor from a place with no flower yet still sees their own country light up
-  const guest = you && !pts.some((p) => p.code === you) ? { id: CODES.indexOf(you), ll: yours, big: spring(0, 16) } : null, lamps = guest ? [...pts, guest] : pts;
+  const guest = you && !pts.some((p) => p.code === you) ? { code: you, ll: yours, big: spring(0, 16) } : null, lamps = guest ? [...pts, guest] : pts;
   let S0 = sun(time());
   const nights = () => { S0 = sun(time()); const sd = Math.sin(S0.dec), cd = Math.cos(S0.dec), at0 = S0.lon * R; L.forEach((c, i) => { A.l[i] = c.sl * sd + c.cl * cd * Math.cos(c.lo - at0); }); };
 
@@ -121,10 +120,13 @@ export function mount(el, o) {
   const hole = (draw) => { g.globalCompositeOperation = 'destination-out'; g.beginPath(); draw(); g.fill(); g.globalCompositeOperation = 'source-over'; };
   const discs = (b, r) => { g.beginPath(); for (let i = 0; i < b.length; i += 2) { g.moveTo(b[i] + r, b[i + 1]); g.arc(b[i], b[i + 1], r, 0, 6.2832); } g.fill(); };
   let lastM = -1; const pt = [0, 0, 0];
+  // the sky falls from a white page or a black one: night, and the pages that are always dark
+  const pageNow = () => (/^#0/.test(getComputedStyle(document.documentElement).getPropertyValue('--paper').trim()) ? 0 : 1);
+  let sheet = pageNow();
   const paint = () => {
     if (!g) return;
     aim(); const m = M.x, q = cz.x, ok = chip && !chip.lost, close = ok ? smooth(.1, .6, q) : 0, mid = ok ? Math.max(smooth(.35, .95, D.x), smooth(.02, .3, q)) * (m > .99 ? 1 : 0) : 0, open = Math.max(mid, close), t = { l: hl.x, up: hu.x }, limb = G.limb;
-    const near0 = smooth(-.2, -.05, t.l) * smooth(.2, .05, t.l), page = document.documentElement.dataset.theme === 'dark' ? 0 : 1;
+    const near0 = smooth(-.2, -.05, t.l) * smooth(.2, .05, t.l), page = sheet;
     sky.draw({ x: G.x, y: +G.y.toFixed(1), r: +G.r.toFixed(1), l: +t.l.toFixed(4), up: +t.up.toFixed(3), sun: [G.x, +(limb - t.l * h * .5 - DISC * .3).toFixed(1), +near0.toFixed(3)], disc: DISC, drift: [0, +((1 - par.x) * (phone ? 30 : 60)).toFixed(1)], page });
     far.style.opacity = String(mix(.55, 1, smooth(.1, -.14, t.l)).toFixed(2)); far.style.transform = `translate3d(0, ${((1 - par.x) * -22).toFixed(1)}px, 0)`;
     g.clearRect(0, 0, w, h); for (const a of [bins, streaks, stars]) for (const b of a) b.length = 0;
@@ -340,7 +342,7 @@ export function mount(el, o) {
   const io = new IntersectionObserver((es) => { visible = es[es.length - 1].isIntersecting; syncLive(); }, { rootMargin: '80px 0px' });
   io.observe(stage);
   document.addEventListener('visibilitychange', syncLive);
-  const mo = new MutationObserver(() => { if (visible) paint(); }); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  const mo = new MutationObserver(() => { sheet = pageNow(); if (visible) paint(); }); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   document.fonts?.ready.then(() => { if (visible) paint(); });
   if (import.meta.env.DEV) stage.still = (m) => { frame.stop(); clearTimeout(timer); touched = true; zoomTo = 0; cz.snap(0); cx.snap(8); P.say(m < 1 ? 'sun' : 'world'); S.snap(1); M.snap(m); par.snap(m); D.snap(m >= 1 ? 1 : 0); paint(); };
   return { destroy() { alive = false; P.destroy(); pauseLoops(); io.disconnect(); ro.disconnect(); mo.disconnect(); document.removeEventListener('visibilitychange', syncLive); sky.destroy(); chip?.destroy(); removeEventListener('resize', size); removeEventListener('scroll', scroll); } };

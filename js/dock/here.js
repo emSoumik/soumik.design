@@ -1,6 +1,6 @@
 // the bar keeps one thing open, the place you're in. in the garden it's the whole dock; past it, it closes to
 // the avatar and the name of what's on screen, and the name rolls over as the projects go by. point at it, tap it or tab
-// into it and the rest comes back out of that name. at the foot of the page it goes up to the top and opens itself (rise.js)
+// into it and the rest comes back out of that name. at the foot of the page it steps down out of view (aside.js)
 import { DOTS, NAMES, onTuck, whereabouts } from './kit.js';
 
 export const css = `
@@ -19,7 +19,6 @@ export function mount(k) {
   const dots = work.querySelector('.dt-more');
   work.setAttribute('aria-label', 'projects');
   k.gone(dots, true);
-  const root = document.documentElement, has = (c) => root.classList.contains(c);
   let last = 'projects', place = null, want = false, state = 'open', word = 'projects', y0 = 0, t = 0;
   let wordAnims = [], userScrolled = false;
 
@@ -42,8 +41,8 @@ export function mount(k) {
   }
 
   function render() {
-    const next = tucked() || has('dk-fly') ? 'bud' : place && !has('dk-up') && !want ? 'shut' : 'open';
-    const name = next === 'shut' ? last : 'projects', sq = next === 'bud' || !place || has('dk-up') ? null : work;
+    const next = tucked() ? 'bud' : place && !want ? 'shut' : 'open';
+    const name = next === 'shut' ? last : 'projects', sq = next === 'bud' || !place ? null : work;
     if (next === state && name === word) return k.mark(sq);
     state = next;
     k.flip(() => {
@@ -60,7 +59,6 @@ export function mount(k) {
   const open = (v) => { clearTimeout(t); if (want === v) return; want = v; y0 = scrollY; render(); };
   const tucked = onTuck(k, render);
   whereabouts(k, (at) => { place = at; if (at && at !== 'end') last = at; render(); });
-  k.on(nav, 'dock:fly', render);
 
   k.on(nav, 'pointerenter', (e) => { if (e.pointerType === 'mouse') open(true); });
   k.on(nav, 'pointerleave', (e) => { if (e.pointerType === 'mouse') { clearTimeout(t); t = setTimeout(() => open(false), 180); } });

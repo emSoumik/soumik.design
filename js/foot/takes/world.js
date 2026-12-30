@@ -1,6 +1,7 @@
 // PROTOTYPE, shared by the footer takes: where the sun is, what time it is in a country, the dotted world with its
 // land, whose country you're in, and a small spring. everything is worked out in the browser
 import { W, decode, DOTS } from '../counter/atlas-data.js';
+import { getTrace } from '../visits.js';
 import { fmt, plural, country } from '../counter/shared.js';
 
 export { W, DOTS };
@@ -86,7 +87,7 @@ export function fromZone() {
 export async function whereYouAre() {
   if (import.meta.env.DEV) return new URLSearchParams(location.search).get('from')?.toUpperCase() || fromZone();
   try {
-    const m = (await (await fetch('/cdn-cgi/trace', { signal: AbortSignal.timeout(2500) })).text()).match(/^loc=([A-Z]{2})$/m);
+    const m = (await getTrace()).match(/^loc=([A-Z]{2})$/m);
     if (m && DOTS[m[1]]) return m[1];
   } catch {}
   return fromZone();

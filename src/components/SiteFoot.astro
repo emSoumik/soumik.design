@@ -1,65 +1,27 @@
 ---
-// The footer of every page, home included: one component, so the closing reads the same wherever you end up.
-// One capsule, centred: "say hi" and the four links out. "say hi" is a drop of ink; pressed, the ink spreads across
-// the capsule and the words become the address (press to copy), with a mail link and a close, all in place.
-// class "foot" stays: ReadDock keys its bottom clearance off it; .sf-main stays for mochi.
+// the footer of every page, home included: the edge of the world. what's in the html is already that footer's ground and
+// its ways out, styled and in their final places, so a slow network never shows anything else; js/foot/takes/ draws the
+// world into the same space when its files land. class "foot" stays: the docks key off it.
 import { SOCIALS, EMAIL, MUSIC_CREDIT } from '../../js/content.js';
 import { icon } from '../../js/icons.js';
-import { minCss } from '../lib/minify';
 
-interface Props { seam?: boolean; counter?: boolean }
-const { seam = false, counter = true } = Astro.props;
+interface Props { seam?: boolean }
+const { seam = false } = Astro.props;
 
-const soc = SOCIALS.filter((s) => !s.href.startsWith('mailto:'));
-const year = new Date().getFullYear();
+const links = [
+  ...SOCIALS.filter((s) => s.label !== 'Email').map((s) => ({ label: s.label, name: `${s.label}, opens in a new tab`, href: s.href, out: true })),
+  { label: 'Email', name: 'Email me', href: 'mailto:' + EMAIL, out: false },
+];
 const music = MUSIC_CREDIT?.title ? MUSIC_CREDIT : null;
-const ext = (s: { label: string }) => s.label + ' (opens in a new tab)';
-const footHold = minCss('.sf{content-visibility:auto;contain-intrinsic-size:auto 560px}');
 ---
 {seam && <div class="seam seam-end" aria-hidden="true"></div>}
 <footer class="foot sf" data-sf>
   <div class="sf-in">
-
-    <div class="c4 sf-main" data-sf-morph data-sf-r style="--d:.06s">
-      <span class="c4-bg-wrap" aria-hidden="true">
-        <span class="c4-ring"></span>
-        <span class="c4-bg"></span>
-      </span>
-      <span class="c4-ink" aria-hidden="true"></span>
-      <div class="c4-a" data-sf-face="a">
-        <button type="button" class="c4-say" data-sf-toggle aria-expanded="false" aria-controls="sf-mail">
-          <Fragment set:html={icon('Email', 'c4-say-i')} />
-          <span>say hi</span>
-        </button>
-        <div class="c4-socs">
-          {soc.map((s) => (
-            <a class="c4-ic" href={s.href} target="_blank" rel="noopener me" aria-label={ext(s)} data-tip={s.label.toLowerCase()}><Fragment set:html={icon(s.label)} /></a>
-          ))}
-        </div>
-      </div>
-      <div class="c4-b" id="sf-mail" data-sf-face="b" inert>
-        <button type="button" class="c4-mail" data-sf-copy command="--copy" commandfor="sf-addr" aria-description={'Copies ' + EMAIL}>
-          <span class="sf-swap c4-addr">
-            <span class="sf-ta" id="sf-addr" data-sf-addr data-copy={EMAIL} aria-label={EMAIL}>{[...EMAIL].map((c, i) => <span class="c4-l" style={`--i:${i}`} aria-hidden="true">{c}</span>)}</span>
-            <span class="sf-tb" aria-hidden="true">copied, say hi</span>
-          </span>
-          <span class="sf-ic c4-copy" aria-hidden="true"><Fragment set:html={icon('copy', 'sf-i-a')} /><Fragment set:html={icon('check', 'sf-i-b')} /></span>
-        </button>
-        <div class="c4-acts">
-          <a class="c4-ic c4-open" href={'mailto:' + EMAIL} aria-label="Write an email" data-tip="write an email"><Fragment set:html={icon('out')} /></a>
-          <button type="button" class="c4-ic c4-x" data-sf-toggle aria-expanded="false" aria-controls="sf-mail" aria-label="Close" data-tip="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg></button>
-        </div>
-      </div>
-    </div>
-    <div class="c4-base" data-sf-r style="--d:.12s">
-      {counter && <div class="sf-vis" data-sf-vis hidden></div>}
-      <div class="sf-colophon">
-        <p class="c4-meta"><span>Bengaluru <span class="c4-time" data-sf-clock></span></span><span>© {year} Soumik Halder</span></p>
-        <a class="sf-up" href="#top" data-sf-top><span>Back to top</span><Fragment set:html={icon('up')} /></a>
-      </div>
-    </div>
-
-    <span class="sf-status" data-sf-status role="status" aria-live="polite"></span>
+    <nav class="sf-ground sf-main" aria-label="Find me elsewhere">
+      {links.map((l) => (
+        <a href={l.href} target={l.out ? '_blank' : undefined} rel={l.out ? 'noopener me' : undefined} aria-label={l.name}><Fragment set:html={icon(l.label)} /></a>
+      ))}
+    </nav>
     {music && (
       <p class="sf-night">
         night music {music.source ? <a href={music.source} target="_blank" rel="noopener">“{music.title}”</a> : <>“{music.title}”</>}
@@ -69,9 +31,35 @@ const footHold = minCss('.sf{content-visibility:auto;contain-intrinsic-size:auto
     )}
   </div>
 </footer>
-<style is:inline set:html={footHold}></style>
+
+<style is:global>
+  /* --sf-pb is the room under the icons; the reading pages raise it for their dock (ReadDock) */
+  .sf { --f-ink: #1f1d1b; --f-ink3: rgba(31, 29, 27, .65); --f-sans: var(--allo); --f-ease: cubic-bezier(.23, 1, .32, 1);
+    --sf-pb: var(--dock-f, max(22px, env(safe-area-inset-bottom))); --sf-top: clamp(48px, 6.5vw, 84px);
+    display: block; position: relative; z-index: 29; overflow-x: clip; padding: 0 0 var(--sf-pb); color: var(--f-ink); font: 400 14px/1.5 var(--f-sans);
+    content-visibility: auto; contain-intrinsic-size: auto 800px; -webkit-font-smoothing: antialiased; font-synthesis: none;
+    /* the page falls away into space, the way the world's sky does (js/foot/takes/sky.js). from the page's own colour, so a dark page works too */
+    background: #04060d linear-gradient(var(--paper) var(--sf-top), color-mix(in oklab, var(--paper), #15213f 60%) calc(var(--sf-top) + 60px), #15213f calc(var(--sf-top) + 120px), #04060d calc(var(--sf-top) + 220px)) no-repeat; }
+  :root[data-theme="dark"] .sf { --f-ink: #f2f2f0; --f-ink3: rgba(242, 242, 240, .52); }
+  .sf *, .sf *::before, .sf *::after { box-sizing: border-box; }
+  .sf p { margin: 0; }
+  .sf a, .sf button { color: inherit; font: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .sf button { margin: 0; padding: 0; border: 0; background: none; cursor: pointer; text-align: inherit; }
+  .sf :focus-visible { outline: 2px solid var(--f-ink); outline-offset: 3px; border-radius: 8px; }
+  .sf svg { display: block; flex: none; }
+  .sf-in { max-width: calc(880px + 2 * var(--gut, 24px)); margin: 0 auto; padding: var(--sf-top) var(--gut, 24px) 0; }
+  /* as tall as what replaces it (the world's stage, the visitors' sentence and the bar), so nothing moves when it lands */
+  .sf-ground { display: flex; justify-content: center; align-items: flex-end; height: calc(clamp(440px, 100svh - 300px, 750px) + 194px); }
+  .sf-ground[hidden] { display: none; }
+  .sf-ground a { display: grid; place-items: center; width: 48px; height: 52px; color: rgba(242, 242, 240, .7); }
+  .sf-ground a:hover { color: #f2f2f0; }
+  .sf-ground :focus-visible { outline-color: #f2f2f0; outline-offset: -3px; border-radius: 22px; }
+  .sf-ground svg { width: 21px; height: 21px; }
+  .sf .sf-night { display: none; padding-top: 14px; text-align: center; font-size: 12px; color: rgba(242, 242, 240, .52); }
+  :root[data-theme="dark"] .sf .sf-night { display: block; }
+  @media (max-width: 560px) { .sf { --sf-top: 32px; } .sf-ground { height: calc(clamp(360px, 57svh, 500px) + 150px); } }
+</style>
 
 <script>
-  import { mountFoot } from '../../js/foot/index.js';
-  mountFoot();
+  import '../../js/foot/index.js';
 </script>
