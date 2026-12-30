@@ -75,8 +75,7 @@ export function workHtml({ cases = [], standalone = false, tiny: t = {} } = {}) 
       <article class="wk-p" id="work-whyclub">
         <header class="wk-head">
           <${itemTag} class="wk-title" data-wk-r>WhyClub</${itemTag}>
-          <p class="wk-idx" data-wk-r>A live store</p>
-          <p class="wk-line" data-wk-r>A streetwear label from India that sells oversized graphic tees in small drops. A personal project: I designed and built the store from scratch, from the interface to the backend.</p>
+          <p class="wk-line" data-wk-r>A streetwear label from India. I designed and built its online store.</p>
           <p class="wk-acts" data-wk-r>
             ${read('whyclub', 'Read the case study')}
             <a class="wk-link wk-gh wk-visit" href="${WHYCLUB.href}" target="_blank" rel="noopener">${ico('whyclub')}Visit WhyClub ${out}</a>
@@ -94,8 +93,7 @@ export function workHtml({ cases = [], standalone = false, tiny: t = {} } = {}) 
       <article class="wk-p" id="work-vayu">
         <header class="wk-head">
           <${itemTag} class="wk-title" data-wk-r>Vayu</${itemTag}>
-          <p class="wk-idx" data-wk-r>A mobile app, made for FigBuild 2026</p>
-          <p class="wk-line" data-wk-r>Air-aware routes and a calm daily summary, and a watch that taps your wrist when the air turns bad. It began as a film and a concept for FigBuild 2026 with Shardul N. I redesigned it and built the app on live air data.</p>
+          <p class="wk-line" data-wk-r>Know your air before you step out. It started as a concept for the FigBuild hackathon. Then I built the app.</p>
           <p class="wk-acts" data-wk-r>
             ${read('vayu', 'Read the case study')}
             <a class="wk-link wk-gh wk-visit" href="${VAYU.app}" target="_blank" rel="noopener">${ico('vayu')}Open the app ${out}</a>
@@ -105,30 +103,26 @@ export function workHtml({ cases = [], standalone = false, tiny: t = {} } = {}) 
         <figure class="wk-fig" data-wk-r style="--d:.08s">
           <div class="wk-stage wk-st-fp wk-st-flat" data-pt-src="vayu">${clip(V('vy-walk'), VY_ALT, { poster: V('vy-walk-poster'), cls: 'wk-day' })}${clip(V('vy-walk-night'), '', { poster: V('vy-walk-night-poster'), cls: 'wk-night' })}</div>
           <div class="vyf-slot" aria-hidden="true"></div>
-          <figcaption class="wk-cap"><span>Swipe the hour, change the city, and the sky takes the colour of the air.</span>The app on live air data, in the order you’d use it: today, then the walk.</figcaption>
         </figure>
       </article>
 
       <article class="wk-p" id="work-reader">
         <header class="wk-head">
           <${itemTag} class="wk-title" data-wk-r>Reader</${itemTag}>
-          <p class="wk-idx" data-wk-r>A reading app for web and Android</p>
-          <p class="wk-line" data-wk-r>I kept up with design engineers’ blogs across far too many tabs. Reader keeps them in one place, shows each post the way its author made it, and reads it aloud when you’d rather listen.</p>
+          <p class="wk-line" data-wk-r>I wanted the blogs I follow in one place, so I built Reader. It can also read them to you.</p>
           <p class="wk-acts" data-wk-r>
             <a class="wk-read" href="/projects/reader/">Explore Reader ${arrow}</a>
           </p>
         </header>
         <figure class="wk-fig" data-wk-r style="--d:.08s">
           <div class="wk-stage wk-st-fp wk-st-flat">${clip(R('reader-film'), RD_ALT, { poster: R('reader-film-poster'), cls: 'wk-day' })}${clip(R('reader-film-night'), '', { poster: R('reader-film-night-poster'), cls: 'wk-night' })}</div>
-          <figcaption class="wk-cap"><span>One quiet place to read.</span>Follow a blog once, and read or listen to what’s new.</figcaption>
         </figure>
       </article>
 
       <article class="wk-p" id="work-fontpreview">
         <header class="wk-head">
           <${itemTag} class="wk-title" data-wk-r>Font Preview</${itemTag}>
-          <p class="wk-idx" data-wk-r>A macOS app, open source</p>
-          <p class="wk-line" data-wk-r>Every font file looks the same, until you press Space. Quick Look for fonts on macOS shows the whole family without installing it, WOFF2 included. I kept running into this myself, so I built it.</p>
+          <p class="wk-line" data-wk-r>Press Space on a font file to see the whole family. I built it for macOS, and it is open source.</p>
           <p class="wk-acts" data-wk-r>
             ${read('font-preview', 'Try it here')}
             <a class="wk-link wk-gh" href="${FONTPREVIEW.href}" target="_blank" rel="noopener">${GH}GitHub ${out}</a>
@@ -136,7 +130,6 @@ export function workHtml({ cases = [], standalone = false, tiny: t = {} } = {}) 
         </header>
         <figure class="wk-fig" data-wk-r style="--d:.08s">
           <div class="wk-stage wk-st-fp wk-st-flat" data-pt-src="font-preview">${clip(F('fp-film'), FP_ALT, { poster: F('fp-film-poster'), cls: 'wk-day' })}${clip(F('fp-film-night'), '', { poster: F('fp-film-night-poster'), cls: 'wk-night' })}</div>
-          <figcaption class="wk-cap"><span>Look before you install.</span>The family set in itself: every weight, every size, every glyph, Devanagari too.</figcaption>
         </figure>
       </article>
 
@@ -173,29 +166,27 @@ export const WORK_CSS = `
 }
 
 /* opener */
-.wk-open { display: grid; gap: 14px; margin-bottom: clamp(64px, 9vw, 112px); }
+.wk-open { display: grid; justify-items: center; text-align: center; gap: 14px; margin-bottom: clamp(64px, 9vw, 112px); }
 .wk-label { margin: 0; font: 500 15px/1 var(--pixel, ${MONO}); letter-spacing: .02em; color: var(--wk-ink); }
 .wk-h2 { margin: 0; max-width: 16em; font: 500 clamp(28px, 3.2vw, 40px)/1.1 var(--wk-serif); letter-spacing: -.035em; text-wrap: balance; }
 .wk-h2 em, .wk-hi em { font-style: normal; color: var(--wk-ink2); }
 /* the clause moves as one: inline-block locks its line box so torph's TextMorph never shifts h2 height */
 .wk-h2 em { display: inline-block; vertical-align: baseline; line-height: 1; white-space: nowrap; }
 
-/* a project: its name, what it is (sentence case), one line and its links, centred over its stage */
+/* a project: its name, one line and its links, centred over its stage */
 .wk-p + .wk-p { margin-top: clamp(96px, 12vw, 152px); }
 .wk-p:nth-of-type(n+2) { content-visibility: auto; contain-intrinsic-size: auto 720px; }
-.wk-head { display: grid; justify-items: center; text-align: center; max-width: 560px; margin: 0 auto; }
+.wk-head { display: grid; justify-items: center; text-align: center; }
 .wk-title { margin: 0; font: 500 clamp(30px, 3.4vw, 40px)/1 var(--wk-serif); letter-spacing: -.035em; padding-bottom: .04em; }
-.wk-idx { margin: 8px 0 0; font: 400 16px/1.35 var(--allo); letter-spacing: 0; color: var(--wk-ink2); text-wrap: balance; }
-.wk-line { margin: 12px 0 0; max-width: 34em; font: 400 15px/1.5 var(--allo); color: var(--wk-text); text-wrap: balance; }
-.wk-acts { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 14px; margin: 18px 0 0; }
+.wk-line { margin: 12px 0 0; max-width: 28em; font: 400 1.0625rem/1.5 var(--allo); letter-spacing: -.005em; color: var(--wk-ink2); text-wrap: balance; }
+.wk-acts { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin: 18px 0 0; }
 /* the outside link: a quiet pill */
 .wk-link, .wk-read { -webkit-user-select: none; user-select: none; }
 .wk-link { position: relative; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px;
-  border-radius: 99px; font: 400 11.5px/1 var(--wk-mono); color: var(--wk-ink); box-shadow: inset 0 0 0 1px var(--wk-line);
+  border-radius: 99px; font: 500 .875rem/1 var(--allo); color: var(--wk-ink); box-shadow: inset 0 0 0 1px var(--wk-line);
   transition: background-color .25s, box-shadow .25s, transform .16s var(--wk-ease); }
-.wk-gh { gap: 8px; padding-left: 14px; font-size: 12px; }
+.wk-gh { gap: 8px; padding-left: 14px; }
 .wk-gh svg, .wk-gh img { flex: none; }
-.wk-visit { font: 300 14px/1 var(--allo); letter-spacing: .005em; }
 /* beats the full-bleed media rule on root img, which stretched the favicons */
 .wk-root .wk-gh img { width: 16px; height: 16px; border-radius: 4px; object-fit: contain; }
 .wk-link span { display: inline-block; transition: transform .4s var(--wk-spring); }
@@ -203,7 +194,7 @@ export const WORK_CSS = `
 @media (hover: hover) and (pointer: fine) { .wk-link:hover { background: var(--wk-wash); box-shadow: inset 0 0 0 1px var(--wk-line2); } .wk-link:hover span { transform: translate(2px, -2px); } }
 /* the page on this site: the filled pill */
 .wk-read { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 99px; background: var(--wk-cta); color: var(--wk-cta-ink);
-  font: 500 14px/1 var(--allo); transition: transform .16s var(--wk-ease), background-color .25s; }
+  font: 500 .875rem/1 var(--allo); transition: transform .16s var(--wk-ease), background-color .25s; }
 .wk-read span { display: inline-block; transition: transform .4s var(--wk-spring); }
 .wk-read:active { transform: scale(.96); }
 @media (hover: hover) and (pointer: fine) { .wk-read:hover { background: var(--wk-cta-hover); } .wk-read:hover span { transform: translateX(3px); } }
@@ -228,9 +219,8 @@ export const WORK_CSS = `
   .wk-fig:hover > .wk-stage { transform: translateY(-3px); }
   .wk-fig:has(> .wk-stage):hover::before { opacity: 1; transform: translateY(-3px); }
 }
-.wk-fig .wk-cap { margin-top: clamp(18px, 2.4vw, 24px); }
-.wk-cap { margin: 16px 0 0; font: 400 12px/1.45 var(--wk-serif); color: var(--wk-ink2); text-align: center; text-wrap: balance; }
-.wk-cap span { display: block; margin-bottom: 2px; font-weight: 500; font-size: 12.5px; color: var(--wk-ink); }
+.wk-cap { margin: 16px 0 0; font: 400 .8125rem/1.45 var(--wk-serif); color: var(--wk-ink2); text-align: center; text-wrap: balance; }
+.wk-cap span { display: block; margin-bottom: 2px; font-weight: 500; color: var(--wk-ink); }
 
 /* whyclub: the case study's opening in miniature, five screens with home a size up in the middle, straight on the page:
    no stage, no ring, so the same phones can carry on into the case study when it opens */
@@ -271,7 +261,6 @@ export const WORK_CSS = `
 :root[data-theme="dark"] .wk-st-flat picture.wk-night { display: contents; }
 /* the App | Film switch's place, kept until work.js puts it there */
 .vyf-slot { height: 44px; margin: clamp(16px, 2vw, 22px) auto 0; }
-.vyf-slot + .wk-cap { margin-top: 14px; }
 /* the still lies over its clip until the clip's first frame shows */
 .wk-still img { position: absolute; inset: 0; pointer-events: none; }
 .wk-still.is-off { visibility: hidden; }
@@ -282,7 +271,10 @@ export const WORK_CSS = `
 @media (max-width: 640px) {
   .wk-root { padding-top: clamp(40px, 6vh, 56px); }
   .wk-title { font-size: clamp(28px, 8.5vw, 34px); }
-  .wk-line { margin-top: 18px; }
+  .wk-line { font-size: 1rem; }
+  .wk-acts { gap: 8px; }
+  .wk-root .wk-read { padding: 0 16px; }
+  .wk-root .wk-gh { padding: 0 13px; }
   .wk-fig { margin-top: 28px; }
   .wk-stage { aspect-ratio: auto; }
   /* exactly the case study's opening row on a phone (its tiny row in Opening.astro): all five across the column, home
@@ -302,7 +294,6 @@ export const WORK_CSS = `
   .wk-armed .wk-lineup li:is(:nth-child(1), :nth-child(5)) { --t: 0s; } .wk-armed .wk-lineup li:is(:nth-child(2), :nth-child(4)) { --t: .12s; }
   .wk-lineup .wk-cap { position: absolute; left: 50%; top: calc(50% + var(--hw) * 424 / 392 + 19px); translate: -50% 0; margin: 0; font-size: 0; white-space: nowrap; }
   .wk-lineup .wk-cap span { margin: 0; font: 500 12px/1 var(--wk-serif); color: var(--wk-ink2); }
-  .wk-cap { font-size: 11px; } .wk-cap span { font-size: 12px; }
   .wk-st-fp { aspect-ratio: 16 / 10; }
 }
 @media (prefers-reduced-motion: reduce) {
