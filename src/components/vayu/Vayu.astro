@@ -113,15 +113,15 @@ const json = (steps: object[]) => JSON.stringify(steps.map(({ cap, ...rest }: an
   <header class="vy-head">
     <div class="vy-head-in">
       <div>
-        <div class="vy-title"><h1>Vayu <span lang="hi">वायु</span></h1><span class="vy-kindpill">now an app</span></div>
+        <div class="vy-title"><h1>Vayu <span lang="hi">वायु</span></h1><span class="vy-kindpill">Now an app</span></div>
         <p class="vy-one">A watch that taps your wrist when the air turns bad, and a phone app that shows you the air and a cleaner way through. It began as a FigBuild concept and now runs on live data.</p>
       </div>
       <dl class="vy-facts">
-        <div><dt>role</dt><dd>UX and interaction design</dd></div>
-        <div class="vy-crew"><dt>team</dt><dd><a class="vy-person" href="https://x.com/soumikkhalder" target="_blank" rel="noopener"><picture><source srcset="/assets/work/vayu/people/soumik.avif" type="image/avif" /><img src="/assets/work/vayu/people/soumik.webp" alt="" width="30" height="30" loading="lazy" decoding="async" /></picture><span>Soumik Halder</span></a><a class="vy-person" href="https://x.com/pracosm" target="_blank" rel="noopener"><picture><source srcset="/assets/work/vayu/people/shardul.avif" type="image/avif" /><img src="/assets/work/vayu/people/shardul.webp" alt="" width="30" height="30" loading="lazy" decoding="async" /></picture><span>Shardul N</span></a></dd></div>
-        <div><dt>for</dt><dd><a href={BRIEF} target="_blank" rel="noopener">FigBuild 2026</a></dd></div>
-        <div><dt>when</dt><dd>March 2026</dd></div>
-        <div><dt>write-up</dt><dd><a class="vy-site" href={DEVPOST} target="_blank" rel="noopener"><img src="/assets/brand/sites/devpost.png" alt="" width="16" height="16" decoding="async" />Devpost <span aria-hidden="true">↗</span></a></dd></div>
+        <div><dt>Role</dt><dd>UX and interaction design</dd></div>
+        <div class="vy-crew"><dt>Team</dt><dd><a class="vy-person" href="https://x.com/soumikkhalder" target="_blank" rel="noopener"><picture><source srcset="/assets/work/vayu/people/soumik.avif" type="image/avif" /><img src="/assets/work/vayu/people/soumik.webp" alt="" width="30" height="30" loading="lazy" decoding="async" /></picture><span>Soumik Halder</span></a><a class="vy-person" href="https://x.com/pracosm" target="_blank" rel="noopener"><picture><source srcset="/assets/work/vayu/people/shardul.avif" type="image/avif" /><img src="/assets/work/vayu/people/shardul.webp" alt="" width="30" height="30" loading="lazy" decoding="async" /></picture><span>Shardul N</span></a></dd></div>
+        <div><dt>For</dt><dd><a href={BRIEF} target="_blank" rel="noopener">FigBuild 2026</a></dd></div>
+        <div><dt>When</dt><dd>March 2026</dd></div>
+        <div><dt>Write-up</dt><dd><a class="vy-site" href={DEVPOST} target="_blank" rel="noopener"><img src="/assets/brand/sites/devpost.png" alt="" width="16" height="16" decoding="async" />Devpost <span aria-hidden="true">↗</span></a></dd></div>
       </dl>
     </div>
   </header>
@@ -137,7 +137,7 @@ const json = (steps: object[]) => JSON.stringify(steps.map(({ cap, ...rest }: an
   <section class="vy-sec" aria-labelledby="vy-h1">
     <div class="vy-cols">
       <div class="vy-text">
-        <p class="vy-k"><span>01</span>the problem</p>
+        <p class="vy-k"><span>01</span>The problem</p>
         <h2 id="vy-h1">You can’t feel bad air.</h2>
         <p>Bad air is part of the commute in most Indian cities. On a bad day the AQI sits in the hundreds, and a green park and a choked junction can be one street apart.</p>
         <ol class="vy-list">
@@ -147,7 +147,7 @@ const json = (steps: object[]) => JSON.stringify(steps.map(({ cap, ...rest }: an
         </ol>
       </div>
       <aside class="vy-note">
-        <b>the brief</b>
+        <b>The brief</b>
         <p><a href={BRIEF} target="_blank" rel="noopener">FigBuild 2026</a>, Figma’s student design-a-thon, asked for a tool that tracks a human sense. We picked chemoreception: your body senses carbon dioxide building up in your blood and makes you breathe harder. Bad air makes that stronger, and a smartwatch already reads most of the signals.</p>
       </aside>
     </div>
@@ -161,15 +161,15 @@ const json = (steps: object[]) => JSON.stringify(steps.map(({ cap, ...rest }: an
   <section class="vy-sec" aria-labelledby="vy-h2">
     <div class="vy-cols is-side">
       <div class="vy-text">
-        <p class="vy-k"><span>02</span>the idea</p>
+        <p class="vy-k"><span>02</span>The idea</p>
         <h2 id="vy-h2">Do for the air what the watch already does for noise.</h2>
         <p>It came from a feature already on my wrist. Apple Watch’s <a href={NOISE} target="_blank" rel="noopener">Noise app</a> listens to the sound around you, and if it stays loud long enough to hurt your hearing, it taps your wrist. No app to open, no number to read.</p>
         <p>Nothing like that exists for the air. A watch already has the sensors and the GPS. Add the air at that spot, and it can warn you the same way, then show you a way out.</p>
       </div>
       <figure class="vy-fig vy-pair-fig">
         <div class="vy-stage vy-pair" data-in>
-          <div><Watch screens={['noise']} label="A noise alert on a watch: it's loud here, 92 decibels for 3 minutes" /><p><small>before</small>Noise, today</p></div>
-          <div><Watch screens={['alert-aqi']} label="A Vayu alert on a watch: air is unhealthy, AQI crossed 150 near you" /><p><small>after</small>Vayu, for the air</p></div>
+          <div><Watch screens={['noise']} label="A noise alert on a watch: it's loud here, 92 decibels for 3 minutes" /><p><small>Before</small>Noise, today</p></div>
+          <div><Watch screens={['alert-aqi']} label="A Vayu alert on a watch: air is unhealthy, AQI crossed 150 near you" /><p><small>After</small>Vayu, for the air</p></div>
         </div>
         <figcaption class="vy-cap">Same move, different sense: notice it, tap the wrist, say it in words.</figcaption>
       </figure>
@@ -180,7 +180,7 @@ const json = (steps: object[]) => JSON.stringify(steps.map(({ cap, ...rest }: an
   <section class="vy-sec" aria-labelledby="vy-h3">
     <div class="vy-cols">
       <div class="vy-text">
-        <p class="vy-k"><span>03</span>a walk with vayu</p>
+        <p class="vy-k"><span>03</span>A walk with Vayu</p>
         <h2 id="vy-h3">One walk to the office.</h2>
         <p>From the first glance at 8:40 to the last tap at 9:05. The map is the street; the watch is what you see on your wrist.</p>
       </div>
@@ -214,7 +214,7 @@ const json = (steps: object[]) => JSON.stringify(steps.map(({ cap, ...rest }: an
   <section class="vy-sec" aria-labelledby="vy-h4">
     <div class="vy-cols">
       <div class="vy-text">
-        <p class="vy-k"><span>04</span>the phone app</p>
+        <p class="vy-k"><span>04</span>The phone app</p>
         <h2 id="vy-h4">The watch decides. The phone is where you look closer.</h2>
         <p>Shardul designed the first phone app at FigBuild, below. It goes for a retro, bold, unapologetically Indian look: truck-art energy, chunky outlines, big Devanagari. It makes a great poster. It’s hard to live with every day, because every card is loud and the contrast and the hierarchy fight each other.</p>
       </div>
@@ -256,7 +256,7 @@ const json = (steps: object[]) => JSON.stringify(steps.map(({ cap, ...rest }: an
         <div class="vy-app-phone"><Phone /></div>
         <div class="vy-app-watch">
           <Watch screens={['vitals', 'routes', 'air']} data="app" label="The Vayu watch showing the same moment as the phone" />
-          <p><small>on the wrist</small>the same moment</p>
+          <p><small>On the wrist</small>the same moment</p>
         </div>
       </div>
       <div class="vy-walk-foot">
@@ -296,7 +296,7 @@ const json = (steps: object[]) => JSON.stringify(steps.map(({ cap, ...rest }: an
   <section class="vy-sec" aria-labelledby="vy-h5">
     <div class="vy-cols">
       <div class="vy-text">
-        <p class="vy-k"><span>05</span>decisions</p>
+        <p class="vy-k"><span>05</span>Decisions</p>
         <h2 id="vy-h5">Most of the work was deciding what not to show.</h2>
         <p>Each card shows an idea we dropped, redrawn for this page, then what we kept and what it cost. Flip them.</p>
       </div>
@@ -324,7 +324,7 @@ const json = (steps: object[]) => JSON.stringify(steps.map(({ cap, ...rest }: an
   <section class="vy-sec" aria-labelledby="vy-h6">
     <div class="vy-cols">
       <div class="vy-text">
-        <p class="vy-k"><span>06</span>four alerts</p>
+        <p class="vy-k"><span>06</span>Four alerts</p>
         <h2 id="vy-h6">Four alerts you can tell apart without looking.</h2>
         <p>Each alert has its own tap. Tap a watch to see it buzz and its rhythm play; on a phone, you’ll feel it too.</p>
       </div>
@@ -350,13 +350,13 @@ const json = (steps: object[]) => JSON.stringify(steps.map(({ cap, ...rest }: an
   <section class="vy-sec" aria-labelledby="vy-h7">
     <div class="vy-cols">
       <div class="vy-text">
-        <p class="vy-k"><span>07</span>the look</p>
+        <p class="vy-k"><span>07</span>The look</p>
         <h2 id="vy-h7">Indian roots, calmed down for daily use.</h2>
         <p>Shardul built the film and the first phone app on Indian pop art: truck art, old film posters, hand-painted shop signs. Bold colour, high contrast, two scripts on every screen.</p>
         <p>After FigBuild I redesigned the watch in Figma Make, then the phone app. I kept the roots and calmed them down for something you look at all day. The pigments are saturated and come in hot and cool pairs, rani with mor, kesar with neel, tied together with sona gold. The air isn’t five blocks of colour but one continuous spectrum. Devanagari runs at full weight beside the Latin, and a modern serif and a lotus for alerts finish it.</p>
       </div>
       <aside class="vy-note">
-        <b>the name</b>
+        <b>The name</b>
         <p><span class="vy-word" lang="hi" aria-hidden="true">वायु</span>Vayu is Sanskrit for air and wind. In Hindu stories Vayu is the god of the wind, and in yoga the five vayus are the ways breath moves through the body. A word most people in India already know.</p>
       </aside>
     </div>
@@ -397,7 +397,7 @@ const json = (steps: object[]) => JSON.stringify(steps.map(({ cap, ...rest }: an
   <section class="vy-sec" aria-labelledby="vy-h8">
     <div class="vy-cols">
       <div class="vy-text">
-        <p class="vy-k"><span>08</span>credits</p>
+        <p class="vy-k"><span>08</span>Credits</p>
         <h2 id="vy-h8">Who did what, and what’s left.</h2>
       </div>
     </div>
@@ -437,10 +437,10 @@ const json = (steps: object[]) => JSON.stringify(steps.map(({ cap, ...rest }: an
   .vy h1 { margin: 0; font: 500 clamp(48px, 7.4vw, 76px)/1 var(--display); letter-spacing: -.035em; color: var(--pj-ink); }
   .vy h1 [lang="hi"] { margin-left: .1em; font-size: .84em; letter-spacing: 0; color: var(--pj-3); }
   .vy-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-  .vy-kindpill { align-self: center; padding: 5px 10px 6px; border-radius: 99px; font: 500 12px/1 var(--pixel, var(--mono)); letter-spacing: .02em; color: var(--pj-2); box-shadow: inset 0 0 0 1px var(--pj-line); }
+  .vy-kindpill { align-self: center; padding: 5px 10px 6px; border-radius: 99px; font: 500 13px/1 var(--display); color: var(--pj-2); box-shadow: inset 0 0 0 1px var(--pj-line); }
   .vy-one { margin-top: 18px; max-width: 26em; font-size: clamp(19px, 1.9vw, 22px); line-height: 1.4; color: var(--pj-ink); text-wrap: balance; }
   .vy-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 24px; margin: 0; padding-top: 20px; border-top: 1px solid var(--pj-line); }
-  .vy-facts dt { font: 500 11px/1 var(--mono); color: var(--pj-3); }
+  .vy-facts dt { font: 500 13px/1 var(--mono); color: var(--pj-3); }
   .vy-facts dd { margin: 7px 0 0; font-size: 15px; line-height: 1.35; color: var(--pj-ink); }
   .vy-site { position: relative; display: inline-flex; align-items: center; gap: 7px; }
   .vy-site::before { content: ""; position: absolute; inset: -13px -6px; }
@@ -461,7 +461,7 @@ const json = (steps: object[]) => JSON.stringify(steps.map(({ cap, ...rest }: an
   /* sections open on a hairline with a small number, then a real heading */
   .vy-sec { margin-top: clamp(80px, 9vw, 120px); padding-top: 18px; border-top: 1px solid var(--pj-line); }
   .vy-cols { display: grid; gap: 32px; }
-  .vy-k { display: flex; gap: 12px; font: 500 12px/1 var(--mono); color: var(--pj-3); }
+  .vy-k { display: flex; gap: 10px; font: 500 14px/1 var(--mono); color: var(--pj-3); }
   .vy-k span { color: var(--pj-ink); }
   .vy .vy-sec h2 { display: block; margin: 28px 0 0; font: 500 clamp(28px, 3.3vw, 38px)/1.12 var(--display); letter-spacing: -.025em; color: var(--pj-ink); text-wrap: balance; }
   .vy .vy-sec h2::after { content: none; }

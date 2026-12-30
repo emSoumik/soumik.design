@@ -83,7 +83,7 @@ export function mount(el, o) {
     const edge = (q, x, y) => { const e = z > 1.04 ? Math.min(1, x / fade, (w - x) / fade) : 1, j = full < w ? Math.min(1, (full / 2 - Math.abs(q)) / seam + (z < 1.04 ? 1 : 0)) : 1, t = z > 1.04 ? Math.min(1, (y + 6) / 22, (h - y + 6) / 22) : 1; return Math.max(0, e * j * t); };
     // the wave that lights the countries on arrival, and the ones each place sends out
     const front = D.x * 92 - 4, gust = arrived ? 1 - D.x : 0;
-    const swell = (c, r, far) => { let v = 0; if (gust > .02) { const d = (far - front) / 4.2; v = Math.exp(-d * d) * Math.min(1, gust * 2.2); } for (const q of rings) { const reach = phone ? 11 : 13, d = (Math.hypot(wrap(c - q.c), r - q.r) - q.x.x * reach) / 1.5; v = Math.max(v, Math.exp(-d * d) * (1 - q.x.x) * 1.15); } return Math.min(1, v); };
+    const swell = (c, r, far) => { let v = 0; if (gust > .02) { const d = (far - front) / 4.2; v = Math.exp(-d * d) * Math.min(1, gust * 2.2); } for (const q of rings) { const reach = phone ? 11 : 13, d = (Math.hypot(wrap(c - q.c), r - q.r) - q.x.x * reach) / 1.5; v = Math.max(v, Math.exp(-d * d) * (1 - q.x.x) * 1.15); } if (P.surge) { const q = P.surge, d = (Math.hypot(wrap(c - q.c), r - q.r) - q.d) / 3.4; v = Math.max(v, Math.exp(-d * d) * q.amp); } return Math.min(1, v); }; // surge: tops.js sends a wave through the whole map
     const seaA = S.x * ease((m - .62) / .38);
     if (seaA > .01) for (const c of sea) {
       if (c.l < .02) continue; const q = wrap(c.c - cx.x) * p, x = w / 2 + q, y = h / 2 + (c.r - cy.x) * p; if (x < -4 || x > w + 4 || y < -4 || y > h + 4) continue;
@@ -131,7 +131,7 @@ export function mount(el, o) {
     pts.forEach((q, i) => {
       const s = lim((front - span(...q.at) + 3) / 10, 0, 1); if (!s) return; // each lights as the wave reaches it
       const [x, y] = at(...q.at, p); if (x < -30 || x > w + 30) return;
-      const e = z > 1.04 ? lim(Math.min(x, w - x) / 30, 0, 1) : 1, rr = (phone ? 1.9 : 3) * z ** .42 * (.6 + .4 * ease(s)) + q.big.x * 2 + (i === over ? 1.5 : 0);
+      const e = z > 1.04 ? lim(Math.min(x, w - x) / 30, 0, 1) : 1, rr = (phone ? 1.9 : 3) * z ** .42 * (.6 + .4 * ease(s)) + q.big.x * 2 + (i === over ? 1.5 : 0) + (P.surge ? swell(...q.at, 1e3) * 3 : 0);
       const b = lim(q.big.x, 0, 1), pop = 1 + .28 * Math.sin(Math.PI * s);
       g.globalAlpha = Math.min(1, s * 2) * e; hole(() => g.arc(x, y, rr * pop + 1.8 + b * 1.4, 0, 6.2832));
       g.fillStyle = ink; g.beginPath(); g.arc(x, y, rr * pop, 0, 6.2832); g.fill();
@@ -182,6 +182,8 @@ export function mount(el, o) {
     return more;
   });
   const run = () => { if (!w) return; if (reduced) { for (const s of [cx, cy, M, S, D, sel]) s.snap(s.to); cz.snap(zoomTo); pts.forEach((p) => p.big.snap(p.big.to)); if (!arrived) arrive(); paint(); ball(); } else frame.go(); };
+
+  P.redraw = run;
 
   // ---- the arrival: scroll carries the dots from the sun to the world, then it finds you
   const arrive = () => { arrived = true; D.to = 1; if (P.on.kind === 'sun') say('world'); if (reduced) return; wait(); run(); };

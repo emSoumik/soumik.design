@@ -1,7 +1,7 @@
 ---
 // the reading pages' nav: the home page's dock, low in the middle, so every page is steered from the same place.
-// back · about me (yellow) · projects · blog · vault. reading down it tucks into the yellow bud in the corner, out of the
-// text's way, with a ring that fills as you read; scroll up, reach the end, or tap the bud and it opens out again
+// back · about me (yellow) · projects · blog · vault. reading down, it settles into the page where it stands: a faint
+// trace of itself, still in its place. scroll up, reach the end, point at it or tap it and it's back
 interface Props { back: { href: string; label: string } }
 const { back } = Astro.props;
 const here = Astro.url.pathname;
@@ -17,7 +17,6 @@ const LINKS: [string, string, string][] = [['projects', '/projects/', '/projects
     {here.startsWith('/about/') && <i class="rd-dot" aria-hidden="true"></i>}
     <span class="rd-ic">
       <picture><source srcset="/assets/brand/avatar.avif" type="image/avif"><img src="/assets/brand/avatar.webp" alt="" width="30" height="30" decoding="async"></picture>
-      <svg class="rd-ring" viewBox="0 0 44 44" aria-hidden="true"><circle class="rd-track" cx="22" cy="22" r="20.5" /><circle class="rd-arc" cx="22" cy="22" r="20.5" pathLength="1" /></svg>
     </span>
     <span class="rd-lb">about me</span>
   </a>
@@ -29,17 +28,13 @@ const LINKS: [string, string, string][] = [['projects', '/projects/', '/projects
 </nav>
 
 <style is:global>
-  /* the dock's layout never changes: tucking clips the pill down to the yellow avatar circle and carries it to the corner,
-     so only translate, clip-path and opacity move. open, the clip is the pill grown 48px all round (radius 26 + 48), so the shadow shows */
+  /* settling only moves opacity and scale. it comes back quicker than it goes: leaving should pass unnoticed, a call is answered at once */
   .rdock { --rd-low: max(22px, calc(env(safe-area-inset-bottom) + 12px)); position: fixed; z-index: 30; left: 50%; bottom: var(--rd-low); translate: -50% 0;
     display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 99px; font: 500 15px/1 var(--pixel); letter-spacing: .01em; contain: layout;
     background: rgba(255, 255, 255, .94);
-    clip-path: inset(-48px round 74px);
-    transition: translate 420ms cubic-bezier(.32, .72, 0, 1), clip-path 420ms cubic-bezier(.32, .72, 0, 1); }
-  /* the shadow lives on its own layer so it can fade before the clip closes on it, instead of being cut */
+    transform-origin: 50% 100%; transition: opacity 260ms cubic-bezier(.23, 1, .32, 1), scale 420ms cubic-bezier(.23, 1, .32, 1); }
   .rdock::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
-    box-shadow: 0 0 0 1px rgba(31, 29, 27, .1), 0 16px 36px -18px rgba(31, 29, 27, .5), 0 2px 6px -3px rgba(31, 29, 27, .18);
-    transition: opacity 200ms var(--ease) 120ms; }
+    box-shadow: 0 0 0 1px rgba(31, 29, 27, .1), 0 16px 36px -18px rgba(31, 29, 27, .5), 0 2px 6px -3px rgba(31, 29, 27, .18); }
   /* frosted glass only where it's cheap to keep re-blurring: fine pointers. touch gets a plain near-opaque pill */
   @media (hover: hover) and (pointer: fine) {
     .rdock { background: rgba(255, 255, 255, .86); -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4); }
@@ -60,18 +55,6 @@ const LINKS: [string, string, string][] = [['projects', '/projects/', '/projects
   .rd-ic { position: relative; width: 34px; height: 34px; display: grid; place-items: center; }
   .rd-ic picture { display: contents; }
   .rd-ic img { width: 30px; height: 30px; object-fit: contain; transition: transform .5s var(--spring); }
-  /* the reading ring: only on the bud, a hairline track under the arc. the arc follows the page's scroll timeline where
-     there is one, else js writes --rd-p onto it while it shows */
-  .rd-ring { position: absolute; inset: -5px; width: 44px; height: 44px; rotate: -90deg; fill: none; stroke-width: 2; stroke-linecap: round;
-    opacity: 0; transition: opacity .3s; }
-  .rd-track { stroke: rgba(31, 29, 27, .12); }
-  .rd-arc { stroke: #1f1d1b; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--rd-p, 0)); }
-  @supports (animation-timeline: scroll()) {
-    html.rd-tuck .rd-arc { animation: rd-p linear both; }
-    /* a rule of its own: the minifier folds a timeline in the same rule into the shorthand, which chrome drops */
-    html.rd-tuck .rd-ring .rd-arc { animation-timeline: scroll(root); }
-  }
-  @keyframes rd-p { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
   /* the stops are quiet; the one you're on, or pointing at, is ink */
   .rdock a:is(.rd-back, .rd-seg) { color: var(--ink-2); }
   .rdock a:is(.rd-back, .rd-seg):is(.lit, :focus-visible), .rdock a.rd-seg[aria-current] { color: var(--ink); }
@@ -85,14 +68,12 @@ const LINKS: [string, string, string][] = [['projects', '/projects/', '/projects
   .rd-me .rd-dot { left: calc(50% + 15px); }
   /* only the label clips (it folds away on narrow phones); clipping the stops would cut their focus rings */
   .rd-lb { overflow: hidden; max-width: 320px; }
-  /* the rest comes back once the pill has opened a little */
-  .rdock :is(.rd-back, .rd-lb, .rd-more) { transition: opacity 200ms var(--ease) 120ms, background-color .25s var(--ease), color .25s var(--ease), transform .16s var(--ease); }
   .rd-lb { padding-left: 9px; }
-  /* phones: a short fade of the page keeps scraps of text out from under the dock. it goes when the dock tucks */
+  /* phones: a short fade of the page keeps scraps of text out from under the dock. it goes when the dock settles */
   @media (max-width: 640px) {
     body::after { content: ""; position: fixed; z-index: 29; left: 0; right: 0; bottom: 0; height: calc(max(22px, calc(env(safe-area-inset-bottom) + 12px)) + 28px); pointer-events: none;
-      background: linear-gradient(to top, var(--paper) 30%, rgba(255, 255, 255, 0)); transition: opacity .2s var(--ease); }
-    html.rd-tuck body::after { opacity: 0; }
+      background: linear-gradient(to top, var(--paper) 30%, rgba(255, 255, 255, 0)); transition: opacity 260ms var(--ease); }
+    html.rd-quiet body::after { opacity: 0; transition: opacity 640ms cubic-bezier(.45, 0, .2, 1); }
   }
   @media (hover: hover) and (pointer: fine) {
     .rd-back:hover svg { transform: translateX(-2px); }
@@ -100,14 +81,20 @@ const LINKS: [string, string, string][] = [['projects', '/projects/', '/projects
     .rd-me:hover img { transform: rotate(-8deg) scale(1.08); }
   }
 
-  /* tucked: only the bud, carried to the corner where no text runs (--rd-* come from the script) */
-  html.rd-tuck .rdock { translate: calc(-50% + var(--rd-half, 0px) - var(--gut) - 26px - var(--rd-c, 0px)) 0; clip-path: inset(var(--rd-t, 4px) var(--rd-r, 0px) var(--rd-t, 4px) var(--rd-l, 0px) round 22px); }
-  html.rd-tuck .rdock :is(.rd-back, .rd-lb, .rd-more) { opacity: 0; transition: opacity 150ms ease-out; }
-  html.rd-tuck .rdock::before { opacity: 0; transition: opacity 90ms ease-out; }
-  html.rd-tuck .rd-ring { opacity: 1; }
-  html.rd-tuck .rdock .dk-hl, html.rd-tuck .rd-me .rd-dot { opacity: 0; }
-  /* the clip would cut a focus ring outside the bud, so it goes inside */
-  html.rd-tuck .rd-me:focus-visible { outline-offset: -2px; }
+  /* settled: still there, barely, and the yellow drains so only ink is left. :where keeps this weak, so a page that hides
+     the dock outright still wins */
+  html.rd-quiet .rdock:where(:not(:has(:focus-visible))) { opacity: .2; scale: .97; transition: opacity 640ms cubic-bezier(.45, 0, .2, 1), scale 640ms cubic-bezier(.45, 0, .2, 1); }
+  html.rd-quiet .rdock:where(:not(:has(:focus-visible))) .rd-me { background: transparent; transition: background-color 640ms cubic-bezier(.45, 0, .2, 1); }
+  html.rd-quiet .rdock:where(:not(:has(:focus-visible))) .rd-me .rd-lb { color: var(--ink) !important; transition: color 640ms cubic-bezier(.45, 0, .2, 1); }
+  /* a mouse wakes it by resting on it (touch leaves :hover stuck on, so there a tap does it, in the script). the short wait
+     lets a pointer cross without setting it off */
+  @media (hover: hover) and (pointer: fine) {
+    html.rd-quiet .rdock:hover { opacity: 1; scale: 1; transition: opacity 260ms cubic-bezier(.23, 1, .32, 1) 70ms, scale 420ms cubic-bezier(.23, 1, .32, 1) 70ms; }
+    html.rd-quiet .rdock:hover .rd-me { background: #ffd84d; transition: background-color 260ms cubic-bezier(.23, 1, .32, 1) 70ms, transform .16s var(--ease); }
+    html.rd-quiet .rdock:hover .rd-me .rd-lb { color: #1f1d1b !important; transition: color 260ms cubic-bezier(.23, 1, .32, 1) 70ms; }
+  }
+  /* the keyboard never waits for it */
+  .rdock:has(:focus-visible) { transition: none; }
 
   /* room under the footer, so at the very bottom the dock floats on paper, not on the credits */
   body > .foot { padding-bottom: calc(max(22px, calc(env(safe-area-inset-bottom) + 12px)) + 72px); }
@@ -122,9 +109,10 @@ const LINKS: [string, string, string][] = [['projects', '/projects/', '/projects
   /* narrow phones: the avatar alone says about me, so back and the three stops still fit at 320 */
   @media (max-width: 380px) { .rd-lb { max-width: 0; padding: 0; opacity: 0; } .rd-me { padding: 0 5px; } .rd-me .rd-dot { display: none; } }
   @media (max-width: 350px) { .rdock { font-size: 12.5px; } .rd-seg { padding: 0 8px; } }
-  /* reduced motion: the bud jumps to the corner and the rest cross-fades */
+  /* reduced motion: it only fades */
   @media (prefers-reduced-motion: reduce) {
-    .rdock, .rdock::before, .rdock a, .rd-back, .rd-lb, .rd-more, .rd-ring, .rdock .dk-hl { transition: opacity .15s !important; }
+    .rdock, .rdock a, .rdock .dk-hl { transition: opacity .15s !important; }
+    html.rd-quiet .rdock { scale: 1 !important; }
   }
 </style>
 
@@ -138,15 +126,11 @@ const LINKS: [string, string, string][] = [['projects', '/projects/', '/projects
 (function () {
   var html = document.documentElement, dock = document.querySelector('.rdock');
   if (!dock) return;
-  var ic = dock.querySelector('.rd-ic'), arc = dock.querySelector('.rd-arc'), away = dock.querySelectorAll('.rd-back, .rd-more');
-  var timeline = !!(window.CSS && CSS.supports && CSS.supports('animation-timeline: scroll()'));
-  var y0 = 0, sh = 0, ih = 0, tl = null, tucked = false, lastP = '', ticking = false;
-  function tuck(on) {
-    if (on === tucked) return;
-    tucked = on; lastP = '';
-    html.classList.toggle('rd-tuck', on);
-    // links clipped out of sight can't take focus either
-    for (var i = 0; i < away.length; i++) away[i].inert = on;
+  var y0 = 0, sh = 0, ih = 0, tl = null, quiet = false, ticking = false, woke = false;
+  function settle(on) {
+    if (on === quiet) return;
+    quiet = on;
+    html.classList.toggle('rd-quiet', on);
   }
   // where the page is scrolled to. chrome flushes style and layout to answer scrollY (and innerHeight), so where it can
   // the position comes from a scroll timeline, which is snapshotted once a frame and costs nothing to read
@@ -159,45 +143,41 @@ const LINKS: [string, string, string][] = [['projects', '/projects/', '/projects
   function read() {
     ticking = false;
     if (!sh) return;
-    var y = pos(), max = sh - ih;
-    var end = y >= max - 80;
-    if (y < 120 || end) tuck(false);
-    else if (y - y0 > 8) tuck(true);
-    else if (y0 - y > 8) tuck(false);
-    if (Math.abs(y - y0) > 8) y0 = y;
-    // without a scroll timeline, write the ring only while it shows and only when it moves
-    if (tucked && !timeline) {
-      var p = max > 0 ? Math.min(1, y / max).toFixed(3) : '0';
-      if (p !== lastP) { lastP = p; arc.style.setProperty('--rd-p', p); }
-    }
+    var y = pos();
+    if (y < 120 || y >= sh - ih - 80) { settle(false); y0 = y; return; }
+    // y0 is the furthest point the current way, so a turn is measured from where it happened: a little up brings the
+    // dock straight back, and it takes a real move down to settle it
+    if (quiet ? y > y0 : y < y0) y0 = y;
+    else if (quiet && y0 - y > 6) { settle(false); y0 = y; }
+    else if (!quiet && y - y0 > 24) { settle(true); y0 = y; }
   }
-  // geometry is read only when something resizes (viewport, page, the dock once its font lands), inside the observer
-  // where layout is already clean: the page height, and where the avatar sits in the dock for the clip and the carry.
-  // the clip closes on the 44px yellow circle around the 34px icon; the bud's centre lands gut + 26px from the right edge
+  // the page's height is read only when something resizes, inside the observer where layout is already clean
   function measure() {
     var first = !sh;
     sh = html.scrollHeight; ih = innerHeight;
     if (first) { y0 = scrollY; if (window.ScrollTimeline) tl = new ScrollTimeline({ source: html }); }
-    var d = dock.getBoundingClientRect(), r = ic.getBoundingClientRect(), s = dock.style;
-    s.setProperty('--rd-t', (r.top - d.top - 5) + 'px');
-    s.setProperty('--rd-l', (r.left - d.left - 5) + 'px');
-    s.setProperty('--rd-r', (d.right - r.right - 5) + 'px');
-    // half the fixed box's width (no scrollbar) and the avatar's offset from the dock's centre; css adds the gut
-    s.setProperty('--rd-half', html.clientWidth / 2 + 'px');
-    s.setProperty('--rd-c', (r.left + r.width / 2 - d.left - d.width / 2) + 'px');
     read();
   }
   if (window.ResizeObserver) {
     var ro = new ResizeObserver(measure);
-    ro.observe(html); ro.observe(document.body); ro.observe(dock);
+    ro.observe(html); ro.observe(document.body);
   } else requestAnimationFrame(measure);
   addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(read); } }, { passive: true });
   // the viewport's height alone can change (a phone's url bar) without resizing anything observed
   addEventListener('resize', function () { ih = innerHeight; }, { passive: true });
-  // a tap on the bud opens the dock; it doesn't go to about until it's open
-  dock.querySelector('.rd-me').addEventListener('click', function (e) {
-    if (!tucked) return;
-    e.preventDefault(); tuck(false); y0 = pos();
+  // the stop you're already on takes you back to the top, the way a phone's tab bar does
+  dock.addEventListener('click', function (e) {
+    var a = e.target.closest('a[aria-current="page"]');
+    if (!a || woke || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || a.pathname !== location.pathname || pos() < 8) return;
+    e.preventDefault();
+    scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   });
+  // a finger on the settled dock wakes it; it doesn't go anywhere until you can see where you're going
+  dock.addEventListener('pointerdown', function (e) { woke = quiet && e.pointerType === 'touch'; });
+  dock.addEventListener('pointercancel', function () { woke = false; });
+  dock.addEventListener('click', function (e) {
+    if (!woke) return;
+    woke = false; e.preventDefault(); settle(false); y0 = pos();
+  }, true);
 })();
 </script>

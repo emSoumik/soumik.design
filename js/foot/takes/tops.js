@@ -1,5 +1,5 @@
 // PROTOTYPE: who came and who's here now, over the footer's map, as something people do and not a line of text.
-// ?top=cursors|carets, the Dev panel's Footer tab, or [ and ]. flags, label, flowers, threads, replay and the plain sentence were rejected 27 dec
+// ?top=cursors|island|wave|carets, the Dev panel's Footer tab, or [ and ]. flags, label, flowers, threads, replay and the plain sentence were rejected 27 dec
 import { useCss, plural } from '../counter/shared.js';
 import { country, fmt, people, note } from './world.js';
 
@@ -119,13 +119,81 @@ function carets(el, x) {
   return { tell: say, off() { dead = true; run++; clearTimeout(hop); clearTimeout(back); off(); ro.disconnect(); } };
 }
 
-export const TOPS = [{ n: 'cursors', name: 'Cursors', mount: cursors }, { n: 'carets', name: 'Carets', mount: carets }];
+const DEVCSS = import.meta.env.DEV ? `
+/* island */
+.tr-top.tp[data-k="island"] { height: 48px; margin-bottom: 24px; z-index: 6; }
+.tp-isle { position: absolute; left: 50%; top: 0; translate: -50% 0; overflow: hidden; border-radius: 24px; background: #111; color: #fff; box-shadow: 0 10px 28px -12px rgba(0, 0, 0, .45); }
+:root[data-theme="dark"] .tp-isle { background: #1b1c21; box-shadow: 0 0 0 1px rgba(255, 255, 255, .1); }
+.sf .tp-face { position: absolute; left: 50%; top: 0; translate: -50% 0; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 20px; border: 0; background: none; color: inherit; font: 500 15px/20px var(--f-sans); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; opacity: 0; visibility: hidden; } .sf .tp-isle .tp-face b { font-weight: 600; color: #fff; } .sf .tp-isle .tp-who b { font-weight: 500; }
+.tp-isle[data-on="rest"] [data-f="rest"], .tp-isle[data-on="news"] [data-f="news"], .tp-isle[data-on="open"] [data-f="open"] { opacity: 1; visibility: visible; }
+.tp-isle i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c); } .tp-dots { display: flex; gap: 4px; }
+.sf .tp-face[data-f="open"] { flex-direction: column; align-items: stretch; gap: 0; width: min(320px, calc(100vw - 32px)); height: auto; padding: 8px; cursor: default; }
+.sf .tp-who { display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 12px; border-radius: 16px; color: inherit; text-decoration: none; } .tp-who b { flex: 1; text-align: left; font-weight: 500; } .tp-who span { color: rgba(255, 255, 255, .62); font-size: 14px; }
+@media (hover: hover) and (pointer: fine) { .tp-who[href]:hover { background: rgba(255, 255, 255, .1); } .tp-who[href]:hover span { color: #fff; } }
+.tp-isle :focus-visible { outline: 2px solid #fff; outline-offset: -4px; border-radius: 20px; }
+.ft[data-take="2"] .tp[data-k="island"] ~ * .dl-tag { visibility: hidden; } /* the island says it */
+
+/* wave */
+.tr-top.tp[data-k="wave"] { height: 48px; margin-bottom: 24px; }
+.sf .tp-wave { display: inline-grid; place-items: center; height: 48px; padding: 0; border: 0; border-radius: 24px; background: var(--f-ink); color: var(--f-paper); font: 500 16px/22px var(--f-sans); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; cursor: pointer; } .sf .tp-wave:active { transform: scale(.97); } .tp-wave:focus-visible { outline: 2px solid var(--f-ink); outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) { .tp-isle { transition: width 380ms cubic-bezier(.32, .72, 0, 1), height 380ms cubic-bezier(.32, .72, 0, 1); } .tp-face { transition: opacity 110ms ease-out, visibility 0s 110ms; } .tp-isle[data-on="rest"] [data-f="rest"], .tp-isle[data-on="news"] [data-f="news"], .tp-isle[data-on="open"] [data-f="open"] { transition: opacity 200ms ease-out 100ms, visibility 0s; } .tp-wave { transition: width 280ms cubic-bezier(.23, 1, .32, 1), transform 160ms ease-out; } }
+` : '';
+// ---- island: one black capsule that is always about somebody. at rest it holds a dot for each person here and how many have come; when
+// somebody moves about the site it stretches to say so, on a country it becomes that country, and pressed it opens into who is where,
+// each row a way to go there too. SAMPLE: the other people and where they are. a real one would send the page they're on and nothing else
+const SPOTS = [['In the garden', '/'], ['Reading about Vayu', '/projects/vayu/'], ['Looking at WhyClub', '/projects/whyclub/'], ['In the vault', '/vault/'], ['Trying Font Preview', '/projects/font-preview/'], ['On the blog', '/blog/']];
+function island(el, x) {
+  const n = Math.min(5, x.d?.now || 1), who = Array.from({ length: n - 1 }, (_, i) => ({ at: (i * 2 + 1) % SPOTS.length })), dots = `<span class="tp-dots">${Array.from({ length: n }, (_, i) => `<i style="--c:${i ? COL[(i - 1) % 4 + 1][0] : '#fff'}"></i>`).join('')}</span>`;
+  el.innerHTML = `${hidden(x)}<div class="tp-isle"><button type="button" class="tp-face" data-f="rest" aria-expanded="false" aria-label="${x.came}, ${x.here}. See who is where">${dots}<b>${fmt(x.total)}</b></button><button type="button" class="tp-face" data-f="news" tabindex="-1" aria-hidden="true"></button>
+    <div class="tp-face" data-f="open" role="group" aria-label="Here now" inert><a class="tp-who" data-me><i style="--c:#fff"></i><b>You</b><span>Visitor ${fmt(x.total)}</span></a>${who.map((_, i) => `<a class="tp-who"><i style="--c:${COL[i % 4 + 1][0]}"></i><b></b><span>Join</span></a>`).join('')}</div></div>`;
+  const $ = (q) => el.querySelector(q), box = $('.tp-isle'), face = (f) => $(`[data-f="${f}"]`), rest = face('rest'), news = face('news'), open = face('open'), rows = [...open.querySelectorAll('.tp-who:not([data-me])')];
+  let on = '', land = null, seenIt = false, t = 0, back = 0, k = 0;
+  const fill = () => rows.forEach((r, i) => { const [w, h] = SPOTS[who[i].at]; r.href = h; r.children[1].textContent = w; });
+  const set = (f) => { on = f; box.dataset.on = f; const a = face(f); box.style.width = `${a.offsetWidth}px`; box.style.height = `${a.offsetHeight}px`; open.inert = f !== 'open'; rest.inert = f !== 'rest'; news.inert = f !== 'news'; rest.setAttribute('aria-expanded', String(f === 'open')); };
+  const calm = () => { if (on === 'open') return; if (land) { news.innerHTML = land; set('news'); } else set('rest'); };
+  const move = () => { // somebody goes somewhere else
+    if (!who.length) return; const i = k++ % who.length; do who[i].at = (who[i].at + 1 + Math.floor(Math.random() * 3)) % SPOTS.length; while (who.some((o, j) => j !== i && o.at === who[i].at)); fill();
+    if (on === 'open') return; news.innerHTML = `<i style="--c:${COL[i % 4 + 1][0]}"></i>${SPOTS[who[i].at][0]}`; set('news'); clearTimeout(back); back = setTimeout(calm, 2600);
+  };
+  const beat = () => { t = setTimeout(() => { if (seenIt && !document.hidden) move(); beat(); }, 5200); };
+  const show = (e) => { clearTimeout(back); set('open'); if (!e.detail) rows[0]?.focus({ preventScroll: true }); note(.6, innerWidth / 2); }, shut = (f) => { if (on !== 'open') return; on = ''; calm(); if (f) (land ? news : rest).focus({ preventScroll: true }); };
+  rest.addEventListener('click', show); news.addEventListener('click', show); const key = (e) => { if (e.key === 'Escape' && on === 'open') shut(true); }, away = (e) => { if (!box.contains(e.target)) shut(); };
+  document.addEventListener('keydown', key); document.addEventListener('pointerdown', away); fill(); set('rest'); document.fonts?.ready.then(() => on && set(on)); const off = seen(el, (v) => { seenIt = v; if (!v) shut(); }); beat();
+  return { tell(o) { const p = x.pts[o.i]; land = p && (o.kind === 'land' || o.kind === 'you') ? `<b>${fmt(p.n)}</b>from ${country(p.code)}${o.kind === 'you' ? ', like you' : ''}` : null; clearTimeout(back); calm(); }, off() { clearTimeout(t); clearTimeout(back); off(); document.removeEventListener('keydown', key); document.removeEventListener('pointerdown', away); } };
+}
+
+// ---- wave: one button. press it and a wave leaves your country through every dot on the map, counting the people as it passes them;
+// whoever is here now waves back, and theirs closes in on you. two windows of one browser really wave at each other; other replies are SAMPLE
+function wave(el, x) {
+  const P = x.P, others = Math.max(0, (x.d?.now || 1) - 1), ask = others ? `Wave to the ${others === 1 ? 'one other person' : `${others} others`} here` : 'Send a wave', me = Math.random().toString(36).slice(2), room = 'BroadcastChannel' in window ? new BroadcastChannel('foot-wave') : null;
+  el.innerHTML = `${hidden(x)}<button type="button" class="tp-wave"><span></span></button><span class="tp-sr" role="status"></span>`; const btn = el.querySelector('.tp-wave'), lab = btn.firstChild, live = el.querySelector('[role="status"]');
+  const far = (p) => { const [c, r] = from(), dx = Math.abs(p.at[0] - c) % LAPS; return Math.hypot(Math.min(dx, LAPS - dx), p.at[1] - r); }, from = () => x.pts.find((p) => p.code === x.you)?.at || P.home, LAPS = 125;
+  let raf = 0, timers = [], met = false, busy = false; const later = (f, ms) => timers.push(setTimeout(f, ms)), stop = () => { cancelAnimationFrame(raf); timers.forEach(clearTimeout); timers = []; P.surge = null; };
+  const say = (t) => { lab.textContent = t; btn.style.width = `${Math.ceil(lab.offsetWidth) + 44}px`; };
+  const run = (ms, f, end) => { const t0 = performance.now(), step = (t) => { const u = Math.min(1, Math.max(0, (t - t0) / ms)); f(u); if (u < 1) raf = requestAnimationFrame(step); else end?.(); }; raf = requestAnimationFrame(step); };
+  const quiet = () => { busy = false; P.surge = null; P.redraw?.(); say(ask); };
+  const reply = (t) => { const [c, r] = from(); say(t); live.textContent = t; if (!x.reduced) run(1500, (u) => { P.surge = { c, r, d: 84 * (1 - u) ** 1.5, amp: Math.min(1, u * 5) }; P.redraw?.(); }, () => { P.surge = null; P.redraw?.(); note(1, innerWidth / 2); }); later(quiet, 3400); };
+  const count = (ms, end, ripple) => { const all = x.pts.map((p) => [far(p), p.n]).sort((a, b) => a[0] - b[0]), sum = all.reduce((a, b) => a + b[1], 0) || 1, [c, r] = from(); run(ms, (u) => { const d = 84 * u; say(`${fmt(Math.round(all.reduce((a, [q, n]) => a + n * Math.min(1, Math.max(0, (d - q) / 5 + 1)), 0) / sum * x.total))} people`); if (ripple) { P.surge = { c, r, d, amp: 1 - u ** 4 }; P.redraw?.(); } }, () => { P.surge = null; P.redraw?.(); say(`${people(x.total)} so far`); end(); }); };
+  btn.addEventListener('click', () => {
+    if (busy) return; stop(); busy = met = true; room?.postMessage({ id: me }); note(.3, innerWidth / 2); live.textContent = `Wave sent past ${people(x.total)}`;
+    const end = () => later(() => (others ? reply(others === 1 ? 'They waved back' : `${others} waved back`) : quiet()), 1100);
+    if (x.reduced) { say(`${people(x.total)} so far`); return end(); }
+    const near = P.on?.kind === 'world'; x.pick('world'); later(() => count(2300, end, true), near ? 0 : 650);
+  });
+  if (room) room.onmessage = ({ data }) => { if (data?.id === me || busy) return; stop(); busy = true; reply('Someone waved at you'); };
+  // the first time the world lights up, it counts by itself, so nobody has to press to find out
+  const greet = () => { if (met) return; met = true; if (x.reduced) return; count(1700, () => later(quiet, 1700), false); };
+  say(x.reduced ? ask : people(x.total)); document.fonts?.ready.then(() => say(lab.textContent)); later(() => { if (!met) say(ask); }, 6000);
+  return { tell: (o) => { if (o.kind === 'world') greet(); }, off() { stop(); room?.close(); P.redraw?.(); } };
+}
+
+export const TOPS = [{ n: 'cursors', name: 'Cursors', mount: cursors }, ...(import.meta.env.DEV ? [{ n: 'island', name: 'Island', mount: island }, { n: 'wave', name: 'Wave', mount: wave }] : []), { n: 'carets', name: 'Carets', mount: carets }];
 let now = new URLSearchParams(location.search).get('top'); if (!TOPS.some((t) => t.n === now)) now = TOPS[0].n;
 const subs = new Set();
 export const topNow = () => now;
 export const setTop = (n) => { now = n; const u = new URL(location.href); u.searchParams.set('top', n); history.replaceState(history.state, '', u); subs.forEach((f) => f()); };
 export function mountTop(el, x, scene) {
-  useCss('ft-css-tp', CSS); let undo = {}, told = null; el.classList.add('tp');
+  useCss('ft-css-tp', CSS + DEVCSS); let undo = {}, told = null; el.classList.add('tp');
   const put = () => { undo.off?.(); undo = {}; el.textContent = ''; el.dataset.k = now; if (x.came) undo = TOPS.find((t) => t.n === now).mount(el, x, scene) || {}; if (told) undo.tell?.(told); };
   requestAnimationFrame(put); subs.add(put); // the row and the stage are in place by then
   return { tell: (o) => { told = o; undo.tell?.(o); }, destroy() { subs.delete(put); undo.off?.(); } };

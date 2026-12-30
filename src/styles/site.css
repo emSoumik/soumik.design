@@ -24,45 +24,14 @@ a { color: inherit; text-decoration: none; }
 img, video { display: block; max-width: 100%; height: auto; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* ---- masthead: the avatar pill back to the garden, and the two sections */
-.mast { display: flex; justify-content: space-between; align-items: center; padding: max(var(--gut), env(safe-area-inset-top)) var(--gut) 0; }
-.me { position: relative; display: flex; align-items: center; gap: 10px; font: 500 12px/1.2 var(--mono); padding: 6px 16px 6px 6px; margin: -6px -16px -6px -6px; border-radius: 99px;
-  transition: background-color .2s var(--ease), box-shadow .2s var(--ease), transform .16s var(--ease); }
-.me:active { transform: scale(.96); }
-.me picture { display: contents; }
-.me img { width: 36px; height: 36px; object-fit: contain; transition: transform .5s var(--spring); }
-.me small { display: block; color: var(--ink-2); font-size: 11px; }
-/* the back button on case-study pages: a round chevron in place of the pill */
-.back { display: inline-grid; place-items: center; width: 44px; height: 44px; margin: -2px 0 -2px -4px; border-radius: 50%; background: #fff; color: var(--ink); box-shadow: 0 0 0 1px var(--line);
-  transition: box-shadow .2s var(--ease), transform .16s var(--ease); }
-.back svg { transition: transform .3s var(--spring); }
-.back:active { transform: scale(.92); }
-.back:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 50%; }
-@media (prefers-reduced-motion: reduce) { .back, .back svg { transition: none; } .back:active { transform: none; } }
-.sections { display: flex; gap: 4px; font: 500 14px/1 var(--pixel); }
-.sections a { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; color: var(--ink-2); transition: color .2s; }
-.sections a[aria-current=page] { color: var(--ink); }
-.sections a[aria-current=page]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 10px; height: 2px; background: var(--ink); }
-@media (hover: hover) and (pointer: fine) {
-  .me:hover { background: rgba(255, 255, 255, .7); box-shadow: 0 0 0 1px var(--line); }
-  .me:hover img { transform: rotate(-8deg) scale(1.08); }
-  .back:hover { box-shadow: 0 0 0 1px var(--ink-3); }
-  .back:hover svg { transform: translateX(-2px); }
-  .sections a:hover { color: var(--ink); }
-}
-
 .page { flex: 1; width: 100%; padding: clamp(20px, 9vw, 112px) var(--gut) clamp(48px, 10vw, 128px); }
 
 /* ---- shared bits */
 .eyebrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font: 500 11px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
 .draft { font: 500 11px/1 var(--pixel); letter-spacing: .02em; text-transform: lowercase; color: #fff; background: var(--ink); padding: 4px 7px 5px; }
 .col { max-width: var(--measure); margin: 0 auto; }
-.wide-col { max-width: var(--wide); margin: 0 auto; }
 
 /* ---- index pages */
-.index-head { margin-bottom: clamp(36px, 6vw, 64px); }
-.index-head h1 { font: 500 clamp(40px, 7vw, 72px)/1 var(--display); letter-spacing: -.025em; margin-top: 18px; }
-.index-head p:not(.eyebrow) { font: 400 18px/1.5 var(--display); color: var(--ink-2); margin-top: 14px; max-width: 34em; text-wrap: pretty; }
 .empty { font: 400 16px/1.5 var(--display); color: var(--ink-2); }
 
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: clamp(32px, 4vw, 48px) clamp(24px, 3vw, 40px); list-style: none; padding: 0; }
@@ -137,15 +106,6 @@ img, video { display: block; max-width: 100%; height: auto; }
   .seam { --c: 5px; }
   .prose { font-size: 17px; }
 }
-/* three sections and the avatar pill share one row on a phone: tighter links, the pill's two lines never wrap */
-@media (max-width: 440px) {
-  .me span { white-space: nowrap; }
-  .sections { gap: 0; }
-  .sections a { padding: 0 8px; }
-  .sections a[aria-current=page]::after { left: 8px; right: 8px; }
-}
-@media (max-width: 380px) { .me small { display: none; } }
-
 /* ======================================================================================================== */
 /* ---- the blog: the wordmark's serif for titles, pixel labels for the small things of the garden, and a
    text column with a real margin beside it on a wide screen. everything here sits under .blog */
