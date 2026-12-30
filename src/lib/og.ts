@@ -2,13 +2,13 @@
 // rebuild with node _drafts/og/export.mjs (1200×630, under 300KB for WhatsApp). it also moves, ending on
 // that png: an mp4 for iMessage (og:video) and a gif for the apps that animate one (worker/preview.ts).
 // keep the gif under 5MB and under 36M pixels across all frames (47 at 1200×630) for LinkedIn.
-// every post, project and section gets its own card, drawn at build time from its title (og-card/render.ts,
-// served by pages/og/[...path].png.ts), so a new post has one the moment it's written.
+// posts, projects and sections have hand-made posters (MADE). the rest get a card drawn at build time from the
+// title (og-card/render.ts, served by pages/og/[...path].png.ts), so a new post has one the moment it's written.
 // apps cache previews by url, so each card's file name carries a hash of what's on it: change a title, get a new url.
 import { createHash } from 'node:crypto';
 import { published, day } from './content';
 import { PIECES } from '../components/vault/pieces';
-import type { Spec, Art, Shot } from './og-card/render';
+import type { Spec, Shot } from './og-card/render';
 
 export interface Card { src: string; width: number; height: number; type: string; alt: string; gif?: string; video?: string }
 
@@ -30,13 +30,16 @@ export const readMinutes = (body = '') => Math.max(1, Math.ceil(body.split(/\s+/
 
 const year = (d: Date) => String(d.getUTCFullYear());
 
-// the product pictures a project's card stands on, picked by hand from its own assets (public/assets/work/<id>/).
-// a project without an entry gets the plain poster
-const ART: Record<string, Art> = {
-  whyclub: {
-    src: ['assets/work/whyclub/m-01.webp', 'assets/work/whyclub/m-02.webp', 'assets/work/whyclub/m-03.webp'],
-    deck: 'A streetwear label from India. I built all of it, end to end.',
-  },
+// pages with a hand-made poster (node scripts/cards/make.mjs). the words are drawn into the picture, so a new
+// title means drawing it again, under a new file name. anything not listed is generated from its title
+const MADE: Record<string, string> = {
+  blog: 'blog',
+  projects: 'projects',
+  vault: 'vault',
+  'blog/why-my-portfolio-is-a-garden': 'garden',
+  'blog/the-part-you-cant-screenshot': 'grab',
+  'projects/vayu': 'vayu',
+  'projects/whyclub': 'whyclub',
 };
 
 // a product with a page of its own gets a launch card instead (see launch() in og-card/render.ts)
@@ -57,7 +60,7 @@ export async function cards() {
       meta: [day(e.data.date).toLowerCase(), `${readMinutes(e.body)} min read`], issue: `no. ${blog.length - i}`, seed: e.id,
     }]),
     ...work.map((e): [string, string, Spec] => [`projects/${e.id}`, `projects/${e.id}`, {
-      label: 'projects', section: 'projects', title: e.data.title, meta: [e.data.kind, year(e.data.date)], seed: e.id, art: ART[e.id], shot: SHOTS[e.id],
+      label: 'projects', section: 'projects', title: e.data.title, meta: [e.data.kind, year(e.data.date)], seed: e.id, shot: SHOTS[e.id],
     }]),
     ['blog', 'blog', {
       label: 'blog', section: 'blog', title: 'Designing, then building',
@@ -78,5 +81,9 @@ export async function cardFor(key: string): Promise<Card> {
   const c = (await cards()).find((c) => c.key === key);
   if (!c) return CARD;
   const what = c.key.includes('/') ? `${c.spec.title}, ${c.spec.section === 'blog' ? 'a post' : 'a project'} by Soumik Halder` : `${c.spec.title}, by Soumik Halder`;
+  if (MADE[key]) return { src: `/assets/og/${MADE[key]}.jpg`, width: 1200, height: 630, type: 'image/jpeg', alt: what };
   return { src: `/og/${c.path}.png`, width: 1200, height: 630, type: 'image/png', alt: what };
 }
+
+// the ones still to be drawn at build time
+export const drawn = async () => (await cards()).filter((c) => !MADE[c.key]);

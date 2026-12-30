@@ -30,15 +30,10 @@ export interface Spec {
   issue?: string;
   /** picks the meadow's flowers and where the bee flies */
   seed: string;
-  /** planted: the project's own screens, stepping up the card (nothing overlaps the type) */
-  art?: Art;
   /** a product's launch card: its name, its line and its mac */
   shot?: Shot;
 }
 export interface Shot { mac: string; icon: string }
-/** three screens of the product (files under public/) and a one-line deck: the card climbs them, a flower on each and the bee hopping between */
-export interface Art { src: string[]; deck: string }
-interface Plate { href: string; w: number; h: number }
 
 export const W = 1200, H = 630;
 const M = 64, INK = '#1f1d1b';
@@ -110,15 +105,6 @@ function fit(title: string, f: F, max: number, n: number, sizes: number[], tr = 
   while (words.length > 1 && adv(f, words.join(' ') + '…', size, tr) > max) words.pop();
   lines[n - 1] = words.join(' ').replace(/[,.;:]$/, '') + '…';
   return { size, lines };
-}
-
-// the product screens, resized to the pixels they'll be drawn at and inlined, so the svg stands alone
-async function plates(art: Art): Promise<Plate[]> {
-  const w = 212;
-  return Promise.all(art.src.map(async (f) => {
-    const { data, info } = await sharp(join(root, 'public', f)).resize({ width: w }).jpeg({ quality: 86 }).toBuffer({ resolveWithObject: true });
-    return { href: `data:image/jpeg;base64,${data.toString('base64')}`, w, h: info.height };
-  }));
 }
 
 // the pixel world, in the garden's own colours
@@ -229,34 +215,6 @@ function journal(s: Spec) {
   return { bg: '#fff', defs: '', body: out.join('') };
 }
 
-// planted with a product: its screens step up the card from left to right, each with a flower on top and the bee
-// hopping between them; the title, deck and domain keep the left, so nothing sits on a picture
-function climb(s: Spec, ps: Plate[]) {
-  const big = font('allo-display-r35'), sans = font('allo-500'), reg = font('allo-400'), dim = ink(.6), out: string[] = [];
-  const xs = [430, 670, 910], ys = [330, 250, 170], heads = ['tulip', 'sun', 'bud'], talls = [4, 5, 6], cell = 8;
-  const blue = 'rgba(36,71,216,.4)', tops: [number, number][] = [];
-  ps.slice(0, 3).forEach((p, i) => {
-    const x = xs[i], y = ys[i];
-    out.push(`<defs><clipPath id="s${i}"><rect x="${x}" y="${y}" width="${p.w}" height="${p.h}" rx="30"/></clipPath></defs>`
-      + `<rect x="${x}" y="${y + 12}" width="${p.w}" height="${p.h}" rx="30" fill="#0f1a52" opacity=".18" filter="url(#blur)"/>`
-      + `<g clip-path="url(#s${i})"><image href="${p.href}" x="${x}" y="${y}" width="${p.w}" height="${p.h}"/></g>`
-      + `<rect x="${x - 2.5}" y="${y - 2.5}" width="${p.w + 5}" height="${p.h + 5}" rx="32.5" fill="none" stroke="#15161a" stroke-width="5"/>`);
-    out.push(px(plant(HEADS[heads[i]], x + p.w / 2, y - 3, cell, talls[i], false)));
-    tops.push([x + p.w / 2, y - 3 - (talls[i] + HEADS[heads[i]].length + 2) * cell]);
-  });
-  // the bee's dotted route, flower to flower
-  const hop = (t: [number, number], dx: number, dy: number): [number, number] => [t[0] + dx, t[1] + dy];
-  out.push(flight(tops[0], hop(tops[1], -30, -40), blue), flight(hop(tops[1], -30, -40), hop(tops[2], -40, -30), blue));
-  const b = hop(tops[2], -40, -52);
-  out.push(bee(b[0], b[1], 5, true));
-  out.push(text(sans, 'soumik.design', M, 84, 22, INK));
-  const size = Math.min(132, 330 / adv(big, s.title, 1, -40));
-  out.push(text(big, s.title, M - size * .045, 226, size, INK, -40));
-  out.push(text(reg, s.meta.join(' · '), M, 276, 22, dim));
-  wrap((s.art?.deck ?? '').split(' '), reg, 25, 300).forEach((l, i) => out.push(text(reg, l, M, 520 + i * 34, 25, dim)));
-  return { bg: '#fff', defs: '', body: out.join('') };
-}
-
 // a product's own card: its name and icon on top, the page's line under it, and the page's mac taped to the
 // paper among cut letters, the formats it reads, doodles, flowers and the bee. keep the name the loudest thing
 async function launch(s: Spec, t: Shot) {
@@ -335,8 +293,7 @@ async function launch(s: Spec, t: Shot) {
   return { bg: '#fff', defs: '<filter id="soft" x="-30%" y="-40%" width="160%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>', body: out.join('') };
 }
 
-function planted(s: Spec, art: Plate[] = []) {
-  if (art.length) return climb(s, art);
+function planted(s: Spec) {
   const night = s.section === 'vault', R = rng(s.seed);
   const bg = night ? '#0b0c10' : '#fff', fg = night ? '#f4f1ea' : INK, dim = night ? 'rgba(244,241,234,.55)' : ink(.6);
   const big = font(night ? 'allo-display-r0' : 'allo-display-r35'), head = font('allo-600'), sans = font('allo-500'), reg = font('allo-400');
@@ -409,7 +366,7 @@ function planted(s: Spec, art: Plate[] = []) {
 }
 
 export async function svg(spec: Spec) {
-  const { bg, defs, body } = spec.shot ? await launch(spec, spec.shot) : spec.section === 'blog' ? journal(spec) : planted(spec, spec.art ? await plates(spec.art) : []);
+  const { bg, defs, body } = spec.shot ? await launch(spec, spec.shot) : spec.section === 'blog' ? journal(spec) : planted(spec);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs><filter id="blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="14"/></filter>${defs}</defs><rect width="${W}" height="${H}" fill="${bg}"/>${body}</svg>`;
 }
 
