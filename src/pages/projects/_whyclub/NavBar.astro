@@ -2,7 +2,7 @@
 // the store's own bottom bar, the real component, playing by itself as it does in the vault: button, bar, menu, round again,
 // with the vault's handwritten note pointing at it. touch it and it's yours, and the note moves to shop until you've opened one.
 // the box holds the open height, so the page never moves
-import { fixedHeight } from '../../projects/_prototype-whyclub/dock';
+import { fixedHeight } from './opening/dock';
 // light: on a coloured ground the bar's own grey glass goes dull, so it's whiter there
 const { light } = Astro.props as { light?: boolean };
 ---
@@ -15,7 +15,7 @@ const { light } = Astro.props as { light?: boolean };
   @media (prefers-reduced-motion: reduce) { .note { transition: none; } }
 </style>
 <script>
-  import { liveDock } from '../../projects/_prototype-whyclub/dock';
+  import { liveDock } from './opening/dock';
   import { mountHand } from '../../../components/vault/hand';
   document.querySelectorAll<HTMLElement>('.nb').forEach((nb) => {
     const host = nb.querySelector<HTMLElement>('.win')!, keys = [...(nb.closest('section')?.querySelectorAll<HTMLButtonElement>('.menu-go button') ?? [])];

@@ -21,7 +21,7 @@ a white page, a pixel garden, and some work underneath.
 
 <br><br>
 
-<img src="assets/readme/garden.svg" alt="a row of pixel flowers from the garden: tulip, poppy, daisy, iris, sunflower, pansy, lavender, cosmos, lily, bluebell" width="860">
+<img src=".github/readme/garden.svg" alt="a row of pixel flowers from the garden: tulip, poppy, daisy, iris, sunflower, pansy, lavender, cosmos, lily, bluebell" width="860">
 
 </div>
 
@@ -89,7 +89,8 @@ src/
   components/
     Wordmark.astro      the Soumik wordmark with the pixel sunflower
     mdx/                Figure, Video and Screens, usable in any post without importing
-    vault/              a vault item (Item) and the shader canvas (Shader)
+    vault/              the vault's board, its pieces and their write-ups
+    transitions/        how one page opens into the next
     project/            the film player with chapters, for the hand-built project pages
     fontpreview/        the Font Preview page: desktop/ (MacBook demo), phone/ (small self-playing Mac that expands), Specs + Install (shared), data.ts for its files and copy
   layouts/Base.astro    the head, masthead and footer of every page but home
@@ -101,9 +102,13 @@ js/                     the home page's scripts, bundled by Astro as they are
   feel.js               sound design and haptics
   night/                night mode: index.js mounts it, scene.js tells the story, takes.js how the day turns, world.js draws the valley, sound.js and pad.js are its sound
   foot/                 the footer's behaviour (index.js), and the visit counter and its map card (counter/)
-  dock.js, dock/        the home dock: its highlight, the place you're in, the ride to the top
+  dock/                 the home dock: its highlight, the place you're in, the ride to the top
   social/               the profile cards: a window on wide screens, the finder on phones
-  night-wait.js         what a slow night shows while it loads: the sundown, sometimes the last train (pick())
+  loader/               the first visit's loader: six squares that become the letters of the name
+  tide/                 the scroll from the garden to the projects
+  player/               the controls both film players share
+  night-wait/           what a slow night shows while it loads: the sundown, sometimes the last train (pick())
+  dev/                  the bar for work in progress, on the dev server only
   icons.js              the line icons (socials, copy, arrows)
   garden/
     pixels.js           the pixel garden: planting, growing, the self-clearing loop
@@ -121,13 +126,13 @@ js/                     the home page's scripts, bundled by Astro as they are
 public/                 served as is, at the same URLs as always
   assets/
     brand/              favicons, avatar, the link preview card
-    fonts/              Faculty Glyphic, for the reel titles
+    fonts/              Allo and the pixel face, whole and as small first-paint cuts
     mochi/              mochi's art
     work/whyclub/       WhyClub screenshots and recordings
     work/vayu/          the Vayu film and its stills, the app walkthrough the home page plays (vy-walk), and the case study's map, icon and font (case/)
     work/font-preview/  Font Preview's demo loop for the home page (fp-demo) and its Quick Look windows
   robots.txt
-assets/readme/          the flower strip at the top of this file (not deployed)
+.github/readme/         the flower strip at the top of this file (not deployed)
 wrangler.jsonc           Cloudflare Workers config: serves dist/ as static assets, runs the range worker on videos
 worker/index.ts         the range worker (206 partial content for /assets videos) and /api/visits; worker/range.test.mjs tests the range part
 public/_headers         cache and security headers for static files

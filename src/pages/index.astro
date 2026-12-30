@@ -185,7 +185,7 @@ const pageCss = minCss(`
     .nav::before { background: rgba(255, 255, 255, .86); }
   }
   @media (hover: none) { .nav::before { background: #fff; } }
-  /* one highlight for the whole dock (js/dock.js): it slides to the stop under the pointer or the focus */
+  /* one highlight for the whole dock (js/dock/highlight.js): it slides to the stop under the pointer or the focus */
   .dk-hl { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: rgba(31, 29, 27, .065); opacity: 0; clip-path: inset(50% round 99px);
     transition: clip-path .24s var(--ease), opacity .16s var(--ease), background-color .16s var(--ease); }
   .dk-hl.on { opacity: 1; }

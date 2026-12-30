@@ -409,7 +409,7 @@ export function createScene(N, cfg = {}) {
     : fallOff ? Object.create(X, { s: { value: s - fallOff } }) : X;
 
   async function start() {
-    // the press's wait (night-wait.js) already dropped the day's flowers: the world's copy starts long fallen
+    // the press's wait (night-wait/) already dropped the day's flowers: the world's copy starts long fallen
     // and the sundown wait handed its sun over: the night's sun takes up from where it is (world.js sunAt)
     X.sunFrom = cfg.sunFrom?.() || null; X.sunTaken = false;
     active = true; X.active = true; X.drift = false; fallOff = cfg.fallen?.() ? -60 : 0; floor = 0; ease = null; X.ground = false;
@@ -644,7 +644,7 @@ export function createScene(N, cfg = {}) {
     if (want === target) return;
     target = want; X.on = want;
     // while the night can't start yet the sun stays up (main.js lights its rays as the cue); it sets once it can
-    // a slow night (not built yet, or the press's wait still showing: cfg.hold, night-wait.js): the wait plays out and
+    // a slow night (not built yet, or the press's wait still showing: cfg.hold, night-wait/): the wait plays out and
     // clears, and only then does the night start. a night that's ready starts at once
     const held = want && cfg.hold && !active && !X.drift && (!gl || cfg.waiting?.());
     iconTo = want ? frames.length - 1 : 0; clearTimeout(iconT); iconT = 0; if ((gl && !held) || !want) stepIcon();

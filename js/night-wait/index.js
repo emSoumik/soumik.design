@@ -15,16 +15,16 @@
 // hear it, only pulls things forward. a take is (st, k) => ({ pull(p), exit() }): every animation it needs is made
 // inside the call (by delay, never from a callback), it keeps something moving for as long as the wait lasts, and
 // once exit() resolves nothing of it shows. done() plays the take out; cancel() gives the day back.
-import { css } from './content.js';
-import { mk, rnd, GRAV, play } from './night-wait/kit.js';
-import sun from './night-wait/sun.js';
+import { css } from '../content.js';
+import { mk, rnd, GRAV, play } from './kit.js';
+import sun from './sun.js';
 
 // the sundown ships with this file; the train is its own chunk, fetched only when pick() could choose it. a press before
 // it has landed plays the sundown
 const T = { sun };
 const TAKES = ['sun', 'train'];
 let trainP = null;
-const loadTrain = () => trainP ||= import('./night-wait/train.js').then(m => { T.train = m.default; }, () => { trainP = null; });
+const loadTrain = () => trainP ||= import('./train.js').then(m => { T.train = m.default; }, () => { trainP = null; });
 // which take a press plays. the sundown is the signature: it is the first thing anyone sees, and the usual one. the last
 // train is a late evening's treat. all of it has to hold: they've seen the sundown, it's after 8 pm or before 5 am where
 // they are, their last wait really took over 4 s (the train only comes in at 2.4, so a quick wait would cut it short), and

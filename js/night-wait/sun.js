@@ -3,7 +3,7 @@
 // sunflower that is the i of the name turns its face to follow the sun, a cell at a time: faces laid over the name's
 // own head, which is never touched. at the hand-off the sun is the night's first frame (handoff()): the night's
 // painted sun takes up from the same spot and the faces fade off, leaving the name as it was. it never climbs (see
-// js/night-wait.js for the contract)
+// js/night-wait/index.js for the contract)
 import { css } from '../content.js';
 import { mk, due, sstep, lerp, fin, play, EXP } from './kit.js';
 

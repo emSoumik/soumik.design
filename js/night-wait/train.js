@@ -8,7 +8,7 @@
 // in a wave and the couplings close as it brakes. when the night is ready the lamp goes green and it pulls away from
 // where it is, the slack running out car by car, out to the left, leaving the bare line where the night's deck
 // develops: the line stays into the night's first moments and thins once the deck has printed under it (see
-// js/night-wait.js for the contract). the train is train-cars.js, the bridge under it train-bridge.js; this file is the
+// js/night-wait/index.js for the contract). the train is train-cars.js, the bridge under it train-bridge.js; this file is the
 // signal and the run
 import { css } from '../content.js';
 import { mk, deckTop, fin, play, rnd } from './kit.js';
@@ -164,7 +164,7 @@ export default function train(st, k) {
   return {
     // turned back before the night came: nothing of it keeps running once its box is gone
     stop() { pax.forEach(a => a.cancel()); sync.forEach(a => a.cancel()); live.forEach(a => a.cancel()); },
-    // the night's sunset wash stays up through the exit, as it does for the sundown (js/night-wait.js adds it for a take with handoff)
+    // the night's sunset wash stays up through the exit, as it does for the sundown (js/night-wait/index.js adds it for a take with handoff)
     handoff() { return null; },
     // where a visitor can stand: on the lead car's roof, wherever the train shows (hero px)
     perch() { const M = new DOMMatrix(getComputedStyle(run).transform); return { x: M.e + C.perchX, y: carTop + 1 }; },
