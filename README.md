@@ -38,8 +38,8 @@ Scroll down and the garden hands over to the projects: WhyClub, Vayu and Font Pr
 | The garden | Cross-stitch flowers on a canvas, drawn in stepped frames like real pixel art. More than a dozen flower families, each with a few colourways, and the garden picks whichever stands apart from its neighbours. |
 | The bee and the butterflies | The bee visits flowers and talks. Butterflies arrive once the garden has grown, and keep out of the bee's way. |
 | The sound | Synthesized live in D major pentatonic, so any mix of taps comes out sounding like music. |
-| The projects | WhyClub: one line on what it is and who made it, a link to the full case study, then five screens in the order you shop, home playing in the middle. Vayu: the phone app looping through its three tabs in a device, the watch beside it. Font Preview: its Finder and Quick Look demo, looping. WhyClub's screens stand straight on the page, in the same row its case study opens on, so opening it carries them across; Vayu and Font Preview share a stage. Each has a link. In night mode the whole section turns pitch black. |
-| Case studies and the blog | Written in MDX at `/projects/` and `/blog/`, in the same paper, ink and type as the garden. The old `/work/` links redirect. Vayu and Font Preview are built by hand instead: Vayu's watch runs live in HTML with its walk drawn as a map and its film in a player with chapters, and Font Preview has a working Finder and Quick Look you can drive with the keyboard. |
+| The projects | WhyClub: one line on what it is and who made it, a link to the full case study, then five screens in the order you shop, home playing in the middle. Vayu: one walk through the phone app, looping, with the FigBuild film a press away. Font Preview: its Finder and Quick Look demo, looping. WhyClub's screens stand straight on the page, in the same row its case study opens on, so opening it carries them across; Vayu and Font Preview share a stage. Each has a link. In night mode the whole section turns pitch black. |
+| Case studies and the blog | Written in MDX at `/projects/` and `/blog/`, in the same paper, ink and type as the garden. The old `/work/` links redirect. Vayu and Font Preview are built by hand instead: Vayu has the live app in three cities on its cover, its earlier versions beside it and its film in a player with chapters, and Font Preview has a working Finder and Quick Look you can drive with the keyboard. |
 | The vault | `/vault/`: shaders, components and experiments, one canvas each, every one running live, with a fold that says how it works and why. |
 | Night | The sun in the top bar sets the garden into a night valley: the valley develops out of the white page, the sun comes down and lingers on the hills before it sets, then an afterglow and the moon comes up (about 6 s). Then a train crossing the bridge, fireflies, light you plant with a tap. Its code is its own chunk, fetched on idle, and the night is built ahead on idle (its shaders compile in the background), so a press starts it in the next frame. Its music is a synthesized pad, so nothing to download. |
 
@@ -90,8 +90,7 @@ src/
     Wordmark.astro      the Soumik wordmark with the pixel sunflower
     mdx/                Figure, Video and Screens, usable in any post without importing
     vault/              a vault item (Item) and the shader canvas (Shader)
-    project/            what the hand-built project pages share: the stage styles and the film player with chapters
-    vayu/               the Vayu page: the watch rebuilt in HTML, the walk map, the body chart
+    project/            the film player with chapters, for the hand-built project pages
     fontpreview/        the Font Preview page: desktop/ (MacBook demo), phone/ (small self-playing Mac that expands), Specs + Install (shared), data.ts for its files and copy
   layouts/Base.astro    the head, masthead and footer of every page but home
   components/SiteFoot.astro  the footer of every page, home included (behaviour in js/foot/)
@@ -125,7 +124,7 @@ public/                 served as is, at the same URLs as always
     fonts/              Faculty Glyphic, for the reel titles
     mochi/              mochi's art
     work/whyclub/       WhyClub screenshots and recordings
-    work/vayu/          the Vayu film and stills, plus the phone app and watch loops the home page uses (vy-app, vy-watch)
+    work/vayu/          the Vayu film and its stills, the app walkthrough the home page plays (vy-walk), and the case study's map, icon and font (case/)
     work/font-preview/  Font Preview's demo loop for the home page (fp-demo) and its Quick Look windows
   robots.txt
 assets/readme/          the flower strip at the top of this file (not deployed)

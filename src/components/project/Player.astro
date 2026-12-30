@@ -21,7 +21,7 @@ const still = poster.replace(/\.\w+$/, ''), set = (ext: string) => `${still}.720
 const sizes = '(min-width: 1140px) 1080px, calc(100vw - 32px)';
 const id = `pl-${Math.abs([...src].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)).toString(36)}`;
 ---
-<figure class="pl pj-figure" data-player data-src={src} data-small={small} data-duration={duration} data-chapters={JSON.stringify(chapters)} data-expand={expand ? '' : undefined} data-autoplay={autoplay ? '' : undefined}>
+<figure class="pl" data-player data-src={src} data-small={small} data-duration={duration} data-chapters={JSON.stringify(chapters)} data-expand={expand ? '' : undefined} data-autoplay={autoplay ? '' : undefined}>
   <div class="pl-run">
     <div class="pl-frame fp" data-fp="case" tabindex="0" role="group" aria-label={`${label} Space plays or pauses, the arrow keys skip, M turns the sound on, F is full screen.`}>
       <span class="pl-dark" aria-hidden="true"><i></i></span>
