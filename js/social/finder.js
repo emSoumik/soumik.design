@@ -18,13 +18,17 @@ const CSS = `
 .fi-c { background: var(--card); box-shadow: var(--sh); } .fi-c .sc { height: 100%; --w: 100%; border-radius: inherit; } .fi-c .sc.gh { --w: var(--cw); } .fi-c .sc-ring-in { display: none; }
 /* one soft shadow for the whole deck; four of them on top of each other go muddy */
 .fi-g { position: absolute; inset: 12px 22px 8px; border-radius: 26px; box-shadow: var(--deep); }
-/* the deck's cards are all one height, so the shorter profiles give it to their pictures */
-.fi .li .sc-r { padding-top: 12px; } .fi .li .sc-b { height: 112px; } .fi .li .sc-b img { object-position: 50% 50%; } .fi .x .sc-b { height: 136px; } .fi .gh .sc-g { margin: 18px auto 0; padding: 0; } .fi .gh .sc-t { padding-bottom: 18px; }
-.fi.sm .ig .sc-top { gap: 12px; padding: 16px 14px 0; } .fi.sm .ig .sc-c { gap: 12px; } .fi.sm .ig .sc-h { font-size: 15px; } .fi.sm .ig .sc-ring { transform: scale(.88); margin: 0 -6px; } .fi.sm .x .sc-r { gap: 10px; font-size: 13px; }
+/* the deck's cards are all one height, so the shorter profiles give it to their pictures, and instagram to its face */
+.fi .li .sc-r { padding-top: 12px; } .fi .li .sc-b { height: 96px; } .fi .x .sc-b { height: 136px; } .fi .gh .sc-g { margin: 18px auto 0; padding: 0; } .fi .gh .sc-t { padding-bottom: 18px; }
+.fi .ig { text-align: center; } .fi .ig .sc-top { flex-direction: column; gap: 10px; padding-top: 18px; } .fi .ig .sc-ring { width: 100px; height: 100px; } .fi .ig .sc-ring svg { width: 100%; height: 100%; } .fi .ig .sc-me { width: 88px; height: 88px; } .fi .ig .sc-c { justify-content: center; gap: 28px; margin-top: 6px; } .fi .ig .sc-bio { padding-top: 10px; }
+.fi.sm .x .sc-r { gap: 10px; font-size: 13px; }
 .fi-v { position: absolute; inset: 0; border-radius: inherit; background: var(--card); pointer-events: none; }
-.fi-em { display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-end; text-align: right; }
-.fi-em > a { font: 500 var(--fs)/1.2 var(--ui); letter-spacing: -.015em; padding: 9px 0; } .fi-em p { margin: 0 0 6px; color: var(--dim); font-size: 16px; } .fi-em > div { display: flex; margin-right: -14px; }
-.fi-em > div > * { height: 44px; padding: 0 14px !important; display: grid; place-items: center; font: 600 17px/1 var(--ui); }
+/* the email is a card like the rest, built like instagram's: a face, who and when, then copy or write */
+.fi-em { display: flex; flex-direction: column; align-items: center; padding: 18px 16px 16px; box-sizing: border-box; text-align: center; }
+.fi-em .fi-face { display: grid; place-items: center; flex: none; width: 100px; height: 100px; margin-bottom: 18px; border-radius: 50%; background: rgba(128, 124, 116, .12); } .fi-face svg { width: 38px; height: 38px; }
+.fi-em > a { font: 600 min(17px, var(--fs))/1.3 var(--ui); letter-spacing: -.012em; padding: 4px 0; overflow-wrap: anywhere; } .fi-em p { margin: 2px 0 0; color: var(--dim); font: 400 14px/20px var(--ui); }
+.fi-em > div { display: grid; grid-template-columns: 1fr 1fr; align-self: stretch; gap: 8px; margin-top: auto; }
+.fi .fi-em > div > * { height: 44px; display: grid; place-items: center; border-radius: 22px; font: 600 15px/1 var(--ui); background: var(--ink); color: var(--ink-on); } .fi .fi-em > div > button { background: rgba(128, 124, 116, .14); color: inherit; }
 .fi-r { position: absolute; width: 52px; pointer-events: auto; touch-action: none; } .fi-r button { position: absolute; left: 0; width: 100%; }
 /* the tab carries its own light copy of the column, so an icon turns over exactly where the tab's edge crosses it */
 .fi-k { position: absolute; left: 4px; top: 0; width: 44px; height: 44px; overflow: hidden; border-radius: 50%; background: var(--ink); color: var(--ink-on); pointer-events: none; will-change: transform; }
@@ -34,10 +38,10 @@ const CSS = `
 export function mount(ctx) {
   const { btn, list, icon, reduced } = ctx, all = [...list.map((s) => s.label), 'Email'], N = all.length;
   let g = null, at = 0;
-  const html = `<div class="fi-d"><i class="fi-g"></i>${list.map((s) => `<div class="fi-i fi-c">${card(s, icon, { write: false, eager: true })}<i class="fi-v"></i></div>`).join('')}<div class="fi-i fi-em"><a href="${mail}" aria-label="Write an email to ${EMAIL}">${EMAIL}</a><p></p><div><button type="button" class="st-cp">Copy</button><a href="${mail}" aria-label="Write an email">Write</a></div></div></div>
+  const html = `<div class="fi-d"><i class="fi-g"></i>${list.map((s) => `<div class="fi-i fi-c">${card(s, icon, { write: false, eager: true })}<i class="fi-v"></i></div>`).join('')}<div class="fi-i fi-c fi-em"><span class="fi-face">${icon('Email')}</span><a href="${mail}" aria-label="Write an email to ${EMAIL}">${EMAIL}</a><p></p><div><button type="button" class="st-cp">Copy</button><a href="${mail}" aria-label="Write an email">Write</a></div><i class="fi-v"></i></div></div>
     <div class="fi-r">${all.map((n) => `<button type="button" aria-label="${n}"></button>`).join('')}<i class="fi-e">${icon('Email')}</i><i class="fi-k"><b>${all.map((n) => icon(n)).join('')}</b></i></div>`;
 
-  const st = stage(ctx, { cls: 'fi', css: CARDS + CSS, html, pull: false, enter: [175, 22.5], leave: [280, 34],
+  const st = stage(ctx, { cls: 'fi', css: CARDS + CSS, html, pull: false, enter: [105, 20], leave: [190, 28],
     measure(r) {
       const rx = innerWidth - 38, W = Math.min(340, rx - 34 - 16), H = 322, left = rx - 34 - W, top = Math.max(r.bottom + 16, Math.min(innerHeight - H - 60, (innerHeight - H) * .4)), step = (H - 44) / (N - 1);
       g = { rx, W, H, left, top, step, y0: top + 22, px: r.left + r.width / 2, py: r.top + 22 };
@@ -54,7 +58,7 @@ export function mount(ctx) {
     draw,
   });
   const { $, root, icons } = st, deck = $('.fi-d'), items = [...root.querySelectorAll('.fi-i')], veils = [...root.querySelectorAll('.fi-v')], rail = $('.fi-r'), knob = $('.fi-k'), copy = knob.firstElementChild, tabs = [...rail.querySelectorAll('button')], mailIc = $('.fi-e'), clock = $('.fi-em p');
-  const grid = $('.gh .sc-g'), glow = $('.fi-g');
+  const grid = $('.gh .sc-g');
   items.forEach((n, i) => { n.style.zIndex = N - i; });
   const pos = motion(() => draw(st.go.x));
 
@@ -64,15 +68,14 @@ export function mount(ctx) {
     // the deck grows out of the pill and goes back into it
     deck.style.transform = `translate3d(${lerp(px - left - W / 2, 0, u)}px, ${lerp(py - top - H / 2, 0, u)}px, 0) scale(${s})`; deck.style.opacity = clamp(c * 3 - .35);
     items.forEach((n, i) => {
-      const d = i - p, mailRow = i === N - 1;
-      if (mailRow) { n.style.opacity = clamp(1 - d * 2.4); n.style.transform = `translate3d(0, ${Math.max(0, d) * 26}px, 0)`; }
+      const d = i - p;
       // waiting: a step further back each, its lower edge showing. leaving: up and away, still solid until it's well clear
-      else if (d >= 0) { const q = Math.min(d, 3) * lerp(.2, 1, c); n.style.transform = `translate3d(0, ${q * 13 - q * q * .8}px, 0) scale(${1 - q * .062})`; n.style.opacity = clamp(3.4 - d); }
+      if (d >= 0) { const q = Math.min(d, 3) * lerp(.2, 1, c); n.style.transform = `translate3d(0, ${q * 13 - q * q * .8}px, 0) scale(${1 - q * .062})`; n.style.opacity = clamp(3.4 - d); }
       else { const q = -d; n.style.transform = `translate3d(0, ${-q * H * LIFT}px, 0) scale(${1 - q * .04})`; n.style.opacity = clamp((1 - q) / .34); }
       n.style.visibility = n.style.opacity > 0 ? 'inherit' : 'hidden';
       if (veils[i]) veils[i].style.opacity = clamp(d) * .55 + clamp(d - 1) * .2;
     });
-    knob.style.transform = `translate3d(0, ${p * step}px, 0) scale(${lerp(.4, 1, c)})`; copy.style.transform = `translate3d(0, ${-p * step}px, 0)`; knob.style.opacity = clamp(c * 7 - 5.6); glow.style.opacity = 1 - clamp(p - N + 2);
+    knob.style.transform = `translate3d(0, ${p * step}px, 0) scale(${lerp(.4, 1, c)})`; copy.style.transform = `translate3d(0, ${-p * step}px, 0)`; knob.style.opacity = clamp(c * 7 - 5.6);
     icons.forEach((_, n) => st.fly(n, u, { x: rx, y: y0 + n * step }));
     mailIc.style.opacity = clamp(c * 2.4 - 1.4); mailIc.style.transform = `translateY(${lerp(-26, 0, c)}px)`;
   }
@@ -81,7 +84,7 @@ export function mount(ctx) {
     tabs.forEach((n, k) => { n.setAttribute('aria-pressed', k === i); n.setAttribute('aria-label', k === i ? `Open ${all[k]}` : `Show ${all[k]}`); }); items.forEach((n, k) => { n.inert = k !== i; });
     if (!quiet) ctx.feel.tap?.();
   }
-  const rest = (i) => { set(i); if (reduced) pos.set(i); else pos.to(i, [210, 26]); };
+  const rest = (i) => { set(i); if (reduced) pos.set(i); else pos.to(i, [120, 22]); };
   // the tab leans towards whichever icon is nearest, so it clicks from one to the next instead of sliding evenly
   const scrub = (y) => { const v = clamp((y - g.y0) / g.step, 0, N - 1), i = Math.round(v), f = v - i, to = i + Math.sign(f) * Math.pow(Math.abs(f * 2), 2.6) / 2; set(i); if (reduced) pos.set(i); else pos.to(to, [520, 42]); };
   const go = (i) => items[i].querySelector('a').click();

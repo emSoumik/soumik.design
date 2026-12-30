@@ -7,9 +7,9 @@ const INSTAGRAM = 'https://www.instagram.com/soumikhalder_/';
 // every place you can find me, in the order the footers and the top bar show them. handle is what a label can show
 export const SOCIALS = [
   { label: 'LinkedIn', href: 'https://www.linkedin.com/in/soumik7/', handle: 'soumik7' },
-  { label: 'GitHub', href: GITHUB, handle: 'emSoumik' },
   { label: 'Instagram', href: INSTAGRAM, handle: 'soumikhalder_' },
   { label: 'X', href: 'https://x.com/soumikkhalder', handle: 'soumikkhalder' },
+  { label: 'GitHub', href: GITHUB, handle: 'emSoumik' },
   { label: 'Email', href: `mailto:${EMAIL}`, handle: EMAIL },
 ];
 

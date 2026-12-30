@@ -78,6 +78,8 @@ export async function mountSocial({ feel, reduced, touch }) {
   mqWide.addEventListener('change', wire);
 
   return {
+    // built ahead on an idle moment (main.js), pictures and all, so the first hover or press has nothing to wait for
+    warm: () => (mqWide.matches ? winP || loadWin() : loadFinder()),
     open: () => (mqWide.matches ? loadWin(links.find((a) => a.matches(':hover') || a === document.activeElement), 'hover') : loadFinder().then((t) => t?.open())),
     hover: (el, kind = 'hover') => (mqWide.matches ? loadWin(el, kind) : undefined),
     destroy: () => {

@@ -359,6 +359,8 @@ const whenStill = (f, ok = () => true) => {
       () => document.fonts?.load('500 40px "Allo Display"'),
       () => Promise.all(pics().map(warmImage)),
       ...[0, 1, 2].map(i => () => warmImage(stills()[i])),
+      // the profile cards in the top bar, so they're there the moment they're asked for
+      () => soBtn && loadSocial().then(c => c?.warm()),
       () => { const v = work.querySelector('.wk-lineup video'); if (v && net() === 'fast' && !reduced) v.preload = 'auto'; },
     ]),
   ], { still: () => performance.now() - movedAt > 400 });

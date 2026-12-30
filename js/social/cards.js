@@ -1,16 +1,17 @@
-// the four profile cards, each laid out the way its own app shows a profile, in that app's light or dark. the words and
-// numbers are what the public profiles said on 22 dec 2026: update PROFILE when they drift. linkedin hides its page behind
-// a sign-in, so its card says only what this site already says
+// the four profile cards, each laid out the way its own app shows a profile, in that app's light or dark: who, bio, link, who
+// follows, no posts. the dock's socials and the footer (always dark there) both use them. the words, numbers and pictures
+// are what the public profiles showed on 30 dec 2026 (x turns automated browsers away, so its came from
+// api.fxtwitter.com/<handle>): update PROFILE when they drift
 import { EASE, attrs } from './kit.js';
 import { mailOver } from './mail.js';
 
 const PROFILE = {
-  LinkedIn: { head: 'Design engineer', place: 'Bengaluru, India' },
-  Instagram: { bio: 'blr · digital logbook', followers: '591', following: '1,748' },
-  X: { bio: 'Design eng', place: 'blr', followers: '335', following: '1,321' },
+  LinkedIn: { head: 'Design engineer, co-founder at Aakar Labs', place: 'Bengaluru, India', followers: '587', connections: '500+' },
+  Instagram: { name: 'Soumik', bio: 'blr · digital logbook', followers: '593', following: '1,751' },
+  X: { bio: 'Design eng', place: 'blr', followers: '333', following: '1,329' },
 };
 // each card's own height at full width; the takes that need one height for all stretch them
-export const TALL = { LinkedIn: 282, GitHub: 226, Instagram: 330, X: 296 };
+export const TALL = { LinkedIn: 306, GitHub: 226, Instagram: 248, X: 300 };
 
 export const CSS = `
 .sc { --bg: #fff; --fg: #1f1d1b; --dim: rgba(31,29,27,.66); --cell: #eceeec; --ring: rgba(31,29,27,.12); --hair: rgba(31,29,27,.14); --w: 340px;
@@ -26,10 +27,10 @@ export const CSS = `
 .sc:active .sc-go { transform: scale(.96); }
 @media (hover: hover) and (pointer: fine) { .sc:hover .sc-go { filter: brightness(1.12); } .sc.gh:hover .sc-t > svg { transform: translate(3px, -3px); color: var(--fg); } }
 /* linkedin */
-.sc.li { --btn: #0a66c2; --link: #0a66c2; } .li .sc-b { height: 98px; background: #f4f7ff; } .li .sc-b img { object-position: 50% 40%; }
+.sc.li { --btn: #0a66c2; --link: #0a66c2; } .li .sc-b { height: 98px; background: #06183f; }
 .li .sc-me { position: relative; width: 88px; height: 88px; margin: -56px 0 0 18px; border: 4px solid var(--bg); }
 .li .sc-in { padding: 8px 20px 18px; display: flex; flex-direction: column; flex: 1; } .li .sc-n svg { color: var(--link); }
-.li .sc-in p:nth-of-type(2) { margin-top: 3px; font-size: 15px; } .li .sc-in p:nth-of-type(3) { margin-top: 3px; font-size: 13.5px; }
+.li .sc-in p:nth-of-type(2) { margin-top: 3px; font-size: 15px; } .li .sc-in p:nth-of-type(n+3) { margin-top: 3px; font-size: 13.5px; } .li .sc-in b { color: var(--fg); }
 .li .sc-r { position: relative; margin-top: auto; gap: 8px; } .li .em-b { border: 0; cursor: pointer; } .li .sc-go { flex: 1; justify-content: center; } .li .sc-go + .sc-go { background: none; box-shadow: inset 0 0 0 1.2px var(--link); color: var(--link); }
 /* github: a year of squares, planted */
 .gh { justify-content: space-between; } .gh .sc-g { --c: calc((var(--w) - 36px - 14 * 4.4px) / 15); display: grid; grid-template-columns: repeat(15, var(--c)); grid-auto-rows: var(--c); gap: 4.4px; margin: auto; padding-top: 6px; }
@@ -40,10 +41,9 @@ export const CSS = `
 .ig .sc-ring { position: relative; flex: none; width: 78px; height: 78px; display: grid; place-items: center; } .ig .sc-me { width: 66px; height: 66px; }
 .ig .sc-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); } .ig .sc-ring circle { fill: none; stroke: #e1306c; stroke-width: 2.4; stroke-linecap: round; }
 .ig .sc-h { font: 600 17px/1.2 var(--ui); } .ig .sc-c { display: flex; gap: 20px; margin-top: 8px; font-size: 13px; line-height: 1.25; color: var(--dim); } .ig .sc-c b { display: block; font-size: 16px; color: var(--fg); }
-.ig .sc-bio { padding: 10px 18px 12px; } .ig .sc-go { height: 34px; margin: 0 18px 14px; border-radius: 10px; }
-.ig .sc-ph { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin-top: auto; overflow: hidden; } .ig .sc-ph img { width: 100%; aspect-ratio: 1; }
+.ig .sc-bio { padding: 12px 18px 14px; } .ig .sc-bio span { display: block; } .ig .sc-go { flex: none; height: 34px; margin: auto 18px 16px; border-radius: 10px; }
 /* x */
-.sc.x { --btn: #0f1419; --link: #1777c2; } .x .sc-b { height: 106px; background: #04060f; }
+.sc.x { --btn: #0f1419; --link: #1777c2; } .x .sc-b { height: 106px; background: #000; }
 .x .sc-top { display: flex; justify-content: space-between; align-items: flex-start; padding: 0 16px; } .x .sc-me { position: relative; width: 78px; height: 78px; margin-top: -40px; border: 4px solid var(--bg); } .x .sc-go { margin-top: 12px; }
 .x .sc-in { display: flex; flex-direction: column; flex: 1; padding: 5px 18px 18px; } .x .sc-n svg { color: #1d9bf0; } .x .sc-in > p:nth-of-type(3) { margin: 9px 0 5px; font-size: 15px; } .x .sc-r + .sc-r { margin-top: auto; padding-top: 8px; gap: 18px; } .x .sc-r b { color: var(--fg); }
 :root[data-theme="dark"] .sc { --bg: #15161b; --fg: #f1efe8; --dim: rgba(241,239,232,.66); --cell: #262932; --ring: rgba(241,239,232,.16); --hair: rgba(241,239,232,.18); }
@@ -61,10 +61,10 @@ const TULIPS = ['...............', '.3.3.......4.4.', '.333..2.2..444.', '..3...
 const LEAF = { 1: '#9be9a8', 2: '#40c463', 3: '#30a14e', 4: '#216e39' };
 const L = PROFILE.LinkedIn, I = PROFILE.Instagram, T = PROFILE.X;
 const BODY = {
-  LinkedIn: (s, icon, write) => `<div class="sc-b">${pic('banner-in', 720, '', 234)}</div>${pic('me', 88, 'sc-me sc-pop')}<div class="sc-in"><p class="sc-n">Soumik Halder</p><p>${L.head}</p><p class="sc-d">${L.place} · <span class="sc-lk">soumik.design</span></p><div class="sc-r"><span class="sc-go">Connect</span>${write ? `<button type="button" class="sc-go em-b" tabindex="-1">Email</button>${mailOver(icon, ' tabindex="-1"')}` : '<span class="sc-go">Message</span>'}</div></div>`,
+  LinkedIn: (s, icon, write) => `<div class="sc-b">${pic('li-banner', 720, '', 180)}</div>${pic('li-me', 88, 'sc-me sc-pop')}<div class="sc-in"><p class="sc-n">Soumik Halder</p><p>${L.head}</p><p class="sc-d">${L.place} · <span class="sc-lk">soumik.design</span></p><p class="sc-d"><b>${L.followers}</b> followers · <b>${L.connections}</b> connections</p><div class="sc-r"><span class="sc-go">Connect</span>${write ? `<button type="button" class="sc-go em-b" tabindex="-1">Email</button>${mailOver(icon, ' tabindex="-1"')}` : '<span class="sc-go">Message</span>'}</div></div>`,
   GitHub: (s, icon) => `<div class="sc-g">${TULIPS.map((r, y) => [...r].map((c, x) => `<i>${LEAF[c] ? `<b data-d="${x * 14 + (6 - y) * 42}" style="--g:${LEAF[c]}"></b>` : ''}</i>`).join('')).join('')}</div><div class="sc-t"><span><b>Soumik Halder</b><span class="sc-d">${s.handle}</span></span>${icon('out')}</div>`,
-  Instagram: (s) => `<div class="sc-top"><span class="sc-ring"><svg viewBox="0 0 78 78"><circle cx="39" cy="39" r="37" pathLength="1"/></svg>${pic('me', 66, 'sc-me')}</span><div><p class="sc-h">${s.handle}</p><div class="sc-c"><span><b>${I.followers}</b>followers</span><span><b>${I.following}</b>following</span></div></div></div><p class="sc-bio">${I.bio}<br><span class="sc-lk">soumik.design</span></p><span class="sc-go">Follow</span><div class="sc-ph">${[1, 2, 3].map((n) => pic(`post-${n}`, 130)).join('')}</div>`,
-  X: (s) => `<div class="sc-b">${pic('banner-x', 720, '', 240)}</div><div class="sc-top">${pic('me', 78, 'sc-me sc-pop')}<span class="sc-go">Follow</span></div><div class="sc-in"><p class="sc-n">Soumik ${TICK}</p><p class="sc-d">@${s.handle}</p><p>${T.bio}</p><div class="sc-r sc-d"><span>${PIN}${T.place}</span><span>${LINK}<span class="sc-lk">soumik.design</span></span></div><div class="sc-r sc-d"><span><b>${T.following}</b> Following</span><span><b>${T.followers}</b> Followers</span></div></div>`,
+  Instagram: (s) => `<div class="sc-top"><span class="sc-ring"><svg viewBox="0 0 78 78"><circle cx="39" cy="39" r="37" pathLength="1"/></svg>${pic('ig-me', 112, 'sc-me')}</span><div><p class="sc-h">${s.handle}</p><div class="sc-c"><span><b>${I.followers}</b>followers</span><span><b>${I.following}</b>following</span></div></div></div><p class="sc-bio"><b>${I.name}</b><span>${I.bio}</span><span class="sc-lk">soumik.design</span></p><span class="sc-go">Follow</span>`,
+  X: (s) => `<div class="sc-b">${pic('x-banner', 720, '', 240)}</div><div class="sc-top">${pic('x-me', 78, 'sc-me sc-pop')}<span class="sc-go">Follow</span></div><div class="sc-in"><p class="sc-n">Soumik ${TICK}</p><p class="sc-d">@${s.handle}</p><p>${T.bio}</p><div class="sc-r sc-d"><span>${PIN}${T.place}</span><span>${LINK}<span class="sc-lk">soumik.design</span></span></div><div class="sc-r sc-d"><span><b>${T.following}</b> Following</span><span><b>${T.followers}</b> Followers</span></div></div>`,
 };
 const CLS = { LinkedIn: 'li', GitHub: 'gh', Instagram: 'ig', X: 'x' };
 // still: only to look at, out of the tab order. write: linkedin's second button is the email (mail.js), not a message. eager:
@@ -76,10 +76,9 @@ export const card = (s, icon, { still, write = true, eager } = {}) => {
 
 // a card's own small moment as it arrives
 export function play(c, wait = 0) {
-  const go = (n, from, d, ms, easing = 'cubic-bezier(.3, 1.4, .5, 1)') => n.animate([from, { opacity: 1, transform: 'none' }], { duration: ms, delay: wait + d, easing, fill: 'backwards' });
-  c.querySelectorAll('.sc-g b').forEach((n) => go(n, { opacity: 0, transform: 'scale(.3)' }, 60 + +n.dataset.d, 260));
-  c.querySelectorAll('.sc-pop').forEach((n) => go(n, { opacity: 0, transform: 'translateY(16px) scale(.7)' }, 60, 520));
-  c.querySelectorAll('.sc-ph img').forEach((n, i) => go(n, { opacity: 0, transform: 'scale(1.12)' }, 80 + i * 60, 460, EASE));
-  c.querySelectorAll('.sc-ring circle').forEach((n) => n.animate([{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], { duration: 760, delay: wait + 80, easing: EASE, fill: 'backwards' }));
-  c.querySelectorAll('.sc-b img').forEach((n) => n.animate([{ transform: 'scale(1.1)' }, { transform: 'none' }], { duration: 900, delay: wait, easing: EASE, fill: 'backwards' }));
+  const go = (n, from, d, ms, easing = EASE) => n.animate([from, { opacity: 1, transform: 'none' }], { duration: ms, delay: wait + d, easing, fill: 'backwards' });
+  c.querySelectorAll('.sc-g b').forEach((n) => go(n, { opacity: 0, transform: 'scale(.3)' }, 160 + +n.dataset.d, 420));
+  c.querySelectorAll('.sc-pop').forEach((n) => go(n, { opacity: 0, transform: 'translateY(10px) scale(.9)' }, 140, 720));
+  c.querySelectorAll('.sc-ring circle').forEach((n) => n.animate([{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], { duration: 1100, delay: wait + 160, easing: EASE, fill: 'backwards' }));
+  c.querySelectorAll('.sc-b img').forEach((n) => n.animate([{ transform: 'scale(1.1)' }, { transform: 'none' }], { duration: 1200, delay: wait, easing: EASE, fill: 'backwards' }));
 }
