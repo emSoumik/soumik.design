@@ -35,6 +35,9 @@ document.addEventListener('click', e => { if (e.target.closest('a, button') && !
 document.addEventListener('foot:copied', e => { const { x, glint } = e.detail || {}; if (glint) feel.sparkle(x); });
 document.addEventListener('foot:scrub', e => { const { v, x } = e.detail || {}; feel.scrub(v, x); });
 
+// the first visit's loader (js/loader/): the bundle has arrived; the garden waits until the sheet lifts
+if (window.__boot) { window.__boot.arrived(); await window.__boot.lift; }
+
 // ---- garden + bee. pixel flowers by default; ?garden=ink brings back the watercolour
 const canvas = document.getElementById('garden');
 const ink = new URLSearchParams(location.search).get('garden') === 'ink';

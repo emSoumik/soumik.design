@@ -1,5 +1,6 @@
 ---
 import Wordmark from '../components/Wordmark.astro';
+import Loader from '../components/Loader.astro';
 import { published } from '../lib/content';
 import Fonts from '../components/Fonts.astro';
 import Speculation from '../components/Speculation.astro';
@@ -501,6 +502,7 @@ if (location.hash === '#projects') { document.documentElement.classList.add('lan
 <Analytics />
 </head>
 <body>
+<Loader />
 <main>
   <section class="hero" id="top" aria-label="Garden">
     <div class="nt-dusk-wash" aria-hidden="true"></div>
@@ -571,7 +573,7 @@ if (location.hash === '#projects') { document.documentElement.classList.add('lan
       <div class="sk-p">
         <div class="sk-head"><p class="sk-title">Vayu <span class="sk-dev" lang="hi">वायु</span></p><p class="sk-idx">A mobile app, made for FigBuild 2026</p>
           <p class="sk-line">Air-aware routes and a calm daily summary, and a watch that taps your wrist when the air turns bad. It began as a film and a concept for FigBuild 2026 with Shardul N. I redesigned it and built the app on live air data.</p>
-          <p class="sk-acts">{cases.includes('vayu') && <a class="sk-read" href="/projects/vayu/" skullet-block>Read the case study <span>→</span></a>}<span class="sk-out" skullet-block><i></i>Devpost <span>↗</span></span></p></div>
+          <p class="sk-acts">{cases.includes('vayu') && <a class="sk-read" href="/projects/vayu/" skullet-block>Read the case study <span>→</span></a>}<span class="sk-out sk-visit" skullet-block><i></i>Open the app <span>↗</span></span><span class="sk-out" skullet-block><i></i>Devpost <span>↗</span></span></p></div>
         <div class="sk-fig"><div class="sk-vywrap"><div class="sk-phone" skullet-block></div></div><div class="sk-seg" skullet-block></div><p class="sk-cap"><span>Swipe the hour, change the city, and the sky takes the colour of the air.</span>The app on live air data, in the order you’d use it: today, then the walk.</p></div>
       </div>
       <div class="sk-p">

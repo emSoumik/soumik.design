@@ -167,7 +167,8 @@ Markdown images (`![alt](./shot.png)`) are optimised automatically. For more, th
 | Projects section copy | `js/work/work.js` |
 | The Vayu and Font Preview pages | `src/components/vayu/Vayu.astro`, `src/components/fontpreview/FontPreview.astro` (the demo's files, fonts and facts are in `fontpreview/data.ts`) |
 | A film's chapters | the `chapters` passed to `Player` (seconds and a name) |
-| What's in the vault, and what each item says | `src/pages/vault/index.astro` |
+| The first visit's loader (Orbit) | `js/loader/orbit.js` (`?loader=orbit` plays it again) |
+| What's in the vault, and what each item says | `src/components/vault/pieces.ts` (the write-ups are in `docs/` beside it) |
 | How full the garden gets before old flowers make room | `FULL` in `js/garden/pixels.js` |
 | How long a full garden is left alone, and how often the oldest flower then goes | `TEND` in `js/garden/pixels.js` |
 | How big the flowers are (CSS px per pixel, phone and desktop) | `CELL` in `js/garden/pixels.js` |
