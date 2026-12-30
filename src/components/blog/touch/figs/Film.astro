@@ -1,11 +1,11 @@
 ---
 // where's the hand? eight clips stand side by side (stacked on a phone), every year in view, one of them open. scrolling opens the
 // next; left alone, each one hands over to the next when it's done, and the red dot rides along by itself, which is the point of the
-// section. native scroll only: nothing is moved for you. the clips aren't cleared, so they live in the git-ignored lab folder;
-// a checkout without them gets painted doors instead
+// section. native scroll only: nothing is moved for you. the clips are in ../film/;
+// a door without one is painted instead
 import Cap from '../Cap.astro';
-const mp4 = import.meta.glob('../../../../pages/lab/_invisible/media/h*.mp4', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-const webp = import.meta.glob('../../../../pages/lab/_invisible/media/h*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const mp4 = import.meta.glob('../film/h*.mp4', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const webp = import.meta.glob('../film/h*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const at = (m: Record<string, string>, y: string) => Object.entries(m).find(([k]) => k.includes(`/${y}.`))?.[1];
 // f: where to look, across and down. c: the door's paint when there's no clip
 const CLIPS = [

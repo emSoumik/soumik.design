@@ -10,7 +10,7 @@ dist/
 # local only: claude settings, launch configs and worktrees
 .claude/
 
-# lab with uncleared footage: built into the dev preview from this machine (npm run deploy:preview), never into git
+# the essay's old lab and its raw clips. the ones on the site are in src/components/blog/touch/film/
 src/pages/lab/_invisible/
 
 # notes for working on the site: kept on this machine, not shared

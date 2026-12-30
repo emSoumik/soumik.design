@@ -6,13 +6,6 @@ import preloadGraph from './scripts/preload-graph.mjs';
 // a workers builds run on any branch but main is the dev preview (labs, drafts, dev bars); see wrangler.preview.jsonc
 if (process.env.WORKERS_CI_BRANCH && process.env.WORKERS_CI_BRANCH !== 'main') process.env.PUBLIC_PREVIEW = '1';
 
-// the essay lab's film clips aren't cleared. a production build made on this machine must not copy them into dist
-const noClips = {
-  name: 'no-uncleared-clips', enforce: /** @type {const} */ ('pre'), apply: /** @type {const} */ ('build'),
-  /** @param {string} id */
-  load: (id) => (!process.env.PUBLIC_PREVIEW && id.includes('/lab/_invisible/media/') ? 'export default ""' : null),
-};
-
 const GLSL_TARGET = /(?:^|\/)js\/(?:night\/[^/]+|foot\/takes\/[^/]+)\.js$/;
 const GLSL_MARK = /#version\s+300\s+es|\bvoid\s+main\s*\(|\buniform\s+(?:highp|mediump|lowp\s+)?(?:float|int|uint|vec[234]|ivec[234]|mat[234]|sampler2D)\b|\b(?:layout\s*\(|out\s+vec4|in\s+vec[234])\b|\b(?:float|vec[234]|ivec[234]|mat[234]|uint)\s+\w+\s*\(/;
 const GLSL_DIR = /^#(?:version|define|ifdef|ifndef|if|else|elif|endif|extension|pragma|line)\b/;
@@ -136,7 +129,7 @@ export default defineConfig({
   devToolbar: { enabled: false },
   // /projects/reader/ is a plain page in public/. the host serves its index.html for the folder; astro dev doesn't
   vite: {
-    plugins: [noClips, minifyGlsl, {
+    plugins: [minifyGlsl, {
       name: 'reader-page-in-dev',
       configureServer(server) {
         server.middlewares.use((req, _res, next) => {
