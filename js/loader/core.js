@@ -49,7 +49,7 @@ const B = window.__boot = {
 };
 
 let skipping = false, def, view, root, mark, live, raf = 0, t0 = 0, last = 0;
-let quick = null, v = 0, p = 0, doneAt = null, lastGain = 0, seenDone = 0, rate = 0, lifting = false, gone = false;
+let quick = false, v = 0, p = 0, doneAt = null, lastGain = 0, seenDone = 0, rate = 0, lifting = false, gone = false;
 
 function groups() {
   const out = [];
@@ -79,8 +79,8 @@ function step(t) {
   p = Math.max(p, measure(t));
   if (t > 20000) p = 1;                                  // never trap anyone behind a loader
   // v: what's shown. it never runs faster than the take's natural pace, never jumps, never goes back
-  // everything landed at once: a fast visitor shouldn't sit through the long version
-  if (quick === null && (arrived || t > 900)) quick = arrived && t <= 900;
+  // the page is ready: nobody should sit through the long version, however long the files took
+  if (arrived) quick = true;
   const pace = (skipping ? 5 : quick ? 2 : 1) / def.minMs;
   const dv = Math.min(pace * dt, (p - v) * (1 - Math.exp(-dt / 220)) + (p >= 1 ? pace * dt : 0));
   v = Math.min(p, v + Math.max(0, dv));
@@ -100,7 +100,7 @@ let vw = innerWidth, vh = innerHeight, cachedBox = calcBox(vw, vh);
 
 function state(t) {
   const r = cachedBox, unit = r.unit;
-  return { t, v, p, quick: !!quick || skipping, done: doneAt !== null, since: doneAt === null ? 0 : (t - doneAt) * (skipping ? 2.5 : quick ? 1.5 : 1), stalled: p >= 1 ? 0 : t - lastGain,
+  return { t, v, p, quick: quick || skipping, done: doneAt !== null, since: doneAt === null ? 0 : (t - doneAt) * (skipping ? 2.5 : quick ? 1.5 : 1), stalled: p >= 1 ? 0 : t - lastGain,
     files: groups(), total, got: v * total, landed: files.reduce((a, f) => a + (f.done ? f.bytes : 0), 0), W: vw, H: vh, phone: vw <= 640, reduced,
     box: { x: r.x, y: r.y, w: r.w, h: r.h, unit }, toScreen: (x, y) => [r.x + (x + 4) * unit, r.y + (y + 751) * unit] };
 }

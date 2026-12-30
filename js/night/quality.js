@@ -20,7 +20,8 @@ function createQuality() {
   const mobile = profile.mobile, tiny = profile.tinyMem;
   // the tier is the device's alone (memory, cores, gpu, frame times). a slow network changes what's fetched, never this
   let gpu = '', weak = false, low = profile.lowEnd;
-  const MOBILE_START = 2, LOW_START = 6;
+  // an iphone starts a step from the top, as it always has; android phones vary more, so they start lower and climb
+  const MOBILE_START = profile.android ? 2 : 1, LOW_START = 6;
   const base = { world: 2, light: 2 };
   const subs = new Set();
   let tier = 0, age = 0, acc = 0, n = 0, last = 0, slowRun = 0, smooth = 0, wait = UP_OK, trial = null, floor = -1;
