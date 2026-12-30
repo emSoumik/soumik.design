@@ -156,7 +156,7 @@ const dmg = (await latestDmg()) ?? DMG;
   const root = document.querySelector<HTMLElement>('.fx'), mac = root?.querySelector<HTMLElement>('.mac');
   const wide = matchMedia('(min-width: 701px)');
   let done = false;
-  const go = () => { if (root && mac && wide.matches && !done) { done = true; import('./mac').then(({ mount }) => mount(root, mac, wide)); } };
+  const go = () => { if (root && mac && wide.matches && !done) { done = true; Promise.all([import('./mac'), (window as { __pt?: Promise<unknown> }).__pt]).then(([{ mount }]) => mount(root, mac, wide)); } };
   wide.addEventListener('change', go);
   go();
 </script>

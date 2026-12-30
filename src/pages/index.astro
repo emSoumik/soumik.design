@@ -402,7 +402,9 @@ const pageCss = minCss(`
   .hint.in { animation-duration: .5s; }
   @keyframes in { from { opacity: 0; transform: translate3d(0, 8px, 0); } to { opacity: 1; transform: none; } }
   /* arriving from another page the dock carries across (components/transitions), so it's already here */
-  .pt-came .nav.in { animation: none; opacity: 1; }
+  .pt-came .in { animation: none; opacity: 1; }
+  /* and the name is already written: drawing it again left the way back home blank for a second */
+  .pt-came .load .wm-l path, .pt-came .load .wm-f rect { animation: none; }
 
   @media (max-width: 640px) {
     .mark { top: 21svh; }

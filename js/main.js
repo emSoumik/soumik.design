@@ -99,7 +99,8 @@ const mountCompanions = async () => {
     busy: () => [bee.at()] });
   if (cursorMod) cursor = cursorMod.createCursor({ canvas, hover: (x, y) => garden.hover?.(x, y), peek: (x, y, id) => garden.peek?.(x, y, id) });
 };
-requestAnimationFrame(() => setTimeout(() => { mountCompanions().catch(e => console.warn('companions unavailable', e)); }, 0));
+// after the page change that brought you here, so it doesn't drop its frames
+Promise.resolve(window.__pt).then(() => setTimeout(() => { mountCompanions().catch(e => console.warn('companions unavailable', e)); }, 0));
 // while she's off, everything that talks to her talks to a quiet stand-in
 const mochi = MOCHI ? (await import('./companions/mochi.js')).createMochi() : { say() {}, watch() {}, hush() {}, arrive() {}, mood() {} };
 

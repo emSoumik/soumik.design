@@ -15,7 +15,6 @@ html.pt-held *, html.pt-held *::before, html.pt-held *::after { animation-play-s
 .pt-seam i::after { content: ""; position: absolute; left: 0; right: 0; top: 21px; height: 35px; background: var(--pt-paper, #fff);
   --pt-fringe: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%204%205'%20shape-rendering='crispEdges'%3E%3Cpath%20d='M0%200h4v1H0zM1%201h1v1H1zM3%201h1v1H3zM0%202h1v1H0zM2%202h1v1H2zM0%204h1v1H0z'/%3E%3C/svg%3E") 0 0 / 28px 35px repeat-x;
   -webkit-mask: var(--pt-fringe); mask: var(--pt-fringe); }
-.pt-seam[data-dir="up"] i { transform: scaleY(-1); }
 .pt-frame { view-transition-name: pt-src; }
 
 @keyframes pt-fade-out { to { opacity: 0; } }
@@ -52,19 +51,24 @@ html.pt-held *, html.pt-held *::before, html.pt-held *::after { animation-play-s
   html[data-pt="quiet"]::view-transition-old(*.pt-ph), html[data-pt="quiet"]::view-transition-old(*.pt-nm) { animation: 110ms var(--pt-out) both pt-fade-out; }
   html[data-pt]::view-transition-group(pt-dot) { z-index: 101; animation-duration: 360ms; animation-timing-function: var(--pt-ios); }
 
-  /* ---- seam. the band's top is p; the reveal edge sits under the seam row, at p + 10 going down, p + 45 going up
-     (the band is flipped, fringe above). same curve and length on both, so the edge never leaves the seam */
-  @keyframes pt-seam-down { from { transform: translateY(-56px); } to { transform: translateY(100%); } }
-  @keyframes pt-stitch-in { from { clip-path: inset(0 0 calc(100% + 46px) 0); } to { clip-path: inset(0 0 -10px 0); } }
-  @keyframes pt-seam-up { from { transform: translateY(100%); } to { transform: translateY(-56px); } }
-  @keyframes pt-unpick { from { clip-path: inset(0 0 -45px 0); } to { clip-path: inset(0 0 calc(100% + 11px) 0); } }
+  /* ---- seam. a cloth with a stitched hem: the blog is drawn down over the garden, and up off it again. only transforms, over the
+     same distance on the same curve, so the hem can't leave the edge it's sewn to (a clip-path here ran frames behind it).
+     100lvh is the height of the page's picture, a phone's address bar included */
+  @keyframes pt-cloth-down { from { transform: translateY(calc(-100lvh - 56px)); } }
+  @keyframes pt-cloth-up { to { transform: translateY(calc(-100lvh - 56px)); } }
+  @keyframes pt-hem-down { from { transform: translateY(calc(100% - 100lvh - 56px)); } to { transform: translateY(100%); } }
+  @keyframes pt-hem-up { from { transform: translateY(100%); } to { transform: translateY(calc(100% - 100lvh - 56px)); } }
+  html[data-pt="seam"] { --pt-cloth: cubic-bezier(.5, .05, .1, 1); }
   html[data-pt="seam"]::view-transition-group(pt-seam) { animation: none; }
-  html[data-pt="seam"]::view-transition-new(pt-seam) { animation: 520ms var(--pt-inout) both pt-seam-down; }
+  html[data-pt="seam"]::view-transition-new(pt-seam) { animation: 620ms var(--pt-cloth) both pt-hem-down; }
   html[data-pt="seam"]::view-transition-old(root) { animation: none; }
-  html[data-pt="seam"]::view-transition-new(root) { animation: 520ms var(--pt-inout) both pt-stitch-in; }
-  html[data-pt="seam"][data-pt-dir="up"]::view-transition-new(pt-seam) { animation: 460ms var(--pt-inout) both pt-seam-up; }
-  html[data-pt="seam"][data-pt-dir="up"]::view-transition-old(root) { z-index: 1; animation: 460ms var(--pt-inout) both pt-unpick; }
+  html[data-pt="seam"]::view-transition-new(root) { animation: 620ms var(--pt-cloth) both pt-cloth-down; }
+  html[data-pt="seam"][data-pt-dir="up"]::view-transition-new(pt-seam) { animation: 540ms var(--pt-cloth) both pt-hem-up; }
+  html[data-pt="seam"][data-pt-dir="up"]::view-transition-old(root) { z-index: 1; animation: 540ms var(--pt-cloth) both pt-cloth-up; }
   html[data-pt="seam"][data-pt-dir="up"]::view-transition-new(root) { animation: none; }
+  /* the dock changes hands as the hem goes by it: near the end on the way down, at once on the way up */
+  html[data-pt="seam"]:not([data-pt-dir="up"])::view-transition-old(pt-mast) { animation-delay: 200ms; }
+  html[data-pt="seam"]:not([data-pt-dir="up"])::view-transition-new(pt-mast) { animation-delay: 230ms; }
 
   /* ---- window. --pt-t/r/b/l is the source's rect as an inset of the screen, --pt-rad its corner. the page itself is
      scaled to cover that rect (--pt-cx/cy/cs) and clipped to it in its own coordinates (--pt-ix/iy/irad), so it opens out

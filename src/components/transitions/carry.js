@@ -12,7 +12,7 @@
 //   data-pt-word           words that lie over the picture
 // plain es5 in a string: it's inlined in the head, before the first frame
 var carry = (function () {
-  var root = document.documentElement, NAME = 'pt-pic', EASE = 'cubic-bezier(.19, 1, .22, 1)', MS = 420;
+  var root = document.documentElement, NAME = 'pt-pic', EASE = 'cubic-bezier(.32, .72, 0, 1)', MS = 480;
   function box(el) { var r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }
   function onScreen(r) { return r.w >= 8 && r.y + r.h > 24 && r.y < innerHeight - 24 && r.x + r.w > 0 && r.x < innerWidth; }
   // the first one that's laid out here (a page can have one for a laptop and one for a phone)
@@ -91,6 +91,8 @@ var carry = (function () {
     if (!el) return false;
     vt.finished.then(wake(el));
     if (!onScreen(box(el))) return false;
+    // pictures are decoded with the frame, not after it: a cover that turned up late landed as a black card
+    [].forEach.call(document.images, function (im) { if (im.complete && onScreen(box(im))) im.decoding = 'sync'; });
     name(el, NAME);
     if (dir === 'open') { words(name); if (was.bit && (to = bitTo(true))) name(to, 'pt-bit'); }
     var st = root.style;
