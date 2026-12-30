@@ -97,14 +97,16 @@ export function mountWork(section) {
   // ---- the clips play while on screen; under reduced motion their stills stand ----------
   // every clip has its still lying over it (markup.js), so nothing here is ever blank: the still comes off when the clip's
   // first frame is really on the glass. how soon a clip is fetched follows the network (device.js net()):
-  //   fast   a screen ahead, so it's already moving when you get there
+  //   fast   what's on screen first, alone. once all of it is here, the ones around it, one at a time and the way you're
+  //          scrolling first, so the next is already moving when you get there (turn())
   //   slow   only once you've stopped on it, and it starts when it can run to the end without a stall
   //   save   not until it's tapped
   const seen = new Set();   // the ones on screen, so a hidden tab can stop them and start them again
   let staggerN = 0;
+  const stillOf = (v) => v.parentElement?.querySelector(`.wk-still${v.classList.contains('wk-night') ? '.wk-night' : v.classList.contains('wk-day') ? '.wk-day' : ''}`);
   const bare = (v) => {
     if (v._bare) return; v._bare = true;
-    const off = () => v.parentElement?.querySelector(`.wk-still${v.classList.contains('wk-night') ? '.wk-night' : v.classList.contains('wk-day') ? '.wk-day' : ''}`)?.classList.add('is-off');
+    const off = () => { if (v._bare) stillOf(v)?.classList.add('is-off'); };
     if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(off);
     else requestAnimationFrame(() => requestAnimationFrame(off));
   };
@@ -155,16 +157,46 @@ export function mountWork(section) {
       v.load();
     }, n === 'fast' ? 160 * (++staggerN % 3) : v.readyState >= 4 ? 0 : 700);
   };
-  host.querySelectorAll('video').forEach((v) => {
+  // whose turn it is to download. <video> has no fetchpriority, so the order is kept here: nothing else is fetched while a
+  // clip on screen is still coming, and one you've left half fetched gives the line up. it starts over from its still,
+  // mostly out of the browser's cache, when you come back
+  const near = new Set();
+  // all of it is here, or the browser has stopped by itself. "can play through" comes far too early to go by
+  const got = (v) => {
+    if (v.error || v.networkState === 3) return true;
+    const b = v.buffered;
+    return v.readyState >= 1 && b.length > 0 && b.end(b.length - 1) >= v.duration - .25 || v.readyState >= 4 && v.networkState === 1;
+  };
+  let next = null, down = true, lastY = scrollY;
+  const letGo = (v) => {
+    if (v.preload !== 'auto' || got(v)) return;
+    v._bare = false;
+    stillOf(v)?.classList.remove('is-off');
+    v.preload = 'none'; v.load();
+  };
+  const turn = () => {
+    if (dead || reduced.matches || document.hidden || net() !== 'fast') return;
+    if (scrollY !== lastY) { down = scrollY > lastY; lastY = scrollY; }
+    if ([...seen].some((v) => !got(v))) { clips.forEach((v) => { if (!seen.has(v)) letGo(v); }); next = null; return; }
+    if (next && near.has(next) && !got(next)) return;
+    const mid = innerHeight / 2;
+    const far = (v) => { const b = v.getBoundingClientRect(), d = b.top + b.height / 2 - mid; return (d > 0) === down ? Math.abs(d) : Math.abs(d) + 1e5; };
+    next = [...near].filter((v) => !seen.has(v) && !got(v)).sort((a, b) => far(a) - far(b))[0] || null;
+    if (next) next.preload = 'auto';
+  };
+  const clips = [...host.querySelectorAll('video')];
+  clips.forEach((v) => {
     v._posterImg = v.parentElement.querySelector('.wk-still img');   // the page transition draws it when there's no frame yet
     v.addEventListener('playing', () => bare(v));
-    observe(v, (on, io) => { if (on && !reduced.matches) { if (net() === 'fast') v.preload = 'auto'; io?.disconnect(); } }, { rootMargin: '80% 0px' });
-    observe(v, (on) => { if (on) seen.add(v); else seen.delete(v); run(v); }, { threshold: 0.35 });
+    ['progress', 'suspend', 'canplaythrough'].forEach((e) => v.addEventListener(e, turn));
+    v.addEventListener('error', turn, true);
+    observe(v, (on) => { if (on) near.add(v); else near.delete(v); turn(); }, { rootMargin: '80% 0px' });
+    observe(v, (on) => { if (on) seen.add(v); else seen.delete(v); run(v); turn(); }, { threshold: 0.35 });
   });
   cleanups.push(mountVayuFilm($('#work-vayu'), { read: cases.includes('vayu') ? '/projects/vayu/' : '' }));
   // "then built." turns to "then shipped." once the opener lands (ship.js)
   cleanups.push(ship(section, $('.wk-open > .wk-h2')));
-  const onVis = () => seen.forEach(run);
+  const onVis = () => { seen.forEach(run); turn(); };
   document.addEventListener('visibilitychange', onVis);
   cleanups.push(() => document.removeEventListener('visibilitychange', onVis));
 
