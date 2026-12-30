@@ -32,12 +32,8 @@ import { TAKE, DRIFT as EVE0 } from './takes.js';
 const REV0 = EVE0.dev[0], REV1 = EVE0.dev[1];
 const lightAt0 = curve(EVE0.light), devAt0 = s => sstep(REV0, REV1, s);
 export const sstep = (a, b, v) => { const f = clamp((v - a) / (b - a)); return f * f * (3 - 2 * f); };
-// a buzz of its own for each moment. DIRECT ones answer a touch, so they're never lost behind one that follows on its own
-const BUZZ = {
-  plant: 6, hold: 18, burst: [14, 30, 8], break: [5, 30, 8, 30, 12], clear: [8, 50, 8, 50, 8], full: [22, 80, 22],
-  land: 5, bloom: [5, 60, 5], merge: [12, 40, 8, 40, 4], perch: [7, 50, 7],
-};
-const DIRECT = new Set(['plant', 'hold', 'burst', 'break', 'clear', 'full']);
+// the night buzzes for one thing only, a flower you plant, and barely: a buzz for every landing, bloom and bug was far too much
+const PLANT_BUZZ = 6;
 // the drift: the evening is earned. it starts once the day garden has had a real stretch of planting (a gap over
 // DRIFT.gap doesn't count as planting), and takes DRIFT.ms to reach HOLD: the sun on the hills, still light enough
 // for the dark type (dark is T > .56)
@@ -137,7 +133,7 @@ export function createScene(N, cfg = {}) {
     // stayed put for 450 ms (touch only); it never plants on release
     pointer: { x: -1e4, y: -1e4, vx: 0, speed: 0, over: false, down: false, type: 'mouse', at: 0, downAt: -1, stillAt: 0, hold: false, cx: null, cy: null, vcx: 0, vcy: 0, pred: null },
     // a short buzz where the browser allows it (android); no-op elsewhere
-    haptic(kind) { const p = BUZZ[kind]; if (p) sound?.haptic?.(p, DIRECT.has(kind)); },
+    plantBuzz() { sound?.haptic?.(PLANT_BUZZ); },
     // cached element boxes [x0, y0, x1, y1] in hero px; recomputed only when invalidated by mount/resize/scroll/theme/animationend
     avoid(pad = 8) {
       if (boxesStale || !avoidEls) {
@@ -185,7 +181,7 @@ export function createScene(N, cfg = {}) {
     const r = btn.getBoundingClientRect(), n = flowers.clear(r.left + r.width / 2, r.bottom + scrollY);
     if (!n) return;
     btn.classList.remove('dig'); void btn.offsetWidth; btn.classList.add('dig');
-    X.haptic('clear'); hintDone = false; hintStep = hintMore = 0; nightPlants = 0; nightClearShown = false; fullSaid = false;
+    hintDone = false; hintStep = hintMore = 0; nightPlants = 0; nightClearShown = false; fullSaid = false;
     clearCtrl?.resetHint?.(); clearCtrl?.show?.(false); X.dirty = true;
   };
   // the i of the name: each square of the sunflower knows its part, so it can shut into a bud and open as a moonflower
@@ -353,7 +349,7 @@ export function createScene(N, cfg = {}) {
     sound?.update(X);
     // a finger that has stayed put on bare ground becomes a hold
     // (with nobody out there's no visit to be had: it stays a tap, and plants on release)
-    if (press && !press.bug && !P.hold && P.type !== 'mouse' && X.t - P.downAt >= 450 && !flowers.pressing?.() && insects.state().length) { P.hold = true; X.haptic('hold'); X.dirty = true; }
+    if (press && !press.bug && !P.hold && P.type !== 'mouse' && X.t - P.downAt >= 450 && !flowers.pressing?.() && insects.state().length) { P.hold = true; X.dirty = true; }
     for (const p of parts) p.tick?.(X);
     // the pixel butterfly flies under a still cursor, and away from it
     // and blooms come and go under it, so the cursor is asked again a few times a second
@@ -607,14 +603,13 @@ export function createScene(N, cfg = {}) {
     if (p.bug) { insects.poke(p.bug); poked = { x: q.x, y: q.y, t: performance.now(), bug: true }; }
     else {
       const burst = flowers.at?.(q.x, q.y), n = flowers.count();
-      // (the buzz goes before the burst, so it's the one felt over the garden's own)
-      if (burst) { X.haptic('burst'); poked = { x: q.x, y: q.y, t: performance.now() }; }
+      if (burst) poked = { x: q.x, y: q.y, t: performance.now() };
       flowers.tap(q.x, q.y, X); nightPlants++;
       // the line moves on with what they do. a few more planted instead of bursting one: they've got it
       if (burst) hintDone = true; else if (hintStep === 0) hintStep = 1; else if (++hintMore > 3) hintDone = true;
       // the planting that fills the meadow says so, once until it's cleared
-      if (!burst && !fullSaid && flowers.count() >= flowers.cap()) { fullSaid = true; X.haptic('full'); X.sound?.chime?.('full', { x: q.x / X.W }); }
-      else if (!burst && flowers.count() > n) X.haptic('plant');
+      if (!burst && !fullSaid && flowers.count() >= flowers.cap()) { fullSaid = true; X.sound?.chime?.('full', { x: q.x / X.W }); }
+      else if (!burst && flowers.count() > n) X.plantBuzz();
     }
     X.dirty = true;
   };

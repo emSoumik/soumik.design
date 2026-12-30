@@ -192,7 +192,7 @@ export function createInsects(X) {
   // one of light, touched: a soft beat of its own light runs out through its wings, and it drifts off a little way
   function touch(g) {
     const t = now(); if (t - (g.beat ?? -9) < 1) return;
-    g.beat = t; X.haptic?.('perch'); X.sound?.chime?.('glow', { x: g.x / X.W });
+    g.beat = t; X.sound?.chime?.('glow', { x: g.x / X.W });
     if (X.reduced) return;
     const side = Math.abs(g.x - X.W / 2) > X.W * .4 ? Math.sign(X.W / 2 - g.x) : r() < .5 ? -1 : 1;
     let to = { x: clamp(g.x + side * (70 + r() * 60), 40, X.W - 40), y: Math.max(X.H * .14, g.y - 24 - r() * 46) };
@@ -212,7 +212,7 @@ export function createInsects(X) {
       if (more > 0) { const k = kid(t + 2), [at] = places(g.x, g.y, 1); k.x = at.x; k.y = at.y; k.born = t; K.push(k); mergeAt = t + MERGE; }
       return;
     }
-    X.sound?.chime?.('break', { x: g.x / X.W }); X.haptic?.('break');
+    X.sound?.chime?.('break', { x: g.x / X.W });
     const from = stand(g), born = Array.from({ length: more }, () => kid(t));
     const whole = [g, ...born], at = places(g.x, g.y, whole.length);
     whole.forEach((b, i) => gather(b, at[i], t));
@@ -264,7 +264,7 @@ export function createInsects(X) {
         k.done = true; k.fade = t; gone.push(k); H.came++;
         breaks.push({ t0: t, dur: .95, wide: .22, keep: .22, dim: .55, src: [stand(k)], dst: [g], seed: r() * 997, spin: H.spin, x: g.x, y: g.y, col: ICE, home: true });
         g.fed = t + .5; X.sound?.chime?.('home', { x: g.x / X.W, i: H.came, n: H.n });
-        if (H.came === H.n) { X.haptic?.('merge'); H.end = t + 1.1; }
+        if (H.came === H.n) H.end = t + 1.1;
       }
     }
     K = K.filter(k => !k.done);
@@ -317,7 +317,7 @@ export function createInsects(X) {
         g.state = 'perch';
         // it takes a little of the flower with it
         if (g.sp.glass && to.fam) g.carry = { fam: to.fam, col: to.col || ICE };
-        if (g.perch === 'hand') { X.haptic?.('perch'); X.sound?.guest?.('land', g.x / X.W); }
+        if (g.perch === 'hand') X.sound?.guest?.('land', g.x / X.W);
         else g.until = t + (4 + r() * 5) * g.T.sit;
       }
       return;
@@ -364,7 +364,7 @@ export function createInsects(X) {
     else if (hand) {
       const g = nearest(hand); if (!g) return;
       g.home = { x: g.x, y: g.y }; g.state = 'perch'; g.perch = 'hand'; g.x = hand.x; g.y = hand.y;
-      X.haptic?.('perch'); X.sound?.guest?.('land', g.x / X.W);
+      X.sound?.guest?.('land', g.x / X.W);
     }
   }
   function nearest(spot) {

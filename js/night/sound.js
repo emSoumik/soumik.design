@@ -567,12 +567,11 @@ export function createSound({ music: wantMusic = true } = {}) {
       s.start(t, Math.random() * .9); s.stop(t + d + .03);
       s.onended = () => { try { s.disconnect(); bp.disconnect(); lp.disconnect(); g.disconnect(); placed.forEach(nd => nd.disconnect()); } catch {} };
     },
-    // direct: it answers a touch, so it isn't held back by one the garden made on its own a moment before
-    haptic(pattern, direct = false) {
+    haptic(ms) {
       if (feel.muted || typeof navigator.vibrate !== 'function' || navigator.userActivation?.hasBeenActive === false) return;
-      const n = performance.now(); if (n - lastBuzz < (direct ? 30 : 120)) return;
+      const n = performance.now(); if (n - lastBuzz < 60) return;
       lastBuzz = n;
-      try { navigator.vibrate(pattern); } catch {}
+      try { navigator.vibrate(ms); } catch {}
     },
     debug() {
       const n = performance.now(), ago = v => v ? Math.round(n - v) : null;

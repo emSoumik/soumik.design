@@ -325,7 +325,6 @@ export function createBlooms(X) {
         if (sd.dud) return false;
         const f = plant(sd.x1, sd.y1, sd.fam, { scale: sd.scale, flip: sd.flip, seed: sd.seed, sown: !X.reduced, mine: sd.mine });
         X.sound?.chime?.('land', { x: sd.x1 / X.W, size: clamp(f.h / 260) });
-        X.haptic?.('land');
         if (sd.big && !X.reduced) { X.world.nudge?.(sd.x1, sd.y1, .8, 44); lands.push({ x: sd.x1, y: sd.y1, t, col: sd.col }); }
         return false;
       }
@@ -417,7 +416,7 @@ export function createBlooms(X) {
   const taken = () => list.filter(up_).length + seeds.filter(sd => !sd.dud).length;
   function spread(f) {
     const t = now(), p = pose(f, t), n = X.mobile ? 2 : 2 + Math.floor(r() * 2); let left = 0;
-    X.sound?.chime?.('seeds', { x: f.fx / X.W }); X.haptic?.('bloom');
+    X.sound?.chime?.('seeds', { x: f.fx / X.W });
     f.tapped = t; f.at = [p.x, p.y]; hov = null;
     if (X.reduced) { f.sink = t; f.sunk = true; } else { f.burst = t; f.air = f.fx < X.W * .2 ? 1 : f.fx > X.W * .8 ? -1 : Math.sign(X.world.lean?.(f.fx, f.fy - f.h) || 0) || 1; }
     f._pf = -1;
@@ -486,7 +485,6 @@ export function createBlooms(X) {
           if (!f.bl && p.a > BUD) {
             f.bl = true; X.world.nudge?.(f.fx, f.fy, .4, f.h * .35);
             X.sound?.chime?.('grow', { x: f.fx / X.W, size: clamp(f.h / 260) });
-            if (!f.starter) X.haptic?.('bloom');
           }
           // a shy one half closes once it's been left alone a while; someone near, or a tap close by, opens it
           const near = P.over && Math.hypot(P.x - p.x, P.y - p.y) < 90 + f.h * .5 || t - woke.t < 9 && Math.hypot(woke.x - p.x, woke.y - p.y) < 220;
