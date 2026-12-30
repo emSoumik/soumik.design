@@ -19,3 +19,6 @@ Changelog.md
 DESIGN-TASTE.md
 js/foot/takes/README.md
 src/pages/lab/_about/*.md
+
+# the Agentation toolbar, for this machine only (loaded through a glob, so nothing breaks without it)
+js/dev/agentation.js

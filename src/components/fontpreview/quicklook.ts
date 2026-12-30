@@ -2,7 +2,7 @@
 import { LATIN, GLYPHS, type Item } from './data';
 import { icon, esc } from './icons';
 
-export const SIZES = [72, 48, 36, 24, 18, 12];
+const SIZES = [72, 48, 36, 24, 18, 12];
 const SAMPLE = 'The quick brown fox jumps over the lazy dog';
 const MOON = '<svg class="moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.2 10.1A5.6 5.6 0 0 1 5.9 2.8a5.6 5.6 0 1 0 7.3 7.3z" fill="currentColor"/></svg>';
 const SUN = '<svg class="sun" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="currentColor" stroke="none"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg>';

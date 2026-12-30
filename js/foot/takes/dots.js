@@ -44,7 +44,7 @@ export function makeDots(sets, colour) {
     // G the projection, sun {dec, lon}, rings [lon, lat, how far, strength], wave [front, gust], on [[country, amount] x 2],
     // open 0..1, layers [set, alpha, how far out of the coarse dots, radius, dimming of the rest]
     draw({ G, sun, rings, wave, on, open, layers }) {
-      const R = Math.PI / 180, v = new Float32Array(16); rings.slice(-3).forEach((r, i) => v.set(r, i * 4));
+      const v = new Float32Array(16); rings.slice(-3).forEach((r, i) => v.set(r, i * 4));
       gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform2f(u.S, w, h); gl.uniform2f(u.C, G.x, G.y); gl.uniform2f(u.W, G.wx, G.px); gl.uniform2f(u.Q, G.lat, G.down); gl.uniform2f(u.H, ...wave); gl.uniform3f(u.P, Math.sin(sun.dec), Math.cos(sun.dec), sun.lon); gl.uniform4fv(u.V, v); gl.uniform1f(u.D, d); gl.uniform1f(u.R, G.r); gl.uniform1f(u.Z, G.lon); gl.uniform1f(u.M, open);
       gl.uniform2f(u.I, on[0]?.[0] ?? -9, on[1]?.[0] ?? -9); gl.uniform2f(u.J, on[0]?.[1] ?? 0, on[1]?.[1] ?? 0);

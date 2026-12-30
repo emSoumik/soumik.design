@@ -45,7 +45,4 @@ export function sew(g: CanvasRenderingContext2D, c: Cell, ox: number, oy: number
   g.drawImage(tile('', v, half, px), x, y);
   g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
 }
-export function sewAll(g: CanvasRenderingContext2D, cells: Cell[], ox: number, oy: number, px: number, shade = .8) {
-  for (const c of cells) sew(g, c, ox, oy, px, false, shade);
-}
 export const ready = () => !!sheet;

@@ -125,8 +125,8 @@ const faces = here.startsWith('/blog/')
 <SiteFoot />
 {import.meta.env.DEV && (
   <script>
-    // local-only Agentation toolbar,same path as the home page, never ships
-    import('../../js/agentation-dev.js').catch((err) => console.warn('[dev]', err));
+    // local-only Agentation toolbar, as on the home page: its file isn't in git, and a glob finds nothing without it
+    for (const load of Object.values(import.meta.glob(['../../js/dev/agentation.js']))) load().catch((err) => console.warn('[dev]', err));
   </script>
 )}
 <i id="pt-end" hidden></i>

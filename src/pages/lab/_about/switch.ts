@@ -1,6 +1,6 @@
 // PROTOTYPE (about lab): the take switcher, in the dev dock. ‹ 2 · Stretch › and the ← → keys (not while typing or
 // while a control that uses arrows has focus). each take is its own page, so switching is a real navigation
-import { devDock } from '../../../../js/devdock.js';
+import { devDock } from '../../../../js/dev/devdock.js';
 import { TAKES } from './takes';
 
 const PILL = 'height:28px;min-width:28px;padding:0 10px;border:0;border-radius:8px;background:rgba(12,12,16,.88);color:#eee;font:12px/1 ui-monospace,monospace;cursor:pointer';

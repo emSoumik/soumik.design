@@ -1,8 +1,8 @@
-// tide h, "page": the projects come up as the next white page with their title set big on it, and the title settles
+// the tide: the projects come up as the next white page with their title set big on it, and the title settles
 // into the real heading as the page carries it up. nothing is held and nothing runs on its own clock: every part is a
-// css scroll-driven animation on the page's own scroll (kit.js stage), so it keeps pace with a finger, a fling or a
+// css scroll-driven animation on the page's own scroll (native.js stage), so it keeps pace with a finger, a fling or a
 // wheel exactly, off the main thread. js measures once a build (life() builds again on a new width) and writes keyframes.
-// - the big title is a poster (kit.js): a clone set at the big size and scaled down to land, never up, so it stays crisp.
+// - the big title is a poster (native.js): a clone set at the big size and scaled down to land, never up, so it stays crisp.
 //   it grows up from the real heading's foot into the room under the seam, rises out of masks as it comes up, rides
 //   the page big for a beat, then lands in two strokes (the first line shrinks into place while the second slides across
 //   on its own row, then both settle onto the one row) and hands over to the real heading at 0px.

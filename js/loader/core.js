@@ -38,7 +38,7 @@ document.head.appendChild(style);
 
 const files = D.files.map(f => ({ ...f, done: false, at: null }));
 let total = files.reduce((a, f) => a + f.bytes, 0);
-let arrived = false, liftDone = null, now = 0;
+let arrived = false, liftDone = null;
 const lift = new Promise(r => liftDone = r);
 
 const B = window.__boot = {
@@ -75,7 +75,7 @@ function measure(t) {
 }
 
 function step(t) {
-  const dt = Math.min(64, Math.max(0, t - last)); last = t; now = t;
+  const dt = Math.min(64, Math.max(0, t - last)); last = t;
   p = Math.max(p, measure(t));
   if (t > 20000) p = 1;                                  // never trap anyone behind a loader
   // v: what's shown. it never runs faster than the take's natural pace, never jumps, never goes back

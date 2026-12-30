@@ -27,7 +27,7 @@ const EXT = 'U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+
 const DISPLAY = 'U+0020-007E, U+00A0, U+00B7, U+2013-2014, U+2018-2019, U+201C-201D, U+2026, U+2190-2199, U+2318';
 const DISPLAY_LATIN = 'U+00C0-00FF, U+201A-201B';
 const at = (family: string, file: string, set: string, range: string, rest: string) => `@font-face { font-family: "${family}"; ${rest} font-display: swap; src: url(/assets/fonts/${file}-${set}.woff2) format("woff2"); unicode-range: ${range}; }`;
-const face = (family: string, file: string, rest: string, core = true) => [['latin-ext', EXT], ['latin', core ? LATIN : `${CORE}, ${LATIN}`], ...(core ? [['core', CORE]] : [])]
+const face = (family: string, file: string, rest: string) => [['latin-ext', EXT], ['latin', LATIN], ['core', CORE]]
   .map(([set, range]) => at(family, file, set, range, rest)).join('\n');
 
 const css = `
@@ -36,16 +36,12 @@ ${face('Allo', 'allo-oblique-400', 'font-style: italic; font-weight: 300 450;')}
 ${face('Allo', 'allo-oblique-500', 'font-style: italic; font-weight: 451 700;')}
 ${at('Allo Display', FILE.display, 'latin', DISPLAY_LATIN, 'font-style: normal; font-weight: 400 700;')}
 ${at('Allo Display', FILE.display, 'core', DISPLAY, 'font-style: normal; font-weight: 400 700;')}
-${face('Instrument Serif', 'instrument-serif-italic', 'font-style: italic; font-weight: 400;', false)}
-${face('Instrument Serif', 'instrument-serif', 'font-style: normal; font-weight: 400;', false)}
 ${face('Pixelify Sans', FILE.pixel, 'font-style: normal; font-weight: 500 600;')}
 /* stand-ins while a face loads: a font the device already has, scaled to the real one's average letter width, with
    its ascent and descent (measured from the font files, over this site's own copy) */
 @font-face { font-family: "Allo fallback"; font-style: normal; src: local("Arial"), local("Roboto"); size-adjust: 105.3%; ascent-override: 91.8%; descent-override: 22.9%; line-gap-override: 0%; }
 @font-face { font-family: "Allo fallback"; font-style: italic; src: local("Arial Italic"), local("Arial-ItalicMT"), local("Roboto Italic"); size-adjust: 105.3%; ascent-override: 91.8%; descent-override: 22.9%; line-gap-override: 0%; }
 @font-face { font-family: "Allo Display fallback"; font-style: normal; src: local("Arial"), local("Roboto"); size-adjust: 95.6%; ascent-override: 101.5%; descent-override: 24.6%; line-gap-override: 0%; }
-@font-face { font-family: "Instrument Serif fallback"; font-style: normal; src: local("Georgia"); size-adjust: 76.2%; ascent-override: 129.9%; descent-override: 40.7%; line-gap-override: 0%; }
-@font-face { font-family: "Instrument Serif fallback"; font-style: italic; src: local("Georgia Italic"), local("Georgia-Italic"); size-adjust: 78.5%; ascent-override: 126.1%; descent-override: 39.5%; line-gap-override: 0%; }
 @font-face { font-family: "Pixelify Sans fallback"; src: local("Menlo"), local("Courier New"), local("Droid Sans Mono"), local("Roboto Mono"); size-adjust: 90.2%; ascent-override: 102.3%; descent-override: 31.0%; line-gap-override: 0%; }
 
 /* the stacks every page builds on. text: UI, reading, labels. head: titles (Allo Display, then the text cut for any
@@ -53,7 +49,6 @@ ${face('Pixelify Sans', FILE.pixel, 'font-style: normal; font-weight: 500 600;')
 :root {
   --allo: "Allo", "Allo fallback", -apple-system, system-ui, sans-serif;
   --allo-head: "Allo Display", "Allo Display fallback", "Allo", "Allo fallback", -apple-system, system-ui, sans-serif;
-  --inst-serif: "Instrument Serif", "Instrument Serif fallback", Georgia, serif;
   --rond: 60;
 }
 `;

@@ -1,6 +1,6 @@
 // PROTOTYPE · what every night-wait take shares: timing on the expected curve, easings, the night's own geometry
 // (copied, never imported from js/night/: that would pull the night's shaders into the home bundle), and helpers
-// for pixel elements. a take is (st, k) => ({ pull(p), exit() }); see js/night-wait.js
+// for pixel elements. a take is (st, k) => ({ pull(p), exit() }); see js/night-wait/index.js
 
 // how long a cold night usually takes on a phone, ms. the scheduled wait runs on 1 - e^(-t/EXP) and never quite ends
 export const EXP = 1700;

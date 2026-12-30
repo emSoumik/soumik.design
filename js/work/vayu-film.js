@@ -1,5 +1,6 @@
 // inline film switch (App | Film 1:56), case-study player with chapters, and cinema expand overlay for #work-vayu.
 import { playerMarkup } from '../player/markup.js';
+import { scrollLock } from '../player/scroll-lock.js';
 import { net } from '../device.js';
 const A = '/assets/work/vayu/';
 const SRC = `${A}film-720.v2.mp4`;
@@ -19,7 +20,6 @@ const GLIDE = 'cubic-bezier(.22, 1, .36, 1)';
 const EASE = 'cubic-bezier(.23, 1, .32, 1)';
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const fine = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
 const el = (html) => {
   const t = document.createElement('template');
   t.innerHTML = html.trim();
@@ -510,28 +510,7 @@ function createFullscreen(v, shade, player, stageFilm, overlay) {
   let open = false;
   let anims = [];
   let saved = null;
-  let scrollLocked = false;
-  let savedOverflow = '';
-  let savedPadRight = '';
-
-  const lockScroll = () => {
-    if (scrollLocked) return;
-    scrollLocked = true;
-    const doc = document.documentElement;
-    const gap = Math.max(0, innerWidth - doc.clientWidth);
-    savedOverflow = doc.style.overflow;
-    savedPadRight = doc.style.paddingRight;
-    doc.style.overflow = 'hidden';
-    if (gap) doc.style.paddingRight = `${gap}px`;
-  };
-
-  const unlockScroll = () => {
-    if (!scrollLocked) return;
-    scrollLocked = false;
-    const doc = document.documentElement;
-    doc.style.overflow = savedOverflow;
-    doc.style.paddingRight = savedPadRight;
-  };
+  const page = scrollLock();
 
   const onKey = (e) => {
     if (e.key === 'Escape') {
@@ -552,7 +531,7 @@ function createFullscreen(v, shade, player, stageFilm, overlay) {
 
     sourceHost.style.opacity = '0';
     layer.hidden = false;
-    lockScroll();
+    page.lock();
     moveNode(fsPic, v, v);
     fsPic.append(shade);
     fsFrame.append(player.el);
@@ -622,7 +601,7 @@ function createFullscreen(v, shade, player, stageFilm, overlay) {
       player.attachHost(sourceHost);
       player.setFullscreen(false);
       layer.hidden = true;
-      unlockScroll();
+      page.unlock();
       anims.forEach((a) => a.cancel());
       anims = [];
       if (focusInside) player.full.focus({ preventScroll: true });
@@ -637,7 +616,7 @@ function createFullscreen(v, shade, player, stageFilm, overlay) {
       open = false;
       document.removeEventListener('keydown', onKey);
       anims.forEach((a) => a.cancel());
-      unlockScroll();
+      page.unlock();
       layer.remove();
     },
   };

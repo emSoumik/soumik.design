@@ -7,7 +7,7 @@
   .pd { position: absolute; inset: auto 0 0; pointer-events: none; } .win { position: relative; overflow: hidden; } .win :global(iframe) { background: none !important; pointer-events: auto; }
 </style>
 <script>
-  import { liveDock } from '../../_prototype-whyclub/dock';
+  import { liveDock } from '../opening/dock';
   document.querySelectorAll<HTMLElement>('.pd').forEach((pd) => {
     const host = pd.querySelector<HTMLElement>('.win')!, home = pd.parentElement!.querySelector<HTMLElement>('.hm')!;
     // the photos hold still while the menu is open over them

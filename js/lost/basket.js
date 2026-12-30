@@ -2,7 +2,7 @@
 // hoop the piece and it's kept in this browser. the needle, its thread and the pointer stay in sampler.js, which
 // feeds this: begin(p) when the needle's tip arrives where you pressed, trace(p) as it moves, end() when you let go
 import { css } from '../content.js';
-import { build, draw, drawBack, endOf, bounds, hoop, flowerPattern, drawPattern, PETALS } from './thread.js';
+import { build, draw, endOf, bounds, hoop, flowerPattern, drawPattern, PETALS } from './thread.js';
 import { loop } from './pix.js';
 
 const KEY = 'soumik.basket.v1';
@@ -210,7 +210,7 @@ export default function studio({ feel, touch, reduced, layer, before, center, qu
   }
 
   // ---- what's being sewn right now
-  let cur = null, curMarks = [], began = 0, start = null, moved = 0, multi = false, reveal = null, ghost = null, shift = false;
+  let cur = null, curMarks = [], began = 0, start = null, multi = false, reveal = null, ghost = null, shift = false;
   function paint() {
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, cloth.width, cloth.height);
@@ -270,7 +270,7 @@ export default function studio({ feel, touch, reduced, layer, before, center, qu
     if (!on || multi || dialog.open) return;
     pickOff();
     if (sticky) { sticky = false; hint.classList.remove('on'); }
-    start = toCloth(p); moved = 0; began = performance.now();
+    start = toCloth(p); began = performance.now();
     cur = { k: tool, c: SKEINS[skein][0], p: [start.x, start.y], s: Math.floor(Math.random() * 2147483646) + 1 };
     if (tool === 'daisy') {
       // a single petal points away from a daisy just beside it, so you can build a flower petal by petal
@@ -289,7 +289,6 @@ export default function studio({ feel, touch, reduced, layer, before, center, qu
     if (!cur) return;
     const q = toCloth(p), lx = cur.p[cur.p.length - 2], ly = cur.p[cur.p.length - 1], d = Math.hypot(q.x - lx, q.y - ly);
     if (d < 1.2 && !shiftLine()) return;
-    moved += d;
     if (cur.k === 'daisy' && !cur.vine) {
       if (Math.hypot(q.x - start.x, q.y - start.y) < 7) return;
       if (cur.n > 1) return; // a flower that's growing stays put

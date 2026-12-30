@@ -1,5 +1,5 @@
 // the socials in the top bar (index.astro .so and #so-btn). wide screens: the window (window.js) over the row of icons,
-// which is picked and stays. phones: the four sit bunched in one pill, which opens the finder (old/finder.js): a deck of
+// which is picked and stays. phones: the four sit bunched in one pill, which opens the finder (finder.js): a deck of
 // the profiles with the icons in a column beside it.
 // the links themselves are plain html in fixed slots. each mount(ctx) returns { open, close, toggle, destroy }
 import { SOCIALS } from '../content.js';
@@ -34,8 +34,9 @@ export async function mountSocial({ feel, reduced, touch }) {
     if (winMounted) { forward(el, kind); return winP; }
     if (!winP) {
       winP = import('./window.js').then((m) => {
-        winMounted = true;
-        const inst = m.mount({ ...ctx, phoneTake: 'finder' });
+        // the window follows the row itself from here. left on, these would answer the hover forward() sends it, for ever
+        winMounted = true; desktopAc?.abort();
+        const inst = m.mount(ctx);
         if (pendingHover) { forward(pendingHover.el, pendingHover.kind); pendingHover = null; }
         return inst;
       }).catch((e) => { winP = null; console.warn('social window unavailable', e); });
@@ -44,7 +45,7 @@ export async function mountSocial({ feel, reduced, touch }) {
   };
 
   const loadFinder = () => {
-    finderP ||= import('./old/finder.js').then((m) => {
+    finderP ||= import('./finder.js').then((m) => {
       finderTake = m.mount(ctx);
       return finderTake;
     }).catch((e) => { finderP = null; console.warn('social finder unavailable', e); });

@@ -1,7 +1,7 @@
 // what makes a piece run, on the board and on its write-up: a shader on a fresh canvas, a film, or the real dock
 import { createReel } from '../../../js/work/reel.js';
 import { net } from '../../../js/device.js';
-import { liveDock } from '../../pages/projects/_prototype-whyclub/dock';
+import { liveDock } from '../../pages/projects/_whyclub/opening/dock';
 
 export const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 export const all = <T extends HTMLElement = HTMLElement>(s: string, el: ParentNode = document) => [...el.querySelectorAll<T>(s)];

@@ -3,6 +3,9 @@
 //
 // createTrain({ ac, dry, wet, noise, hz, level }) -> { tick(tr, W) -> e, level(v), off(s), reset(s), active, held }
 
+import { clamp } from './core.js';
+import { rnd, hold } from './kit.js';
+
 export const TAKES = { crossing: { label: 'crossing' } };
 export const TAKE = 'crossing';
 
@@ -18,14 +21,6 @@ const MODES = [
   [2, .36, .32, 0, .0014],
   [2.76, .22, .16, 0, .0018],
 ];
-
-const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const rnd = (a, b) => a + Math.random() * (b - a);
-
-function hold(p, t) {
-  if (p.cancelAndHoldAtTime) { p.cancelAndHoldAtTime(t); return; }
-  const v = p.value; p.cancelScheduledValues(t); p.setValueAtTime(v, t);
-}
 
 function eventEnvelope(events, now) {
   let e = 0;

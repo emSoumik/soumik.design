@@ -1,5 +1,5 @@
 // who came, under the footer's world: a sentence the visitors write themselves, never a plain status line
-import { useCss, plural } from '../counter/shared.js';
+import { useCss } from '../counter/shared.js';
 import { country, fmt, people } from './world.js';
 
 const CSS = `

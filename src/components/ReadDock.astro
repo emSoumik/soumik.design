@@ -40,7 +40,7 @@ const LINKS: [string, string, string][] = [['projects', '/projects/', '/projects
     .rdock { background: rgba(255, 255, 255, .86); -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4); }
   }
   @media (hover: none) { .rdock { background: #fff; } }
-  /* one highlight for the whole dock (js/dock.js): it slides to the stop under the pointer or the focus */
+  /* one highlight for the whole dock (js/dock/highlight.js): it slides to the stop under the pointer or the focus */
   .rdock .dk-hl { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: rgba(31, 29, 27, .065); opacity: 0; clip-path: inset(50% round 99px);
     transition: clip-path .24s var(--ease), opacity .16s var(--ease), background-color .16s var(--ease); }
   .rdock .dk-hl.on { opacity: 1; }
@@ -136,7 +136,7 @@ const LINKS: [string, string, string][] = [['projects', '/projects/', '/projects
 </style>
 
 <script>
-  import { dockGlide } from '../../js/dock.js';
+  import { dockGlide } from '../../js/dock/highlight.js';
   import { rise } from '../../js/dock/rise.js';
   const dock = document.querySelector('.rdock');
   if (dock) { dockGlide(dock, '.rd-back, .rd-seg', '.rd-me'); rise(dock); }

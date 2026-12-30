@@ -1,8 +1,8 @@
 // what the phone's take stands on: a veil over the page, the pill folding into its own cross right where it was pressed,
 // and a pull down to put it all away. nothing here draws a panel; each take brings only its own pieces.
 // a take gives measure(pillRect) and draw(u), u going 0 to 1 as it opens, and .st-w on anything that simply fades in
-import { h, addStyle, nests, EASE } from './kit.js';
-import { overlay, motion, lerp, clamp, bindCopy, SHARED } from './phone.js';
+import { h, addStyle, nests, lerp, clamp, EASE } from './kit.js';
+import { overlay, motion, bindCopy, SHARED } from './phone.js';
 
 const CSS = `
 .st .ph-scrim { background: var(--veil, rgba(255,255,255,.92)); } :root[data-theme="dark"] .st .ph-scrim { background: var(--veil-n, rgba(0,0,0,.86)); }

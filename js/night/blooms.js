@@ -253,7 +253,7 @@ export function createBlooms(X) {
     }
     p.vis = sstep((X.EVE || 8.4) - .1, (X.EVE || 8.4) + .5, X.s) * gone * (red ? EASE.out(clamp((t - f.born) / .8)) : 1);
     if (p.vis <= 0) return f._pr = null;
-    const T = tile(f.fam), asp = T?.aspect || 1.2, base = F.base, heart = F.mid || [.5, .48];
+    const T = tile(f.fam), asp = T?.aspect || 1.2, heart = F.mid || [.5, .48];
     p.a = a; p.leaving = leaving; p.T = T;
     const o0 = red ? 1 : clamp((a - BUD) / (OPEN - BUD)), op = 1 - (1 - o0) ** 2.6;
     p.open = op;

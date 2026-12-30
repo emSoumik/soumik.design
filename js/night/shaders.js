@@ -65,40 +65,6 @@ void main() {
   gl_Position = vec4(p.x / u_view.x * 2. - 1., 1. - p.y / u_view.y * 2., 0., 1.);
 }`;
 
-// ---- a moodboard photograph shot on black: coloured toward the bud it came from (keeping its own light and shade),
-// softened through its mips, its stem let go at the bottom. reveal grows it from the foot: only the part below the
-// front shows, and the front itself burns in the flower's tint where the picture has light
-export const SPRITE_FS = `#version 300 es
-${COMMON}
-in vec2 v_uv; out vec4 o;
-uniform sampler2D u_tex; uniform float u_amt, u_gain, u_lod, u_fade, u_reveal, u_edge, u_cut, u_hold, u_hot, u_core, u_hr, u_aspect;
-uniform vec3 u_tint, u_edgeCol; uniform vec2 u_heart;
-void main() {
-  vec3 c = toLin(texture(u_tex, v_uv, u_lod).rgb);
-  float y = dot(c, vec3(.2126, .7152, .0722));
-  c = mix(c, y * u_tint, u_amt);
-  c *= smoothstep(0., u_fade, 1. - v_uv.y);
-  // cut: the picture's own stem below the bloom let go (a stem of light stands in for it)
-  float cut = u_cut > 0. ? smoothstep(u_cut, u_cut + .09, 1. - v_uv.y) : 1.;
-  c *= cut;
-  // the light lives in the heart and the palest edges, not all over: deep colour (a blue petal's channel at full)
-  // is eased down under hold so the bloom passes it by and its veins and shading stay, white and pale light
-  // keeps its strength
-  float mx = max(c.r, max(c.g, c.b)), pale = smoothstep(.35, .8, y / max(mx, 1e-4));
-  if (u_hold > 0.) {
-    float k0 = u_hold * .6, r = u_hold - k0, held = mx > k0 ? k0 + r * (1. - exp(-(mx - k0) / r)) : mx;
-    c *= mix(held / max(mx, 1e-4), 1., pale);
-  }
-  // hot: a highlight curve that lifts only the brightest of the picture; core: a soft lift round its heart, where
-  // there's light to lift
-  vec2 dh = (v_uv - u_heart) * vec2(u_aspect, 1.);
-  c *= 1. + u_hot * smoothstep(.25, .95, y) + u_core * exp(-dot(dh, dh) / max(u_hr * u_hr, 1e-5)) * smoothstep(.01, .2, y);
-  float th = 1. - u_reveal, m = smoothstep(th - .035, th + .005, v_uv.y);
-  float soft = toLin(texture(u_tex, v_uv, 3.5).rgb).g;
-  float front = exp(-sq((v_uv.y - th) / .03)) * u_edge * step(.001, u_reveal) * step(u_reveal, .999) * cut;
-  o = vec4((c * m + u_edgeCol * front * (y * 3. + soft * 2.)) * u_gain, 1.);
-}`;
-
 // a soft light: a tight core and a wide halo
 export const GLOW_FS = `#version 300 es
 ${COMMON}

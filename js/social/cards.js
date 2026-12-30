@@ -4,14 +4,13 @@
 import { EASE, attrs } from './kit.js';
 import { mailOver } from './mail.js';
 
-export const PROFILE = {
+const PROFILE = {
   LinkedIn: { head: 'Design engineer', place: 'Bengaluru, India' },
   Instagram: { bio: 'blr · digital logbook', followers: '591', following: '1,748' },
   X: { bio: 'Design eng', place: 'blr', followers: '335', following: '1,321' },
 };
 // each card's own height at full width; the takes that need one height for all stretch them
 export const TALL = { LinkedIn: 282, GitHub: 226, Instagram: 330, X: 296 };
-export const TINT = { LinkedIn: '#0a66c2', GitHub: '#1f2328', Instagram: '#e1306c', X: '#0f1419' };
 
 export const CSS = `
 .sc { --bg: #fff; --fg: #1f1d1b; --dim: rgba(31,29,27,.66); --cell: #eceeec; --ring: rgba(31,29,27,.12); --hair: rgba(31,29,27,.14); --w: 340px;
@@ -53,22 +52,27 @@ export const CSS = `
 `;
 
 const A = '/assets/social/';
-export const pic = (n, w, cls = '', hh = w) => `<picture><source srcset="${A}${n}.avif" type="image/avif"><img${cls ? ` class="${cls}"` : ''} src="${A}${n}.webp" alt="" width="${w}" height="${hh}" loading="lazy" decoding="async" draggable="false"></picture>`;
-export const PIN = '<svg viewBox="0 0 24 24"><path d="M12 21c4.5-4.4 7-7.8 7-11a7 7 0 1 0-14 0c0 3.2 2.5 6.6 7 11z"/><path d="M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg>';
-export const LINK = '<svg viewBox="0 0 24 24"><path d="M9.5 14.5l5-5"/><path d="M11 6.5l1-1a4.6 4.6 0 0 1 6.5 6.5l-1 1"/><path d="M13 17.5l-1 1a4.6 4.6 0 0 1-6.5-6.5l1-1"/></svg>';
-export const TICK = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 1.5l2.7 2 3.3-.2 1 3.2 2.7 2-1.1 3.2 1.1 3.2-2.7 2-1 3.2-3.3-.2-2.7 2-2.7-2-3.3.2-1-3.2-2.7-2 1.1-3.2L2.3 8.5l2.7-2 1-3.2 3.3.2z"/><path d="M8.2 11.9l2.7 2.7 5-5.3" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const pic = (n, w, cls = '', hh = w) => `<picture><source srcset="${A}${n}.avif" type="image/avif"><img${cls ? ` class="${cls}"` : ''} src="${A}${n}.webp" alt="" width="${w}" height="${hh}" loading="lazy" decoding="async" draggable="false"></picture>`;
+const PIN = '<svg viewBox="0 0 24 24"><path d="M12 21c4.5-4.4 7-7.8 7-11a7 7 0 1 0-14 0c0 3.2 2.5 6.6 7 11z"/><path d="M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg>';
+const LINK = '<svg viewBox="0 0 24 24"><path d="M9.5 14.5l5-5"/><path d="M11 6.5l1-1a4.6 4.6 0 0 1 6.5 6.5l-1 1"/><path d="M13 17.5l-1 1a4.6 4.6 0 0 1-6.5-6.5l1-1"/></svg>';
+const TICK = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 1.5l2.7 2 3.3-.2 1 3.2 2.7 2-1.1 3.2 1.1 3.2-2.7 2-1 3.2-3.3-.2-2.7 2-2.7-2-3.3.2-1-3.2-2.7-2 1.1-3.2L2.3 8.5l2.7-2 1-3.2 3.3.2z"/><path d="M8.2 11.9l2.7 2.7 5-5.3" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 const TULIPS = ['...............', '.3.3.......4.4.', '.333..2.2..444.', '..3...222...4..', '..1....2....1..', '.11...11....11.', '..1....1....1..'];
 const LEAF = { 1: '#9be9a8', 2: '#40c463', 3: '#30a14e', 4: '#216e39' };
 const L = PROFILE.LinkedIn, I = PROFILE.Instagram, T = PROFILE.X;
 const BODY = {
-  LinkedIn: (s, icon) => `<div class="sc-b">${pic('banner-in', 720, '', 234)}</div>${pic('me', 88, 'sc-me sc-pop')}<div class="sc-in"><p class="sc-n">Soumik Halder</p><p>${L.head}</p><p class="sc-d">${L.place} · <span class="sc-lk">soumik.design</span></p><div class="sc-r"><span class="sc-go">Connect</span><button type="button" class="sc-go em-b" tabindex="-1">Email</button>${mailOver(icon, ' tabindex="-1"')}</div></div>`,
+  LinkedIn: (s, icon, write) => `<div class="sc-b">${pic('banner-in', 720, '', 234)}</div>${pic('me', 88, 'sc-me sc-pop')}<div class="sc-in"><p class="sc-n">Soumik Halder</p><p>${L.head}</p><p class="sc-d">${L.place} · <span class="sc-lk">soumik.design</span></p><div class="sc-r"><span class="sc-go">Connect</span>${write ? `<button type="button" class="sc-go em-b" tabindex="-1">Email</button>${mailOver(icon, ' tabindex="-1"')}` : '<span class="sc-go">Message</span>'}</div></div>`,
   GitHub: (s, icon) => `<div class="sc-g">${TULIPS.map((r, y) => [...r].map((c, x) => `<i>${LEAF[c] ? `<b data-d="${x * 14 + (6 - y) * 42}" style="--g:${LEAF[c]}"></b>` : ''}</i>`).join('')).join('')}</div><div class="sc-t"><span><b>Soumik Halder</b><span class="sc-d">${s.handle}</span></span>${icon('out')}</div>`,
   Instagram: (s) => `<div class="sc-top"><span class="sc-ring"><svg viewBox="0 0 78 78"><circle cx="39" cy="39" r="37" pathLength="1"/></svg>${pic('me', 66, 'sc-me')}</span><div><p class="sc-h">${s.handle}</p><div class="sc-c"><span><b>${I.followers}</b>followers</span><span><b>${I.following}</b>following</span></div></div></div><p class="sc-bio">${I.bio}<br><span class="sc-lk">soumik.design</span></p><span class="sc-go">Follow</span><div class="sc-ph">${[1, 2, 3].map((n) => pic(`post-${n}`, 130)).join('')}</div>`,
   X: (s) => `<div class="sc-b">${pic('banner-x', 720, '', 240)}</div><div class="sc-top">${pic('me', 78, 'sc-me sc-pop')}<span class="sc-go">Follow</span></div><div class="sc-in"><p class="sc-n">Soumik ${TICK}</p><p class="sc-d">@${s.handle}</p><p>${T.bio}</p><div class="sc-r sc-d"><span>${PIN}${T.place}</span><span>${LINK}<span class="sc-lk">soumik.design</span></span></div><div class="sc-r sc-d"><span><b>${T.following}</b> Following</span><span><b>${T.followers}</b> Followers</span></div></div>`,
 };
 const CLS = { LinkedIn: 'li', GitHub: 'gh', Instagram: 'ig', X: 'x' };
-export const card = (s, icon, { still, head = '' } = {}) => `<a class="sc ${CLS[s.label]}" data-k="${s.label}" draggable="false" ${attrs(s)}${still ? ' tabindex="-1" aria-hidden="true"' : ''}>${head}${BODY[s.label](s, icon)}<i class="sc-ring-in"></i></a>`;
+// still: only to look at, out of the tab order. write: linkedin's second button is the email (mail.js), not a message. eager:
+// its pictures come with it instead of waiting to be on screen
+export const card = (s, icon, { still, write = true, eager } = {}) => {
+  const html = `<a class="sc ${CLS[s.label]}" data-k="${s.label}" draggable="false" ${attrs(s)}${still ? ' tabindex="-1" aria-hidden="true"' : ''}>${BODY[s.label](s, icon, write)}<i class="sc-ring-in"></i></a>`;
+  return eager ? html.replaceAll(' loading="lazy"', '') : html;
+};
 
 // a card's own small moment as it arrives
 export function play(c, wait = 0) {

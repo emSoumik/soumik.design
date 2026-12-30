@@ -3,7 +3,7 @@ import { css } from './content.js';
 import { createGarden as pixelGarden } from './garden/pixels.js';
 import { feel } from './feel.js';
 import { mountTide } from './tide/index.js';
-import { dockGlide } from './dock.js';
+import { dockGlide } from './dock/highlight.js';
 import { mountDock } from './dock/index.js';
 import { getDeviceProfile, onNetworkChange, net } from './device.js';
 import { ahead, warmImage } from './ahead.js';
@@ -277,8 +277,8 @@ if (early.length) {
 
 // ---- projects: one scroll below; mounted when it gets close
 const work = document.getElementById('projects');
-// the tide (js/tide/, PROTOTYPE): how the projects come in from the garden: h ships, d and e to compare (and the sheet, js/sheet.js, when
-// it's there). a take may own the "projects" press (to()); otherwise it's a plain smooth scroll and the take runs off it
+// the tide (js/tide/): how the projects come in from the garden. it owns the "projects" press (to()) once it's ready;
+// until then it's a plain smooth scroll and the tide runs off it
 const tide = mountTide({ work, reduced, ready: () => mountWork() });
 const toWork = () => tide.to() || work.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
 // the dock's projects is a real link to /projects/ (so search finds the page): a plain press scrolls, a new-tab click still goes there
@@ -372,12 +372,12 @@ const whenStill = (f, ok = () => true) => {
 const moon = document.getElementById('night'), ntWait = document.getElementById('nt-wait');
 const rays = moon ? [...moon.querySelectorAll('.ry')] : [];
 let nightChunk = null, night = null, building = null, ntLoadedT = 0, ntRaysT = 0, ntP = 0, ntCreep = 0;
-// night-wait.js loads lazily only when the user interacts with #night
+// night-wait/ loads lazily only when the user interacts with #night
 let nWait = null, nWaitP = null;
 const rmWait = reduced || !!(import.meta.env.DEV && new URLSearchParams(location.search).get('rm'));
 const loadNightWait = () => {
   if (!moon || ink) return Promise.resolve(null);
-  return nWaitP ||= import('./night-wait.js').then(({ nightWait }) => {
+  return nWaitP ||= import('./night-wait/index.js').then(({ nightWait }) => {
     nWait = nightWait({ hero, canvas, unit: () => garden.unit?.(), button: moon, reduced: rmWait });
     return nWait;
   }).catch(e => { nWaitP = null; console.warn('night-wait unavailable', e); return null; });
@@ -561,6 +561,6 @@ mountDock(nav);
 // dev only, never on the live site: the Agentation annotation toolbar when its untracked file is there. glob finds
 // nothing for a missing file, so the build never breaks over it
 if (import.meta.env.DEV) {
-  const local = import.meta.glob(['./agentation-dev.js']);
+  const local = import.meta.glob(['./dev/agentation.js']);
   for (const load of Object.values(local)) load().catch(err => console.warn('[dev]', err));
 }

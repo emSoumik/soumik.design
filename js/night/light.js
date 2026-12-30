@@ -6,21 +6,6 @@
 import { createGL } from './gl.js';
 import * as SH from './shaders.js';
 import { quality } from './quality.js';
-import { OPT } from './options.js';
-
-// the moodboard, cut out on black (public/assets/night), as webp sized to the largest they're drawn at dpr 2 (the full-size
-// pngs are in lum/png). a: where the bloom's heart sits in the picture; fade: how much of the bottom the stem lets go
-// over. aspect and avg (each one's average light, linear, for the haze behind it) were measured off the pngs, so a
-// flower can grow its stem and bud before its picture arrives
-export const IMGS = import.meta.env?.DEV ? {
-  'lily-glow': { a: [.52, .5], fade: .14, aspect: .9632, avg: [.94, .682, 1] },
-  'lily-prism': { a: [.5, .44], fade: .1, aspect: 1.0435, avg: [1, .875, .619] },
-  'lily-xray': { a: [.5, .5], fade: .06, aspect: 1.2093, avg: [.601, .778, 1] },
-  'flower-blue': { a: [.5, .17], fade: .08, aspect: .4892, avg: [.136, .516, 1] },
-  'flower-cobalt': { a: [.5, .11], fade: .1, aspect: .4138, avg: [.004, .282, 1] },
-  'lilies-blue': { a: [.5, .38], fade: .08, aspect: .675, avg: [.081, .467, 1] },
-} : {};
-const ORDER = import.meta.env?.DEV ? ['lilies-blue', 'flower-blue', 'flower-cobalt', 'lily-xray', 'lily-glow', 'lily-prism'] : [];
 
 // the blooms (blooms.js), cut out with see-through edges. the first ones of the night come first
 export const BLOOMS = ['bloom-lotus', 'bloom-peony', 'bloom-iris', 'bloom-lily-glow', 'bloom-bud', 'bloom-cup', 'bloom-lily-xray', 'bloom-flower-blue', 'bloom-lily-prism', 'bloom-flower-cobalt', 'bloom-lilies-blue'];
@@ -42,7 +27,6 @@ export function createLight(N) {
     return P;
   };
   const PR = { glow: prog(SH.GLOW_FS), star: prog(SH.STAR_FS), stem: prog(SH.STEM_FS), out: G.program(G.FS_VS, SH.OUT_FS, { ways: [['canvas', 0]] }) };
-  let spriteP = null;
   const ID = new Float32Array([1, 0, 0, 1]);
   // the guests and the falling stars: compiled lazily so they never compete with SKY_FS during startup. on first use,
   // or ahead of it through warm()
@@ -97,9 +81,8 @@ export function createLight(N) {
   // ---- the photographs: fetched only when the night starts (a day visit never spends data on them), and
   // uploaded with mips. until one arrives its flowers grow without a bloom; a missing one just never blooms
   const IM = {};
-  for (const n in IMGS) IM[n] = { tex: null, at: 0, ...IMGS[n] };
   for (const n of BLOOMS) IM[n] = { tex: null, at: 0 };
-  const loading = {};
+  let loading = null;
   // where a picture is solid, on a coarse grid: a tap has to land on a petal, not on the empty corner beside it
   const solid = im => {
     const c = document.createElement('canvas'); c.width = c.height = SOLID;
@@ -110,16 +93,15 @@ export function createLight(N) {
   const fetchOne = n => new Promise(res => {
     const im = new Image();
     im.decoding = 'async';
-    im.onload = () => im.decode().catch(() => {}).then(() => { IM[n].tex = G.texture(im); if (BLOOMS.includes(n)) IM[n].solid = solid(im); IM[n].w = im.naturalWidth; IM[n].h = im.naturalHeight; IM[n].at = performance.now(); res(); });
+    im.onload = () => im.decode().catch(() => {}).then(() => { IM[n].tex = G.texture(im); IM[n].solid = solid(im); IM[n].w = im.naturalWidth; IM[n].h = im.naturalHeight; IM[n].at = performance.now(); res(); });
     // a phone or a 1x screen never draws a bloom wider than the -s files, so it fetches those (avif, then webp)
-    const small = BLOOMS.includes(n) && (boxSize().w <= 640 || devicePixelRatio <= 1);
+    const small = boxSize().w <= 640 || devicePixelRatio <= 1;
     const urls = (small ? ['-s.avif', '-s.webp', '.webp'] : ['.webp']).map(e => `/assets/night/${n}${e}`);
     im.fetchPriority = 'low';
     im.onerror = () => { if (urls.length) im.src = urls.shift(); else { console.warn('[night] missing', n); res(); } };
     im.src = urls.shift();
   });
-  const load = () => loading[OPT.flowers] ||= (() => {
-    if (import.meta.env?.DEV && OPT.flowers === 'light') return Promise.all(ORDER.map(fetchOne));
+  const load = () => loading ||= (() => {
     const first = Promise.all(BLOOMS.slice(0, 4).map(fetchOne));
     first.then(() => setTimeout(() => {
       const rest = () => BLOOMS.slice(4).forEach(fetchOne);
@@ -199,21 +181,6 @@ export function createLight(N) {
     // the same for a program of one's own that only adds light
     light(fn) { open(); fn(place); },
 
-    // a photograph h px tall with its anchor (default: the bloom's heart) at x, y
-    // hold: deep colour eased under this (0: off); hot: the brightest parts lifted; core: a lift round the picture's
-    // heart (im.a), hr its radius in picture heights
-    sprite(name, x, y, w, h, { rot = 0, flip = 1, gain = 1, lod = 0, amt = 0, tint = [1, 1, 1], a, reveal = 1, edge = 0, edgeCol = [1, 1, 1], cut = 0, hold = 0, hot = 0, core = 0, hr = .15 } = {}) {
-      if (!import.meta.env?.DEV) return;
-      const im = IM[name]; if (!im?.tex || gain <= .001 || reveal <= 0) return;
-      spriteP ||= prog(SH.SPRITE_FS);
-      gain *= Math.min(1, (performance.now() - im.at) / 400);
-      const [ax, ay] = a || im.a;
-      place(spriteP.use(), x, y, aff(rot, w * flip, h), [-ax, -ay, 1 - ax, 1 - ay]);
-      spriteP.tex('u_tex', 0, im.tex).f('u_amt', amt).f('u_tint', ...tint).f('u_gain', gain).f('u_lod', lod).f('u_fade', im.fade)
-        .f('u_reveal', reveal).f('u_edge', edge).f('u_edgeCol', ...edgeCol).f('u_cut', cut)
-        .f('u_hold', hold).f('u_hot', hot).f('u_core', core).f('u_hr', hr).f('u_aspect', im.aspect).f('u_heart', ...im.a);
-      G.quad();
-    },
     glow(x, y, r, col, { core = 0, halo = 1, k = 1, sx = 1, rot = 0 } = {}) {
       if (k <= .001 || r <= 0) return;
       place(PR.glow.use(), x, y, aff(rot, r * sx, r), U).f('u_col', ...col).f('u_core', core).f('u_halo', halo).f('u_k', k);

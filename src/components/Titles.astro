@@ -28,20 +28,18 @@ const css = minCss(`
     .index-head h1 {
       font: var(--t-w1) var(--t-hi)/var(--t-lh1) var(--t-face) !important; letter-spacing: var(--t-ls1) !important; margin-top: 14px !important; text-align: left; text-wrap: balance; overflow-wrap: break-word;
     }
-    :is(.article-head h1, .bp-title, .vy h1, .pj h1, .wk-hi) {
+    :is(.article-head h1, .bp-title, .wk-hi) {
       font: var(--t-w1) var(--t-ha)/var(--t-lh1) var(--t-face) !important; letter-spacing: var(--t-ls1) !important; text-align: left; text-wrap: balance; overflow-wrap: break-word;
     }
     .bp-title { max-width: none !important; }
-    .vy h1 [lang="hi"] { font-size: .84em !important; letter-spacing: 0 !important; }
-    :is(.prose h2, .blog .prose h2, .vy .vy-sec h2, .pj h2, .wk-h2, .wk-title) {
+    :is(.prose h2, .blog .prose h2, .wk-h2, .wk-title) {
       font: var(--t-w2) var(--t-h2)/var(--t-lh2) var(--t-face) !important; letter-spacing: var(--t-ls2) !important; text-wrap: balance; overflow-wrap: break-word;
     }
     .wk-title { line-height: var(--t-lh1) !important; }
     @media (max-width: 640px) { .wk-open > :is(h1.wk-h2, h2.wk-h2) { font-size: min(var(--t-h2), calc((100vw - 32px) / 13.4)) !important; } }
     :is(.card h2, .post h2) { font: var(--t-w2) var(--t-h3)/var(--t-lh2) var(--t-face) !important; letter-spacing: var(--t-ls2) !important; overflow-wrap: break-word; }
     .ab-top h2 { font: var(--t-w2) var(--t-ab)/1.05 var(--t-face) !important; letter-spacing: var(--t-ls2) !important; }
-    :is(.prose h3, .pj h3) { font: var(--t-w2) var(--t-sub)/1.2 var(--t-face) !important; letter-spacing: var(--t-ls2) !important; }
-    .wk-hi-dev, .vy h1 [lang="hi"] { font-family: "Tiro Devanagari Hindi", "Kohinoor Devanagari", serif !important; font-weight: 400 !important; }
+    .prose h3 { font: var(--t-w2) var(--t-sub)/1.2 var(--t-face) !important; letter-spacing: var(--t-ls2) !important; }
     :is(.wk-hi, .bp-title, .prose h2, .ab-top h2) :is(em, i) {
       font-style: var(--t-em-style) !important; font-family: var(--t-em-face) !important; font-size: var(--t-em-size) !important; font-weight: var(--t-em-w) !important; letter-spacing: -.01em !important;
     }
@@ -49,7 +47,7 @@ const css = minCss(`
       font: var(--t-eb-w) var(--t-eb-size)/1 var(--t-eb-face) !important; letter-spacing: var(--t-eb-ls) !important; text-transform: var(--t-eb-t) !important;
     }
     :is(.bp-meta, .blog .px, .bp-end h2, .bp-near span, .bp-refs li > span) { font-family: var(--t-meta) !important; font-variant-numeric: tabular-nums; }
-    :is(.vy h1, .vy .vy-sec h2, .pj h1, .pj h2, .pj h3, .article-head h1, .prose h2, .prose h3) { font-variation-settings: "ROND" 35 !important; }
+    :is(.article-head h1, .prose h2, .prose h3) { font-variation-settings: "ROND" 35 !important; }
     :is(.bp-title, .blog .prose h2, .blog .prose h3, .card h2, .post h2) { font-variation-settings: "ROND" 70 !important; }
     :is(.wk-hi, .wk-h2, .wk-title, .ab-top h2) { font-variation-settings: "ROND" 100 !important; }
     .blog .prose h3 { font-family: var(--t-kick) !important; }
