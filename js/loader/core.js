@@ -9,7 +9,9 @@ const slowNet = !!conn && (conn.saveData === true || /^(slow-2g|2g|3g)$/.test(co
 const mobile = innerWidth <= 640 || matchMedia('(pointer: coarse)').matches;
 const mem = navigator.deviceMemory || 8, cpu = navigator.hardwareConcurrency || 8;
 const lowEnd = mobile && (mem <= 2 || (/Android/i.test(navigator.userAgent || '') && mem <= 4 && cpu <= 4));
-const lean = slowNet || lowEnd;
+// whoever has already waited this long for the first byte gets the short version too, whatever their phone says
+const late = performance.now() > 1200;
+const lean = slowNet || lowEnd || late;
 const MIN_MS = lean ? 280 : 650;
 const OUTRO_MS = lean ? 520 : 700;
 const LIFT = lean ? 160 : 240;
@@ -24,6 +26,9 @@ html.booted .mark.in{animation:none!important;opacity:1!important;translate:-50%
 html.booted .load .wm-l path,html.booted .load .wm-f rect{animation:none!important}
 html.booted .wait{display:none!important}
 html.boot-hold .cw{opacity:0}
+/* the sheet's own fade is what brings the hint in. a second one from nothing would only hide it for longer */
+html.boot-hold .hint{visibility:hidden}
+html.booted .hint.in{animation:none!important;opacity:1!important}
 html.booted:not(.boot-hold) .cw{animation:boot-cw .7s cubic-bezier(.23,1,.32,1) .12s both}
 @keyframes boot-cw{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
 #boot{position:fixed;inset:0;z-index:1000;overflow:hidden;background:#fff;color:#1f1d1b;touch-action:none;cursor:default;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -64,6 +69,9 @@ function groups() {
 
 // real progress: bytes that have landed, plus a creep toward the next file while it's in the air, so it never sits dead
 function measure(t) {
+  // the page under the sheet is real html: once it's all here and its lettering is too, it's worth more than the wait for
+  // its scripts. the garden plants itself when they land, and a tap before that is kept (index.astro)
+  if (!arrived && document.readyState !== 'loading' && files.some(f => f.done && f.m === 'pixelify')) arrived = true;
   if (arrived) for (const f of files) if (!f.done) { f.done = true; f.at = t; }
   const got = files.reduce((a, f) => a + (f.done ? f.bytes : 0), 0);
   if (got > seenDone) { seenDone = got; lastGain = t; rate = got / Math.max(t, 300); }

@@ -5,7 +5,12 @@ import Switch from '../../../../pages/projects/_whyclub/Switch.astro';
 ---
 <figure class="op-live op-fig">
   <Switch label="Where the order is" of={[['confirmed', 'Paid'], ['packed', 'Packed'], ['shipped', 'Shipped'], ['delivered', 'Home']]} />
-  <div class="op-win"></div>
+  <div class="op-win">
+    {/* the pass's own shape while the store's real one loads: tall on a phone and a tablet, lying flat on a laptop */}
+    <div class="bones op-bones" data-wait aria-hidden="true"><div class="op-card">
+      <i class="pic"></i><i class="no"></i><i class="seal"></i><i class="track"></i>{[0, 1, 2, 3].map((n) => <i class="dot" style={`--n:${n}`}></i>)}<i class="next"></i><i class="bar"></i>
+    </div></div>
+  </div>
   <figcaption>This is the store’s real pass, with a made-up order.</figcaption>
 </figure>
 <style is:global>
@@ -18,10 +23,22 @@ import Switch from '../../../../pages/projects/_whyclub/Switch.astro';
   .op-win { position: relative; width: min(1192px, 100vw); height: 656px; margin-top: 4px; }
   .op-win :global(iframe) { display: block; width: 100%; height: 760px; border: 0; background: none; color-scheme: light; }
   figcaption { position: relative; }
+  .op-card { position: absolute; left: 116px; right: 116px; top: 32px; height: 516px; border-radius: 30px; overflow: hidden; background: #fafafa; box-shadow: 0 0 0 1px rgba(20, 20, 24, .06); }
+  .op-card i { border-radius: 8px; } .op-card .pic { left: 0; top: 0; width: 62.7%; height: 310px; border-radius: 0; }
+  .op-card .no { left: 67%; top: 40px; width: 15%; height: 34px; } .op-card .seal { right: 32px; top: 32px; width: 64px; height: 64px; border-radius: 50%; }
+  .op-card .track { left: 16%; top: 354px; width: 35%; height: 6px; } .op-card .dot { left: calc(19% + var(--n) * 9%); top: 346px; width: 22px; height: 22px; border-radius: 50%; background: #e0e0e4; }
+  .op-card .next { left: 67%; right: 32px; top: 116px; height: 88px; border-radius: 14px; } .op-card .bar { left: 67%; right: 32px; top: 418px; height: 44px; }
   /* a thumb scrolls straight past it */
   @media (pointer: coarse) { .op-win :global(iframe) { pointer-events: none; } }
   /* a tablet gets the tall one too: laid flat, its small words crowd each other there */
-  @media (max-width: 999px) { .op-win { width: min(504px, 100vw); height: 736px; } .op-win :global(iframe) { height: 1100px; } }
+  @media (max-width: 999px) {
+    .op-win { width: min(504px, 100vw); height: 736px; } .op-win :global(iframe) { height: 1100px; }
+    .op-card { left: 72px; right: 72px; top: 16px; height: 646px; border-radius: 28px; } .op-card .pic { width: 100%; height: 260px; }
+    .op-card .no { left: 16px; top: 312px; width: 42%; height: 30px; } .op-card .seal { right: 16px; top: 292px; width: 60px; height: 60px; }
+    .op-card .track { left: 16px; right: 16px; top: 384px; width: auto; } .op-card .dot { left: calc(9% + var(--n) * 24%); top: 376px; }
+    .op-card .next { left: 16px; right: 16px; top: 444px; height: 86px; } .op-card .bar { left: 16px; right: 16px; top: 558px; height: 44px; }
+  }
+  @media (max-width: 503px) { .op-card { left: 20px; right: 20px; } }
 </style>
 <script>
   import { pass, choose } from './pass';

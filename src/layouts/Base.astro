@@ -6,6 +6,7 @@ import Fonts from '../components/Fonts.astro';
 import Speculation from '../components/Speculation.astro';
 import PageTransitions from '../components/transitions/PageTransitions.astro';
 import Going from '../components/Going.astro';
+import Loading from '../components/Loading.astro';
 import Analytics from '../components/Analytics.astro';
 import Titles from '../components/Titles.astro';
 import ReadDock from '../components/ReadDock.astro';
@@ -107,6 +108,7 @@ const faces = here.startsWith('/blog/')
 <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
 <Fonts preload={[...faces]} />
 <PageTransitions />
+<Loading />
 <Going />
 <Speculation />
 {ld && <script type="application/ld+json" set:html={JSON.stringify(ld)} />}

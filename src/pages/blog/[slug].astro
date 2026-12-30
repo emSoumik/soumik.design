@@ -2,6 +2,7 @@
 import { Picture, getImage } from 'astro:assets';
 import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
+import Draft from '../../components/blog/Draft.astro';
 import PostHeader from '../../components/blog/PostHeader.astro';
 import Anchors from '../../components/blog/Anchors.astro';
 import Title from '../../components/blog/Title.astro';
@@ -78,6 +79,7 @@ const refs = data.refs.filter((id) => REFS[id]);
       )}
     </footer>
   </article>
+  {data.draft && <Draft id={entry.id} />}
 </Base>
 <style is:global>
   .bp-refs a:active { opacity: .55; }

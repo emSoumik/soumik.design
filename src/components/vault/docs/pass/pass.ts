@@ -1,4 +1,5 @@
 // the store's pass in a frame, and the one-of-many control. it answers { stage } and { replay }, and says how tall it is
+import { leave } from '../../../../lib/bones';
 export function pass(host: HTMLElement, title: string, pad: number, tall?: (h: number) => void) {
   const f = document.createElement('iframe');
   f.title = title; f.src = `/assets/work/whyclub/pass/index.html?stage=confirmed&pad=${pad}`;
@@ -6,7 +7,7 @@ export function pass(host: HTMLElement, title: string, pad: number, tall?: (h: n
   const post = (m: object) => f.contentWindow?.postMessage({ wc: 'pass', ...m }, location.origin);
   addEventListener('message', (e) => {
     if (e.source !== f.contentWindow || e.data?.wc !== 'pass') return;
-    if (e.data.ready) { ready = true; wait.splice(0).forEach(post); }
+    if (e.data.ready) { ready = true; leave(host); wait.splice(0).forEach(post); }
     if (e.data.height) tall?.(e.data.height);
   });
   // it never scrolls inside: a wheel over it moves this page

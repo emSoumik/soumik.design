@@ -6,6 +6,7 @@
 import '../../../styles/site.css';
 import './touch.css';
 import Base from '../../../layouts/Base.astro';
+import Draft from '../Draft.astro';
 import Pen from './Pen.astro';
 import Cap from './Cap.astro';
 import Obj from './Obj.astro';
@@ -30,6 +31,7 @@ const CH = [['top', 'The dot'], ['lists', 'Two lists'], ['slide', 'Slide to unlo
 
     <slot />
   </article>
+  {data.draft && <Draft id="after-chat" />}
 
   <nav class="th" aria-label="In this essay">
     <ol>{CH.map(([id, t]) => <li><a href={`#${id}`}><i></i><span>{t}</span></a></li>)}</ol>

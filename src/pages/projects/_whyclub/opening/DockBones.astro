@@ -1,0 +1,12 @@
+---
+// the live dock's shape while its frame loads: the bar with five tabs, at the size and place it opens at (measured from the
+// built dock, in the frame's 392 by 760). dock.ts takes it away. the box it sits in needs to be a container for its width
+const TABS = [68, 132, 196, 260, 324];
+---
+<div class="bones dkb" data-wait aria-hidden="true"><div class="dkb-bar">{TABS.map((x) => <><i style={`--x:${x - 10}`}></i><i class="t" style={`--x:${x - 13}`}></i></>)}</div></div>
+<style is:global>
+  .dkb { --u: min(1px, calc(100cqw / 392)); }
+  .dkb-bar { position: absolute; left: 50%; bottom: calc(12 * var(--u)); width: calc(328 * var(--u)); height: calc(64 * var(--u)); translate: -50% 0; border-radius: 99px; background: #f4f4f5; }
+  .bones .dkb-bar i { left: calc((var(--x) - 32) * var(--u)); top: calc(16 * var(--u)); width: calc(20 * var(--u)); height: calc(20 * var(--u)); border-radius: 6px; background: #e2e2e5; }
+  .bones .dkb-bar .t { top: calc(43 * var(--u)); width: calc(26 * var(--u)); height: calc(5 * var(--u)); border-radius: 3px; }
+</style>

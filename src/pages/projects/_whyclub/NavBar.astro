@@ -3,10 +3,11 @@
 // with the vault's handwritten note pointing at it. touch it and it's yours, and the note moves to shop until you've opened one.
 // the box holds the open height, so the page never moves
 import { fixedHeight } from './opening/dock';
+import DockBones from './opening/DockBones.astro';
 // light: on a coloured ground the bar's own grey glass goes dull, so it's whiter there
 const { light } = Astro.props as { light?: boolean };
 ---
-<div class="nb" data-light={light ? '' : undefined} style={`--h:${fixedHeight(14)}`}><div class="win"></div><canvas class="note" aria-hidden="true"></canvas></div>
+<div class="nb" data-light={light ? '' : undefined} style={`--h:${fixedHeight(14)}`}><div class="win"><DockBones /></div><canvas class="note" aria-hidden="true"></canvas></div>
 <style>
   .nb { position: relative; container-type: inline-size; width: min(392px, 100%); margin-inline: auto; overflow: clip; }
   .win { position: relative; height: var(--h); overflow: hidden; }
