@@ -6,8 +6,8 @@ import DetailFoot from './DetailFoot.astro';
 const A = '/assets/work/whyclub/';
 
 // copy checked against why-club: mobile-hero-carousel.ts (sampled once per photo, settle timer, safari 26 tints from the
-// html background, android from theme-color), morph-dock.css (dark glass only on iOS in dark mode), pageLoadingModel.ts
-// (350 / 120 / 10000ms, nine page kinds) and EntranceGate.astro (sessionStorage whyclub_entered, 1.55s opening, 8s cap)
+// html background, android from theme-color), morph-dock.css (dark glass only on iOS in dark mode)
+// and EntranceGate.astro (sessionStorage whyclub_entered, 1.55s opening, 8s cap)
 // the safari card and sheet: the bottom of each screenshot, where the toolbar and the dock sit on the photo. the lines
 // come from the copy below and the screenshots' own captions (the toolbar on white before; the photo's colour after; dark
 // glass only in dark mode, from morph-dock.css)
@@ -27,14 +27,6 @@ const items = [
     specs: [['Sampled', 'once per photo, then reused'], ['Safari', 'tints from the page background'], ['Android Chrome', 'tints its URL bar from the theme colour']],
   },
   {
-    id: 'loading', title: 'Waiting looks like where you’re going', line: 'A wireframe of the page you tapped, not a spinner.',
-    paras: [
-      'Tap a link and WhyClub works out what kind of page you asked for from its address: the shop, a product, a policy, or your account. Prefetched pages skip the loader; if a cold navigation is still pending after 120 ms, a wireframe of that page fades in with the product name already there if you tapped a card.',
-      'The wireframe matches the page’s own layout so real photos have somewhere to land. If a navigation stalls past 30 seconds, the loading view offers a retry.',
-    ],
-    specs: [['Wireframe after', '120 ms'], ['Fade in', '180 ms'], ['Retry offered after', '30 seconds'], ['Page kinds', 'home, shop, product, doc, contact, story, account, track, page']],
-  },
-  {
     id: 'entrance', title: 'The entrance', line: 'Black, the wordmark, then the hero opens along its italic.',
     paras: [
       'The first visit opens on black with the wordmark, then dissolves along the wordmark’s italic as soon as the hero image finishes decoding. There is no artificial hold, and it plays once per session.',
@@ -52,7 +44,7 @@ const items = [
   },
 ] as const;
 
-// the pass write-up. every line is from this repo: copy.ts (after you order), PassStages.astro (the scenes per stage, the
+// the pass write-up. every line is from this repo: copy.ts (after you order), Pass.astro (the scenes per stage, the
 // progress, up next and barcode notes, PRINT_MS 1700), lab V1Exhibit (one fragment shader, paused off screen, a still frame
 // for reduced motion, the print as one linear() easing, Razorpay and Shiprocket moving the stages) and whyclub/index.mdx
 const passStages = [
@@ -79,7 +71,6 @@ const passSpecs = [
 ---
 <section class="details" aria-labelledby="details-h" data-details>
   <header class="head">
-    <p class="label">Details</p>
     <h2 id="details-h">The parts nobody asks for.</h2>
     <p class="lede">Most of the work was in things people only notice when they’re missing. A few of them, up close.</p>
   </header>
@@ -97,7 +88,6 @@ const passSpecs = [
                 ))}
               </span>
             )}
-            {it.id === 'loading' && <span class="ph solo" data-comp><picture><source srcset={`${A}p-loading.s.avif 400w, ${A}p-loading.avif 784w`} sizes="110px" type="image/avif"><img src={`${A}p-loading.webp`} srcset={`${A}p-loading.s.webp 400w, ${A}p-loading.webp 784w`} sizes="110px" alt="" loading="lazy" decoding="async" draggable="false"></picture></span>}
             {it.id === 'entrance' && <span class="ph solo" data-comp><picture><source srcset={`${A}p-splash.avif`} type="image/avif"><img src={`${A}p-splash.webp`} alt="" loading="lazy" decoding="async" draggable="false"></picture></span>}
             {it.id === 'footer' && <DetailFoot card />}
           </span>
@@ -130,7 +120,6 @@ const passSpecs = [
                     ))}
                   </div>
                 )}
-                {it.id === 'loading' && <Screen view={false} src={A + 'p-loading'} video alt="Tapping Women on a slow connection: a page-shaped wireframe of the grid shows, then the photos fill in." caption="Shop, then Women, on a slow connection" />}
                 {it.id === 'entrance' && <Screen view={false} src={A + 'p-splash'} video alt="The first visit: the wordmark on black, then the hero photo opens up behind it." caption="The first visit, from black to the hero" />}
                 {it.id === 'footer' && <DetailFoot />}
               </div>
@@ -193,12 +182,11 @@ const passSpecs = [
   /* the sheets live on body, so the tokens sit on both */
   .details, .layer { --soft: #fff; --out: cubic-bezier(.23, 1, .32, 1); }
   .head { max-width: 640px; }
-  .label { font: 500 13px/1.4 var(--display); color: var(--ink-3); }
-  .head h2 { margin-top: 8px; font: 500 clamp(28px, 3.6vw, 42px)/1.08 var(--display); letter-spacing: -.025em; text-wrap: balance; }
-  .lede { margin-top: 14px; font: 400 17px/1.55 var(--display); color: var(--ink-2); text-wrap: pretty; }
+  .head h2 { font: var(--t-display); letter-spacing: -.03em; text-wrap: balance; }
+  .lede { margin-top: 16px; max-width: var(--col); font: var(--t-body); color: var(--body, var(--ink-2)); text-wrap: pretty; }
 
   /* the cards */
-  .grid { list-style: none; margin: clamp(40px, 6vw, 72px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(28px, 4vw, 48px) clamp(16px, 2.4vw, 28px); }
+  .grid { list-style: none; margin: clamp(40px, 6vw, 72px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(28px, 4vw, 48px) clamp(16px, 2.4vw, 28px); }
   .dcard { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; border-radius: 22px; }
   .dcard:focus-visible { outline: 2px solid var(--ink); outline-offset: 6px; }
   .vis { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 20px; background: var(--soft); box-shadow: inset 0 0 0 1px rgba(31, 29, 27, .1); container-type: inline-size; transition: transform 200ms var(--out); }
@@ -221,8 +209,8 @@ const passSpecs = [
   @media (hover: hover) and (pointer: fine) { .cimg { transition: transform 420ms var(--out); } .dcard:hover .cimg { transform: translateY(-2%); } }
   .hero[data-hero='safari'] .hv { display: block; width: min(860px, 86cqw, (100cqh - 150px) * 2.9); }
   .hero .crops .cl { text-align: left; }
-  .t { display: block; margin-top: 16px; font: 500 18px/1.25 var(--display); letter-spacing: -.012em; color: var(--ink); text-wrap: balance; }
-  .l { display: block; margin-top: 6px; font: 400 14.5px/1.5 var(--display); color: var(--ink-2); text-wrap: pretty; }
+  .t { display: block; margin-top: 16px; font: var(--t-head); color: var(--ink); text-wrap: balance; }
+  .l { display: block; margin-top: 4px; font: var(--t-small); color: var(--ink-2); text-wrap: pretty; }
   @media (hover: hover) and (pointer: fine) { .dcard:hover .ph { transform: translateY(-1.5%); } }
   .dcard:active .vis { transform: scale(.985); }
 
@@ -294,7 +282,6 @@ const passSpecs = [
     .grid::-webkit-scrollbar { display: none; }
     .grid li { flex: 0 0 82%; scroll-snap-align: start; }
     .vis { aspect-ratio: 5 / 4; }
-    .t { font-size: 17px; }
     /* the sheet is the whole screen */
     .panel { width: 100%; height: 100dvh; border-radius: 0; }
     .close { top: max(12px, env(safe-area-inset-top)); right: 12px; }
@@ -303,8 +290,8 @@ const passSpecs = [
     .hv::-webkit-scrollbar { display: none; }
     .hero :global(.scr) { flex: 0 0 64%; width: auto; scroll-snap-align: start; }
     .hero :global(.scr):last-child { margin-right: 2px; }
-    .hero[data-hero='loading'] .hv, .hero[data-hero='entrance'] .hv { justify-content: center; overflow: visible; }
-    .hero[data-hero='loading'] :global(.scr), .hero[data-hero='entrance'] :global(.scr) { flex: 0 0 auto; width: min(280px, 72%); }
+    .hero[data-hero='entrance'] .hv { justify-content: center; overflow: visible; }
+    .hero[data-hero='entrance'] :global(.scr) { flex: 0 0 auto; width: min(280px, 72%); }
     .hero[data-hero='footer'] { padding: calc(68px + env(safe-area-inset-top)) 16px 28px; }
     .body { padding: 28px 16px calc(32px + env(safe-area-inset-bottom)); }
     .body h3 { max-width: none; font-size: 30px; }

@@ -221,6 +221,8 @@ const hasCredit = Astro.slots.has('credit');
 
   /* the meta line: the glass, then the last move's spring */
   .sline { margin: 0; font: 400 var(--t-meta)/var(--lh-meta) var(--display); color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  /* tablets: two lines, or the reading runs off the stage */
+  @media (max-width: 1100px) { .sline :global(.l2) { display: block; } .sline :global(.dot) { display: none; } }
   .sline :global(b) { font-weight: 500; color: var(--ink); }
   .sline :global(.v) { color: var(--ink-2); }
   .sline :global(.dot) { margin: 0 8px; }

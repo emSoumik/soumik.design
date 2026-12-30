@@ -1,116 +1,49 @@
 ---
+// the case study under the opening, short enough to talk through in an interview: what it is, the problem, three decisions,
+// the quiet moments, how it's built, what i learned. each point is a few words and one picture; pen notes do the explaining
 import './study.css';
 import Screen from './Screen.astro';
 import DockLive from './DockLive.astro';
-import PassStages from './PassStages.astro';
+import Pass from './Pass.astro';
+import Note from './Note.astro';
+import LoadingStage from './LoadingStage.astro';
 
 const A = '/assets/work/whyclub/';
-const P = '/assets/work/whyclub/process/';
+const P = A + 'process/';
 
 const chapters = [
-  ['tldr', 'Overview'],
-  ['why', 'Why'],
-  ['what', 'The path'],
-  ['how', 'Decisions'],
-  ['failed', 'What I cut'],
-  ['interface', 'The interface'],
-  ['pass', 'After you order'],
-  ['build', 'The build'],
-  ['now', 'Where it is now'],
+  ['problem', 'The problem'],
+  ['decisions', 'Decisions'],
+  ['quiet', 'Quiet moments'],
+  ['look', 'The look'],
+  ['how', 'How it’s built'],
+  ['learned', 'What I learned'],
 ];
 
-const journey = [
-  { t: 'Discover', d: 'A full-screen campaign drop. Swipe to move between releases.', src: A + 'm-01', alt: 'WhyClub home on a phone: full-bleed campaign photo for Please, I’m a Star.' },
-  { t: 'Decide', d: 'Model photo pinned up top, details sheet over it, one buy bar below.', src: A + 'm-03', alt: 'WhyClub product page on a phone with the model photo, tabbed sheet, and single buy bar.' },
-  { t: 'Bag', d: 'One line per tee, a free pair of socks in one tap, and a live total.', src: A + 'm-cart', alt: 'WhyClub bag with one tee, the free socks offer, and the order summary.' },
-  { t: 'Checkout', d: 'Guest or signed in, never forced. Totals and coupons checked on the server.', note: 'Guest or signed in' },
-  { t: 'Pay', d: 'Razorpay Magic Checkout, verified once on the server by webhook.', note: 'Razorpay verified' },
-  { t: 'Track', d: 'A live WebGL pass that updates as courier scans arrive.', src: A + 'pass/shipped-m', alt: 'The WhyClub drop pass at On its way.' },
-];
-
-const calls = [
-  {
-    t: 'No account before buying.',
-    why: 'The account is for after the order: history, tracking, and the wishlist. It should never stand between someone and a tee.',
-    cost: 'A guest still needs to find their order. Checkout saves a secret in the browser, Convex stores only its hash for 30 days, and signing in claims the order.',
-  },
-  {
-    t: 'Buy straight from the grid.',
-    why: 'Most deciding happens while browsing, so quick add brings photos, price, discount, and sizes right to the card.',
-    cost: 'The sheet has to open with its photos ready, so nearby cards warm their first three photos in the background. It throttles on 3G and stays off with Data Saver.',
-  },
-  {
-    t: 'Make the wait the part people remember.',
-    why: 'After paying, most stores go quiet with an email and a tracking link. The pass gives buyers a reason to open their order again.',
-    cost: 'The public tracking link shows stage progress and courier scans only, never addresses, contact info, prices, or payment IDs.',
-  },
-  {
-    t: 'Sound and haptics stay optional.',
-    why: 'Short felt clicks on taps and a soft mallet tone for bag and order confirmations give the store a physical feel across 28 semantic events.',
-    cost: 'Every state works silently first. Sound and haptics toggle separately, unsupported browsers no-op, and reduced motion silences both.',
-  },
-];
-
-const failed = [
-  {
-    t: 'A fixed-length entrance splash',
-    wrong: 'On phones it held back the first real screen even after the hero image was ready.',
-    now: 'Opens along the wordmark italic as soon as the hero decodes (140 ms finish), once per session, with a 15 second safety cap.',
-  },
-  {
-    t: 'Custom scroll settling on category photos',
-    wrong: 'Easing category photos to a stop after a swipe could catch on iOS Safari and leave the page stuck.',
-    now: 'Native scrolling and native iOS rubber-banding. The photos follow your finger and nothing takes over.',
-  },
-  {
-    t: 'Tonal blips and a floating dock on product pages',
-    wrong: 'Playful tonal blips got tiring after repeated taps, and the bottom dock overlapped the size picker on phone product pages.',
-    now: 'Short felt clicks for routine taps, and one solid buy bar with the back button settled beside it on product pages.',
-  },
-];
-
-const dock = [
-  ['Bar', 'At the top of a page: five tabs sitting where your thumb already is.'],
-  ['Pill', 'Scroll down and it shrinks to a compact pill on the left edge, clear of the main action.'],
-  ['Panel', 'Tap Shop, Account, or More and the bar opens into a menu right above your thumb.'],
-];
-
-const care = [
-  ['Motion can be turned down', 'Reduced motion freezes WebGL shaders to a single still frame and turns off sound and haptics.'],
-  ['No colour- or sound-only states', 'A saved item, updated bag line, or new total says what changed in text, with or without a cue.'],
-  ['Clean touch targets', 'At least 44px hit areas, visible focus rings, and no accidental iOS image previews on size buttons.'],
-];
-
-const stack = [
-  ['Edge', 'Astro 7 on Cloudflare Workers', 'Renders public routes at the edge, applies security headers, and caches static media and /llms.txt.'],
-  ['Islands', 'React 19, Tailwind 4', 'Hydrates interactive flows (cart, checkout, dock, quick add, account, admin) on idle or matching viewport media.'],
-  ['Backend', 'Convex, Effect 4', 'Authoritative boundary for catalog, orders, passes, coupons, reservations, auth, and audit events across 28 tables.'],
-  ['Providers', 'Razorpay, Shiprocket, Resend', 'Payments, courier scans, and transactional email. Every webhook is verified and deduplicated before state changes.'],
+const order = [
+  ['Open the store', 'Cloudflare', 'Pages come from a server near you.'],
+  ['Pick a size', 'Astro and React', 'Only the parts you touch run as code.'],
+  ['Pay', 'Razorpay', 'Magic Checkout. No account needed.'],
+  ['Save the order', 'Convex', 'Prices and coupons are checked here.'],
+  ['Track it', 'Shiprocket', 'Each courier update moves the pass.'],
 ];
 
 const photos = [
-  { src: P + 'tee', caption: 'The tee', desc: 'Please, I’m a Star on its own, front side.', alt: 'The black Please, I’m a Star tee on white, front side.' },
-  { src: P + 'front', caption: 'On a generated model', desc: 'The real tee swapped onto a generated model, with the light softened to match.', alt: 'A model wearing the Please, I’m a Star tee in front of a weathered wall.' },
-  { src: P + 'back', caption: 'Turned around', desc: 'The same model from behind, giving the back print its own photo.', alt: 'The same model from behind, showing the star print on the back of the tee.' },
+  { src: P + 'tee', caption: 'The real tee', desc: 'Please, I’m a Star on its own, front side.', alt: 'The black Please, I’m a Star tee on white, front side.' },
+  { src: P + 'front', caption: 'A generated model', desc: 'The real tee swapped onto a generated model, with the light softened to match.', alt: 'A model wearing the Please, I’m a Star tee in front of a weathered wall.' },
+  { src: P + 'back', caption: 'The back print', desc: 'The same model from behind, giving the back print its own photo.', alt: 'The same model from behind, showing the star print on the back of the tee.' },
 ];
-
-const chev = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
-const expandIcon = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
-const n2 = (i: number) => String(i).padStart(2, '0');
 ---
 
-<section class="wc-intro" aria-label="The idea">
-  <p class="wc-label">The idea</p>
+<section class="wc-intro" aria-labelledby="wc-over">
+  <h2 class="wc-label" id="wc-over">Overview</h2>
   <div class="wc-lead">
-    <p>Most stores get split across four teams. One does the brand, one designs the interface, one writes the frontend, and another wires up orders. Every handover drops something: a font gets swapped, a transition gets cut, a sheet stops feeling right.</p>
-    <div class="fold">
-      <div class="clip" id="more-intro">
-        <div class="in">
-          <p>The founder named WhyClub. I designed and built everything else: the tee graphics, the storefront, the design system, and the backend that carries an order from payment to delivery.</p>
-        </div>
-      </div>
-      <button type="button" class="rm" aria-expanded="false" aria-controls="more-intro"><span class="lb">Read more</span><Fragment set:html={chev} /></button>
-    </div>
+    <p>WhyClub is a streetwear store for small drops of graphic tees. It’s a personal project. I designed and built it from scratch, for the phone first.</p>
+    <dl class="meta">
+      <div><dt>When</dt><dd>April to November 2026</dd></div>
+      <div><dt>What I did</dt><dd>Product design, interaction, frontend, backend</dd></div>
+      <div><dt>Built with</dt><dd>Astro, React, Convex, Cloudflare</dd></div>
+    </dl>
   </div>
 </section>
 
@@ -118,187 +51,114 @@ const n2 = (i: number) => String(i).padStart(2, '0');
   <nav class="toc" aria-label="Chapters">
     <p class="toc-h">Case study</p>
     <ol>
-      {chapters.map(([id, t], i) => (
-        <li><a href={`#c-${id}`} data-toc={id}><span class="n">{n2(i)}</span>{t}</a></li>
+      {chapters.map(([id, t]) => (
+        <li><a href={`#c-${id}`} data-toc={id}>{t}</a></li>
       ))}
     </ol>
   </nav>
 
   <div class="ch-wrap">
-    <section class="ch" id="c-tldr">
-      <p class="kick"><span>00</span><span class="sep">·</span><span class="cat">Overview</span></p>
-      <h2>One person across brand, interface, storefront, and orders.</h2>
-      <dl class="meta">
-        <div><dt>Timeline</dt><dd>March to November 2026</dd></div>
-        <div><dt>Platform</dt><dd>Mobile-first web · Astro, React, Convex</dd></div>
-        <div><dt>Footprint</dt><dd>309 commits · 214 test files</dd></div>
-      </dl>
-      <ul class="tldr">
-        <li><b>The gap</b>A drop-led label needs a store that feels quick on a phone, skips forced sign-ups, and stays alive after checkout.</li>
-        <li><b>What I built</b>A morphing mobile dock, grid quick add, guest checkout, and a live WebGL pass that tracks the parcel.</li>
-        <li><b>Where it stands</b>Live at whyclub.in with a no-ship design preview at design.whyclub.in for walking orders end to end.</li>
-      </ul>
+    <section class="ch" id="c-problem">
+      <div class="pair">
+        <div>
+          <h2>The menu sat on the buy button.</h2>
+          <p class="say">I went through my own store at iPhone size and wrote down what got in the way. The worst was here: two things wanted the bottom of the screen.</p>
+          <p class="say">I tried to fit both. Then I took the menu off this page. Home is one tap further away, and buying is never blocked.</p>
+        </div>
+        <div class="ba">
+          <div class="shot">
+            <div class="one"><Screen src={A + 'p-sheets'} video alt="The earlier product page, with the menu floating over the main button." title="Before" /></div>
+            <div class="two"><Screen src={A + 'm-03'} alt="The current product page: model photo, details sheet and a single buy bar." title="After" /></div>
+            <Note y="91%" class="n1">Menu over the button</Note>
+            <Note y="93%" class="n2">One bar, with Back inside</Note>
+          </div>
+          <fieldset class="words">
+            <legend class="sr">Product page</legend>
+            <label><input type="radio" name="ba" checked /><span>Before</span></label>
+            <label><input type="radio" name="ba" /><span>After</span></label>
+          </fieldset>
+        </div>
+      </div>
     </section>
 
-    <section class="ch" id="c-why">
-      <p class="kick"><span>01</span><span class="sep">·</span><span class="cat">Product</span></p>
-      <h2>Clothes get bought on phones, and drops don’t wait.</h2>
-      <p class="say">WhyClub sells oversized graphic tees in small drops. The store has one job: help someone judge fit and delivery, pick a size without creating an account, and follow the parcel after paying. The art direction and motion exist to back up that path, never to sit in front of it.</p>
-      <p class="say">Doing every half myself meant nothing got lost between Figma and code. It also meant every hour spent on shaders or micro-interactions was an hour pulled away from checkout idempotency, shipping webhooks, and mobile performance. That tradeoff shaped every call below.</p>
+    <section class="ch" id="c-decisions">
+      <h2>Three decisions.</h2>
+
+      <h3 class="sub">A tab bar that opens into the menu</h3>
+      <p class="sub-say">Your thumb is already down there. Tap and the bar grows into a panel. Scroll and it shrinks out of the way.</p>
+      <div class="dock-stage"><DockLive /></div>
+
+      <div class="pair">
+        <div>
+          <h3 class="sub">Pick a size without leaving the shop</h3>
+          <p class="sub-say">Most deciding happens while browsing, so the + opens photos, price and sizes in place. Nearby photos load early to keep it quick, except on Data Saver.</p>
+        </div>
+        <div class="shot">
+          <Screen src={A + 'p-quickadd'} video alt="Quick add opening over the shop grid, a size being picked and the tee added." title="Quick add" />
+          <Note y="86%">Added, and still in the shop</Note>
+        </div>
+      </div>
+
+      <div class="pair">
+        <div>
+          <h3 class="sub">Something to look at after you pay</h3>
+          <p class="sub-say">Most stores go quiet here. This one prints a pass that changes as the parcel moves.</p>
+        </div>
+        <Pass />
+      </div>
     </section>
 
-    <section class="ch" id="c-what">
-      <p class="kick"><span>02</span><span class="sep">·</span><span class="cat">Product</span></p>
-      <h2>Six steps, from a drop to your door.</h2>
-      <ol class="journey">
-        {journey.map((j, i) => (
+    <section class="ch" id="c-quiet">
+      <h2>The quiet moments count too.</h2>
+
+      <h3 class="sub">Waiting</h3>
+      <p class="sub-say">A slow page shows its own outline first, so nothing jumps when it lands.</p>
+      <LoadingStage />
+
+      <h3 class="sub">Empty</h3>
+      <p class="sub-say">I made a first and last frame as images, and Midjourney filled in the motion between them. Today I’d draw these as SVG: lighter, sharper and easy to change.</p>
+      <div class="loops">
+        <Screen src={A + 'empty/bag'} video art alt="Line-drawn WhyClub shopping bags dropping into a stack." title="Empty bag" caption="Empty bag" />
+        <Screen src={A + 'empty/wishlist'} video art alt="Line-drawn product cards and tags falling into a WhyClub shopping bag." title="Empty wishlist" caption="Empty wishlist" />
+      </div>
+    </section>
+
+    <section class="ch" id="c-look">
+      <h2>Loud tees, quiet store.</h2>
+      <p class="say">White, near-black, and red only for sale prices. The tee is always the loudest thing on screen.</p>
+      <ol class="photo-strip">
+        {photos.map((p, i) => (
           <li>
-            <div class:list={['j-frame', `t${(i % 3) + 1}`]}>
-              {j.src ? (
-                <div class="j-shot">
-                  <Screen src={j.src} alt={j.alt!} title={j.t} desc={j.d} small />
-                </div>
-              ) : (
-                <div class="j-card" aria-hidden="true">
-                  <span class="j-num">{n2(i + 1)}</span>
-                  <span class="j-note">{j.note}</span>
-                </div>
-              )}
-            </div>
-            <p class="j-cap"><b>{j.t}</b>{j.d}</p>
+            <Screen src={p.src} art alt={p.alt} title={p.caption} desc={p.desc} class:list={['ph', { flat: i === 0 }]} />
+            <p class="cap">{p.caption}</p>
           </li>
         ))}
       </ol>
     </section>
 
     <section class="ch" id="c-how">
-      <p class="kick"><span>03</span><span class="sep">·</span><span class="cat">Product</span></p>
-      <h2>Four product calls, and what each one cost.</h2>
-      <ol class="calls">
-        {calls.map((d, i) => (
-          <li>
-            <p class="cn">{n2(i + 1)}</p>
-            <h3>{d.t}</h3>
-            <p class="why"><span>Why</span>{d.why}</p>
-            <p class="cost"><span>The cost</span>{d.cost}</p>
-          </li>
-        ))}
-      </ol>
-    </section>
-
-    <section class="ch" id="c-failed">
-      <p class="kick"><span>04</span><span class="sep">·</span><span class="cat">UI and UX</span></p>
-      <h2>Three things I built, then took out.</h2>
-      <ol class="fails">
-        {failed.map((f, i) => (
-          <li>
-            <p class="cn">Attempt {String.fromCharCode(65 + i)}</p>
-            <h3>{f.t}</h3>
-            <p><span>What went wrong</span>{f.wrong}</p>
-            <p><span>Now</span>{f.now}</p>
-          </li>
-        ))}
-      </ol>
-    </section>
-
-    <section class="ch" id="c-interface">
-      <p class="kick"><span>05</span><span class="sep">·</span><span class="cat">UI and UX</span></p>
-      <h2>A loud brand on a quiet store.</h2>
-      <p class="say">The campaign photography carries the colour. Everything you shop from sits on white, near-black, an 8% black tint, and red reserved for sale markdowns, so the tees stay the loudest thing on screen.</p>
-
-      <h3 class="sub">One piece of navigation that changes shape</h3>
-      <p class="sub-say">The shell is the only layer that changes size, driven by CSS linear() springs so a tap mid-transition picks up from where it is instead of snapping back. On the live store, Shop, Account, and More later evolved to grow straight out of the tab bar, turning the active tab into Close so the Back button could go.</p>
-      <div class="dock-stage">
-        <DockLive caption="The real dock component running in this page. Switch shapes, tap it, or toggle light and dark glass." />
-        <p class="dock-credit">The unfolding dock pattern comes from <a href="https://x.com/dannyjpwilliams/status/2099861544326848811" target="_blank" rel="noopener">Danny Williams’ “A dock that unfolds”</a>. I rebuilt it around a store with campaign photo tiles, a scroll pill, and a real route behind every row.</p>
-      </div>
-      <ol class="steps">
-        {dock.map(([t, d], i) => (
-          <li><span class="n">{i + 1}</span><b>{t}</b>{d}</li>
-        ))}
-      </ol>
-
-      <div class="kit">
-        <div class="kc type">
-          <p class="kh">Two typefaces, two jobs</p>
-          <p class="spec voice">Aa</p>
-          <p class="sl"><b>Faculty Glyphic</b> for the brand voice</p>
-          <p class="spec use">Aa</p>
-          <p class="sl"><b>Manrope</b> for interface and body</p>
-        </div>
-        <div class="kc color">
-          <p class="kh">Colour</p>
-          <ul>
-            <li><i style="background:#111111"></i><b>Ink</b>#111111</li>
-            <li><i style="background:#ffffff"></i><b>Paper</b>#ffffff</li>
-            <li><i style="background:rgba(0,0,0,.08)"></i><b>Tint</b>8% black</li>
-            <li><i style="background:#e00000"></i><b>Sale red</b>#e00000</li>
-          </ul>
-        </div>
-        <div class="kc motion">
-          <p class="kh">Motion</p>
-          <dl>
-            <div><dt>120 ms</dt><dd>Wireframe delay, so prefetched pages skip it completely</dd></div>
-            <div><dt>Ease out</dt><dd>cubic-bezier(0.23, 1, 0.32, 1) for sheets and reveals</dd></div>
-            <div><dt>Interruptible</dt><dd>linear() dock springs continue from wherever they are tapped</dd></div>
-          </dl>
-        </div>
-      </div>
-
-      <h3 class="sub">Accessibility, built in</h3>
-      <ol class="care">
-        {care.map(([t, d], i) => (
-          <li><span class="n">{i + 1}</span><b>{t}</b>{d}</li>
-        ))}
-      </ol>
-    </section>
-
-    <section class="ch" id="c-pass">
-      <p class="kick"><span>06</span><span class="sep">·</span><span class="cat">WebGL</span></p>
-      <h2>Every order gets a pass that changes as it ships.</h2>
-      <p class="say">When Razorpay confirms a payment, the bag gives way to a printer slot and the pass feeds out on a single 1.7 second linear() curve. One hand-written WebGL fragment shader draws all four stages live as Shiprocket scans arrive: You’re in, All packed, On its way, and It’s home.</p>
-      <p class="say">That same playful layer shows up in the beta drop pass shader and the 404 page, which I rebuilt into Stack the Drop, an isometric brick-stacking game using the store’s tees.</p>
-      <button type="button" class="xd" data-sheet="pass" aria-haspopup="dialog">Expand shader details<Fragment set:html={expandIcon} /></button>
-      <div class="pass-wrap">
-        <PassStages contained caption="The live drop pass running on a sample order. Move through the four stages, switch between phone and desktop, or replay the print." />
-      </div>
-    </section>
-
-    <section class="ch" id="c-build">
-      <p class="kick"><span>07</span><span class="sep">·</span><span class="cat">Engineering</span></p>
-      <h2>I built the half you don’t see too.</h2>
-      <p class="say">Keeping the storefront and backend under one roof meant performance and state stayed honest. Replacing zod inside quick add with a zero-dependency validator and splitting desktop and mobile chunks pulled 115.7 KB of parsed JavaScript off idle hydration. Local Lighthouse rose from 94 to 97 on desktop and 85 to 91 on mobile, while initial home transfer weight dropped 87.7% on desktop and 74.9% on mobile.</p>
-      <p class="say">The backend also sends verified paid orders to Meta’s Conversions API server-side with hashed details and retry backoff, and gates a separate design.whyclub.in mode where orders always stay unshipped and restock automatically after capture.</p>
-
+      <h2>One order, start to finish.</h2>
       <ol class="stack">
-        {stack.map(([k, t, d]) => (
-          <li><span class="k">{k}</span><b>{t}</b><span class="d">{d}</span></li>
+        {order.map(([t, by, d]) => (
+          <li><b>{t}</b><span class="k">{by}</span><span class="d">{d}</span></li>
         ))}
       </ol>
 
-      <dl class="nums">
-        <div><dt>309</dt><dd>commits since March 2026</dd></div>
-        <div><dt>214</dt><dd>test files (Vitest and Playwright)</dd></div>
-        <div><dt>28</dt><dd>optional sound and haptic cues</dd></div>
-        <div><dt>30 days</dt><dd>guest tracking token lifetime</dd></div>
-      </dl>
-
-      <h3 class="sub">Real tees, generated models</h3>
-      <p class="sub-say">The tees are real; the people wearing them aren’t. Each photo starts from the actual garment swapped onto a generated model, then turned around for the back print. The store discloses this in its footer and on product pages. One batch compressed from 356 MB of PNGs down to 5.3 MB of AVIF.</p>
-      <ol class="photo-strip">
-        {photos.map((p, i) => (
-          <li>
-            <Screen src={p.src} art alt={p.alt} title={p.caption} desc={p.desc} class:list={['ph', { flat: i === 0 }]} />
-            <p class="cap"><span class="n">{n2(i + 1)}</span>{p.caption}</p>
-          </li>
-        ))}
-      </ol>
+      <div class="whys">
+        <div>
+          <h3 class="sub">Why Convex</h3>
+          <p class="sub-say">It suits building with AI agents. The database and server code are plain TypeScript, in the same project as the store, so an agent can read all of it. Convex even ships guidelines written for them.</p>
+        </div>
+        <div>
+          <h3 class="sub">Codex and Claude</h3>
+          <p class="sub-say">Codex for most of the backend, where its plugins made connecting services easier. Claude for most of the frontend: designing and prototyping in the browser, not in static mockups.</p>
+        </div>
+      </div>
     </section>
 
-    <section class="ch" id="c-now">
-      <p class="kick"><span>08</span><span class="sep">·</span><span class="cat">Status</span></p>
-      <h2>Live, and next is editing, not adding.</h2>
-      <p class="say">The store is live at whyclub.in, with a design preview at design.whyclub.in where orders never ship so anyone can walk checkout and the drop pass. Next up is trimming away anything left over from earlier iterations as real order, return, and pass-open numbers arrive.</p>
+    <section class="ch" id="c-learned">
+      <h2>When something goes in, something comes out.</h2>
+      <p class="say">I removed a long entrance that held back the first photo, and custom scrolling that could get stuck on iPhones. Next, the menu needs its own space on the other pages, and Checkout should stay on screen however full the bag is.</p>
       <p class="now-links">
         <a href="https://whyclub.in" target="_blank" rel="noopener">Visit WhyClub <span aria-hidden="true">↗</span></a>
         <a class="secondary" href="https://design.whyclub.in" target="_blank" rel="noopener">Open design preview <span aria-hidden="true">↗</span></a>
@@ -308,29 +168,19 @@ const n2 = (i: number) => String(i).padStart(2, '0');
 </section>
 
 <script>
-  // mobile fold for "The idea"
-  const mq = matchMedia('(max-width: 640px)');
-  const intro = document.querySelector<HTMLElement>('.wc-intro');
-  if (intro) {
-    const fold = intro.querySelector<HTMLElement>('.fold')!;
-    const clip = fold.querySelector<HTMLElement>('.clip')!;
-    const btn = fold.querySelector<HTMLButtonElement>('.rm')!;
-    const sync = () => {
-      const open = fold.dataset.open === 'true';
-      clip.toggleAttribute('inert', mq.matches && !open);
-    };
-    fold.dataset.open = 'false';
-    btn.addEventListener('click', () => {
-      const open = fold.dataset.open !== 'true';
-      fold.dataset.open = String(open);
-      btn.setAttribute('aria-expanded', String(open));
-      btn.querySelector('.lb')!.textContent = open ? 'Show less' : 'Read more';
-      sync();
-    });
-    intro.setAttribute('data-js', '');
-    mq.addEventListener('change', sync);
-    sync();
-  }
+  // before and after share one phone: it turns to "after" by itself once, unless someone gets there first
+  document.querySelectorAll<HTMLElement>('.ba').forEach((ba) => {
+    const [a, b] = ba.querySelectorAll<HTMLInputElement>('input');
+    let t = 0;
+    ba.addEventListener('pointerdown', () => clearTimeout(t));
+    ba.addEventListener('focusin', () => clearTimeout(t));
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    new IntersectionObserver((e, io) => {
+      if (!e[0].isIntersecting) return;
+      io.disconnect();
+      t = window.setTimeout(() => { if (a.checked) b.checked = true; }, 3600);
+    }, { threshold: .6 }).observe(ba.querySelector('.shot')!);
+  });
 
   // active chapter highlight + gentle horizontal scroll on mobile sticky toc
   const toc = document.querySelector<HTMLElement>('.study .toc');

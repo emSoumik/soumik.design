@@ -1,0 +1,31 @@
+@font-face { font-family: 'Faculty Glyphic'; font-display: swap; src: url(/assets/work/whyclub/pass/fonts/faculty-glyphic-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Manrope'; font-weight: 200 800; font-display: swap; src: url(/assets/work/whyclub/pass/fonts/manrope-latin.woff2) format('woff2'); }
+/* allo with its roundness turned all the way down and its optical size left live (OFL, allo-OFL.txt) */
+@font-face { font-family: 'Allo Sharp'; font-weight: 300 700; font-display: swap; src: url(/assets/fonts/allo-sharp-latin.woff2) format('woff2'); }
+/* the page wears the store's own manrope; faculty glyphic is only inside the screens. nothing here comes from the rest of
+   the site. Small.astro sets the size and the layout; this is only the ground they stand on */
+.wcs {
+  --font: Manrope, system-ui, sans-serif;
+  --ink: #141414; --soft: #747474; --out: cubic-bezier(.23, 1, .32, 1); --move: cubic-bezier(.32, .72, 0, 1);
+  background: #fff; color: var(--ink); font: 500 17px/1.5 var(--font); letter-spacing: -.012em; text-align: left;
+}
+.wcs *, .wcs *::before, .wcs *::after { box-sizing: border-box; }
+.wcs :where(h2, h3, p, figure, ul, li) { margin: 0; padding: 0; list-style: none; font: inherit; letter-spacing: inherit; color: inherit; }
+.wcs :where(button) { font: inherit; letter-spacing: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.wcs :focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 4px; }
+.wcs :where(svg) { display: block; }
+.wcs p { text-wrap: pretty; }
+.wcs .iphone { text-align: center; }
+.wcs .soft { color: var(--soft); }
+/* the light behind a screen: a wall that is a little darker at the top, no hue */
+.wcs .wall { background: linear-gradient(180deg, #e6e7e9, #f0f1f2 45%, #f8f8f9); }
+/* the one link out: the address itself */
+.wcs .out { display: inline-flex; align-items: center; gap: .3em; min-height: 44px; color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.wcs .out svg { width: .62em; height: .62em; fill: none; stroke: currentColor; stroke-width: 1.5; transition: transform .25s var(--out); }
+@media (hover: hover) and (pointer: fine) { .wcs .out:hover svg { transform: translate(2px, -2px); } }
+@media (prefers-reduced-motion: reduce) { .wcs .out svg { transition: none; } }
+.wcs :where(.iphone, .cut) img, .wcs :where(.iphone, .cut) video { max-width: none; }
+
+/* the phone is drawn smaller than life on a phone, so its lone round buttons reach further than they look */
+@media (max-width: 1000px) { .wcs :is(.iphone, .cut) :is(.fav, .add, .x, .b-photo)::after { content: ''; position: absolute; inset: -11px; } .wcs :is(.iphone, .cut) :is(.step, .dots) button { position: relative; } .wcs :is(.iphone, .cut) :is(.step, .dots) button::after { content: ''; position: absolute; inset: -11px 0; } }
+.lay { position: absolute; inset: 0; background: #fff; }

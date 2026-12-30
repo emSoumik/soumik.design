@@ -1,22 +1,31 @@
 ---
-// whyclub's case study is the hand-built page in _prototype-whyclub/, not its mdx (the frontmatter still drives the
-// title, meta and listing). its own page file, so only its css ships with it
+// whyclub's case study is hand-built, not its mdx (the frontmatter still drives the title, meta and listing): the intro
+// from _prototype-whyclub/, then the study in _whyclub/. its own page file, so only its css ships with it
 import Base from '../../layouts/Base.astro';
 import { caseStudy } from './_case';
 import Opening from './_prototype-whyclub/Opening.astro';
-import Study from './_prototype-whyclub/Study.astro';
-import Details from './_prototype-whyclub/Details.astro';
-import Credits from './_prototype-whyclub/Credits.astro';
 import Viewer from './_prototype-whyclub/Viewer.astro';
+import './_whyclub/base.css';
+import Small from './_whyclub/Small.astro';
 
 const { data, card } = await caseStudy('whyclub');
+const facts = { role: data.role, year: data.date.getUTCFullYear(), link: data.link! };
 ---
 <Base title={data.title} description={data.summary} type="article" published={data.date} noindex={data.draft} image={card} back={{ href: '/projects/', label: 'projects' }}>
   <article>
-    <Opening title={data.title} summary={data.summary} year={data.date.getUTCFullYear()} role={data.role} tags={data.tags} link={data.link} />
-    <Study />
-    <Details />
-    <Credits />
+    <Opening title={data.title} summary={data.summary} year={facts.year} role={data.role} link={data.link} />
+    <div class="wcs"><Small {...facts} /></div>
     <Viewer />
   </article>
 </Base>
+<style>
+  .wcs { width: 100vw; margin-left: calc(50% - 50vw); }
+  /* reading down, the site's dock leaves altogether: a faint pill over the phones would sit on their switches. scroll up and it's back */
+  :global(html.rd-quiet .rdock:not(:has(:focus-visible))) { opacity: 0; pointer-events: none; }
+  /* the intro wears the same sharp cut as the rest of the page */
+  article :global(.open) { --display: 'Allo Sharp', 'Allo fallback', system-ui, sans-serif; }
+  article :global(.open h1), article :global(.open h2) { font-weight: 570; }
+</style>
+<script>
+  import './_whyclub/drive';
+</script>

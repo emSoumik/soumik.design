@@ -1,0 +1,148 @@
+---
+// whyclub's case study. the overview is a story in large sentences; after it, one text size and one weight, with order from ink, grey and space.
+// what it is stays on the left. each part says what was wrong, what i did and what it cost, next to the working screen
+import IPhone from './IPhone.astro'; import Cut from './Cut.astro'; import NavBar from './NavBar.astro'; import Switch from './Switch.astro'; import Steps from './Steps.astro'; import Out from './Out.astro'; import Index from './Index.astro'; import Tint from './Tint.astro'; import Tale from './Tale.astro'; import Behind from './Behind.astro'; import Fast from './Fast.astro'; import Made from './Made.astro'; import Credits from './Credits.astro'; import Notes from './Notes.astro'; import Spots from './Spots.astro';
+import Home from './Home.astro'; import Shop from './Shop.astro'; import Product from './Product.astro'; import Cart from './Cart.astro'; import Pass from './Pass.astro'; import Wait from './Wait.astro'; import Bag from './Bag.astro';
+interface Props { role: string; year: number; link: string }
+const { role, year, link } = Astro.props;
+const at: [string, string][] = [['overview', 'Start'], ['menu', 'Menu'], ['home', 'Home'], ['shop', 'Adding'], ['product', 'Product'], ['buy', 'Paying'], ['quiet', 'Waiting'], ['out', 'Taken out'], ['how', 'How it works'], ['next', 'Next']];
+const P = '/assets/work/whyclub/process/';
+const photos = [['tee', 'The black Please, I’m a Star T-shirt on white.'], ['front', 'A generated model wearing the same shirt, from the front.'], ['back', 'The same model from behind, showing the star print.']];
+type Note = [string, number, number, number, number, number];
+const onBuy: Note[] = [['Red is for sale prices', 16, 536, 242, 38, 12], ['Sizes show without scrolling', 14, 604, 365, 60, 16], ['Back took three tries', 10, 758, 373, 60, 30]];
+const onPass: Note[] = [['A new scene at each stop', 21, 112, 352, 250, 26], ['Only shows what’s done', 28, 482, 337, 52, 12], ['Says it in plain words', 34, 544, 325, 92, 16]];
+const onBar: Note[] = [['The store’s menu', 56, 540, 608, 134, 34], ['Safari’s own bar', 50, 704, 620, 106, 30]];
+---
+<div class="small" style={`--n:${at.length}`}>
+  <Index at={at} />
+  <aside><p>WhyClub</p><p class="soft">An online T-shirt store</p><p class="soft">{role}, {year}</p><Out link={link} /></aside>
+  <div class="main">
+    <section class="words" id="overview">
+      <Tale />
+      <p class="soft">A personal project, designed and built from scratch: product design, interactions, frontend and backend.</p>
+    </section>
+
+    <section id="menu">
+      <div class="lead">
+        <p>Where does a menu go on a phone you hold in one hand? <span class="soft">At the bottom, by your thumb. iPhone apps put it there too, so there’s nothing new to learn.</span></p>
+        <p>Tap a tab and the bar grows into the menu. <span class="soft">You stay on the same page. When you scroll, it shrinks to a small button so the shirts get more room.</span></p>
+      </div>
+      <div class="stage wall bar"><NavBar light /></div>
+      <div class="cap"><p>This is the store’s real menu. <span class="soft">Tap it, or press one of these.</span></p><Switch class="menu-go" label="The menu" of={[['bar', 'Closed'], ['shop', 'Shop'], ['account', 'Account'], ['more', 'More']]} /></div>
+    </section>
+
+    <section id="home">
+      <div class="lead">
+        <p>The shirts are loud, so the store stays quiet. <span class="soft">The shop is white and near black. The first screen is one shirt and one button.</span></p>
+        <p>Safari’s bar spoiled it. <span class="soft">It sat on a white strip, and the photo looked pasted on. Now I take a colour from each photo and Safari’s bars follow it.</span></p>
+      </div>
+      <div class="two">
+        <div><div class="stage wall tall up"><div class="ph"><IPhone label="The store’s home page on an iPhone"><Home /></IPhone></div></div>
+          <div class="cap"><p class="soft">Swipe the photo for the next shirt.</p></div></div>
+        <div class="stage"><div class="noted"><div class="wall tall foot"><Tint><Spots of={onBar} base={[720, 860]} /></Tint></div><Notes of={onBar} /></div>
+          <div class="cap"><p class="soft">The foot of the same page, in Safari.</p><Switch label="Safari’s bar" of={[['before', 'Before'], ['light', 'Now'], ['dark', 'Dark mode']]} start={1} set="bars" /></div></div>
+      </div>
+      <div class="three">{photos.map(([n, alt]) => <picture><source srcset={`${P}${n}.avif`} type="image/avif" /><img src={`${P}${n}.webp`} width="800" height="1000" alt={alt} loading="lazy" decoding="async" /></picture>)}</div>
+      <div class="cap"><p>The shirt is real. The model is AI. <span class="soft">I put a photo of the shirt on a generated model and matched the light.</span></p></div>
+    </section>
+
+    <section class="side" id="shop">
+      <div class="tell">
+        <p>You shouldn’t need a page for every shirt. <span class="soft">Press +, pick a size, keep looking. Photos, price and sizes open right where you are.</span></p>
+        <p>“View product” used to show only when you pointed a mouse at a shirt. <span class="soft">Phones don’t have one, so there was nothing to press. Now every shirt has a +.</span></p>
+        <p>It has to open at once, so nearby photos load before you ask. <span class="soft">That spends data you may not need. On Data Saver or 2G, nothing loads early.</span></p>
+      </div>
+      <div class="stage"><div class="wall tall full"><div class="ph"><IPhone label="The shop and quick add on an iPhone"><Shop /></IPhone></div></div>
+        <div class="cap"><p class="soft">Press + on any shirt.</p><Switch label="Quick add" of={[['hover', 'Before'], ['plus', 'Now']]} start={1} set="was" /></div></div>
+    </section>
+
+    <section class="side" id="product">
+      <div class="tell">
+        <p>My menu got in the way of the Buy button. <span class="soft">Two things wanted the bottom of the screen.</span></p>
+        <p>First I squeezed the photo, sizes and button in above the menu. <span class="soft">Six days later I took the menu off this page instead.</span></p>
+        <p>Now there’s one bar, with Back, your bag and Buy. <span class="soft">It has a cost: Home is one tap further away.</span></p>
+      </div>
+      <div class="stage"><div class="noted"><div class="wall tall down"><div class="ph"><IPhone label="The product page on an iPhone"><Product /><Spots of={onBuy} /></IPhone></div></div><Notes of={onBuy} /></div>
+        <div class="cap"><p class="soft">Pick a size and watch the bar.</p><Switch label="Product page" of={[['dock', 'Before'], ['bar', 'Now']]} start={1} set="nav" /></div></div>
+    </section>
+
+    <section id="buy">
+      <div class="lead">
+        <p>You don’t need an account to buy. <span class="soft">Press Checkout and pay. You can make an account later to see your orders.</span></p>
+        <p>After you pay, most stores go quiet. <span class="soft">Here your order becomes a ticket that changes as the parcel moves. It never shows your address or phone number.</span></p>
+      </div>
+      <div class="two">
+        <div><div class="stage wall tall"><div class="slip"><Cut label="The bag and checkout" x={12} w={369} y={146} h={574}><Cart /></Cut></div></div>
+          <div class="cap"><p class="soft">Press Checkout to pay.</p></div></div>
+        <div class="stage"><div class="noted"><div class="wall tall pass"><Cut label="The order ticket" y={92} h={684} clear><Pass /><Spots of={onPass} box={[21, 112, 352, 631, 26]} /></Cut></div><Notes of={onPass} /></div>
+          <div class="cap"><p class="soft">Follow the order home.</p><Switch label="Order" of={[['confirmed', 'Paid'], ['packed', 'Packed'], ['shipped', 'Shipped'], ['delivered', 'Home']]} /></div></div>
+      </div>
+    </section>
+
+    <section id="quiet">
+      <div class="lead">
+        <p>My first loading screen looked frozen. <span class="soft">It was a pale outline with a light too faint to see. Now the shapes are solid, the light is clear, and the page lands in the same places.</span></p>
+        <p>An empty bag is a screen too. <span class="soft">I made the first and last frame, and Midjourney animated between them. Today I’d draw it in code. It would be lighter and easier to change.</span></p>
+      </div>
+      <div class="two still">
+        <div class="stage"><div class="grey"><div class="ph"><IPhone label="The product page loading on an iPhone"><Wait /></IPhone></div></div>
+          <div class="cap"><p class="soft">Tap the screen to load it again.</p><Switch label="Loading screen" of={[['outline', 'Before'], ['solid', 'Now']]} start={1} set="was" /></div></div>
+        <div><div class="stage grey"><div class="ph"><IPhone label="The empty bag on an iPhone"><Bag /></IPhone></div></div><div class="cap"><p class="soft">The bags drop in by themselves.</p></div></div>
+      </div>
+    </section>
+
+    <section class="words" id="out">
+      <p>Some of my ideas made the store worse. <span class="soft">I took them out.</span></p>
+      <Steps of={[
+        ['A long opening animation', 'It held back the first photo by over 3 seconds on phones. The new one only waits for real loading.'],
+        ['Photos that slid to a stop by themselves', 'Phones already scroll well. I gave scrolling back to them.'],
+        ['Musical tap sounds', 'They sounded like a game. Now a tap is a soft click.'],
+      ]} />
+    </section>
+
+    <section id="how">
+      <div class="lead">
+        <p>Now the part you can’t see. <span class="soft">Here is one order, from both sides: what you touch on top, and what answers underneath.</span></p>
+        <p>Before anything goes live, the store tests itself. <span class="soft">There are 227 files of tests, for things like paying twice or the last shirt in a size.</span></p>
+      </div>
+      <Behind />
+      <div class="gap"><Fast /></div>
+      <div class="gap"><div class="lead"><p>I started in April, with the pages and the server together. <span class="soft">By September I knew what was wrong with it, so I designed it again.</span></p><p>We tried ideas in the browser instead of drawing them first. <span class="soft">I picked Convex because AI agents work well with it: the database and the server code sit in one project, so an agent can read all of it.</span></p></div><Made /></div>
+    </section>
+
+    <section class="words" id="next">
+      <Tale end />
+      <Out link={link} />
+      <Credits />
+    </section>
+  </div>
+</div>
+<style>
+  /* the index sits low enough to clear the facts and high enough that every name fits under the first */
+  .small { --r: 6px; --row: 30px; --idx-x: 32px; --idx-y: calc(100svh - var(--n) * var(--row) - 8px); display: grid; grid-template-columns: 264px minmax(0, 1fr); padding: 120px 32px 140px; font-size: 16px; line-height: 1.5; }
+  aside { position: sticky; top: 40px; align-self: start; } .main { display: grid; gap: 136px; max-width: 1240px; } section { min-width: 0; scroll-margin-top: 40px; }
+  .words { display: grid; gap: 1.5em; } .words > p, .words > h2 { max-width: 27em; } .words > :global(.steps) { margin-top: .25em; }
+  .lead { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5em 16px; padding-bottom: 32px; } .lead p, .tell p { max-width: 27em; } .gap { margin-top: 88px; }
+  .wall, .grey { border-radius: var(--r); overflow: hidden; } .stage { position: relative; } .bar { padding: 56px 16px; } .grey { display: grid; place-items: center; padding: 56px 0; background: #f4f4f4; } .grey .ph { width: min(264px, 80%); }
+  .cap { display: grid; justify-items: center; gap: 14px; padding-top: 18px; text-align: center; } .cap p { max-width: 30em; }
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 56px; } .three img { display: block; width: 100%; height: auto; border-radius: var(--r); } .three picture:first-child img { background: #f4f4f4; mix-blend-mode: multiply; } .three picture:first-child { background: #f4f4f4; border-radius: var(--r); }
+  /* words beside the picture they explain */
+  .side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } .tell { display: grid; gap: 1.5em; align-content: start; position: sticky; top: 40px; align-self: start; padding-right: 24px; }
+  .tall { height: 720px; display: grid; justify-items: center; align-items: center; } .ph { width: min(320px, 78%); }
+  /* one phone rises from the floor, the other hangs from the top, cut where its photo starts */
+  .up { align-items: start; padding-top: 72px; } .foot { align-items: end; padding-bottom: 72px; } .down { display: flex; flex-direction: column; align-items: center; } .down .ph { flex: none; transform: translateY(-13.2%); } .up .ph, .down .ph { width: min(360px, 82%); }
+  /* notes: with room, the picture moves over and they stand beside it. the old product page and a ticket still printing have none: they'd point at nothing */
+  .noted { container-type: inline-size; position: relative; } .noted:is(:has([data-nav='dock']), :has(.ops:not([data-out]))) :global(:is(.notes, .spots)) { opacity: 0; visibility: hidden; }
+  @container (min-width: 500px) { .noted .wall { justify-items: end; align-items: center; padding-right: 24px; } .noted .foot { align-items: end; } .noted .down { align-items: end; } .noted .down .ph, .noted .foot :global(.tint) { width: min(360px, 100% - 170px); } .pass :global(.cut) { width: min(372px, 100% - 150px); margin-right: -12px; } }
+  .full { height: 780px; } .full .ph { width: 324px; }
+  .slip { width: min(369px, 88%); border-radius: 24px; overflow: hidden; background: #fff; } .pass :global(.cut) { width: min(372px, 100%); }
+  @media (max-height: 819px) { .small { --row: 26px; } }
+  @media (max-width: 1179px) { .small { grid-template-columns: minmax(0, 1fr); padding: 88px 20px 110px; gap: 48px; } aside { position: static; } .main { gap: 112px; } section { scroll-margin-top: 72px; } .tall { height: 620px; } .up .ph, .down .ph { width: min(300px, 78%); } .full { height: 700px; } .full .ph { width: 292px; } .tell { top: 80px; } }
+  @media (max-width: 760px) {
+    .small { font-size: 17px; } .main { gap: 84px; } .bar { padding: 28px 8px; } .lead { grid-template-columns: 1fr; gap: 1em; padding-bottom: 24px; } .side { grid-template-columns: minmax(0, 1fr); gap: 24px; } .tell { position: static; gap: 1em; padding-right: 0; }
+    /* pairs stay side by side: swipe for the second one instead of scrolling past both */
+    .two:not(.still), .three { display: flex; gap: 10px; margin-inline: -20px; padding-inline: 20px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 20px; overscroll-behavior-x: contain; scrollbar-width: none; } .two::-webkit-scrollbar, .three::-webkit-scrollbar { display: none; } .two:not(.still) > div { flex: 0 0 88%; scroll-snap-align: start; } .three picture { flex: 0 0 64%; scroll-snap-align: start; } .three { margin-top: 36px; }
+    .tall { height: 500px; } .up { padding-top: 40px; } .foot { padding-bottom: 40px; } .up .ph { width: 270px; } .down .ph { width: 252px; } .full { height: 600px; } .full .ph { width: 262px; } .slip { width: 290px; } .pass :global(.cut) { width: 290px; }
+    .still { gap: 10px; } .grey { padding: 20px 0; }
+  }
+</style>

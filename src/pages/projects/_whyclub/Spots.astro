@@ -1,0 +1,17 @@
+---
+// the parts of a screen that its notes talk about. lives inside the screen, in the screen's own units; invisible until a
+// note is pointed at, then everything but that part steps back. box: where the light may fall (x, y, w, h, corner)
+interface Props { of: [string, number, number, number, number, number][]; base?: [number, number]; box?: number[] }
+const { of, base: [W, H] = [393, 852], box: [bx, by, bw, bh, br] = [0, 0, W, H, 0] } = Astro.props;
+const pc = (n: number, of: number) => `${(n / of) * 100}%`;
+---
+<div class="spots" aria-hidden="true" style={`left:${pc(bx, W)};top:${pc(by, H)};width:${pc(bw, W)};height:${pc(bh, H)};border-radius:${br}px`}>
+  {of.map(([, x, y, w, h, r]) => <i style={`left:${pc(x - bx, bw)};top:${pc(y - by, bh)};width:${pc(w, bw)};height:${pc(h, bh)};border-radius:${r}px`}></i>)}
+</div>
+<style>
+  .spots { position: absolute; z-index: 19; overflow: hidden; pointer-events: none; }
+  i { position: absolute; opacity: 0; box-shadow: 0 0 0 900px rgba(255, 255, 255, .78); transition: opacity .2s ease; } .lit { opacity: 1; }
+  /* no room for lines: each part wears the dot its note starts with */
+  :global(.noted.listed) i { opacity: 1; box-shadow: none; } :global(.noted.listed) i::before { content: ''; position: absolute; left: -8px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%; background: #141414; box-shadow: 0 0 0 2.5px #fff; } :global(.noted.listed) .lit { box-shadow: 0 0 0 900px rgba(255, 255, 255, .78); }
+  @media (prefers-reduced-motion: reduce) { i { transition: none; } }
+</style>

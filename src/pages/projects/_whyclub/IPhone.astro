@@ -1,0 +1,42 @@
+---
+// the one iphone on the page, drawn in css: titanium edge, black bezel, dynamic island, status bar, home indicator.
+// what goes in the slot is laid out on a real 393 by 852 screen and scaled to whatever width the phone is given.
+// keep content below y 56 (island, status bar) and controls above y 818 (home indicator)
+interface Props { label: string; class?: string }
+const { label, class: cls } = Astro.props;
+---
+<div class:list={['iphone', cls]} role="group" aria-label={label}>
+  <div class="body">
+    <i class="key action"></i><i class="key up"></i><i class="key down"></i><i class="key power"></i>
+    <div class="edge"></div>
+    <div class="glass">
+      <slot />
+      <div class="os" aria-hidden="true">
+        <b>9:41</b><i class="island"><i></i></i>
+        <svg class="sig" viewBox="0 0 18 12"><rect y="8" width="3" height="4" rx="1" /><rect x="5" y="5.500" width="3" height="6.500" rx="1" /><rect x="10" y="3" width="3" height="9" rx="1" /><rect x="15" width="3" height="12" rx="1" /></svg>
+        <svg class="wifi" viewBox="0 0 17 12"><path d="M8.500 2.400c2.300 0 4.400.9 6 2.400l1.100-1.200A10.300 10.300 0 0 0 8.500.700C5.800.700 3.300 1.800 1.400 3.600l1.100 1.200a8.700 8.700 0 0 1 6-2.400Zm0 3.700c1.300 0 2.500.5 3.500 1.300l1.100-1.200a6.900 6.900 0 0 0-9.200 0L5 7.400c1-.8 2.200-1.300 3.500-1.300Zm0 3.500-2.100 0 2.100 2.100 2.100-2.100a3 3 0 0 0-4.200 0Z" /></svg>
+        <svg class="bat" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.800" fill="none" stroke="currentColor" opacity=".4" /><path d="M25 4.500v4c.9-.3 1.500-1.100 1.500-2s-.6-1.700-1.500-2Z" opacity=".45" /><rect x="2" y="2" width="20" height="9" rx="2.500" /></svg>
+        <i class="home"></i>
+      </div>
+    </div>
+  </div>
+</div>
+<style>
+  .iphone { container-type: inline-size; width: 100%; aspect-ratio: 425 / 884; position: relative; }
+  .body { position: absolute; left: 0; top: 0; width: 425px; height: 884px; transform: scale(tan(atan2(100cqw, 425px))); transform-origin: 0 0; border-radius: 71px;
+    filter: drop-shadow(0 34px 34px rgba(20, 20, 24, .16)) drop-shadow(0 6px 8px rgba(20, 20, 24, .1)); }
+  .edge { position: absolute; inset: 0; border-radius: 71px; background: linear-gradient(100deg, #77777b, #2f2f32 3%, #59595d 7%, #3a3a3d 50%, #59595d 93%, #2f2f32 97%, #77777b); }
+  .edge::after { content: ''; position: absolute; inset: 3px; border-radius: 68px; background: #050505; box-shadow: 0 0 0 1px #111; }
+  .key { position: absolute; width: 4px; background: linear-gradient(90deg, #55555a, #2b2b2e); border-radius: 2px 0 0 2px; left: -3px; }
+  .action { top: 152px; height: 32px; } .up { top: 214px; height: 60px; } .down { top: 290px; height: 60px; }
+  .power { left: auto; right: -3px; top: 240px; height: 98px; border-radius: 0 2px 2px 0; transform: scaleX(-1); }
+  .glass { position: absolute; left: 16px; top: 16px; width: 393px; height: 852px; border-radius: 55px; overflow: hidden; background: #fff; isolation: isolate; font: 500 15px/1.4 Manrope, sans-serif; letter-spacing: 0; text-align: left; color: #111; }
+  .os { position: absolute; inset: 0; z-index: 20; pointer-events: none; color: #000; transition: color .3s ease; }
+  /* a dark screen turns the status bar and home indicator white, as ios does */
+  .glass:has(:global(.lay.on[data-dark])) .os { color: #fff; }
+  .os b { position: absolute; left: 51px; top: 20px; font: 600 17px/22px -apple-system, 'SF Pro Text', system-ui, sans-serif; letter-spacing: -.02em; }
+  .os svg { position: absolute; top: 25px; fill: currentColor; } .sig { left: 291px; width: 18px; } .wifi { left: 315px; width: 17px; } .bat { left: 338px; width: 27px; }
+  .island { position: absolute; left: 134px; top: 11px; width: 125px; height: 37px; border-radius: 19px; background: #000; }
+  .island i { position: absolute; right: 11px; top: 12px; width: 13px; height: 13px; border-radius: 50%; background: radial-gradient(circle at 40% 40%, #24304d, #0b0d14 60%); }
+  .home { position: absolute; left: 127px; bottom: 8px; width: 139px; height: 5px; border-radius: 3px; background: currentColor; }
+</style>
