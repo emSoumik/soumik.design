@@ -488,6 +488,7 @@ const tiles = [
     const zin = ease(span(pv, .3, .78));
     const Z = lerp(1, mwM / tiny[MAIN].w, zin);
     const walking = zin >= 1;
+    open.classList.toggle('near', zin > .6);
     const focus = phones.map((_, i) => (walking ? Math.max(0, 1 - Math.abs(dOf(i))) : +(i === MAIN)));
 
     phones.forEach((el, i) => {

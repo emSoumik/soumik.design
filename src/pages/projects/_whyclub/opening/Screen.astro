@@ -25,11 +25,11 @@ const at_ = small ? '200px' : sizes;
     {/* a recording is never fetched until something plays it; its still is the background too (one file, avif where it can be) */}
     {video ? (
       <video muted loop playsinline disablepictureinpicture preload="none" poster={`${src}.avif`} style={`background:url(${src}.webp) top / cover no-repeat;background:image-set(url(${src}.avif) type('image/avif'), url(${src}.webp) type('image/webp')) top / cover no-repeat${under && `, ${under}`}`} aria-label={alt}>
-        <source src={`${src}.v2.mp4`} type="video/mp4" media="(max-width: 760px)">
+        <source src={`${src}-m.v2.mp4`} type="video/mp4" media="(max-width: 760px)">
         <source src={`${src}.v2.webm`} type="video/webm">
         <source src={`${src}.v2.mp4`} type="video/mp4">
       </video>
-      <button type="button" class="play" aria-label="Play recording" hidden>▶</button>
+      <button type="button" class="play" data-s="wait" aria-label="Pause video"><span>Loading video</span><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="t" cx="12" cy="12" r="10.5" /><circle class="r" cx="12" cy="12" r="10.5" pathLength="100" /><path class="pa" d="M9.600 8.500v7M14.400 8.500v7" /><path class="pl" d="M10 8.200v7.600l6-3.800z" /></svg></i></button>
     ) : (
       <picture>
         <source srcset={set('avif') ?? `${src}.avif`} sizes={at_} type="image/avif">
@@ -45,16 +45,23 @@ const at_ = small ? '200px' : sizes;
   .scr[data-view] .glass { cursor: zoom-in; }
   .scr[data-view]:focus-visible { outline: none; }
   .scr[data-view]:focus-visible .glass { outline: 2px solid var(--ink); outline-offset: 3px; }
-  /* with reduced motion a recording waits on its poster; this plays it on request */
-  .play { all: unset; position: absolute; left: 10px; bottom: 10px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
-    background: rgba(17, 17, 17, .72); color: #fff; font: 400 13px/1 var(--display); cursor: pointer; }
-  .play:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
-  .play[hidden] { display: none; }
-  .play { transition: scale .16s ease-out; } .play:active { scale: .97; }
+  /* says what the recording is doing: loading, playing (a ring for how far) or waiting for a press. sized to the phone */
+  .play { all: unset; position: absolute; right: 5cqw; top: 15cqw; height: 13cqw; display: flex; align-items: center; border-radius: 7cqw; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    background: rgba(17, 17, 17, .78); color: #fff; font: 500 5.2cqw/1 var(--allo); white-space: nowrap; transition: scale .16s ease-out, opacity .2s ease; }
+  .play::after { content: ''; position: absolute; inset: -3cqw; }
+  .play span { padding-left: 4.5cqw; } .play[data-s='on'] span { display: none; }
+  .play i { width: 13cqw; height: 13cqw; padding: 2.2cqw; box-sizing: border-box; } .play svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .t { opacity: .28; } .r { transform: rotate(-90deg); transform-origin: 50% 50%; stroke-dasharray: 100; stroke-dashoffset: calc(100 - var(--at, 0) * 100); }
+  .pl { fill: currentColor; stroke: none; } .play:not([data-s='on']) .pa, .play:not([data-s='off']) .pl { display: none; }
+  .play[data-s='wait'] .r { stroke-dashoffset: 72; animation: scr-turn .9s linear infinite; } @keyframes scr-turn { from { transform: rotate(-90deg); } to { transform: rotate(270deg); } }
+  .play[data-s='off'] .r { stroke-dashoffset: 100; }
+  .play:focus-visible { outline: 2px solid #fff; outline-offset: -4px; } .play:active { scale: .97; }
+  /* the tiny row on a phone is too small to read or press it; it comes in as the phone grows */
+  :global(.open.reel:not(.near)) .play { opacity: 0; pointer-events: none; }
   /* not in the reel, where a finger resting on a screen is the start of a swipe */
   .scr[data-view] .glass { transition: scale .16s ease-out; }
   :global(.open:not(.reel)) .scr[data-view]:active .glass { scale: .98; }
-  @media (prefers-reduced-motion: reduce) { .scr[data-view] .glass, .play { transition: none; } .scr[data-view]:active .glass, .play:active { scale: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .scr[data-view] .glass, .play { transition: none; } .play .r { animation: none !important; } .scr[data-view]:active .glass, .play:active { scale: none !important; } }
   .glass { position: relative; aspect-ratio: 392 / 848; border-radius: 11.5cqw; overflow: hidden; background: #fff;
     box-shadow: 0 0 0 .5px rgba(22, 20, 15, .14), 0 10px 30px -16px rgba(40, 30, 15, .28); }
   .crop .glass { aspect-ratio: auto; border-radius: 7cqw; }
@@ -66,3 +73,32 @@ const at_ = small ? '200px' : sizes;
   figcaption { margin-top: 14px; font: 400 13px/1.45 var(--display); color: var(--ink-2); text-wrap: pretty; }
   @media (max-width: 640px) { figcaption { margin-top: 10px; font-size: 12px; } }
 </style>
+<script>
+  // a recording plays by itself while it's on screen, from the frame the last page left it on. it says when it's still
+  // loading, and its button stops it. reduced motion and data saver wait for a press
+  document.querySelectorAll<HTMLElement>('.scr .play').forEach((b) => {
+    const glass = b.closest<HTMLElement>('.glass')!, v = glass.querySelector('video')!, says = b.querySelector('span')!;
+    const net = (navigator as any).connection, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let want = !calm && !net?.saveData && !/2g/.test(net?.effectiveType ?? ''), seen = false, f = 0;
+    const say = (s: 'wait' | 'on' | 'off') => { b.dataset.s = s; says.textContent = s === 'wait' ? 'Loading video' : 'Play video'; b.setAttribute('aria-label', s === 'off' ? 'Play video' : 'Pause video'); };
+    const ring = () => { if (v.duration) b.style.setProperty('--at', (v.currentTime / v.duration).toFixed(3)); f = v.paused ? 0 : requestAnimationFrame(ring); };
+    const go = () => {
+      if (!want || !seen || document.hidden) { v.pause(); if (!want) say('off'); return; }
+      if (v.readyState < 3) say('wait');
+      const t = Number(v.dataset.ptTime ?? 0);
+      if (t) { delete v.dataset.ptTime; const at = () => { v.currentTime = t; }; if (v.readyState) at(); else v.addEventListener('loadedmetadata', at, { once: true }); }
+      // a pause while it was still starting isn't a refusal
+      v.play().catch((e) => { if (e.name !== 'AbortError') { want = false; say('off'); } });
+    };
+    v.addEventListener('playing', () => { v.style.opacity = ''; say('on'); if (!f) ring(); });
+    v.addEventListener('waiting', () => { if (want) say('wait'); });
+    v.querySelector('source:last-of-type')?.addEventListener('error', () => { want = false; say('off'); });
+    b.addEventListener('click', (e) => { e.stopPropagation(); want = !want; go(); });
+    // the screen around it opens large on enter and space; these are the button's own
+    b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); });
+    document.addEventListener('visibilitychange', go);
+    if (!want) say('off');
+    // not while the page is still flying in
+    Promise.resolve((window as any).__pt).catch(() => {}).then(() => new IntersectionObserver(([e]) => { seen = e.isIntersecting; go(); }, { threshold: .2 }).observe(glass));
+  });
+</script>
