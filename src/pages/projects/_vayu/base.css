@@ -1,7 +1,11 @@
 @font-face { font-family: 'Geist'; font-weight: 400 600; font-display: swap; src: url(/assets/work/vayu/case/geist-latin.woff2) format('woff2'); }
 /* the page wears the site's own allo; geist is only inside the watch and the phone, because the app wears it */
 .vc { --ink: #1f1d1b; --soft: #6f6c68; --line: #e9e8e6; --out: cubic-bezier(.23, 1, .32, 1); --move: cubic-bezier(.77, 0, .175, 1); --head: var(--allo-head);
-  position: relative; width: 100vw; margin-left: calc(50% - 50vw); background: #fff; color: var(--ink); font: 400 18px/1.5 var(--allo); text-align: left; overflow-x: clip; margin-top: calc(clamp(20px, 9vw, 112px) * -1); }
+  position: relative; width: 100vw; margin-left: calc(50% - 50vw); background: #fff; color: var(--ink); font: 400 1.125rem/1.5 var(--allo); text-align: left; overflow-x: clip; margin-top: calc(clamp(20px, 9vw, 112px) * -1); }
+/* the type scale. six sizes, named by job, and nothing in between; only the name, figbuild's quote and the dusk line are bigger.
+   three or more lines of text always get 1.4 or looser */
+.vc { --cap: .9375rem; --ui: 1rem; --body: 1.125rem; --lead: 1.5rem; --head: 1.875rem; --h2: 2.5rem; font-size: var(--body); font-synthesis: none; }
+@media (max-width: 760px) { .vc { --cap: .875rem; --body: 1.0625rem; --lead: 1.375rem; --head: 1.75rem; --h2: 2.125rem; } }
 .vc *, .vc *::before, .vc *::after { box-sizing: border-box; }
 .vc :where(h1, h2, h3, p, figure, blockquote, ul, ol, li, dl, dd, dt) { margin: 0; padding: 0; list-style: none; font: inherit; color: inherit; letter-spacing: inherit; }
 .vc :where(button) { font: inherit; letter-spacing: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }

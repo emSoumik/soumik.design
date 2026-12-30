@@ -1,28 +1,36 @@
 // every word on the page, both layouts. the brief and the sources: _drafts/vayu-case/brief.md, facts.md
 export const LINKS = { app: 'https://vayu.soumik.design', devpost: 'https://devpost.com/software/vayu-ro0jfd', github: 'https://github.com/emSoumik/vayu', brief: 'https://figbuild2026.devpost.com/', soumik: 'https://x.com/soumikkhalder', shardul: 'https://x.com/pracosm' };
 export const hero = {
-  title: 'Vayu tells you when to step out, and which way to go.',
   text: 'A phone app I designed and built. It shows the air right now, how it changes through tomorrow night, and which way to walk or cycle.',
-  saved: 'Air saved on 30 December 2026.', turn: 'Turn the hours.', go: 'Open Vayu', scan: 'Scan to open it on your phone.',
+  short: 'The air right now, and a cleaner way to walk or cycle.', mine: 'I designed and built it.', began: 'It began as a watch idea for ',
 };
 export const facts = {
   role: 'Product design and build', when: 'March to December 2026', data: 'India’s official stations and Open-Meteo’s model',
   // the one place the teammate is named, by soumik's call
-  team: ', my teammate for FigBuild 2026, built the first design language and produced the film.',
+  who: 'Who did what',
+  team: [
+    { name: 'Soumik Halder', face: 'soumik', href: LINKS.soumik, did: 'I came up with the idea and built the routes. Later I designed and built a separate app for live air quality, on my own.' },
+    { name: 'Shardul N', face: 'shardul', href: LINKS.shardul, did: 'My teammate for FigBuild 2026. Built the initial design language and produced the film.' },
+  ],
 };
 export const cover = 'The app itself, in three cities. Press a phone to bring it forward, then turn the hours.';
 export const film = { cap: 'Our FigBuild film, March 2026. Turn the sound on.', chapters: [[0, 'The street'], [27, 'Your body knows'], [41, 'Designing for India'], [82, 'Vayu'], [92, 'The app and the watch']] as [number, string][] };
 export const problem = {
-  title: 'The problem',
-  say: ['Going from point A to point B, we have ', 'no clue which route is the healthiest', ' for us.'],
+  // figbuild's own words, exact. the claim that bad air makes chemoreception stronger has no source, so it stays out
+  title: 'The problem statement',
+  brief: ['“Design a tool that tracks, measures, visualizes or quantifies ', 'an aspect of human sensory experience', '. Within the tool, provide the ability to detect, enhance, or manipulate those same sensory inputs.”'],
+  from: 'FigBuild 2026', by: ', Figma’s student', what: 'design-a-thon',
+  word: 'We picked chemoreception',
+  sense: 'Your body senses carbon dioxide building up in your blood and makes you breathe harder. A smartwatch can already read some of the signs, like your heart rate.',
+  say: ['Going from point A to point B, we have ', 'no clue which route is the healthiest', ' for us.'],
   text: 'I walk and take public transport across the city every day, and I never knew what the air on the way was like. Maps mostly compare roads by time, so a road full of traffic and a road past a park look the same.',
   who: 'We designed it for daily commuters, people who exercise outside, and people with asthma.',
   // each checked at its source on 30 dec 2026. the figures are the papers' own averages
   found: 'What the research says',
   facts: [
-    ['The road you take matters.', 'On busier routes, walkers and cyclists met 55% more ultrafine particles on average.', 'Route review, 2021', 'https://www.frontiersin.org/journals/sustainable-cities/articles/10.3389/frsc.2020.565733/full'],
-    ['The air by the road is worse.', 'Along a main road in Delhi, walkers were in 40% more fine dust on average than people away from it.', 'Delhi road study, 2015', 'https://www.sciencedirect.com/science/article/pii/S1352231015304556'],
-    ['You can’t go by feel.', 'Even when there’s a lot of fine dust in the air, you may not notice anything right away.', 'US EPA', 'https://www.epa.gov/particle-pollution-and-your-patients-health/particle-pollution-exposure'],
+    ['On busier routes, walkers and cyclists met ', '55% more ultrafine particles', ' on\u00a0average.', 'Route review, 2021', 'https://www.frontiersin.org/journals/sustainable-cities/articles/10.3389/frsc.2020.565733/full'],
+    ['Along a main road in Delhi, walkers were in ', '40% more fine dust', ' on average than people away from it.', 'Delhi road study, 2015', 'https://www.sciencedirect.com/science/article/pii/S1352231015304556'],
+    ['Even when there’s a lot of fine dust in the air, ', 'you may not notice anything', ' right away.', 'US EPA', 'https://www.epa.gov/particle-pollution-and-your-patients-health/particle-pollution-exposure'],
   ],
 };
 export const start = {

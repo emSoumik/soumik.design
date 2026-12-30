@@ -1,28 +1,21 @@
 ---
-// every way out to the project, in one tray. vayu is made for a phone, so on a laptop the first one also offers the code to scan
+// the ways out to the project, in one tray: the live app is the loud one, then the code and the write-up. on the phone the
+// app's button takes the whole row and the other two are plain links under it
 import { icon } from '../../../../js/icons.js';
-import { LINKS, hero } from './copy';
+import { LINKS } from './copy';
 interface Props { palm?: boolean }
 const { palm } = Astro.props, S = '/assets/brand/sites/';
-const figma = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0"/><path d="M6 6a3 3 0 0 1 3-3h6a3 3 0 0 1 0 6h-6a3 3 0 0 1-3-3"/><path d="M9 9a3 3 0 0 0 0 6h3m-3 0a3 3 0 1 0 3 3v-15"/></svg>';
 ---
 <nav class:list={['links', { palm }]} aria-label="Vayu’s links">
-  {!palm && <span class="app"><a href={LINKS.app} target="_blank" rel="noopener"><img src={`${S}vayu.png`} alt="" width="20" height="20" />Live app</a><span class="qr" aria-hidden="true"><img src="/assets/work/vayu/case/open.svg" alt="" width="132" height="132" loading="lazy" />{hero.scan}</span></span>}
+  {<a class="app" href={LINKS.app} target="_blank" rel="noopener"><img src={`${S}vayu.png`} alt="" width="22" height="22" />Open live app<Fragment set:html={icon('out', 'go')} /></a>}
   <a href={LINKS.github} target="_blank" rel="noopener"><Fragment set:html={icon('GitHub')} />GitHub</a>
   <a href={LINKS.devpost} target="_blank" rel="noopener"><img src={`${S}devpost.png`} alt="" width="20" height="20" />Devpost</a>
-  <a href={LINKS.brief} target="_blank" rel="noopener"><Fragment set:html={figma} />FigBuild</a>
 </nav>
 <style>
-  .links { display: inline-flex; padding: 3px; border-radius: 25px; background: #ececef; font: 500 16px/1 var(--allo); }
-  a { display: flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 16px 0 13px; border-radius: 22px; text-decoration: none; white-space: nowrap; transition: background-color .18s ease, box-shadow .18s ease, transform .16s var(--out); } a:active { transform: scale(.97); } a img { border-radius: 5px; } a :global(svg) { width: 20px; height: 20px; }
-  .app { position: relative; } .app a { background: #fff; box-shadow: 0 1px 2px rgb(16 22 43 / .1), 0 3px 10px -3px rgb(16 22 43 / .2); }
-  /* the white key goes to the link under the pointer */
-  .qr { position: absolute; z-index: 3; left: 50%; top: calc(100% + 12px); width: 172px; margin-left: -86px; padding: 20px 14px 15px; display: grid; justify-items: center; gap: 12px; border-radius: 20px; background: #fff; box-shadow: 0 0 0 1px rgb(16 22 43 / .06), 0 18px 40px -12px rgb(16 22 43 / .3); font-size: 14px; line-height: 1.35; text-align: center; color: var(--soft); opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(-6px) scale(.96); transform-origin: 50% 0; transition: opacity .14s ease, transform .18s var(--out), visibility 0s .18s; }
-  .app a:focus-visible + .qr { opacity: 1; visibility: visible; transform: none; }
-  @media (hover: hover) and (pointer: fine) {
-    .links a:hover { background: #fff; box-shadow: 0 1px 2px rgb(16 22 43 / .1), 0 3px 10px -3px rgb(16 22 43 / .2); } .links:has(> a:hover) .app a { background: none; box-shadow: none; }
-    .app a:hover + .qr { opacity: 1; visibility: visible; transform: none; transition: opacity .2s ease .12s, transform .3s var(--out) .12s, visibility 0s .12s; }
-  }
-  .palm { display: grid; grid-template-columns: repeat(3, auto); width: fit-content; margin: 22px auto 0; } .palm a { padding: 0 13px 0 10px; gap: 7px; font-size: 15px; }
-  @media (prefers-reduced-motion: reduce) { a, .qr { transition: none !important; } }
+  .links { display: inline-flex; padding: 3px; border-radius: 25px; background: #ececef; font: 500 var(--ui)/1 var(--allo); }
+  a { display: flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 16px 0 13px; border-radius: 22px; text-decoration: none; white-space: nowrap; transition: background-color .18s ease, transform .16s var(--out); } a:active { transform: scale(.97); } a img { border-radius: 5px; } a :global(svg) { width: 20px; height: 20px; }
+  .app { background: #10162b; color: #fff; padding: 0 13px 0 12px; margin-right: 3px; } .app :global(.go) { width: 17px; height: 17px; margin-left: -2px; transition: transform .25s var(--out); }
+  @media (hover: hover) and (pointer: fine) { a:hover { background: #fff; } .app:hover { background: #2a3354; } .app:hover :global(.go) { transform: translate(2px, -2px); } }
+  .palm { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 0; padding: 0; background: none; font-size: var(--body); } .palm a { height: 48px; font-weight: 500; } .palm .app { grid-column: 1 / -1; height: 54px; margin: 0; border-radius: 27px; background: #10162b; }
+  @media (prefers-reduced-motion: reduce) { a, .app :global(.go) { transition: none; } }
 </style>

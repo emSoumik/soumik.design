@@ -14,12 +14,9 @@ const { data, card } = await caseStudy('vayu');
     <!-- the same story laid out twice: one for a laptop, one for the phone it's read on. only one is ever shown -->
     <div class="desk"><Desk /></div>
     <div class="palm"><Palm /></div>
+    <i id="pt-ready" hidden></i>
   </article>
 </Base>
-<style>
-  /* reading down, the site's dock leaves altogether, so it never sits on a figure's controls. scroll up and it's back */
-  :global(html.rd-quiet .rdock:not(:has(:focus-visible))) { opacity: 0; pointer-events: none; }
-</style>
 <script>
   import './_vayu/run';
   // ios only shows :active where something listens for touches

@@ -5,7 +5,7 @@ const { name, label, of, on } = Astro.props;
 ---
 <div class="sw" role="radiogroup" aria-label={label} {...{ [`data-${name}`]: '' }} style={`--n:${of.length}`}><i aria-hidden="true"></i>{of.map(([v, t]) => <button type="button" role="radio" data-v={v} aria-checked={String(v === on)} tabindex={v === on ? 0 : -1}>{t}</button>)}</div>
 <style>
-  .sw { position: relative; display: inline-grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); padding: 3px; border-radius: 25px; background: #ececef; font: 500 16px/1 var(--allo); color: #1f1d1b; }
+  .sw { position: relative; display: inline-grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); padding: 3px; border-radius: 25px; background: #ececef; font: 500 var(--ui)/1 var(--allo); color: #1f1d1b; }
   button { position: relative; height: 44px; min-width: 96px; padding: 0 18px; border-radius: 22px; white-space: nowrap; color: #5d5a57; transition: color .2s; } button[aria-checked='true'] { color: #1f1d1b; }
   i { position: absolute; left: 3px; top: 3px; bottom: 3px; width: calc((100% - 6px) / var(--n)); border-radius: 22px; background: #fff; box-shadow: 0 1px 2px rgb(16 22 43 / .1), 0 3px 10px -3px rgb(16 22 43 / .2); transition: transform .32s var(--out); }
   .sw:has(button:nth-of-type(2)[aria-checked='true']) i { transform: translateX(100%); } .sw:has(button:nth-of-type(3)[aria-checked='true']) i { transform: translateX(200%); }

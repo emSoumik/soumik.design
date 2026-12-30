@@ -25,7 +25,7 @@ export function when4(root: HTMLElement) {
   };
   const tell = () => {
     const a = AIR.all[city], k = pick(), d = Math.floor(k / 24) - 2, ahead = a.slice(now()), worst = Math.max(...ahead), best = Math.round((a[k] + a[k + 1]) / 2);
-    $('[data-lead]').textContent = `Cleanest hours ahead in ${NAME[city]}`; $('[data-best4]').textContent = `${span(k)} ${d ? 'tomorrow' : 'today'}`; $('[data-gap]').textContent = band(best) > 1 ? `AQI ${best}, still ${BANDS[band(best)].name.toLowerCase()}.` : worst - best < 15 ? `AQI ${best}, only a little better than the rest.` : `AQI ${best}, against ${worst} at its worst.`; $('[data-from]').textContent = AIR.live ? 'Live from Open-Meteo.' : 'Saved on 30 December 2026.';
+    $('[data-lead]').textContent = `Cleanest hours ahead in ${NAME[city]}`; $('[data-best4]').textContent = `${span(k)} ${d ? 'tomorrow' : 'today'}`; $('[data-gap]').textContent = band(best) > 1 ? `AQI ${best}, still ${BANDS[band(best)].name.toLowerCase()}.` : worst - best < 15 ? `AQI ${best}, only a little better than the rest.` : `AQI ${best}, against ${worst} at its worst.`; $('[data-from]').textContent = AIR.live ? 'Live from\u00a0Open-Meteo.' : 'Saved on 30 December 2026.';
   };
   const tick = (t: number) => { const dt = Math.min(.04, (t - (last || t - 16)) / 1000); last = t; pos += (to - pos) * (1 - Math.exp(-dt * rate)); if (Math.abs(to - pos) < .01) pos = to; draw(); raf = pos === to ? 0 : requestAnimationFrame(tick); if (!raf) last = 0; }, go = (n: number, r = 14) => { to = clamp(n, 0, HOURS - 1); rate = r; if (reduced) { pos = to; draw(); } else if (!raf) raf = requestAnimationFrame(tick); };
   // a finger has to move sideways first, so a scroll that starts here stays a scroll

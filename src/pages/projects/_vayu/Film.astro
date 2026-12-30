@@ -6,5 +6,5 @@ const A = '/assets/work/vayu/', { at } = Astro.props as { at: string };
 ---
 <div class="film"><Player src={`${A}film-720.v2.mp4#${at}`} small={`${A}film-480.v2.mp4#${at}`} poster={`${A}title.webp`} duration={116} chapters={film.chapters} label="The Vayu film, 1 minute 56 seconds, with subtitles." /><p class="cap soft">{film.cap}</p></div>
 <style>
-  .film { --pj-ease: var(--out); } .film :global(.pl) { margin: 0; } .cap { font-size: 15px; text-align: center; margin-top: 14px; } @media (max-width: 760px) { .cap { font-size: 14px; } }
+  .film { --pj-ease: var(--out); } .film :global(.pl) { margin: 0; } .cap { font-size: var(--cap); text-align: center; margin-top: 14px; }
 </style>

@@ -63,5 +63,5 @@ export function app(root: HTMLElement) {
   // today's air lands and the dial goes to this hour. left alone, it looks a few hours ahead once and comes back
   ask().then((live) => { if (live) { if (!mine) pos = to = AIR.now; b = -1; best(); show(); draw(); root.querySelectorAll('[data-live]').forEach((x) => x.textContent = 'Live from Open-Meteo.'); } });
   let seen = false; const later = (f: () => void, ms: number) => timers.push(window.setTimeout(f, ms));
-  onView(root, (on) => { if (!on) return stop(); if (seen || mine || reduced || 'still' in root.dataset) return; seen = true; const go = AIR.now < 18 ? Math.min(23, AIR.now + 5) : Math.max(0, AIR.now - 6); later(() => { want = 1; turn(go, 1.7); }, 3000); later(() => { want = 0; wake(); }, 5600); later(() => turn(AIR.now, 2.2), 7600); }, .3);
+  onView(root, (on) => { if (!on) return stop(); if (seen || mine || reduced || 'still' in root.dataset) return; seen = true; later(() => { want = 1; turn(AIR.now < 18 ? Math.min(23, AIR.now + 5) : Math.max(0, AIR.now - 6), 1.7); }, 3000); later(() => { want = 0; wake(); }, 5600); later(() => turn(AIR.now, 2.2), 7600); }, .3);
 }

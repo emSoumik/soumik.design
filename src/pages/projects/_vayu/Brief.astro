@@ -1,0 +1,7 @@
+---
+import { LINKS, problem } from './copy';
+---
+<a href={LINKS.brief} target="_blank" rel="noopener">{problem.from}</a>
+<style>
+  a { white-space: nowrap; text-decoration: underline; text-decoration-color: #aba7a2; text-decoration-thickness: .09em; text-underline-offset: .2em; transition: text-decoration-color .15s ease; position: relative; } a::after { content: ''; position: absolute; inset: -11px -4px; } @media (hover: hover) and (pointer: fine) { a:hover { text-decoration-color: currentColor; } }
+</style>

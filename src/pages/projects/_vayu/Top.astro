@@ -1,0 +1,30 @@
+---
+// the phone page's first screen: the name as wide as the hand, and the app standing right under it, working, both under the
+// air of this hour. the sky turns with the hours (cover.ts), and the phone sinks into its haze where the words begin
+import IPhone from './IPhone.astro'; import Today from './Today.astro'; import Links from './Links.astro'; import Brief from './Brief.astro';
+import { hero } from './copy';
+import { AIR, FIRST, NAME, today } from './days';
+import { band } from './aqi';
+import { isNight, sky } from './sky';
+const h = AIR.now, bg = `background-image:${sky(band(today(FIRST)[h]), h)}`;
+---
+<header>
+  <div class="scene" data-cover data-pt-hero="vayu" data-pt-at=".one[data-front]">
+    <div class="back" aria-hidden="true"><i style={bg}></i><i style="opacity:0"></i></div>
+    <canvas class="air" data-ribbon aria-hidden="true"></canvas>
+    <h1>Vayu</h1>
+    <div class="clip"><div class="one" data-app data-front data-night={isNight(h) ? '' : undefined}><IPhone label={`Vayu in ${NAME[FIRST]}, working`}><div class="sky" data-sky aria-hidden="true"><i style={bg}></i><i style="opacity:0"></i></div><div class="live"><Today /></div></IPhone></div></div>
+  </div>
+  <div class="tx"><p class="lede">{hero.short} <span class="soft">{hero.mine} {hero.began}<Brief />.</span></p><Links palm /></div>
+</header>
+<style>
+  .scene { position: relative; isolation: isolate; overflow: clip; } .back, .back i, .sky, .sky i { position: absolute; inset: 0; } .back { z-index: -2; } .sky { isolation: isolate; } .back i { transition: opacity .7s ease; }
+  .air { position: absolute; z-index: -1; left: 0; top: 0; width: 100%; height: 62%; opacity: .8; }
+  h1 { padding-top: 16px; text-align: center; font-size: 41vw; line-height: .86; letter-spacing: -.055em; text-indent: -.04em; color: #10162b; transition: color .3s ease; } .scene:has([data-night]) h1, .one[data-night] :global(.os) { color: #fff; }
+  /* the phone's edge only just meets the tail of the y: any higher and the name reads vavu */
+  .clip { position: relative; height: clamp(290px, calc(100svh - 484px), 440px); margin-top: 4.5vw; overflow: clip; overflow-clip-margin: 0; -webkit-mask: linear-gradient(#000 72%, transparent 98%); mask: linear-gradient(#000 72%, transparent 98%); } .one { width: min(72vw, 330px); margin: 0 auto; } .live { position: absolute; left: 0; right: 0; top: 60px; }
+  .tx { padding: 6px 20px 0; } .lede { font: 500 var(--lead)/1.4 var(--allo); letter-spacing: -.022em; margin-bottom: 22px; text-wrap: pretty; }
+  /* small phones: the button has to clear the site's dock on the first screen */
+  @media (max-width: 380px) { .clip { height: clamp(270px, calc(100svh - 464px), 440px); } .lede { font-size: 1.25rem; margin-bottom: 18px; } }
+  @media (prefers-reduced-motion: reduce) { h1, .back i { transition: none; } }
+</style>

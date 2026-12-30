@@ -9,7 +9,7 @@ import { isNight, sky } from './sky';
 const h = AIR.now, all: [City, number][] = [['mumbai', -1], ['bengaluru', 0], ['delhi', 1]], bg = (c: City) => `background-image:${sky(band(today(c)[h]), h)}`;
 ---
 <div class="skies" data-cover>
-  <div class="stand">
+  <div class="stand" data-pt-hero="vayu" data-pt-at=".one[data-front]">
     <div class="back" aria-hidden="true"><i style={bg('bengaluru')}></i><i style="opacity:0"></i></div>
     <canvas class="air" data-ribbon aria-hidden="true"></canvas>
     {all.map(([c, s]) => (
@@ -29,6 +29,6 @@ const h = AIR.now, all: [City, number][] = [['mumbai', -1], ['bengaluru', 0], ['
   .one[data-front] { z-index: 2; transform: none; } .one[data-night] :global(.os) { color: #fff; } .live { position: absolute; left: 0; right: 0; top: 60px; }
   .lift { position: absolute; inset: 0; border-radius: 46px; } .lift[hidden] { display: none; } .stand .lift:focus-visible { outline: 3px solid #fff; outline-offset: -8px; border-radius: 40px; }
   @media (hover: hover) and (pointer: fine) { .one:not([data-front]):hover { transform: translate(calc(var(--s) * (100% + clamp(4px, 2.4vw, 30px))), 58px) scale(.86); transition-duration: .3s; } }
-  .cap { font-size: 15px; text-align: center; margin-top: 14px; }
+  .cap { font-size: var(--cap); text-align: center; margin-top: 14px; }
   @media (prefers-reduced-motion: reduce) { .one, .back i { transition: none; } }
 </style>

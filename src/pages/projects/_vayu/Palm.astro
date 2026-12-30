@@ -1,12 +1,11 @@
 ---
 // the phone page: the app fills the hand that holds it, the map and the forecast run edge to edge
-import Hero from './Hero.astro'; import Start from './Start.astro'; import Versions from './Versions.astro'; import Film from './Film.astro'; import Team from './Team.astro'; import Problem from './Problem.astro'; import When from './When.astro'; import Way from './Way.astro'; import Picks from './Picks.astro'; import Cut from './Cut.astro'; import Out from './Out.astro'; import Links from './Links.astro';
-import { LINKS, cut, end, facts, hero, start, three, way, when } from './copy';
+import Top from './Top.astro'; import Start from './Start.astro'; import Versions from './Versions.astro'; import Film from './Film.astro'; import Team from './Team.astro'; import Problem from './Problem.astro'; import When from './When.astro'; import Way from './Way.astro'; import Picks from './Picks.astro'; import Cut from './Cut.astro'; import Links from './Links.astro';
+import { cut, end, facts, start, three, way, when } from './copy';
 ---
-<Hero palm />
-<section class="intro"><p class="big">{hero.text}</p><a class="go" href={LINKS.app} target="_blank" rel="noopener">{hero.go}</a>
-  <Links palm />
-  <dl><div><dt>Role</dt><dd>{facts.role}</dd></div><div><dt>When</dt><dd>{facts.when}</dd></div><div><dt>Team</dt><dd><Team /></dd></div><div><dt>Air data</dt><dd>{facts.data}</dd></div></dl></section>
+<Top />
+<section class="intro"><dl><div><dt>When</dt><dd>{facts.when}</dd></div><div><dt>Team</dt><dd><Team at="p" palm /></dd></div></dl>
+  <details><summary>{facts.who}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6" /></svg></summary>{facts.team.map((p) => <p><img src={`/assets/work/vayu/people/${p.face}.webp`} alt={p.face === 'soumik' ? 'Soumik' : 'Teammate'} width="28" height="28" loading="lazy" /><span>{p.did}</span></p>)}</details></section>
 <section class="film"><Film at="p" /></section>
 <section class="prob"><Problem /></section>
 <section><h2>{start.title}</h2><p class="soft">{start.text[0]}</p><p class="soft more">{start.text[1]}</p><div class="gap"><Start /></div></section>
@@ -14,12 +13,18 @@ import { LINKS, cut, end, facts, hero, start, three, way, when } from './copy';
 <section class="wide"><h2>{when.title}</h2><p class="soft">{when.text}</p><div class="gap"><When /></div></section>
 <section class="wide trip" data-trip><h2>{way.title}</h2><p class="soft">{way.text}</p><Way /><p class="ask">{way.ask}</p><div class="pad"><Picks /></div><p class="cap soft">{way.cap}</p><p class="cap soft osm">{way.map}</p></section>
 <section><h2>{cut.title}</h2><div class="gap"><Cut /></div></section>
-<section class="end"><h2>{end.ask}</h2><p class="soft">{end.text}</p><canvas data-two aria-hidden="true"></canvas><a class="go" href={LINKS.app} target="_blank" rel="noopener">{hero.go}</a><p class="links"><Out href={LINKS.devpost}>FigBuild entry on Devpost</Out></p></section>
+<section class="end"><h2>{end.ask}</h2><p class="soft">{end.text}</p><canvas data-two aria-hidden="true"></canvas><Links palm /></section>
 <style>
-  section { padding: 0 20px; margin-top: 104px; font-size: 17px; line-height: 1.45; } h2 { font-size: 32px; line-height: 1.08; letter-spacing: -.032em; text-align: center; } h2 + p { margin-top: 12px; text-align: center; text-wrap: balance; } .gap { margin-top: 30px; } .cap { font-size: 14px; text-align: center; margin-top: 16px; text-wrap: balance; }
-  .wide { padding: 0; } .wide > :is(h2, h2 + p, .cap) { padding-inline: 20px; } .intro { margin-top: 56px; text-align: center; } .big { font: 500 23px/1.28 var(--allo); letter-spacing: -.022em; text-wrap: balance; }
-  .trip :global(.map) { height: 460px; margin-top: 6px; --k: .92; --oy: calc(50% - 308px * var(--k)); -webkit-mask: linear-gradient(180deg, transparent, #000 8%, #000 92%, transparent); mask: linear-gradient(180deg, transparent, #000 8%, #000 92%, transparent); } .ask { text-align: center; font: 500 19px/1.3 var(--allo); letter-spacing: -.014em; margin: 10px 20px 12px; } .pad { padding: 0 14px; } .osm { font-size: 12px; margin-top: 8px; }
-  .end { text-align: center; } .end h2 { font-size: 44px; line-height: 1.02; letter-spacing: -.04em; } .go { display: inline-grid; place-items: center; height: 54px; padding: 0 30px; margin-top: 26px; border-radius: 27px; background: #10162b; color: #fff; font: 500 18px/1 var(--allo); text-decoration: none; transition: transform .16s var(--out); } .go:active { transform: scale(.97); }
-  .end canvas { width: calc(100% + 40px); height: 190px; margin: 20px -20px 0; } .links { margin-top: 22px; }
-  dl { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; margin-top: 44px; text-align: left; font-size: 16px; } dl > :nth-child(n + 3) { grid-column: 1 / -1; } dt { color: var(--soft); } .film { padding: 0 12px; margin-top: 48px; } .prob { margin-top: 80px; } .prob :global(h2) { font-size: 22px; text-align: left; } .more { margin-top: 10px; text-align: center; text-wrap: balance; } .sm { margin-top: 20px; }
+  /* one left edge for everything you read; only pictures and their captions sit in the middle */
+  section { padding: 0 20px; margin-top: 96px; font-size: var(--body); line-height: 1.5; } h2 { font-size: var(--h2); line-height: 1.15; letter-spacing: -.034em; } h2 + p { margin-top: 14px; } .more { margin-top: 12px; } .gap { margin-top: 30px; } .cap { font-size: var(--cap); text-align: center; margin-top: 16px; text-wrap: balance; }
+  .wide { padding: 0; } .wide > :is(h2, h2 + p, .cap) { padding-inline: 20px; } .sm { margin-top: 20px; }
+  .intro { margin-top: 32px; } dl { display: grid; gap: 12px; font-size: var(--ui); } dl > div { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: baseline; } dt { color: var(--soft); }
+  details { margin: 6px 0 0 76px; font-size: var(--ui); } summary { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; list-style: none; cursor: pointer; font-weight: 500; -webkit-tap-highlight-color: transparent; } summary::-webkit-details-marker { display: none; } summary svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; transition: transform .25s var(--out); } details[open] summary svg { transform: rotate(180deg); }
+  details p { display: grid; grid-template-columns: 28px 1fr; gap: 10px; color: var(--soft); line-height: 1.5; margin-top: 8px; } details p + p { margin-top: 16px; } details img { width: 28px; height: 28px; border-radius: 50%; }
+  .film { padding: 0 12px; margin-top: 40px; } .prob { margin-top: 80px; } .prob :global(h2) { font-size: var(--h2); line-height: 1.15; letter-spacing: -.034em; }
+  .trip :global(.map) { height: 460px; margin-top: 6px; --k: .92; --oy: calc(50% - 308px * var(--k)); -webkit-mask: linear-gradient(180deg, transparent, #000 8%, #000 92%, transparent); mask: linear-gradient(180deg, transparent, #000 8%, #000 92%, transparent); } .ask { text-align: center; font: 500 var(--body)/1.4 var(--allo); letter-spacing: -.014em; margin: 10px 20px 12px; } .pad { padding: 0 14px; } .osm { font-size: var(--cap); margin-top: 8px; }
+  .gap :global(.cut), .gap :global(.cut *) { text-align: left; text-wrap: pretty; } .gap :global(.thought) { margin-inline: 0; }
+  .end canvas { width: calc(100% + 40px); height: 190px; margin: 20px -20px 24px; }
+  @media (max-width: 350px) { .trip :global(.map) { --k: .8; --ox: calc(50% - 482px * var(--k)); } }
+  @media (prefers-reduced-motion: reduce) { summary svg { transition: none; } }
 </style>

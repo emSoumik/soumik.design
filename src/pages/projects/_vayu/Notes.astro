@@ -21,5 +21,5 @@ const h = AIR.now;
   .note i::after { content: ''; position: absolute; top: -3px; width: 7px; height: 7px; border-radius: 50%; background: #10162b; box-shadow: 0 0 0 2px #fff; } .note i::before { content: ''; position: absolute; top: 0; height: 1px; width: calc((var(--to) + 16) * var(--u)); background: #10162b; }
   .l i::before { left: 100%; } .r i::before { right: 100%; } .l i::after { left: calc(100% + (var(--to) + 16) * var(--u)); } .r i::after { right: calc(100% + (var(--to) + 16) * var(--u)); } [data-night] .note i::before { background: #fff; }
   .gone { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(32px, 6vw, 88px); max-width: 900px; margin: 52px auto 0; }
-  @media (max-width: 960px) { .notes { --w: 280px; } .note { --gap: 26px; font-size: 15px; line-height: 1.42; } }
+  @media (max-width: 960px) { .notes { --w: 280px; } .note { --gap: 26px; font-size: var(--ui); } }
 </style>

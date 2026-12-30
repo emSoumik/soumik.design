@@ -7,7 +7,7 @@ export function cover(root: HTMLElement) {
   const soon = () => { clearTimeout(wait); wait = window.setTimeout(paint, 140); };
   ones.forEach((o) => {
     new MutationObserver(() => { if (o === front) soon(); }).observe(o, { attributes: true, attributeFilter: ['data-air'] });
-    o.querySelector('.lift')!.addEventListener('click', () => {
+    o.querySelector('.lift')?.addEventListener('click', () => {
       if (o === front) return; const old = front, s = o.style.getPropertyValue('--s'); front = o; o.style.setProperty('--s', '0'); old.style.setProperty('--s', s);
       ones.forEach((x) => { const on = x === front; x.toggleAttribute('data-front', on); x.querySelector<HTMLElement>('.live')!.inert = !on; x.querySelector<HTMLElement>('.lift')!.hidden = on; });
       o.querySelector<HTMLElement>('[data-dial]')!.focus({ preventScroll: true }); paint();
