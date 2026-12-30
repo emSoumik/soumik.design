@@ -3,9 +3,10 @@
 import Base from '../layouts/Base.astro';
 import AboutMargin from '../components/about/AboutMargin.astro';
 import { aboutPage } from '../lib/ld';
+import { CHANGED } from '../lib/content';
 
 const META = 'About Soumik Halder, a Design Engineer in Bengaluru, India, who designs interfaces and writes the code that builds them.';
-const ld = aboutPage('https://soumik.design/about/', 'About Soumik Halder', new Date('2026-12-06'));
+const ld = aboutPage('https://soumik.design/about/', 'About Soumik Halder', new Date(CHANGED.about));
 ---
 <Base title="About" description={META}>
   <script slot="head" type="application/ld+json" set:html={JSON.stringify(ld)} />

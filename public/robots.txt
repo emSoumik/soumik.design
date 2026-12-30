@@ -1,3 +1,4 @@
+# everyone is welcome: search engines, ai assistants and their crawlers
 User-agent: *
 Allow: /
 Disallow: /api/

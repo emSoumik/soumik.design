@@ -1,9 +1,18 @@
 ---
-// how a piece was built (src/components/vault/Writeup.astro). search files it under /vault/ (its canonical)
+// how a piece was built (src/components/vault/Writeup.astro): a page of its own in search, listed in the sitemap
 import Base from '../../layouts/Base.astro';
 import Writeup from '../../components/vault/Writeup.astro';
 import { PIECES, WRITEUPS } from '../../components/vault/pieces';
 import { cardFor } from '../../lib/og';
+import { CHANGED } from '../../lib/content';
+
+// what search shows: the line on the page leans on the picture above it, these stand alone
+const META: Record<string, string> = {
+  dock: 'How WhyClub’s phone menu works: it shrinks as you scroll, opens where you tap, and moves on springs. Try it live.',
+  'order-pass': 'The page you land on after paying at WhyClub: it prints like a ticket, then changes as your order moves. How I built it.',
+  'riso-glyphs': 'Badges that look riso printed, drawn in a WebGL shader with signed distances. Switch the layers and see how it works.',
+  'dithered-asterisk': 'A slowly turning asterisk with a dithered dot halo, drawn in a WebGL shader. How it works, with the code.',
+};
 
 export function getStaticPaths() {
   return WRITEUPS.map((slug) => ({ params: { slug } }));
@@ -12,6 +21,6 @@ const { slug } = Astro.params;
 const p = PIECES.find((x) => x.slug === slug)!;
 const card = await cardFor('vault');
 ---
-<Base image={card} title={`${p.name} · Vault`} description={p.line} type="article" canonical="/vault/" back={{ href: `/vault/?piece=${p.slug}`, label: 'the vault' }}>
+<Base image={card} title={p.name} seoTitle={`${p.name} · Vault`} description={META[slug!] ?? p.line} type="article" published={new Date('2026-12-30')} updated={new Date(CHANGED.vault)} back={{ href: `/vault/?piece=${p.slug}`, label: 'the vault' }}>
   <Writeup slug={p.slug} />
 </Base>

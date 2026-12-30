@@ -12,7 +12,7 @@ import Phone from './_whyclub/phone/Phone.astro';
 const { data, card } = await caseStudy('whyclub');
 const facts = { role: data.role, year: data.date.getUTCFullYear(), link: data.link! };
 ---
-<Base title={data.title} description={data.summary} type="article" published={data.date} noindex={data.draft} image={card} back={{ href: '/projects/', label: 'projects' }}>
+<Base title={data.title} seoTitle={data.seoTitle} updated={data.updated} description={data.summary} type="article" published={data.date} noindex={data.draft} image={card} back={{ href: '/projects/', label: 'projects' }}>
   <article>
     <Opening title={data.title} summary={data.summary} year={facts.year} role={data.role} link={data.link} />
     <!-- two pages with the same story: one laid out for a laptop, one made for the phone it's read on. only one is ever shown -->

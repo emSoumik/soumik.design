@@ -7,8 +7,12 @@ const work = defineCollection({
   loader: glob({ pattern: '*/index.mdx', base: './src/content/work', generateId: ({ entry }) => entry.split('/')[0] }),
   schema: z.object({
     title: z.string(),
+    // the fuller title for the tab, search and link previews
+    seoTitle: z.string().optional(),
     summary: z.string(),
     date: z.coerce.date(),
+    // when the page last changed in a way worth a recrawl: the sitemap's lastmod and the article's dateModified
+    updated: z.coerce.date().optional(),
     role: z.string(),
     tags: z.array(z.string()).default([]),
     link: z.url().optional(),

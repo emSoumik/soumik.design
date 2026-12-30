@@ -14,6 +14,7 @@ import SiteFoot from '../components/SiteFoot.astro';
 import { icon } from '../../js/icons.js';
 import { CARD } from '../lib/og';
 import { WEBSITE, profilePage } from '../lib/ld';
+import { CHANGED } from '../lib/content';
 import { minCss, minJs } from '../lib/minify';
 import { lqip } from '../lib/lqip';
 import { workHtml, WORK_CSS, STILLS } from '../../js/work/markup.js';
@@ -41,7 +42,7 @@ const earlyJs = minJs(`(function () {
 
 const card = new URL(CARD.src, Astro.site);
 // the site, this page and the person it's about, for search (lib/ld.ts). bump the date when what it says about him changes
-const profile = profilePage('https://soumik.design/', 'Soumik Halder - Design Engineer Portfolio', new Date('2026-12-06'));
+const profile = profilePage('https://soumik.design/', 'Soumik Halder - Design Engineer Portfolio', new Date(CHANGED.home));
 const ld = { ...profile, '@graph': [WEBSITE, ...profile['@graph']] };
 
 // the work section links a project to its case study only once that case study is published (a draft would 404 on soumik.design)
@@ -491,6 +492,7 @@ const pageCss = minCss(`
 <meta name="twitter:image" content={card}>
 <meta name="twitter:image:alt" content={CARD.alt}>
 <script type="application/ld+json" set:html={JSON.stringify(ld)} />
+<link rel="describedby" href="/llms.txt">
 <link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16.png">

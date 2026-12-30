@@ -16,6 +16,8 @@ import { PERSON_REF, WEBSITE_ID, breadcrumbs, collectionPage } from '../lib/ld';
 
 interface Props {
   title: string;
+  /** a fuller title for the tab, search and link previews; `title` stays the headline and breadcrumb */
+  seoTitle?: string;
   description: string;
   type?: 'website' | 'article' | 'profile';
   /** the link preview: a png or jpg, 1200 wide (lib/og.ts cardFor). defaults to the site's card */
@@ -31,7 +33,7 @@ interface Props {
   back?: { href: string; label: string };
 }
 // every reading page gets the round back button; without its own target it goes back to the garden
-const { title, description, type = 'website', image, published, updated, noindex = false, back = { href: '/', label: 'the garden' } } = Astro.props;
+const { title, seoTitle = Astro.props.title, description, type = 'website', image, published, updated, noindex = false, back = { href: '/', label: 'the garden' } } = Astro.props;
 const canonical = new URL(Astro.props.canonical ?? Astro.url.pathname, Astro.site);
 const card = image ?? CARD;
 const og = new URL(card.src, Astro.site);
@@ -71,7 +73,7 @@ const faces = here.startsWith('/blog/')
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>{title} · Soumik Halder</title>
+<title>{seoTitle} · Soumik Halder</title>
 <meta name="description" content={description}>
 <meta name="author" content="Soumik Halder">
 {noindex ? <meta name="robots" content="noindex"> : <meta name="robots" content="max-image-preview:large">}
@@ -80,7 +82,7 @@ const faces = here.startsWith('/blog/')
 <meta property="og:type" content={type}>
 <meta property="og:site_name" content="Soumik Halder">
 {!noindex && <meta property="og:url" content={new URL(here, Astro.site)}>}
-<meta property="og:title" content={title}>
+<meta property="og:title" content={seoTitle}>
 <meta property="og:description" content={description}>
 {card.gif && <meta name="preview:gif" content={new URL(card.gif, Astro.site)}>}
 <meta property="og:image" content={og}>
@@ -98,10 +100,11 @@ const faces = here.startsWith('/blog/')
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@soumikkhalder">
 <meta name="twitter:creator" content="@soumikkhalder">
-<meta name="twitter:title" content={title}>
+<meta name="twitter:title" content={seoTitle}>
 <meta name="twitter:description" content={description}>
 <meta name="twitter:image" content={og}>
 <meta name="twitter:image:alt" content={card.alt}>
+<link rel="describedby" href="/llms.txt">
 <link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16.png">
