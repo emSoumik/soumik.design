@@ -1,0 +1,83 @@
+---
+// at the end (end): the same voice says what's left. at the start:
+// the overview, told as a story in four paragraphs. the things it talks about sit in the lines as themselves, and every line
+// reads the same without them. the second part works: add, pick a size, pay. the others are whole at rest and act out what
+// was wrong once as you reach them, then again when you point at or tap them
+interface Props { end?: boolean }
+const { end } = Astro.props;
+const A = '/assets/work/whyclub/', pile = ['store/tee-cupid', 'store/tee-midnight', 'load/tee-inner'];
+---
+{end ? <div class="tale">
+  <p>The product page got better when I took things away. <span class="soft">The other pages are next. Their menu still floats on <span class="k">top <i class="tabs" data-act aria-hidden="true"><s></s><s></s><s></s><s></s></i>,</span> and in a full bag the Checkout button slides out of <span class="k">view <i class="cutoff" data-act aria-hidden="true"><b>Checkout</b></i>.</span></span></p>
+  <p>Then I want to watch real people buy a shirt.</p>
+</div> : <div class="tale">
+  <h2>Buying a T-shirt online takes work. <span class="soft">You learn a new <span class="k">menu <i class="burger" data-act aria-hidden="true"><s></s><s></s><s></s></i>,</span> open a page for every <span class="k">shirt <i class="pile" data-act aria-hidden="true">{pile.map((n) => <picture><source srcset={`${A}${n}.avif`} type="image/avif" /><img src={`${A}${n}.webp`} width="480" height="600" alt="" decoding="async" draggable="false" /></picture>)}</i>,</span> then make up a <span class="k">password <i class="pw" data-act aria-hidden="true"><s></s><s></s><s></s><s></s><s></s><s></s></i></span> just to pay.</span></h2>
+
+  <p class="do">I wanted it to feel like this. You see a <span class="k">shirt <picture class="shirt"><source srcset={`${A}load/tee-star.avif`} type="image/avif" /><img src={`${A}load/tee-star.webp`} width="480" height="600" alt="" decoding="async" draggable="false" /></picture>,</span> <span class="k">add it <button type="button" class="plus" aria-pressed="false" aria-label="Add the shirt"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="p" d="M12 6v12M6 12h12" /><path class="c" d="m6.5 12.5 3.7 3.7 7.3-8" /></svg></button>,</span> pick <span class="k">your size <span class="sizes" role="group" aria-label="Size">{['S', 'M', 'L', 'XL'].map((z) => <button type="button" aria-pressed="false">{z}</button>)}</span></span> <span class="k">and pay <button type="button" class="go"><span class="a">Checkout</span><span class="b" aria-hidden="true">Paid</span></button>.</span> <span class="end soft" aria-live="polite"><span class="a">Try it.</span><span class="b" hidden>That’s the whole idea.</span></span></p>
+
+  <p>My first version got in its own way. <span class="soft">“View product” needed a mouse, and phones don’t have <span class="k">one <i class="mouse" data-act aria-hidden="true"><b>View</b><svg class="ptr" viewBox="0 0 24 24"><path d="M5 3l14 8.2-6.3 1.5L9.4 19z" /></svg></i>.</span> The menu covered the Buy <span class="k">button <i class="over" data-act aria-hidden="true"><b>Buy</b><s></s></i>.</span> Loading pages looked <span class="k">frozen <i class="ice" data-act aria-hidden="true">{pile.map((n) => <s><img src={`${A}${n}.webp`} width="480" height="600" alt="" loading="lazy" decoding="async" draggable="false" /></s>)}</i>.</span></span></p>
+
+  <p>So I kept opening it at iPhone size and fixing whatever got in the way. <span class="soft">Here’s what changed, and why.</span></p>
+</div>}
+<style>
+  /* everything is in em, so the pieces are always the height of the words around them */
+  .tale { display: grid; gap: 1.15em; max-width: 25em; font-size: clamp(27px, 2.75vw, 42px); line-height: 1.42; letter-spacing: -.032em; font-weight: 500; }
+  .k { white-space: nowrap; } i, .shirt, .sizes, .plus, .go { display: inline-flex; align-items: center; vertical-align: middle; position: relative; top: -.05em; margin: 0 .06em; font-style: normal; }
+  s { display: block; text-decoration: none; } img { display: block; width: 100%; height: 100%; object-fit: cover; } svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .burger { flex-direction: column; justify-content: center; gap: .14em; width: 1.12em; height: 1.12em; border-radius: .28em; background: #f1f1f2; } .burger s { width: .5em; height: .055em; border-radius: 1em; background: var(--ink); }
+  .pile { margin: 0 .16em; } .pile picture { width: .9em; height: 1.12em; border-radius: .16em; overflow: hidden; background: #f1f1f2; box-shadow: 0 0 0 2px #fff; } .pile picture + picture { margin-left: -.34em; } .pile img { mix-blend-mode: multiply; }
+  .pw { gap: .15em; height: 1.12em; padding: 0 .36em; border-radius: .28em; background: #f1f1f2; } .pw s { width: .17em; height: .17em; border-radius: 50%; background: var(--ink); }
+  .shirt { width: 1.12em; height: 1.12em; border-radius: .28em; overflow: hidden; background: #f1f1f2; } .shirt img { mix-blend-mode: multiply; transform: scale(1.04); }
+
+  .tale button { color: var(--ink); transition: transform .16s var(--out), background-color .2s ease, color .2s ease; } .tale button:active { transform: scale(.96); }
+  .plus { justify-content: center; width: 1.12em; height: 1.12em; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .1), 0 .06em .2em rgba(0, 0, 0, .1); } .plus::after { content: ''; position: absolute; inset: -9px; }
+  .plus svg { width: .72em; height: .72em; } .plus path { transition: opacity .18s ease, transform .3s var(--out); transform-origin: 50% 50%; } .plus .c { opacity: 0; transform: scale(.7); }
+  .tale .plus[aria-pressed='true'] { color: #fff; background: var(--ink); } .plus[aria-pressed='true'] .p { opacity: 0; transform: scale(.7); } .plus[aria-pressed='true'] .c { opacity: 1; transform: none; }
+  .sizes { gap: .1em; } .sizes button { position: relative; width: 2.5em; height: 2.24em; border-radius: .56em; background: #f1f1f2; font-size: .5em; letter-spacing: 0; line-height: 1; } .sizes button::after { content: ''; position: absolute; inset: -9px 0; } .sizes [aria-pressed='true'] { color: #fff; background: var(--ink); }
+  .go { display: inline-grid; place-items: center; height: 2.24em; padding: 0 1.15em; border-radius: 1.12em; background: var(--ink); font-size: .5em; letter-spacing: 0; line-height: 1; } .tale .go { color: #fff; } .go::after { content: ''; position: absolute; inset: -9px 0; }
+  .go span { grid-area: 1 / 1; transition: opacity .18s ease, transform .3s var(--out); } .go .b { opacity: 0; transform: translateY(.6em); }
+  .done .go .a { opacity: 0; transform: translateY(-.6em); } .done .go .b { opacity: 1; transform: none; }
+  .end { white-space: nowrap; } .end span:not([hidden]) { animation: in .35s var(--out); } @keyframes in { from { opacity: 0; } }
+
+  /* the pieces act: .act runs one performance, and all of them end where they began */
+  [data-act] { cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; } [data-act]::after { content: ''; position: absolute; inset: -.18em -.1em; }
+  .act.burger s { animation: burger 1.1s var(--move); } .act.burger s:nth-child(2) { animation-name: slim; } .act.burger s:nth-child(3) { --d: -1; } @keyframes burger { 35%, 65% { transform: translateY(calc(var(--d, 1) * .195em)) rotate(calc(var(--d, 1) * 45deg)); } } @keyframes slim { 25%, 75% { transform: scaleX(0); } }
+  .act.pile picture:first-child { animation: fan 1.1s var(--move); --d: -1; } .act.pile picture:last-child { animation: fan 1.1s var(--move); } @keyframes fan { 35%, 65% { transform: translateX(calc(var(--d, 1) * .1em)) rotate(calc(var(--d, 1) * 9deg)); } }
+  .act.pw s { animation: type 1.3s linear; } .act.pw s { animation-delay: calc(var(--n, 0) * 90ms); } .pw s:nth-child(2) { --n: 1; } .pw s:nth-child(3) { --n: 2; } .pw s:nth-child(4) { --n: 3; } .pw s:nth-child(5) { --n: 4; } .pw s:nth-child(6) { --n: 5; } @keyframes type { 0%, 30% { opacity: 0; transform: scale(.4); } 40% { opacity: 1; transform: scale(1.25); } 50% { transform: none; } }
+  .mouse b, .over b, .cutoff b { display: grid; place-items: center; width: 100%; height: 2.24em; border-radius: 1.12em; background: var(--ink); color: #fff; font-size: .5em; font-weight: 500; letter-spacing: 0; line-height: 1; }
+  .mouse { width: 2.3em; height: 1.12em; margin-right: .2em; } .mouse .ptr { position: absolute; right: -.2em; top: .56em; width: .72em; height: .72em; } .ptr path { fill: var(--ink); stroke: #fff; stroke-width: 1.6; }
+  /* the pointer leaves and takes the button with it */
+  .act.mouse b { animation: gone 2.2s var(--move); } .act.mouse .ptr { animation: leave 2.2s var(--move); } @keyframes gone { 25%, 70% { opacity: .08; } } @keyframes leave { 20%, 65% { transform: translate(.9em, .5em); opacity: 0; } }
+  .over { width: 2.5em; height: 1.12em; overflow: hidden; border-radius: .56em; } .over s { position: absolute; left: .1em; right: .1em; bottom: .1em; height: .92em; border-radius: .46em; background: #e3e4e7; transform: translateY(130%); } .act.over s { animation: rise 2.2s var(--move); } @keyframes rise { 25%, 70% { transform: none; } }
+  .tabs { justify-content: space-between; width: 2.5em; height: 1.12em; padding: 0 .24em; border-radius: .56em; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .08), 0 .08em .3em rgba(0, 0, 0, .14); } .tabs s { width: .3em; height: .3em; border-radius: .09em; background: #c9c9cd; } .tabs s:first-child { background: var(--ink); } .act.tabs s { animation: bob 1s var(--out); animation-delay: calc(var(--n, 0) * 70ms); } .tabs s:nth-child(2) { --n: 1; } .tabs s:nth-child(3) { --n: 2; } .tabs s:nth-child(4) { --n: 3; } @keyframes bob { 30% { transform: translateY(-.16em); } }
+  .cutoff { width: 3em; height: 1.12em; overflow: hidden; border-radius: .56em; } .act.cutoff { border-radius: 0; } .act.cutoff b { animation: sink 2.2s var(--move); } @keyframes sink { 25%, 70% { transform: translateY(78%); } }
+  /* pale outlines that sit there too long, then the shirts at last */
+  .ice { gap: .1em; } .ice s { width: .82em; height: 1.12em; border-radius: .16em; overflow: hidden; background: #f1f1f2; } .ice img { mix-blend-mode: multiply; } .act.ice s { animation: pale 2.4s ease; } .act.ice img { animation: late 2.4s ease; } @keyframes pale { 10%, 72% { background: #fff; box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, .1); } } @keyframes late { 10%, 72% { opacity: 0; } }
+  .shirt { transition: transform .4s var(--out); } .added .shirt { transform: scale(1.1) rotate(-5deg); }
+  @media (hover: hover) and (pointer: fine) { .plus:not([aria-pressed='true']):hover { background: #f1f1f2; } .go:hover { background: #333; } .sizes button:not([aria-pressed='true']):hover { background: #e6e6e8; } }
+  @media (max-width: 760px) { .tale { line-height: 1.46; gap: 1em; } }
+  @media (prefers-reduced-motion: reduce) { .tale *, .end span:not([hidden]) { transition: none !important; animation: none !important; } }
+</style>
+<script>
+  const t = document.querySelector<HTMLElement>('.tale .do')!, plus = t.querySelector<HTMLElement>('.plus')!, go = t.querySelector<HTMLElement>('.go')!, sizes = [...t.querySelectorAll<HTMLElement>('.sizes button')], [ask, end] = t.querySelectorAll<HTMLElement>('.end > span');
+  const on = (b: HTMLElement, v: boolean) => b.setAttribute('aria-pressed', String(v)), is = (b: HTMLElement) => b.getAttribute('aria-pressed') === 'true';
+  const added = () => t.classList.toggle('added', is(plus));
+  const paid = (v: boolean) => { t.classList.toggle('done', v); go.querySelector('.a')!.toggleAttribute('aria-hidden', v); go.querySelector('.b')!.toggleAttribute('aria-hidden', !v); ask.hidden = v; end.hidden = !v; };
+  plus.addEventListener('click', () => { on(plus, !is(plus)); paid(false); added(); });
+  sizes.forEach((b) => b.addEventListener('click', () => { sizes.forEach((x) => on(x, x === b)); on(plus, true); paid(false); added(); }));
+  // checking out early fills in what you skipped; a second press starts the story again
+  go.addEventListener('click', () => {
+    const v = !t.classList.contains('done');
+    on(plus, v); if (!v) sizes.forEach((x) => on(x, false)); else if (!sizes.some(is)) on(sizes[1], true);
+    paid(v); added();
+  });
+
+  // the acting: once when its line is read, then on a point or a tap. one performance at a time, never cut short
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const all = [...document.querySelectorAll<HTMLElement>('.tale [data-act]')];
+    const act = (p: HTMLElement) => { if (p.classList.contains('act')) return; p.classList.add('act'); Promise.allSettled(p.getAnimations({ subtree: true }).map((a) => a.finished)).then(() => p.classList.remove('act')); };
+    all.forEach((p) => { p.addEventListener('click', () => act(p)); p.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') act(p); }); });
+    const io = new IntersectionObserver((es) => es.filter((e) => e.isIntersecting).forEach((e, i) => { io.unobserve(e.target); setTimeout(() => act(e.target as HTMLElement), 300 + i * 450); }), { rootMargin: '0px 0px -30% 0px', threshold: 1 });
+    all.forEach((p) => io.observe(p));
+  }
+</script>

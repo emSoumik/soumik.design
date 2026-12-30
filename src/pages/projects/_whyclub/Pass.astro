@@ -1,0 +1,78 @@
+---
+// the store's real order pass, live, on the iphone (built into /assets/work/whyclub/pass/). on its turn it prints and
+// walks the four stages once; a pick on the switch stops the walk for good. later stages grow a list of scans, so the
+// foot of the screen goes soft white for them
+---
+<div class="lay ops" data-lay="pass">
+  <img class="wm" src="/assets/work/whyclub/wordmark.svg" alt="WhyClub" />
+  <div class="live"></div>
+  <i class="fade" aria-hidden="true"></i>
+</div>
+
+<style>
+  .wm { position: absolute; z-index: 1; left: 113px; top: 63px; width: 167px; }
+  /* the card is 360 wide, 16 in from a 392 pass, plus 56 of padding each side for its shadow. --k puts it on screen
+     352 wide with its top at y 112 */
+  .live { --k: tan(atan2(352px, 360px)); position: absolute; left: calc(196.5px - 252px * var(--k)); top: calc(112px - 16px * var(--k)); opacity: 0; transition: opacity .3s ease; }
+  .live.ready { opacity: 1; }
+  .live :global(iframe) { display: block; width: 504px; height: 1040px; border: 0; transform: scale(var(--k)); transform-origin: 0 0; pointer-events: none; }
+  .fade { position: absolute; left: 0; right: 0; bottom: 0; height: 108px; background: linear-gradient(rgba(255, 255, 255, 0), #fff 30px); opacity: 0; transition: opacity .3s ease, transform .3s var(--move); pointer-events: none; }
+  [data-stage='shipped'] .fade, [data-stage='delivered'] .fade { opacity: 1; }
+  [data-stage='delivered'] .fade { transform: translateY(26px); } /* its last scan sits lower */
+  @media (prefers-reduced-motion: reduce) { .live, .fade { transition: none; } }
+</style>
+
+<script>
+  const root = document.querySelector<HTMLElement>('.ops')!, live = root.querySelector<HTMLElement>('.live')!;
+  const stages = ['confirmed', 'packed', 'shipped', 'delivered'];
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let f: HTMLIFrameElement | null = null, ready = false, active = false, chosen = false, want = 'confirmed', timer = 0;
+  const send = (m: object) => { if (ready) f?.contentWindow?.postMessage({ wc: 'pass', ...m }, '*'); };
+  // out: the ticket has finished printing (1.7s), so there is something for its notes to point at
+  let printed = 0;
+  const show = (stage: string, replay = false) => {
+    want = root.dataset.stage = stage; send({ stage, replay });
+    if (replay) { clearTimeout(printed); delete root.dataset.out; printed = window.setTimeout(() => (root.dataset.out = ''), 1900); } else if (still) root.dataset.out = '';
+  };
+  const moved = () => root.dispatchEvent(new CustomEvent('moved', { detail: want }));
+  // lifted out of the phone it stands on whatever is behind it, so its own white page goes, and
+  // the list of courier scans stays home: the ticket keeps one height and always ends on its barcode
+  const bare = () => { if (root.closest('.cut.clear')) f?.contentDocument?.head.insertAdjacentHTML('beforeend', '<style>html,body,[data-storefront-background]{background:none!important}article div:has(>ol+button){display:none!important}</style>'); };
+  const make = () => {
+    if (f) return;
+    f = document.createElement('iframe');
+    f.src = '/assets/work/whyclub/pass/index.html?stage=confirmed&pad=56';
+    f.title = 'The WhyClub order pass';
+    f.tabIndex = -1;
+    live.append(f);
+  };
+  // its turn: print the pass, then walk on unless someone has picked. waits for the pass, so the printing is seen
+  const play = () => {
+    clearTimeout(timer);
+    if (!active || !ready) return;
+    show(want, !still);
+    if (chosen || still) return;
+    const step = () => { show(stages[stages.indexOf(want) + 1]); moved(); if (want !== 'delivered') timer = window.setTimeout(step, 2600); };
+    timer = window.setTimeout(step, 2600);
+  };
+  const beat = (v = 'confirmed') => {
+    make();
+    active = true;
+    want = root.dataset.stage = chosen || still ? v : 'confirmed';
+    moved();
+    play();
+  };
+  root.addEventListener('beat', (e) => beat((e as CustomEvent).detail));
+  root.addEventListener('rest', () => { active = false; clearTimeout(timer); });
+  root.addEventListener('set', (e) => {
+    const v = (e as CustomEvent).detail as string;
+    chosen = true;
+    clearTimeout(timer);
+    show(v, v === want && !still);
+  });
+  addEventListener('message', (e) => { if (e.source === f?.contentWindow && e.data?.wc === 'pass' && e.data.ready) { ready = true; bare(); live.classList.add('ready'); send({ stage: want }); play(); } });
+  // ready ahead of time: built once the story is two screens away
+  new IntersectionObserver((e, io) => { if (e.some((x) => x.isIntersecting)) { io.disconnect(); make(); } }, { rootMargin: '200% 0px' }).observe(root.closest('.stage')!);
+  // the story may have sent this screen its beat before this script ran
+  if (root.classList.contains('on')) beat(document.querySelector<HTMLElement>('.sw[data-for="pass"] [aria-checked="true"]')?.dataset.v);
+</script>

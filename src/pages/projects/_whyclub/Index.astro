@@ -1,0 +1,93 @@
+---
+// where you are. on a wide screen: only the current name, on a line that fills as you read; point at it and the rest
+// appear around it. on a phone: the same name and line in a small pill at the top, which opens into the list
+interface Props { at: [string, string][] }
+const { at } = Astro.props;
+---
+<nav class="idx" aria-label="Sections">
+  <div class="names">{at.map(([id, l]) => <a href={`#${id}`}>{l}</a>)}</div>
+  <b class="line" aria-hidden="true"><s></s></b>
+</nav>
+<nav class="isl" aria-label="Sections">
+  <div class="sheet">
+    <button type="button" aria-expanded="false" aria-controls="isl-list"><b class="line" aria-hidden="true"><s></s></b><span class="sr">Sections, now at </span><span class="to" aria-hidden="true">Go to</span><span class="roll">{at.map(([, l]) => <span>{l}</span>)}</span></button>
+    <div class="list" id="isl-list" inert>{at.map(([id, l]) => <a href={`#${id}`}>{l}</a>)}</div>
+  </div>
+</nav>
+<style>
+  .idx, .isl { position: fixed; z-index: 20; font: 500 14px/1 var(--font); color: var(--ink); opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility 0s .2s; }
+  .idx.on, .isl.on { opacity: 1; visibility: visible; transition: opacity .3s ease; }
+  .idx a, .isl a { color: inherit; text-decoration: none; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
+  .line { width: 24px; height: 1px; background: rgba(17, 17, 17, .18); } .line s { display: block; height: 100%; background: var(--ink); transform-origin: 0 50%; transform: scaleX(var(--in, 0)); }
+
+  /* the column slides so the current name always sits on the middle line */
+  .idx { left: var(--idx-x, max(28px, calc(50vw - 640px))); top: var(--idx-y, 50%); }
+  .names { display: grid; transform: translateY(calc((var(--at, 0) + .5) * var(--row) * -1)); transition: transform .5s var(--move); }
+  .idx a { display: flex; align-items: center; height: var(--row); padding-left: 36px; opacity: 0; pointer-events: none; transition: opacity .22s ease; }
+  .idx a[aria-current] { opacity: 1; pointer-events: auto; }
+  .idx:is(:hover, :focus-within) a { opacity: .5; pointer-events: auto; transition: opacity .2s ease calc(var(--far, 0) * 18ms); }
+  .idx:is(:hover, :focus-within) a[aria-current] { opacity: 1; }
+  .idx .line { position: absolute; left: 0; top: 0; }
+  /* arriving: every name comes in from the current one outwards, stays long enough to read, then folds back to one */
+  .idx.all a { opacity: .5; pointer-events: auto; transition: opacity .35s ease calc(var(--far, 0) * 45ms + .1s); } .idx.all a[aria-current] { opacity: 1; }
+  .idx a { transition-delay: calc((9 - var(--far, 0)) * 16ms); } .idx a[aria-current] { transition-delay: 0s; }
+  @media (hover: hover) and (pointer: fine) { .idx:hover a:hover { opacity: 1; transition-delay: 0s; } }
+
+  /* the pill is the list, clipped down to its first row, so opening it moves nothing inside */
+  .isl { display: none; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 10px); width: 264px; margin-left: -132px; filter: drop-shadow(0 0 .5px rgba(0, 0, 0, .28)) drop-shadow(0 6px 14px rgba(0, 0, 0, .1)); pointer-events: none; }
+  .sheet { background: #fff; padding-bottom: 8px; clip-path: inset(0 calc((100% - var(--w, 140px)) / 2) calc(100% - 44px) round 22px); transition: clip-path .4s var(--move); pointer-events: none; }
+  .isl:not(.on) .sheet { clip-path: inset(0 calc(50% - 22px) calc(100% - 44px) round 22px); }
+  .isl.on button { pointer-events: auto; }
+  .isl.open .sheet { clip-path: inset(0 round 24px); pointer-events: auto; }
+  .isl button { position: relative; display: grid; place-items: center; width: 100%; height: 44px; }
+  .isl .line { position: absolute; left: calc((100% - var(--w, 140px)) / 2 + 16px); width: 18px; transition: opacity .2s ease; }
+  .roll { display: grid; justify-items: center; height: 20px; line-height: 20px; overflow: hidden; margin-left: 26px; transition: opacity .15s ease; }
+  .roll span { grid-area: 1 / 1; white-space: nowrap; opacity: 0; transform: translateY(100%); transition: opacity .2s ease, transform .4s var(--move); }
+  .roll .was { transform: translateY(-100%); } .roll .now { opacity: 1; transform: none; }
+  .isl.open .line { opacity: 0; } .isl.open .roll { opacity: 0; }
+  .to { position: absolute; color: var(--soft); opacity: 0; transition: opacity .2s ease; } .isl.open .to { opacity: 1; }
+  .list { display: grid; opacity: 0; transition: opacity .12s ease; } .isl.open .list { opacity: 1; transition: opacity .25s ease .1s; }
+  .list a { display: flex; align-items: center; justify-content: center; height: 44px; font-size: 15.5px; color: var(--soft); } .list a[aria-current] { color: var(--ink); }
+  .list a:active { color: var(--ink); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  @media (max-width: 1179px), (max-height: 679px) { .idx { display: none; } .isl { display: block; } }
+  @media (prefers-reduced-motion: reduce) { .idx *, .isl *, .idx, .isl { transition: none !important; } }
+</style>
+<script>
+  const idx = document.querySelector<HTMLElement>('.idx')!, isl = document.querySelector<HTMLElement>('.isl')!, root = idx.closest<HTMLElement>('.wcs')!;
+  const side = [...idx.querySelectorAll('a')], list = [...isl.querySelectorAll<HTMLAnchorElement>('.list a')], roll = [...isl.querySelectorAll<HTMLElement>('.roll span')];
+  const secs = side.map((a) => document.querySelector<HTMLElement>(a.hash)!), last = side.length - 1, btn = isl.querySelector('button')!, panel = isl.querySelector<HTMLElement>('.list')!;
+  // the whole list, once a visit: about three seconds, or a moment after you've read on
+  let told = false, foldT = 0;
+  const fold = (ms: number) => { clearTimeout(foldT); foldT = window.setTimeout(() => idx.classList.remove('all'), ms); };
+  const tell = () => { if (told) return; told = true; idx.classList.add('all'); fold(3200); };
+  let tops: number[] = [], now = -1, was = '';
+  const read = () => {
+    // the line you're reading on, a little above the middle
+    const y = scrollY + innerHeight * .45; let i = 0; while (i < last && tops[i + 1] <= y) i++;
+    const v = Math.min(1, Math.max(0, (y - tops[i]) / (tops[i + 1] - tops[i]))).toFixed(3);
+    if (v !== was) { was = v; [idx, isl].forEach((n) => n.style.setProperty('--in', v)); }
+    if (i === now) return;
+    if (now >= 0 && told) fold(900); now = i; idx.style.setProperty('--at', String(i));
+    [side, list].forEach((l) => l.forEach((a, j) => { if (i === j) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); a.style.setProperty('--far', String(Math.abs(i - j))); }));
+    roll.forEach((r, j) => { r.classList.toggle('now', j === i); r.classList.toggle('was', j < i); r.setAttribute('aria-hidden', String(j !== i)); });
+    fit();
+  };
+  const fit = () => { if (roll[now]?.offsetWidth) isl.style.setProperty('--w', `${roll[now].offsetWidth + 60}px`); };
+  const measure = () => { tops = secs.map((s) => s.getBoundingClientRect().top + scrollY); tops.push(root.getBoundingClientRect().bottom + scrollY); read(); fit(); };
+  new ResizeObserver(measure).observe(root); addEventListener('resize', measure); document.fonts.ready.then(fit);
+  let from = 0;
+  const open = (on: boolean) => { isl.classList.toggle('open', on); btn.setAttribute('aria-expanded', String(on)); panel.inert = !on; from = scrollY; };
+  const isOpen = () => isl.classList.contains('open');
+  addEventListener('scroll', () => { read(); if (isOpen() && Math.abs(scrollY - from) > 24) open(false); }, { passive: true });
+  btn.addEventListener('click', (e) => { open(!isOpen()); if (isOpen() && !e.detail) list[now].focus(); });
+  list.forEach((a) => a.addEventListener('click', () => open(false)));
+  document.addEventListener('click', (e) => { if (isOpen() && !isl.contains(e.target as Node)) open(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen()) { open(false); btn.focus(); } });
+  isl.addEventListener('focusout', (e) => { const to = e.relatedTarget as Node | null; if (to && !isl.contains(to)) open(false); });
+  // only beside the story: not over the intro, not over the footer. the pill also waits until the intro has left the top
+  let half = false, top = false;
+  const show = () => { const pill = half && top; idx.classList.toggle('on', half); if (half) tell(); isl.classList.toggle('on', pill); if (!pill) open(false); };
+  new IntersectionObserver(([e]) => { half = e.isIntersecting; show(); }, { rootMargin: '-50% 0px -50%' }).observe(root);
+  new IntersectionObserver(([e]) => { top = e.isIntersecting; show(); }, { rootMargin: '-10% 0px -90%' }).observe(root);
+</script>

@@ -1,0 +1,37 @@
+---
+// speed, as something to feel and something to see. the wait before a tap answered, at its measured length on a slowed-down
+// phone (350 to 540ms, then about 80), and the first load of the home page on a phone drawn to scale: 74.9% less
+import Switch from './Switch.astro';
+const A = '/assets/work/whyclub/';
+---
+<div class="fast">
+  <div class="feel">
+    <div class="wall box"><div class="scr"><picture><source srcset={`${A}store/hero-star.avif`} type="image/avif" /><img src={`${A}store/hero-star.webp`} alt="" loading="lazy" decoding="async" draggable="false" /></picture><button type="button" class="open">Shop the drop</button>
+      <span class="sheet" aria-hidden="true"><b>Please, I’m a Star</b><span>₹1,599</span><i>Select a size</i></span></div></div>
+    <div class="cap"><p>Press “Shop the drop”. <span class="soft"><span class="say">The store gets the product page ready while you look, so it answers in about 0.08 seconds.</span><span class="say" hidden>It used to sit still for up to half a second on a slow phone.</span></span></p><Switch label="Speed of the tap" of={[['slow', 'Before'], ['quick', 'Now']]} start={1} /></div>
+  </div>
+  <div>
+    <div class="wall box"><div class="load" role="img" aria-label="Two squares drawn to scale: the home page’s first load on a phone is now a quarter of what it was"><span>Before</span><i><span>Now</span></i></div></div>
+    <div class="cap"><p>The home page’s first load on a phone, to scale. <span class="soft">It’s about 75% smaller. It used to bring things you couldn’t see yet.</span></p></div>
+  </div>
+</div>
+<style>
+  .fast { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } .box { display: grid; place-items: center; height: 480px; border-radius: var(--r); overflow: hidden; }
+  .cap { display: grid; justify-items: center; gap: 14px; padding-top: 18px; text-align: center; } .cap p { max-width: 30em; }
+  .scr { position: relative; width: 236px; height: 360px; border-radius: 34px; overflow: hidden; box-shadow: 0 0 0 7px #0b0b0c, 0 24px 40px rgba(20, 20, 24, .16); isolation: isolate; } .scr img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+  .open { position: absolute; left: 50%; bottom: 34px; height: 44px; padding: 0 22px; transform: translateX(-50%); border-radius: 22px; background: #fff; color: var(--ink); font-size: 15px; white-space: nowrap; }
+  .sheet { position: absolute; inset: auto 0 0; display: grid; align-content: start; gap: 2px; height: 176px; padding: 22px 20px; border-radius: 26px 26px 0 0; background: #fff; font-size: 14px; transform: translateY(100%); transition: transform .5s var(--move); } .sheet b { font: 400 21px/1.2 'Faculty Glyphic', serif; } .sheet i { display: grid; place-items: center; height: 44px; margin-top: 20px; border-radius: 22px; background: var(--ink); color: #fff; font-style: normal; }
+  .in .sheet { transform: none; }
+  /* a quarter of the area is half of the side */
+  .load { position: relative; width: 320px; height: 320px; border-radius: 8px; background: #d9dadd; } .load > span { position: absolute; right: 18px; top: 14px; color: #5d5d62; } .load i { position: absolute; left: 0; bottom: 0; display: grid; place-items: end start; width: 50.1%; height: 50.1%; padding: 14px 18px; border-radius: 8px; background: var(--ink); color: #fff; font-style: normal; }
+  @media (max-width: 760px) { .fast { grid-template-columns: minmax(0, 1fr); gap: 36px; } .box { height: 420px; } .load { width: 260px; height: 260px; } .fast > div:last-child .box { height: 330px; } }
+  @media (prefers-reduced-motion: reduce) { .sheet { transition: none; } }
+</style>
+<script>
+  const root = document.querySelector<HTMLElement>('.feel')!, scr = root.querySelector<HTMLElement>('.scr')!, sw = [...root.querySelectorAll<HTMLButtonElement>('.sw button')], say = root.querySelectorAll<HTMLElement>('.say');
+  let quick = true, t = 0, back = 0;
+  const shut = () => { clearTimeout(t); clearTimeout(back); scr.classList.remove('in'); };
+  scr.querySelector('.open')!.addEventListener('click', () => { shut(); t = window.setTimeout(() => { scr.classList.add('in'); back = window.setTimeout(shut, 2200); }, quick ? 80 : 450); });
+  const pick = (i: number) => { quick = i === 1; shut(); sw.forEach((x, j) => { x.setAttribute('aria-checked', String(i === j)); x.tabIndex = i === j ? 0 : -1; }); say[0].hidden = !quick; say[1].hidden = quick; };
+  sw.forEach((x, i) => { x.addEventListener('click', () => pick(i)); x.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); pick(1 - i); sw[1 - i].focus(); } }); });
+</script>

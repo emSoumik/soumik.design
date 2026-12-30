@@ -1,0 +1,12 @@
+---
+// the foot of the home page in safari, from real screenshots: the bar on a white strip, then taking the photo's own colour
+const A = '/assets/work/whyclub/ios/', of: [string, string][] = [['before', 'Before: Safari’s bar sits on a white strip under the photo.'], ['light', 'Now: the photo runs to the foot of the screen, behind Safari’s bar.'], ['dark', 'In dark mode the store’s bar turns to dark glass too.']];
+---
+<div class="tint"><div class="lay">{of.map(([n, alt]) => <picture data-n={n}><source srcset={`${A}${n}.avif`} type="image/avif" /><img src={`${A}${n}.webp`} width="720" height="1565" alt={alt} loading="lazy" decoding="async" draggable="false" /></picture>)}</div><slot /></div>
+<style>
+  .tint { position: relative; width: min(400px, 88%); aspect-ratio: 720 / 860; border-radius: 0 0 48px 48px; overflow: hidden; mask-image: linear-gradient(transparent, #000 22%); }
+  picture { position: absolute; inset: auto 0 0; opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility 0s .3s; } img { display: block; width: 100%; height: auto; }
+  [data-bars='before'] [data-n='before'], [data-bars='light'] [data-n='light'], [data-bars='dark'] [data-n='dark'] { opacity: 1; visibility: visible; transition: opacity .3s ease; }
+  .lay { background: none; }
+  @media (prefers-reduced-motion: reduce) { picture { transition: none !important; } }
+</style>

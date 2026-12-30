@@ -5,7 +5,6 @@
 // beside it) and Font Preview (its Quick Look demo looping). The page's closing is the site footer (src/components/SiteFoot.astro), not part of this section. Mochi (js/mochi.js) narrates from the corner; nothing here knows about her.
 // Night mode sets data-theme="dark" on <html>; the section turns pitch black from the same tokens.
 import { WHYCLUB, VAYU, FONTPREVIEW, READER } from '../content.js';
-import { icon } from '../icons.js';
 import { mountVayuFilm } from './vayu-film.js';
 import { ship } from './ship.js';
 
@@ -69,16 +68,13 @@ export function mountWork(section, { standalone = false } = {}) {
   const read = (id, label) => (cases.includes(id) ? `<a class="wk-read" href="/projects/${id}/">${label} ${arrow}</a>` : '');
   const openTag = standalone ? 'h1' : 'h2';
   const itemTag = standalone ? 'h2' : 'h3';
-  const labelHtml = standalone ? 'projects' : '<a href="/projects/">projects</a>';
   const openPrefix = standalone ? '<span class="sr">Projects: </span>' : '';
-  const backHtml = standalone ? `<a class="wk-back" href="/">${icon('left')}<span>Back to home</span></a>` : '';
 
   section.classList.add('wk-root');
   const html = `
     <div class="wk-col">
-      ${backHtml}
       <div class="wk-open">
-        <p class="wk-label" data-wk-r>${labelHtml}</p>
+        ${standalone ? '' : '<p class="wk-label" data-wk-r><a href="/projects/">projects</a></p>'}
         <${openTag} class="wk-h2" data-wk-r style="--d:.08s">${openPrefix}Things I designed, <em>then built.</em></${openTag}>
       </div>
 
@@ -86,7 +82,7 @@ export function mountWork(section, { standalone = false } = {}) {
         <header class="wk-head">
           <${itemTag} class="wk-title" data-wk-r>WhyClub</${itemTag}>
           <p class="wk-idx" data-wk-r>A live store</p>
-          <p class="wk-line" data-wk-r>A streetwear label from India that sells oversized graphic tees in small drops. The name came from its founder. Everything else is mine: the design, the graphics, the store and the backend.</p>
+          <p class="wk-line" data-wk-r>A streetwear label from India that sells oversized graphic tees in small drops. A personal project: I designed and built the store from scratch, from the interface to the backend.</p>
           <p class="wk-acts" data-wk-r>
             ${read('whyclub', 'Read the case study')}
             <a class="wk-link wk-gh wk-visit" href="${WHYCLUB.design}" target="_blank" rel="noopener">${ico('whyclub')}Visit WhyClub ${out}</a>
@@ -108,6 +104,7 @@ export function mountWork(section, { standalone = false } = {}) {
           <p class="wk-line" data-wk-r>Air-aware routes and a calm daily summary, and a watch that taps your wrist when the air turns bad. It began as a film and a concept for FigBuild 2026 with Shardul N. I redesigned it and built the app on live air data.</p>
           <p class="wk-acts" data-wk-r>
             ${read('vayu', 'Read the case study')}
+            <a class="wk-link wk-gh wk-visit" href="${VAYU.app}" target="_blank" rel="noopener">${ico('vayu')}Open the app ${out}</a>
             <a class="wk-link wk-gh" href="${VAYU.href}" target="_blank" rel="noopener">${ico('devpost')}Devpost ${out}</a>
           </p>
         </header>
@@ -333,17 +330,6 @@ const STYLE = `
 }
 
 /* opener */
-.wk-back { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding-right: 12px; margin-bottom: clamp(12px, 2vw, 22px);
-  font: 500 14.5px/1 var(--allo-head); font-variation-settings: "ROND" 50; letter-spacing: -.012em; color: var(--wk-ink2);
-  transition: color .2s var(--wk-ease), transform .16s var(--wk-ease); }
-.wk-back svg { display: block; flex: none; width: 16px; height: 16px; margin-left: -3px; transition: transform .35s var(--wk-spring); }
-.wk-back span { transform: translateY(-.5px); }
-.wk-back:active { transform: scale(.96); }
-@media (min-width: 1120px) {
-  .wk-back { position: absolute; left: clamp(24px, 3.5vw, 48px); top: clamp(36px, 6.2vh, 62px); margin-bottom: 0; }
-}
-@media (hover: hover) and (pointer: fine) { .wk-back:hover { color: var(--wk-ink); } .wk-back:hover svg { transform: translateX(-3px); } }
-@media (prefers-reduced-motion: reduce) { .wk-back, .wk-back svg { transition: none; } .wk-back:hover svg { transform: none; } }
 .wk-open { display: grid; gap: 14px; margin-bottom: clamp(64px, 9vw, 112px); }
 .wk-label { margin: 0; font: 500 15px/1 var(--pixel, ${MONO}); letter-spacing: .02em; color: var(--wk-ink); }
 .wk-h2 { margin: 0; max-width: 16em; font: 500 clamp(28px, 3.2vw, 40px)/1.1 var(--wk-serif); letter-spacing: -.035em; text-wrap: balance; }
@@ -351,11 +337,11 @@ const STYLE = `
 /* the clause moves as one: inline-block locks its line box so torph's TextMorph never shifts h2 height */
 .wk-h2 em { display: inline-block; vertical-align: baseline; line-height: 1; white-space: nowrap; }
 
-/* a project: its name, what it is (a book's subtitle: the oblique, sentence case), one line and its links, centred over its stage */
+/* a project: its name, what it is (sentence case), one line and its links, centred over its stage */
 .wk-p + .wk-p { margin-top: clamp(96px, 12vw, 152px); }
 .wk-head { display: grid; justify-items: center; text-align: center; max-width: 560px; margin: 0 auto; }
 .wk-title { margin: 0; font: 500 clamp(30px, 3.4vw, 40px)/1 var(--wk-serif); letter-spacing: -.035em; padding-bottom: .04em; }
-.wk-idx { margin: 8px 0 0; font: italic 400 16px/1.35 var(--allo); letter-spacing: 0; color: var(--wk-ink2); text-wrap: balance; }
+.wk-idx { margin: 8px 0 0; font: 400 16px/1.35 var(--allo); letter-spacing: 0; color: var(--wk-ink2); text-wrap: balance; }
 .wk-line { margin: 12px 0 0; max-width: 34em; font: 400 15px/1.5 var(--allo); color: var(--wk-text); text-wrap: balance; }
 .wk-acts { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 14px; margin: 18px 0 0; }
 /* the outside link: a quiet pill */

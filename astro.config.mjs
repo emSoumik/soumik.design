@@ -13,7 +13,6 @@ const noClips = {
 };
 
 export default defineConfig({
-  vite: { plugins: [noClips] },
   site: 'https://soumik.design',
   integrations: [mdx()],
   // lossless whitespace, as the hand-written html had it (astro 7's default 'jsx' rules drop spaces between lines)
@@ -25,7 +24,7 @@ export default defineConfig({
   devToolbar: { enabled: false },
   // /projects/reader/ is a plain page in public/. the host serves its index.html for the folder; astro dev doesn't
   vite: {
-    plugins: [{
+    plugins: [noClips, {
       name: 'reader-page-in-dev',
       configureServer(server) {
         server.middlewares.use((req, _res, next) => {

@@ -1,0 +1,239 @@
+---
+// whyclub's shop grid and its quick add on the 393 by 852 screen, rebuilt from the real store.
+// the sheet grows out of the tapped card: it's laid out at full size and only ever moved and clipped, so nothing stretches
+const A = '/assets/work/whyclub/';
+const P = {
+  home: '<path d="M4 11l8-7 8 7v8.500a.5.5 0 0 1-.5.5H15v-6H9v6H4.500a.5.5 0 0 1-.5-.5z" fill="currentColor"/>', shop: '<path d="M6 8h12l1 12H5zM9 8V6.500a3 3 0 0 1 6 0V8"/>',
+  cart: '<path d="M3 4h2.500l2 11h10l2-8H6.500"/><circle cx="9" cy="19" r="1.200"/><circle cx="16.500" cy="19" r="1.200"/>', account: '<circle cx="12" cy="8" r="3.500"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/>',
+  more: '<path d="M5.500 12h.01M12 12h.01M18.500 12h.01" stroke-width="2.800"/>', heart: '<path d="M12 19.500S4.500 15 4.500 9.500A3.800 3.800 0 0 1 12 8a3.800 3.800 0 0 1 7.500 1.500C19.500 15 12 19.500 12 19.500z"/>',
+  plus: '<path d="M12 6v12M6 12h12"/>', close: '<path d="M7 7l10 10M17 7 7 17"/>', down: '<path d="M6 9l6 6 6-6"/>',
+  sliders: '<path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.500"/><circle cx="8" cy="16" r="2.500"/>',
+};
+const ico = (k: keyof typeof P) => `<svg viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>`;
+const tees = [
+  { n: 'Inner Child', p: '1,699', off: 15, tee: 'load/tee-inner', model: 'store/model-inner', h: 1018, alt: 'white tee' },
+  { n: 'Please, I’m a Star', p: '1,599', off: 20, tee: 'load/tee-star', model: 'load/model-star', h: 1029, alt: 'black tee with a rose print' },
+  { n: 'Midnight in Mumbai', p: '1,599', off: 20, tee: 'store/tee-midnight', model: 'store/model-midnight', h: 1029, alt: 'black tee with small white type' },
+  { n: 'Cupid’s Last Shot', p: '1,599', off: 20, tee: 'store/tee-cupid', model: 'store/model-cupid', h: 768, alt: 'brown tee with script down the side' },
+];
+// tile corners on the screen: two across, the pitch leaves room for name and price
+const at = (i: number) => ({ x: 16 + (i % 2) * 186, y: 154 + Math.floor(i / 2) * 283 });
+---
+<div class="lay shp" data-lay="shop">
+  <div class="under">
+    <img class="wm" src={A + 'wordmark.svg'} alt="WhyClub" />
+    <p class="all">All styles<Fragment set:html={ico('down')} /></p>
+    <p class="filter"><Fragment set:html={ico('sliders')} />Filter & sort</p>
+    {tees.map((t, i) => (
+      <div class="tee" data-i={i} style={`left:${at(i).x}px;top:${at(i).y}px`}>
+        <div class="ph">
+          <picture><source srcset={`${A}${t.tee}.avif`} type="image/avif" /><img src={`${A}${t.tee}.webp`} width="480" height="600" alt={`${t.n}, ${t.alt}.`} /></picture>
+          <span class="chip">Sale</span>
+          <button class="fav" type="button" aria-pressed="false" aria-label={`Save ${t.n} to wishlist`} set:html={ico('heart')} />
+          <button class="add" type="button" aria-label={`Quick add ${t.n}`} aria-haspopup="dialog" set:html={ico('plus')} />
+        </div>
+        <p class="nm">{t.n}</p>
+        <p class="pr">₹{t.p} <s>₹1,999</s> <em>{t.off}% off</em></p>
+      </div>
+    ))}
+    <div class="dock" aria-hidden="true">
+      {(['home', 'shop', 'cart', 'account', 'more'] as const).map((k) => (
+        <span class:list={{ now: k === 'shop' }}><i><Fragment set:html={ico(k)} />{k === 'cart' && <b class="cnt">1</b>}</i>{k[0].toUpperCase() + k.slice(1)}</span>
+      ))}
+    </div>
+  </div>
+  <div class="dim" aria-hidden="true"></div>
+  <div class="qs" role="dialog" tabindex="-1" inert>
+    <div class="big">
+      {tees.map((t, i) => (
+        <div class="one" data-i={i}>
+          <picture><source srcset={`${A}${t.model}.avif`} type="image/avif" /><img class="model" src={`${A}${t.model}.webp`} width="768" height={t.h} alt={`A model in the ${t.n} tee.`} loading="lazy" /></picture>
+          <picture><source srcset={`${A}${t.tee}.avif`} type="image/avif" /><img class="pack" src={`${A}${t.tee}.webp`} width="480" height="600" alt="" /></picture>
+        </div>
+      ))}
+    </div>
+    <div class="face" aria-hidden="true">
+      <span class="chip">Sale</span>
+      <span class="fav" set:html={ico('heart')} />
+      <span class="add" set:html={ico('plus')} />
+    </div>
+    <div class="info">
+      <p class="name"></p>
+      <p class="price">₹<span></span> <s>₹1,999</s> <em></em></p>
+      <p class="size">Size · <b>M</b></p>
+      <div class="sizes" role="radiogroup" aria-label="Size">{['S', 'M', 'L', 'XL'].map((s, i) => <button type="button" role="radio" aria-checked={String(i === 1)} tabindex={i === 1 ? 0 : -1}>{s}</button>)}</div>
+      <button class="bag" type="button" aria-live="polite">Add to bag</button>
+      <button class="full" type="button">See full details</button>
+    </div>
+    <button class="x" type="button" aria-label="Close" set:html={ico('close')} />
+  </div>
+</div>
+<script is:inline type="application/json" id="shop-tees" set:html={JSON.stringify(tees.map((t, i) => ({ n: t.n, p: t.p, off: t.off, ...at(i) })))} />
+<style>
+  .shp :global(svg) { width: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .shp p { margin: 0; white-space: nowrap; }
+  .under { position: absolute; inset: 0; } .under > * { position: absolute; }
+  .wm { left: 113px; top: 63px; width: 167px; }
+  .all { left: 16px; top: 105px; display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: 24px; line-height: 34px; letter-spacing: -.025em; }
+  .all :global(svg) { width: 20px; margin-top: 3px; stroke-width: 2.400; }
+  .filter { right: 16px; top: 102px; height: 40px; padding: 0 15px; border: 1px solid #e6e6e6; border-radius: 21px; display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13px; }
+  .filter :global(svg) { width: 17px; }
+
+  .tee { width: 175px; }
+  .ph, .face { width: 175px; height: 219px; }
+  .ph { position: relative; border-radius: 16px; background: #fff; box-shadow: inset 0 0 0 1px #ececec; }
+  .ph picture img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 16px; }
+  .ph picture { display: block; position: absolute; inset: 1px; }
+  /* opacity, not visibility: its + has to take focus back before the sheet lands */
+  .tee.gone .ph { opacity: 0; }
+  .chip { position: absolute; left: 8px; top: 8px; height: 24px; padding: 0 10px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px #ececec; font-weight: 700; font-size: 11px; line-height: 24px; }
+  /* 44px targets with a 32px face drawn inside */
+  .fav, .add { position: absolute; right: 2px; width: 44px; height: 44px; display: grid; place-items: center; isolation: isolate; transition: scale .15s var(--out); }
+  .fav { top: 2px; } .add { bottom: 2px; }
+  .fav::before, .add::before { content: ''; position: absolute; z-index: -1; inset: 6px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px #ececec, 0 2px 8px rgba(0, 0, 0, .08); }
+  .ph button:active, .x:active { scale: .92; }
+  .fav :global(svg) { width: 17px; } .add :global(svg) { width: 18px; }
+  .fav[aria-pressed='true'] :global(svg), .fav.liked :global(svg) { fill: #111; }
+  .nm { margin-top: 10px !important; padding-left: 2px; font-weight: 500; font-size: 14.500px; line-height: 20px; }
+  .pr, .price { font-weight: 700; } .pr { padding-left: 2px; font-size: 13.500px; line-height: 20px; margin-top: 2px !important; }
+  .shp s { margin-left: 3px; font-weight: 400; color: #8a8a8a; } .shp em { margin-left: 4px; font-style: normal; color: #d60000; } .pr em { font-size: 12.500px; }
+
+  .dock { left: 32px; width: 329px; top: 735px; height: 64px; border-radius: 32px; padding: 3px; display: grid; grid-template-columns: repeat(5, 1fr); background: rgba(236, 236, 239, .8); -webkit-backdrop-filter: blur(16px) saturate(1.6); backdrop-filter: blur(16px) saturate(1.6); box-shadow: 0 0 0 1px rgba(0, 0, 0, .05), 0 10px 24px -14px rgba(0, 0, 0, .35); }
+  .dock span { display: grid; justify-items: center; align-content: center; gap: 3px; border-radius: 29px; font-weight: 600; font-size: 10.500px; line-height: 1; } .dock .now { background: rgba(0, 0, 0, .08); }
+  .dock i { position: relative; font-style: normal; }
+  .cnt { position: absolute; right: -6px; top: -4px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: #111; color: #fff; font-weight: 700; font-size: 10px; line-height: 16px; text-align: center; opacity: 0; transform: scale(.4); transition: opacity .15s ease, transform .25s var(--out); }
+  .cnt.has { opacity: 1; transform: none; }
+
+  .dim { position: absolute; inset: 0; background: rgba(0, 0, 0, .4); opacity: 0; pointer-events: none; transition: opacity .48s var(--move); }
+  .open .dim { opacity: 1; pointer-events: auto; }
+
+  /* closed, the visible window is exactly the card at --x, --y; open, it's the whole sheet */
+  .qs { position: absolute; left: 8px; top: 168px; width: 377px; height: 664px; background: #fff; outline: none !important; visibility: hidden;
+    transform: translate(calc(var(--x, 16px) - 8px), calc(var(--y, 154px) - 168px)); clip-path: inset(0 202px 445px 0 round 16px 16px 16px 16px);
+    transition: transform .48s var(--move), clip-path .48s var(--move); }
+  .qs.live { visibility: visible; }
+  .open .qs { transform: translate(0px, 0px); clip-path: inset(0 0 0 0 round 28px 28px 48px 48px); }
+  /* 219 / 390: closed, the packshot inside lands on the card's at the same size */
+  .big { position: absolute; left: 8px; top: 8px; width: 361px; height: 390px; border-radius: 21px 21px 16px 16px; overflow: hidden; background: #fff; transform-origin: 0 0;
+    transform: translate(-21.860px, -8px) scale(.56154); transition: transform .48s var(--move), border-radius .48s var(--move); }
+  .open .big { transform: translate(0px, 0px) scale(1); }
+  .one { position: absolute; inset: 0; opacity: 0; } .one.cur { opacity: 1; }
+  .one img { position: absolute; inset: 0; width: 100%; height: 100%; }
+  /* one hands over to the other through the white, so the two tees never read as a double exposure.
+     the model is also gone at rest, or its colours would fringe the landed card's edge */
+  .model { object-fit: cover; opacity: 0; transition: opacity .14s linear .14s; } .open .model { opacity: 1; transition: opacity .16s linear .03s; }
+  .one[data-i='0'] .model { object-position: 50% 62%; } .one[data-i='1'] .model { object-position: 50% 34%; } .one[data-i='2'] .model { object-position: 50% 40%; }
+  .pack { object-fit: contain; background: #fff; transition: opacity .14s linear .2s; }
+  .open .pack { opacity: 0; transition: opacity .11s linear; }
+  .face { position: absolute; left: 0; top: 0; border-radius: 16px; box-shadow: inset 0 0 0 1px #ececec; pointer-events: none; transition: opacity .12s ease .36s; }
+  .open .face { opacity: 0; transition: opacity .12s ease; }
+
+  /* rides the photo's bottom edge */
+  .info { position: absolute; left: 0; top: 398px; width: 377px; height: 266px; opacity: 0; transform: translateY(-179px); transition: transform .48s var(--move), opacity .14s ease; }
+  .open .info { opacity: 1; transform: none; transition: transform .48s var(--move), opacity .22s ease .05s; }
+  .info > * { position: absolute; left: 18px; }
+  .name { top: 12px; font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: -.012em; }
+  .price { top: 39px; font-size: 17px; line-height: 24px; } .price s { font-size: 15px; } .price em { font-size: 14px; }
+  .size { top: 72px; font-size: 13px; line-height: 18px; color: #6f6f6f; } .size b { color: #111; font-weight: 700; }
+  .sizes { top: 96px; width: 341px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .sizes button { height: 46px; border-radius: 13px; background: #f1f1f1; font-weight: 600; transition: background-color .15s ease, color .15s ease, scale .15s var(--out); }
+  .sizes [aria-checked='true'] { background: #111; color: #fff; }
+  .bag { top: 154px; width: 341px; height: 52px; border-radius: 26px; background: #111 !important; color: #fff !important; font-weight: 700 !important; font-size: 16px !important; transition: scale .15s var(--out); }
+  .sizes button:active, .bag:active { scale: .97; }
+  .full { top: 208px; width: 341px; height: 44px; font-weight: 600 !important; font-size: 13.500px !important; color: #6f6f6f !important; }
+  .x { position: absolute; right: 14px; top: 14px; width: 44px; height: 44px; display: grid; place-items: center; isolation: isolate; opacity: 0; transition: opacity .12s ease, scale .15s var(--out); }
+  .x::before { content: ''; position: absolute; z-index: -1; inset: 4px; border-radius: 50%; background: rgba(255, 255, 255, .9); }
+  .x :global(svg) { width: 17px; }
+  .open .x { opacity: 1; transition: opacity .2s ease .2s, scale .15s var(--out); }
+
+  /* a plain fade: the sheet sits where it ends up and the card stays put */
+  @media (prefers-reduced-motion: reduce) {
+    .shp *, .open * { transition: none !important; }
+    .shp .qs, .open .qs { transform: none; clip-path: inset(0 round 28px 28px 48px 48px); opacity: 0; transition: opacity .2s ease !important; }
+    .open .qs { opacity: 1; }
+    .big, .info, .open .info { transform: none; } .info, .x { opacity: 1; }
+    .pack, .face { display: none; } .model { opacity: 1; }
+    .shp .dim { transition: opacity .2s ease !important; }
+  }
+  .tee .add { transition: opacity .2s ease; } [data-was='hover'] .tee .add { opacity: 0; pointer-events: none; visibility: hidden; }
+</style>
+<script>
+  const root = document.querySelector<HTMLElement>('.shp')!, $ = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
+  const tees: { n: string; p: string; off: number; x: number; y: number }[] = JSON.parse(document.getElementById('shop-tees')!.textContent!);
+  const under = $('.under'), sheet = $('.qs'), badge = $('.cnt'), bag = $<HTMLButtonElement>('.bag'), face = $('.face .fav');
+  const tiles = [...root.querySelectorAll<HTMLElement>('.tee')], ones = [...root.querySelectorAll<HTMLElement>('.one')], sizes = [...root.querySelectorAll<HTMLButtonElement>('.sizes button')];
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  let open = false, mine = false, cur = -1, count = 0, touched = false, land = 0, added = 0, pop = 0, demo: number[] = [];
+
+  const size = (i: number) => { sizes.forEach((x, j) => { x.setAttribute('aria-checked', String(i === j)); x.tabIndex = i === j ? 0 : -1; }); $('.size b').textContent = sizes[i].textContent; };
+  const unbag = () => { clearTimeout(added); added = 0; bag.textContent = 'Add to bag'; };
+  const count_ = (n: number) => { count = n; if (n) badge.textContent = String(n); badge.classList.toggle('has', n > 0); };
+  const landed = () => { clearTimeout(land); sheet.classList.remove('live'); tiles.forEach((c) => c.classList.remove('gone')); };
+
+  const show = (i: number, focus: boolean) => {
+    clearTimeout(land); unbag(); size(1);
+    if (i !== cur) {
+      // jump to the new card before growing, or it would fly over from the last one
+      landed(); cur = i;
+      const t = tees[i], moving = [...sheet.querySelectorAll<HTMLElement>('.big, .info, .pack, .model, .face'), sheet];
+      moving.forEach((e) => { e.style.transition = 'none'; });
+      sheet.style.setProperty('--x', `${t.x}px`); sheet.style.setProperty('--y', `${t.y}px`);
+      ones.forEach((o, j) => o.classList.toggle('cur', i === j));
+      $('.name').textContent = t.n; $('.price span').textContent = t.p; $('.price em').textContent = `${t.off}% off`;
+      sheet.setAttribute('aria-label', `Quick add ${t.n}`);
+      sheet.classList.add('live'); void sheet.offsetWidth;
+      moving.forEach((e) => { e.style.transition = ''; });
+    }
+    face.classList.toggle('liked', tiles[i].querySelector('.fav')!.getAttribute('aria-pressed') === 'true');
+    open = true; sheet.classList.add('live'); if (!still.matches) tiles[i].classList.add('gone');
+    mine = focus; sheet.inert = false; if (focus) sheet.focus({ preventScroll: true }); under.inert = true;
+    root.classList.add('open');
+  };
+  const hide = () => {
+    if (!open) return; open = false;
+    // closing early still counts what was added. the sheet covers the dock, so the badge pops as it gets out of the way
+    if (added) pop = window.setTimeout(() => count_(count + 1), still.matches ? 0 : 320);
+    unbag();
+    // a tap on the dim drops focus on the body first; the reader still gets their + back
+    const had = sheet.contains(document.activeElement) || (mine && document.activeElement === document.body);
+    under.inert = false; if (had) tiles[cur].querySelector<HTMLElement>('.add')!.focus({ preventScroll: true }); sheet.inert = true;
+    root.classList.remove('open');
+    land = window.setTimeout(landed, still.matches ? 220 : 500);
+  };
+
+  const stop = () => { demo.forEach(clearTimeout); demo = []; };
+  const touch = () => { touched = true; stop(); };
+  ['pointerdown', 'keydown', 'focusin'].forEach((e) => root.addEventListener(e, touch));
+
+  tiles.forEach((c, i) => {
+    c.querySelector('.add')!.addEventListener('click', () => show(i, true));
+    const fav = c.querySelector('.fav')!;
+    fav.addEventListener('click', () => fav.setAttribute('aria-pressed', String(fav.getAttribute('aria-pressed') !== 'true')));
+  });
+  $('.x').addEventListener('click', hide); $('.dim').addEventListener('click', hide);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && open && root.classList.contains('on')) { touch(); hide(); } });
+  sizes.forEach((x, i) => {
+    x.addEventListener('click', () => size(i));
+    x.addEventListener('keydown', (e) => { const d = { ArrowLeft: 3, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); const n = (i + d) % 4; size(n); sizes[n].focus({ preventScroll: true }); } });
+  });
+  bag.addEventListener('click', () => {
+    if (added) return;
+    bag.textContent = 'Added';
+    added = window.setTimeout(hide, 700);
+  });
+
+  // shows itself once, on inner child, unless the reader got there first. never moves focus
+  const beat = () => {
+    ones.forEach((o) => o.querySelectorAll('img').forEach((m) => { m.loading = 'eager'; m.decode().catch(() => {}); }));
+    stop(); if (touched || still.matches || root.dataset.was === 'hover') return;
+    demo = [window.setTimeout(() => show(0, false), 1200), window.setTimeout(hide, 1200 + 480 + 2200)];
+  };
+  // before: the first version, with its way in only on hover, so on a phone there's no way in
+  root.addEventListener('set', () => { stop(); hide(); });
+  root.addEventListener('beat', beat);
+  root.addEventListener('rest', () => {
+    stop(); hide(); clearTimeout(pop); unbag(); size(1); count_(0);
+    tiles.forEach((c) => c.querySelector('.fav')!.setAttribute('aria-pressed', 'false'));
+  });
+  if (root.classList.contains('on')) beat();
+</script>

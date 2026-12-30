@@ -1,0 +1,79 @@
+---
+// one order, seen from both sides: on top what the shopper touches, under the ground what answers. a light drops from the
+// thing you touch to the service that does the work and comes back. every word is there to read; the light only walks through
+// them. checked against why-club's convex/orders.ts, shipping.ts, orderEmails.ts and docs/architecture.md
+import Mark from './Mark.astro';
+const A = '/assets/work/whyclub/';
+const stops: { by: string; icons: string[]; see: string; does: string; more: string }[] = [
+  { by: 'Cloudflare', icons: ['cloudflare'], see: 'You open the store', does: 'A server near you answers.', more: 'It keeps ready-made pages close by, so most visits don’t wait for the database. Photos come in the size your phone needs.' },
+  { by: 'Astro and React', icons: ['astro', 'react'], see: 'You pick a shirt', does: 'The page is mostly plain HTML.', more: 'Astro builds it. React loads only for parts that do something, like the bag.' },
+  { by: 'Convex', icons: ['convex'], see: 'You check out', does: 'The price is worked out again.', more: 'Nobody can change it from their phone. Your size is held for you while you pay.' },
+  { by: 'Razorpay', icons: ['razorpay'], see: 'You pay', does: 'Razorpay takes the payment and signs it.', more: 'Convex checks the signature before it trusts it. If the same message comes twice, it counts once.' },
+  { by: 'Shiprocket', icons: ['shiprocket'], see: 'You wait for it', does: 'A courier picks it up.', more: 'Each scan moves your ticket. Resend sends an email at every stop.' },
+];
+---
+<div class="behind" role="group" aria-label="What happens when you buy a shirt">
+  <ol>{stops.map((s, i) => (
+    <li data-i={i}>
+      <button type="button" class="scene" aria-label={`${s.see}: ${s.by}`} aria-pressed="false">
+        <span class="top">
+          {i === 0 && <span class="pic"><picture><source srcset={`${A}store/hero-star.avif`} type="image/avif" /><img src={`${A}store/hero-star.webp`} alt="" loading="lazy" decoding="async" draggable="false" /></picture></span>}
+          {i === 1 && <span class="pick">{['S', 'M', 'L', 'XL'].map((z) => <b class={z === 'M' ? 'm' : undefined}>{z}</b>)}</span>}
+          {i === 2 && <span class="sum"><span>Total</span><b>₹1,599</b></span>}
+          {i === 3 && <span class="pay"><b class="a">Pay ₹1,599</b><b class="b">Paid</b></span>}
+          {i === 4 && <span class="tick">{['confirmed', 'packed', 'shipped', 'delivered'].map((n) => <picture><source srcset={`${A}pass/${n}-m.avif`} type="image/avif" /><img src={`${A}pass/${n}-m.webp`} alt="" loading="lazy" decoding="async" draggable="false" /></picture>)}<span class="way"><s></s><s></s><s></s><s></s></span><em></em></span>}
+        </span>
+        <span class="drop" aria-hidden="true"><i></i></span>
+        <span class="tiles">{s.icons.map((n) => <span class="tile"><Mark of={n} /></span>)}</span>
+        <span class="by">{s.by}</span>
+      </button>
+      <p>{s.see}. {s.does} <span class="soft">{s.more}</span></p>
+    </li>
+  ))}</ol>
+</div>
+<style>
+  ol { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+  li p { padding: 16px 20px 0 0; font-size: 15px; } li + li p { padding-left: 4px; }
+  /* the ground: light above, dark below. the five scenes touch, so it reads as one place */
+  .scene { position: relative; display: grid; grid-template-rows: 230px 250px; width: 100%; background: linear-gradient(180deg, #e6e7e9, #f4f5f6) 0 0 / 100% 230px no-repeat, linear-gradient(180deg, #0d0d0f, #1c1c20) 0 230px / 100% 250px no-repeat; }
+  li:first-child .scene { border-radius: var(--r) 0 0 var(--r); } li:last-child .scene { border-radius: 0 var(--r) var(--r) 0; }
+  .scene:focus-visible { outline-offset: -6px; outline-color: #888; }
+  .top { display: grid; place-items: end center; padding-bottom: 44px; } .top > * { transition: transform .5s var(--out); }
+  .pic { width: 84px; height: 126px; border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 4px #0b0b0c, 0 14px 24px rgba(20, 20, 24, .16); } .pic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
+  .pick { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .pick b { display: grid; place-items: center; width: 52px; height: 44px; border-radius: 12px; background: #fff; font-size: 14px; font-weight: 500; transition: color .2s ease, background-color .2s ease; }
+  .sum { display: flex; justify-content: space-between; align-items: center; width: 160px; height: 56px; padding: 0 18px; border-radius: 16px; background: #fff; font-size: 14px; color: var(--soft); } .sum b { font-size: 16px; font-weight: 600; color: var(--ink); }
+  .pay { display: grid; place-items: center; width: 160px; height: 52px; border-radius: 26px; background: var(--ink); color: #fff; font-size: 15px; } .pay b { grid-area: 1 / 1; font-weight: 500; transition: opacity .2s ease, transform .35s var(--out); } .pay .b { opacity: 0; transform: translateY(8px); }
+  /* the real ticket's four pictures, one after the other: paid, packed, on its way, home. it rests on home */
+  .tick { position: relative; display: block; width: 124px; height: 168px; border-radius: 16px; overflow: hidden; background: #fff; box-shadow: 0 14px 24px rgba(20, 20, 24, .12); } .tick picture { position: absolute; inset: 0 0 auto; height: 87px; overflow: hidden; transition: opacity .45s ease; } .tick img { display: block; width: 135px; max-width: none; height: auto; margin: -5.5px 0 0 -5.5px; } .tick picture + picture { opacity: 0; }
+  .way { position: absolute; left: 14px; right: 14px; top: 106px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; } .way s { height: 4px; border-radius: 2px; background: #e4e4e6; transition: background-color .3s ease; } .way s:first-child { background: var(--ink); }
+  .tick em { position: absolute; left: 14px; right: 14px; bottom: 14px; height: 24px; background: repeating-linear-gradient(90deg, #141414 0 1px, transparent 1px 3px, #141414 3px 5px, transparent 5px 8px); }
+  .on .tick picture + picture { opacity: 1; } .on .way s { background: var(--ink); } .on :is(.tick picture, .way s):nth-child(2) { transition-delay: .7s; } .on :is(.tick picture, .way s):nth-child(3) { transition-delay: 1.5s; } .on :is(.tick picture, .way s):nth-child(4) { transition-delay: 2.3s; }
+  /* the light on its way down and back */
+  .drop { position: absolute; left: 50%; top: 200px; width: 1px; height: 110px; margin-left: -.5px; background: linear-gradient(180deg, rgba(20, 20, 20, .28) 27%, rgba(255, 255, 255, .28) 28%); }
+  .drop i { position: absolute; left: -3.5px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px #141414; opacity: 0; }
+  .tiles { display: flex; justify-content: center; align-items: start; padding-top: 80px; } .tile { display: grid; place-items: center; width: 76px; height: 76px; border-radius: 19px; background: #2b2b30; color: #a5a5ac; transition: background-color .3s ease, color .3s ease, transform .5s var(--out); } .tile + .tile { margin-left: 8px; } .tile :global(svg) { width: 38px; height: 38px; }
+  .by { position: absolute; left: 0; right: 0; bottom: 30px; text-align: center; font-size: 14px; color: #a5a5ac; transition: color .3s ease; }
+  .on .tile { background: #fff; transform: translateY(-4px); } .on .tile :global(svg) { color: var(--c); } .on .by { color: #fff; }
+  .on .top > * { transform: translateY(-6px); } .on .pick .m { background: var(--ink); color: #fff; } .on .pay .a { opacity: 0; transform: translateY(-8px); transition-delay: .9s; } .on .pay .b { opacity: 1; transform: none; transition-delay: .9s; }
+  .on .drop i { animation: trip 1.1s var(--move) both; }
+  @keyframes trip { 0% { opacity: 0; transform: none; } 12% { opacity: 1; } 50% { opacity: 1; transform: translateY(106px); } 88% { opacity: 1; } 100% { opacity: 0; transform: none; } }
+  @media (max-width: 1179px) { .tile { width: 60px; height: 60px; border-radius: 16px; } .tile :global(svg) { width: 30px; height: 30px; } .tiles { padding-top: 86px; } }
+  @media (max-width: 1000px) {
+    /* swipe along the order; each stop keeps its words */
+    .behind { margin-inline: -20px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: 20px; scrollbar-width: none; } .behind::-webkit-scrollbar { display: none; }
+    ol { display: flex; width: max-content; padding-inline: 20px; } li { width: min(68vw, 270px); scroll-snap-align: start; } li p, li + li p { padding: 14px 18px 0 2px; font-size: 16px; }
+    .tile { width: 72px; height: 72px; border-radius: 18px; } .tile :global(svg) { width: 36px; height: 36px; } .tiles { padding-top: 82px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .behind * { transition: none !important; animation: none !important; } }
+</style>
+<script>
+  const root = document.querySelector<HTMLElement>('.behind')!, li = [...root.querySelectorAll('li')], b = li.map((l) => l.querySelector('button')!), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let t = 0, mine = false, seen = false, now = -1;
+  const go = (i: number) => { now = i; li.forEach((l, j) => l.classList.toggle('on', i === j)); b.forEach((x, j) => x.setAttribute('aria-pressed', String(i === j))); };
+  // walks through the order once and rests on the last stop; a press takes over for good
+  const walk = () => { go(now + 1); if (now < li.length - 1) t = window.setTimeout(walk, 2600); };
+  b.forEach((x, i) => x.addEventListener('click', () => { mine = true; clearTimeout(t); go(-1); void x.offsetWidth; go(i); }));
+  // swiped along on a phone: the stop in view is the one that's lit
+  root.addEventListener('scroll', () => { mine = true; clearTimeout(t); const w = li[0].offsetWidth, end = root.scrollLeft + root.clientWidth >= root.scrollWidth - 8, i = end ? li.length - 1 : Math.round(root.scrollLeft / w); if (i !== now) go(i); }, { passive: true });
+  new IntersectionObserver(([e]) => { if (e.isIntersecting && !seen) { seen = true; if (still || root.scrollWidth > root.clientWidth + 8) { if (now < 0) go(0); } else if (!mine) walk(); } }, { threshold: .4 }).observe(root);
+</script>

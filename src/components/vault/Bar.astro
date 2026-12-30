@@ -1,0 +1,48 @@
+---
+// the write-ups' top bar: back to the vault, the piece's name once its title has scrolled away, and one key that copies the
+// link. no box and no line under it: the page goes soft as it passes behind
+interface Props { slug: string; name: string }
+const { slug, name } = Astro.props;
+---
+<div class="vb">
+  <nav aria-label="Write-up">
+    <a href={`/vault/?piece=${slug}`}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6" /></svg>Vault</a>
+    <span class="vb-t" aria-hidden="true">{name}</span>
+    <button type="button" aria-label="Copy the link to this page"><span class="vb-ok" aria-hidden="true">Copied</span><span class="vb-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 15 6-6M11 6l.46-.54a5 5 0 0 1 7.07 7.07L18 13M13 18l-.4.53a5.07 5.07 0 0 1-7.13 0 4.97 4.97 0 0 1 0-7.07L6 11" /></svg><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7" /></svg></span></button>
+  </nav>
+  <span class="sr" role="status"></span>
+</div>
+<style>
+  .vb { position: fixed; z-index: 28; inset: 0 0 auto; padding: env(safe-area-inset-top) var(--gut) 0; pointer-events: none; }
+  .vb::before { content: ''; position: absolute; inset: 0 0 -16px; background: rgba(255, 255, 255, .74); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); -webkit-mask: linear-gradient(#000 56%, transparent); mask: linear-gradient(#000 56%, transparent); }
+  nav { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; max-width: var(--wide); height: 56px; margin: 0 auto; font: 500 15px/1 var(--allo); color: var(--ink); }
+  svg { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  :is(a, button) { pointer-events: auto; display: inline-flex; align-items: center; min-height: 44px; color: var(--ink-2); transition: color .15s, transform .16s var(--ease); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  a { justify-self: start; gap: 4px; margin-left: -6px; padding-right: 10px; }
+  button { justify-self: end; gap: 8px; min-width: 44px; margin-right: -12px; padding: 0 12px; border: 0; background: none; font: inherit; cursor: pointer; }
+  :is(a, button):active { transform: scale(.96); }
+  .vb-t { opacity: 0; transform: translateY(6px); transition: opacity .2s ease, transform .3s var(--ease); }
+  .vb[data-past] .vb-t { opacity: 1; transform: none; }
+  .vb-ok { opacity: 0; transform: translateX(6px); transition: opacity .15s ease, transform .25s var(--ease); }
+  .vb-i { display: grid; } .vb-i svg { grid-area: 1 / 1; transition: opacity .15s ease, transform .25s var(--ease); } .vb-i svg + svg { opacity: 0; transform: scale(.7); }
+  .vb[data-copied] .vb-ok { opacity: 1; transform: none; } .vb[data-copied] .vb-i svg { opacity: 0; transform: scale(.7); } .vb[data-copied] .vb-i svg + svg { opacity: 1; transform: none; } .vb[data-copied] button { color: var(--ink); }
+  @media (hover: hover) and (pointer: fine) { :is(a, button):hover { color: var(--ink); } }
+  @media (prefers-reduced-transparency: reduce) { .vb::before { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+  @media (prefers-reduced-motion: reduce) { .vb * { transition: none; } }
+</style>
+<script>
+  const bar = document.querySelector<HTMLElement>('.vb')!, say = bar.querySelector('[role=status]')!, title = document.querySelector('.wu h1');
+  if (title) new IntersectionObserver(([e]) => bar.toggleAttribute('data-past', !e.isIntersecting && e.boundingClientRect.top < 56), { rootMargin: '-56px 0px 0px' }).observe(title);
+  let t = 0;
+  const copy = async (text: string) => {
+    try { await navigator.clipboard.writeText(text); return true; } catch { /* no permission, or not a secure page */ }
+    const a = document.createElement('textarea'); a.value = text; a.style.cssText = 'position:fixed;opacity:0'; document.body.append(a); a.select();
+    const ok = document.execCommand('copy'); a.remove(); return ok;
+  };
+  bar.querySelector('button')!.addEventListener('click', async () => {
+    const ok = await copy(location.origin + location.pathname);
+    say.textContent = ''; requestAnimationFrame(() => { say.textContent = ok ? 'Link copied' : 'Couldn’t copy the link'; });
+    if (!ok) return;
+    bar.setAttribute('data-copied', ''); clearTimeout(t); t = window.setTimeout(() => bar.removeAttribute('data-copied'), 1800);
+  });
+</script>

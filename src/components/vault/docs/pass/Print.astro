@@ -1,0 +1,56 @@
+---
+// the print, at half speed: the pass comes out of its slot while a dot runs along the speed that drives it. one tap prints again
+import { speed } from './feed';
+const W = 640, H = 220, N = 320, all = Array.from({ length: N + 1 }, (_, i) => speed(i / N)), top = Math.max(...all);
+const y = (t: number) => H - (speed(t) / top) * (H - 34);
+const d = all.map((_, i) => `${i ? 'L' : 'M'}${((i / N) * W).toFixed(1)} ${y(i / N).toFixed(1)}`).join('');
+// [words, where on the line, sits under it]
+const says: [string, number, boolean?][] = [['Nudge', .07], ['Wait', .165, true], ['Ticks', .33], ['Glide', .54]];
+---
+<figure class="op-print op-fig wide">
+  <button type="button" class="op-paper" aria-label="Print the pass again"><span class="op-slot"></span><span class="op-out"><picture><source srcset="/assets/vault/order-pass/tall.avif" type="image/avif" /><img src="/assets/vault/order-pass/tall.webp" width="720" height="1292" alt="" loading="lazy" decoding="async" draggable="false" /></picture></span></button>
+  <div class="op-line" role="img" aria-label="The pass’s speed as it prints: a nudge, a wait, three ticks, then a long glide">
+    <svg viewBox={`0 0 ${W} ${H + 4}`} preserveAspectRatio="none"><path class="a" d={d} /></svg><svg class="ink" viewBox={`0 0 ${W} ${H + 4}`} preserveAspectRatio="none"><path class="b" d={d} /></svg>
+    <i data-y={all.filter((_, i) => i % 4 === 0).map((v) => (((H - (v / top) * (H - 34)) / (H + 4)) * 100).toFixed(2)).join(' ')}></i>
+    {says.map(([w, t, under]) => <span class:list={{ under }} style={`left:${t * 100}%;top:${under ? 100 : (Math.min(y(t), t === .33 ? y(.33) : H) / (H + 4)) * 100}%`} data-t={t}>{w}</span>)}
+  </div>
+  <figcaption>Shown at half speed. Tap the pass to print it again.</figcaption>
+</figure>
+<style>
+  .op-print { display: grid; grid-template-columns: 264px minmax(0, 1fr); align-items: center; gap: 16px 64px; max-width: 920px; }
+  .op-paper { position: relative; display: block; width: 264px; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: transform .16s var(--ease); }
+  .op-paper:active { transform: scale(.985); }
+  .op-slot { position: absolute; z-index: 1; left: 6px; right: 6px; top: 0; height: 10px; border-radius: 5px; background: linear-gradient(180deg, #2c2a28, #131211); }
+  .op-out { display: block; height: 426px; margin-top: 5px; padding: 0 20px; overflow: hidden; }
+  .op-out img { width: 224px; height: auto; border-radius: 0 0 16px 16px; filter: drop-shadow(0 8px 12px rgba(20, 20, 24, .14)); }
+  .op-line { position: relative; height: 240px; }
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } path { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; } .a { stroke: rgba(31, 29, 27, .16); } .b { stroke: var(--ink); }
+  i { position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 3px #fff; opacity: 0; }
+  .op-line span { position: absolute; transform: translate(-50%, calc(-100% - 12px)); font: 500 15px/1.2 var(--allo); white-space: nowrap; color: var(--ink-2); } .op-line .under { transform: translate(-50%, 10px); }
+  figcaption { grid-column: 1 / -1; }
+  @media (max-width: 760px) { .op-print { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 36px 0; } .op-line { order: -1; width: 100%; height: 170px; } .op-line span { font-size: 14px; } }
+  @media (prefers-reduced-motion: reduce) { .op-paper { transition: none; } }
+</style>
+<script>
+  import { easing } from './feed';
+  const fig = document.querySelector<HTMLElement>('.op-print')!, paper = fig.querySelector<HTMLElement>('.op-out picture')!, line = fig.querySelector<HTMLElement>('.op-line')!, ink = fig.querySelector('.ink')!, dot = fig.querySelector('i')!;
+  const ys = dot.dataset.y!.split(' ').map(Number), still = matchMedia('(prefers-reduced-motion: reduce)'), MS = 3400;
+  let run: Animation[] = [];
+  const print = () => {
+    if (still.matches) return;
+    run.forEach((a) => a.cancel());
+    const w = line.clientWidth, h = line.clientHeight;
+    run = [
+      paper.animate([{ transform: 'translateY(-102%)' }, { transform: 'none' }], { duration: MS, easing: easing(), fill: 'backwards' }),
+      ink.animate([{ clipPath: 'inset(-8px 100% -8px 0)' }, { clipPath: 'inset(-8px 0 -8px 0)' }], { duration: MS, fill: 'backwards' }),
+      dot.animate(ys.map((v, i) => ({ transform: `translate(${(i / (ys.length - 1)) * w}px, ${(v / 100) * h}px)`, opacity: i === 0 || i === ys.length - 1 ? 0 : 1 })), { duration: MS }),
+    ];
+  };
+  paper.style.display = 'block';
+  fig.querySelector('button')!.addEventListener('click', print);
+  // held back in its slot until it's on screen, then printed once
+  if (!still.matches) {
+    print(); run.forEach((a) => a.pause());
+    new IntersectionObserver(([e], io) => { if (e.isIntersecting) { io.disconnect(); print(); } }, { threshold: .55 }).observe(fig);
+  }
+</script>

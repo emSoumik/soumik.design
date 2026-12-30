@@ -1,10 +1,8 @@
 ---
-// a piece's write-up as its own page: the vault with that piece open and reading (VaultLab's `read`), so a link, a
-// refresh or a shared link lands on the words, and back folds them into the card over the wall. it carries the whole wall,
-// so search files it under /vault/ (its canonical)
+// how a piece was built (src/components/vault/Writeup.astro). search files it under /vault/ (its canonical)
 import Base from '../../layouts/Base.astro';
-import VaultLab from './_prototype/VaultLab.astro';
-import { PIECES, WRITEUPS } from './_prototype/pieces';
+import Writeup from '../../components/vault/Writeup.astro';
+import { PIECES, WRITEUPS } from '../../components/vault/pieces';
 import { cardFor } from '../../lib/og';
 
 export function getStaticPaths() {
@@ -14,6 +12,6 @@ const { slug } = Astro.params;
 const p = PIECES.find((x) => x.slug === slug)!;
 const card = await cardFor('vault');
 ---
-<Base image={card} title={`${p.title} · Vault`} description={p.line} type="article" canonical="/vault/">
-  <VaultLab read={slug} />
+<Base image={card} title={`${p.name} · Vault`} description={p.line} type="article" canonical="/vault/" back={{ href: `/vault/?piece=${p.slug}`, label: 'the vault' }}>
+  <Writeup slug={p.slug} />
 </Base>

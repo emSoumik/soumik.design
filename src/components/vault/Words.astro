@@ -1,0 +1,29 @@
+---
+// a piece's words: what it is, its controls, a couple of notes, where to go next
+import type { Piece } from './pieces';
+interface Props { p: Piece; tag?: string }
+const { p, tag: Tag = 'h2' } = Astro.props;
+---
+<div class="wd" data-words={p.slug}>
+  <Tag class="wd-n">{p.name}</Tag>
+  <p class="wd-l">{p.line}</p>
+  {p.stages && <div class="wd-c">
+    {p.stages?.map((s, k) => <button type="button" data-scene={k} aria-pressed={String(k === 0)}>{s}</button>)}
+  </div>}
+  <div class="wd-t">{p.notes.map((t) => <p>{t}</p>)}</div>
+  {p.tip && <p class="wd-tip">{p.tip}</p>}
+  <p class="wd-k">{p.links.map(([l, h]) => <a href={h}>{l}</a>)}</p>
+</div>
+<style is:global>
+  .wd { color: var(--ink); font: 400 16px/1.5 var(--allo); }
+  .wd-n { font: 500 24px/1.15 var(--allo-head); letter-spacing: -.018em; }
+  .wd-l { margin-top: 8px; text-wrap: pretty; }
+  .wd-t { margin-top: 14px; color: var(--ink-2); } .wd-t p { text-wrap: pretty; } .wd-t p + p { margin-top: 10px; }
+  .wd-c { display: flex; flex-wrap: wrap; gap: 0 18px; margin-top: 6px; }
+  .wd-c button { min-height: 44px; padding: 0; border: 0; background: none; font: 500 15px/1 var(--allo); color: var(--ink-3); cursor: pointer; transition: color .15s, transform .16s var(--ease); }
+  .wd-c button[aria-pressed="true"] { color: var(--ink); } .wd-c button:active { transform: scale(.97); }
+  .wd-tip { display: none; margin-top: 14px; color: var(--ink-3); } @media (hover: hover) and (pointer: fine) { .wd-tip { display: block; } }
+  .wd-k { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 8px; }
+  .wd-k a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; font-size: 15px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; text-decoration-color: rgba(31, 29, 27, .28); transition: text-decoration-color .2s; }
+  @media (hover: hover) and (pointer: fine) { .wd-c button:hover { color: var(--ink); } .wd-k a:hover { text-decoration-color: currentColor; } }
+</style>

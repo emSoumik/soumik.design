@@ -1,0 +1,186 @@
+---
+// whyclub's cart on the 393 by 852 screen, after the real one. the stepper, the socks and checkout all answer,
+// nothing is paid and nothing is sent
+const A = '/assets/work/whyclub/';
+const P = {
+  home: '<path d="M4 11l8-7 8 7v8.500a.5.5 0 0 1-.5.5H15v-6H9v6H4.500a.5.5 0 0 1-.5-.5z" fill="currentColor"/>', shop: '<path d="M6 8h12l1 12H5zM9 8V6.500a3 3 0 0 1 6 0V8"/>',
+  cart: '<path d="M3 4h2.500l2 11h10l2-8H6.500"/><circle cx="9" cy="19" r="1.200"/><circle cx="16.500" cy="19" r="1.200"/>', account: '<circle cx="12" cy="8" r="3.500"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/>',
+  more: '<path d="M5.500 12h.01M12 12h.01M18.500 12h.01" stroke-width="2.800"/>', back: '<path d="M20 12H5M11 5.500 4.500 12l6.500 6.500"/>', heart: '<path d="M12 19.500S4.500 15 4.500 9.500A3.800 3.800 0 0 1 12 8a3.800 3.800 0 0 1 7.500 1.500C19.500 15 12 19.500 12 19.500z"/>',
+  trash: '<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/>', sock: '<path d="M8 3h7v9.5l4.6 2.1a3.2 3.2 0 0 1-1.6 5.9h-7.5A2.5 2.5 0 0 1 8 18zM8 6.5h7"/>',
+  lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>', tag: '<path d="M3.500 4.500a1 1 0 0 1 1-1h7l9 9-8 8-9-9z"/><path d="M8 8h.01" stroke-width="2.400"/>',
+  plus: '<path d="M6 12h12M12 6v12"/>', minus: '<path d="M6 12h12"/>', tick: '<path d="M5 12.500 10 17.500 19 7.500"/>',
+};
+const ico = (k: keyof typeof P) => `<svg viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>`;
+// a number is a row of slots. each digit is a reel of 0 to 9 the script slides, so nothing is rebuilt mid-roll
+const reels = (s: string) => [...s].map((c) => (/\d/.test(c) ? `<i class="d"><i style="transform:translateY(-${+c * 10}%)">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<b>${n}</b>`).join('')}</i></i>` : c)).join('');
+const num = (key: string, s: string) => `<span class="num" data-n="${key}"><span aria-hidden="true">${reels(s)}</span><span class="sr">${s}</span></span>`;
+---
+<div class="lay crt" data-lay="cart" data-pay="idle">
+  <img class="wm" src={A + 'wordmark.svg'} alt="WhyClub" />
+  <i class="ret" set:html={ico('back')} />
+  <p class="title" set:html={`Your cart (${num('count', '1')})`} />
+
+  <div class="tile item">
+    <picture><source srcset={A + 'load/tee-star.avif'} type="image/avif" /><img src={A + 'load/tee-star.webp'} width="480" height="600" alt="Black Please, I’m a Star tee." /></picture>
+    <p class="nm">Please, I’m a Star <span>M</span></p>
+    <button class="fav" type="button" aria-pressed="false" aria-label="Save to wishlist" set:html={ico('heart')} />
+    <p class="pr" set:html={num('line', '₹1,599')} />
+    <div class="step" role="group" aria-label="Quantity">
+      <button class="less" type="button" aria-label="Decrease quantity" aria-disabled="true" set:html={ico('minus')} />
+      <span class="qty" set:html={num('qty', '1')} />
+      <button class="more" type="button" aria-label="Increase quantity" set:html={ico('plus')} />
+    </div>
+    <i class="trash" set:html={ico('trash')} />
+  </div>
+
+  <div class="tile socks">
+    <i class="sock" set:html={ico('sock')} />
+    <p><b>Free pair of socks</b><span>White crew</span></p>
+    <button class="add" type="button" aria-pressed="false" aria-label="Add free socks"><span>Add</span><span>Added</span></button>
+  </div>
+
+  <div class="sum">
+    <p class="h">Order summary</p>
+    <p class="row"><span>Subtotal</span><span><s set:html={num('was', '₹1,999')} /> <em set:html={num('sub', '₹1,599')} /></span></p>
+    <p class="row"><span>Shipping</span><em>FREE</em></p>
+    <p class="row total"><span>Total</span><em set:html={num('total', '₹1,599')} /></p>
+    <p class="promo"><Fragment set:html={ico('tag')} />Add promo code<Fragment set:html={ico('plus')} /></p>
+    <button class="pay" type="button">
+      <span class="fill" aria-hidden="true"></span>
+      <span class="face f-idle">Checkout</span>
+      <span class="face f-busy" aria-hidden="true"><i class="spin"></i></span>
+      <span class="face f-paid" aria-hidden="true"><Fragment set:html={ico('tick')} />Paid as guest</span>
+    </button>
+    <p class="secure"><Fragment set:html={ico('lock')} />Secure checkout powered by <b>Razorpay</b></p>
+  </div>
+
+  <div class="dock" aria-hidden="true">{(['home', 'shop', 'cart', 'account', 'more'] as const).map((k) => <span class:list={{ now: k === 'cart' }}><Fragment set:html={ico(k)} />{k[0].toUpperCase() + k.slice(1)}{k === 'cart' && <b class="badge" set:html={num('badge', '1')} />}</span>)}</div>
+  <p class="sr said" role="status"></p>
+</div>
+<style>
+  .crt { font-variant-numeric: tabular-nums; line-height: 20px; }
+  .crt :global(svg) { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .crt > * { position: absolute; }
+  .crt i { font-style: normal; } .crt em { font-style: normal; font-weight: 600; color: #111; }
+  .crt :global(.sr) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* the reels: clipped, not overflow hidden, so digits keep the text's baseline */
+  .crt :global(.d) { position: relative; display: inline-block; clip-path: inset(0); font-style: normal; }
+  .crt :global(.d)::before { content: '0'; visibility: hidden; }
+  .crt :global(.d > i) { position: absolute; left: 0; top: 0; width: 100%; display: flex; flex-direction: column; font-style: normal; text-align: center; transition: transform .25s var(--move); }
+  .crt :global(.d b) { height: 1lh; font-weight: inherit; }
+
+  .wm { left: 113px; top: 63px; width: 167px; }
+  .ret { left: 20px; top: 101px; width: 44px; height: 44px; display: grid; place-items: center; }
+  .ret :global(svg) { width: 24px; height: 24px; }
+  .title { left: 80px; right: 80px; top: 113px; text-align: center; font-weight: 700; font-size: 14px; }
+
+  .tile { left: 20px; width: 353px; border-radius: 16px; background: #f5f5f5; }
+  .tile > * { position: absolute; }
+  .item { top: 154px; height: 152px; }
+  .item picture { left: 12px; top: 12px; width: 96px; height: 128px; border-radius: 12px; overflow: hidden; background: #fff; }
+  .item img { display: block; width: 100%; height: 100%; object-fit: cover; scale: 1.2; }
+  .nm { left: 124px; top: 22px; display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13px; white-space: nowrap; }
+  .nm span { padding: 0 9px; border-radius: 12px; background: #fff; font-weight: 600; font-size: 11px; line-height: 24px; color: rgba(0, 0, 0, .6); }
+  .fav, .trash { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #777; }
+  .fav { right: 4px; top: 10px; } .fav :global(svg) { transition: fill .2s ease; }
+  .fav[aria-pressed='true'] { color: #111; } .fav[aria-pressed='true'] :global(svg) { fill: #111; }
+  .pr { left: 124px; top: 57px; font-weight: 800; font-size: 15px; }
+  .step { left: 124px; top: 94px; height: 46px; display: flex; align-items: center; padding: 0 1px; border-radius: 23px; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 0 0 1px rgba(0, 0, 0, .05); }
+  .step button { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; transition: scale .15s var(--out), transform .12s var(--out), background-color .15s ease; }
+  .step button :global(svg) { width: 18px; }
+  .step button:active { scale: .92; } .step button:global(.nudge) { transform: translateX(-3px); } .step .more:global(.nudge) { transform: translateX(3px); }
+  .qty { min-width: 28px; text-align: center; font-weight: 700; font-size: 13px; }
+  .trash { left: 244px; top: 95px; } .trash :global(svg) { width: 18px; }
+
+  .socks { top: 316px; height: 64px; }
+  .sock { left: 14px; top: 13px; width: 38px; height: 38px; border-radius: 12px; background: #fff; display: grid; place-items: center; }
+  .socks p { left: 64px; top: 13px; display: grid; }
+  .socks b { font-weight: 700; font-size: 13px; } .socks p span { font-size: 12px; line-height: 18px; color: #6f6f6f; }
+  .add { right: 12px; top: 10px; width: 72px; height: 44px; display: grid; place-items: center; isolation: isolate; font-weight: 700; font-size: 13px; color: #fff; transition: color .2s ease, scale .15s var(--out); }
+  .add::before { content: ''; position: absolute; inset: 3px 0; border-radius: 19px; background: #111; z-index: -1; transition: background-color .2s ease; }
+  .add span { grid-area: 1 / 1; transition: opacity .16s ease; } .add span + span { opacity: 0; }
+  .add[aria-pressed='true'] { color: #111; } .add[aria-pressed='true']::before { background: #fff; }
+  .add[aria-pressed='true'] span { opacity: 0; } .add[aria-pressed='true'] span + span { opacity: 1; }
+  .add:active, .pay:active { scale: .97; }
+
+  .sum { left: 20px; width: 353px; top: 394px; height: 320px; border-radius: 22px; border: 1px solid #ececec; box-shadow: 0 2px 10px -4px rgba(0, 0, 0, .08); padding: 18px 20px 0; color: #6f6f6f; }
+  .h { font-weight: 700; font-size: 13px; line-height: 18px; letter-spacing: .01em; }
+  .row { display: flex; justify-content: space-between; margin-top: 10px !important; font-size: 14px; line-height: 22px; white-space: nowrap; }
+  .h + .row { margin-top: 12px !important; }
+  .row s { position: relative; display: inline-block; margin-right: 3px; text-decoration: none; color: #9a9a9a; }
+  .row s::after { content: ''; position: absolute; left: 0; right: 0; top: 11px; height: 1px; background: currentColor; }
+  .total { margin-top: 12px !important; padding-top: 12px !important; border-top: 1px solid #ececec; align-items: center; line-height: 28px; color: #111; font-weight: 600; font-size: 16px; }
+  .total em { font-weight: 800; font-size: 19px; }
+  .promo { display: flex; align-items: center; gap: 12px; height: 46px; margin-top: 12px !important; padding: 0 16px; border-radius: 14px; background: #f5f5f5; font-size: 14px; color: #444; }
+  .promo :global(svg) { width: 18px; } .promo :global(svg:last-child) { margin-left: auto; }
+
+  .pay { position: relative; display: block; width: 100%; height: 52px; margin-top: 12px; border-radius: 26px; color: #fff; font-weight: 700; font-size: 16px; transition: scale .15s var(--out); }
+  .fill { position: absolute; inset: 0; background: #111; clip-path: inset(0 0 round 26px); transition: clip-path .28s var(--move); }
+  .face { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; opacity: 0; transition: opacity .12s ease; }
+  [data-pay='idle'] .f-idle, [data-pay='busy'] .f-busy, [data-pay='paid'] .f-paid { opacity: 1; transition: opacity .18s ease .1s; }
+  [data-pay='busy'] .fill { clip-path: inset(0 calc(50% - 26px) round 26px); }
+  .spin { width: 20px; height: 20px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .3); border-top-color: #fff; }
+  [data-pay='busy'] .spin { animation: crt-spin .7s linear infinite; }
+  @keyframes crt-spin { to { transform: rotate(1turn); } }
+  .secure { display: flex; align-items: center; justify-content: center; gap: 5px; margin-top: 12px !important; font-size: 11px; line-height: 16px; white-space: nowrap; }
+  .secure :global(svg) { width: 12px; height: 12px; } .secure b { margin-left: 3px; font-weight: 800; color: #0c2451; }
+
+  .dock { left: 32px; width: 329px; top: 735px; height: 64px; border-radius: 32px; padding: 3px; display: grid; grid-template-columns: repeat(5, 1fr); background: rgba(236, 236, 239, .8); -webkit-backdrop-filter: blur(16px) saturate(1.6); backdrop-filter: blur(16px) saturate(1.6); box-shadow: 0 0 0 1px rgba(0, 0, 0, .05), 0 10px 24px -14px rgba(0, 0, 0, .35); }
+  .dock > span { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; border-radius: 29px; font-weight: 600; font-size: 10.5px; line-height: 1; }
+  .dock :global(svg) { width: 22px; height: 22px; } .dock .now { background: rgba(0, 0, 0, .08); }
+  .badge { position: absolute; left: 36px; top: 5px; width: 17px; height: 17px; border-radius: 9px; background: #111; color: #fff; font-weight: 700; font-size: 10px; line-height: 17px; text-align: center; }
+
+  @media (hover: hover) and (pointer: fine) { .step button:hover, .fav:hover { background: rgba(0, 0, 0, .05); } }
+  @media (prefers-reduced-motion: reduce) { .crt, .crt :global(*), .crt :global(*::before) { transition: none !important; animation: none !important; } .step button, .add, .pay { scale: 1 !important; transform: none !important; } }
+</style>
+<script>
+  const root = document.querySelector<HTMLElement>('.crt')!, $ = (s: string) => root.querySelector<HTMLElement>(s)!;
+  const less = $('.less'), more = $('.more'), add = $('.add'), fav = $('.fav'), pay = $('.pay'), said = $('.said');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  let q = 1, touched = false, demoed = false, timers: number[] = [];
+  const later = (ms: number, f: () => void) => timers.push(window.setTimeout(f, ms));
+  const stop = () => { timers.forEach(clearTimeout); timers = []; };
+  const rupees = (n: number) => '₹' + n.toLocaleString('en-IN');
+
+  // every number on the screen comes from q. the slots never change count between 1 and 5
+  const set = (key: string, text: string) => {
+    const el = $(`[data-n="${key}"]`);
+    [...text.replace(/\D/g, '')].forEach((c, i) => { el.querySelectorAll<HTMLElement>('.d > i')[i].style.transform = `translateY(-${+c * 10}%)`; });
+    el.querySelector('.sr')!.textContent = text;
+  };
+  const show = (n: number) => {
+    q = n;
+    ['count', 'qty', 'badge'].forEach((k) => set(k, String(q)));
+    ['line', 'sub', 'total'].forEach((k) => set(k, rupees(1599 * q)));
+    set('was', rupees(1999 * q));
+    less.setAttribute('aria-disabled', String(q === 1)); more.setAttribute('aria-disabled', String(q === 5));
+  };
+  const nudge = (b: HTMLElement) => { if (calm.matches) return; b.classList.add('nudge'); setTimeout(() => b.classList.remove('nudge'), 120); };
+  const step = (d: number, b: HTMLElement) => { const n = q + d; if (n < 1 || n > 5) return nudge(b); show(n); said.textContent = `Quantity ${n}, total ${rupees(1599 * n)}`; };
+  less.addEventListener('click', () => step(-1, less));
+  more.addEventListener('click', () => step(1, more));
+  [add, fav].forEach((b) => b.addEventListener('click', () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); }));
+
+  // a pretend checkout: spinner, tick, back again. no request of any kind
+  const state = (s: 'idle' | 'busy' | 'paid') => { root.dataset.pay = s; };
+  const paid = () => { state('paid'); said.textContent = 'Paid as guest'; later(2000, () => { state('idle'); said.textContent = ''; }); };
+  pay.addEventListener('click', () => {
+    if (root.dataset.pay !== 'idle') return;
+    if (calm.matches) return paid();
+    state('busy'); later(900, paid);
+  });
+
+  // any press ends the demo for good
+  const touch = () => { if (touched) return; touched = true; if (root.dataset.pay === 'idle') stop(); };
+  root.addEventListener('pointerdown', touch); root.addEventListener('keydown', touch);
+  root.addEventListener('click', touch, true);
+  root.addEventListener('beat', () => {
+    if (touched || demoed || calm.matches) return;
+    later(900, () => { demoed = true; show(2); later(1300, () => show(1)); });
+  });
+  root.addEventListener('rest', () => {
+    stop(); show(1); state('idle'); said.textContent = '';
+    [add, fav].forEach((b) => b.setAttribute('aria-pressed', 'false'));
+  });
+</script>

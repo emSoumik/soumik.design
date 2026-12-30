@@ -1,0 +1,39 @@
+This is the phone menu I designed for WhyClub, an online T-shirt store. It’s built from the store’s own code, so go ahead and tap it.
+
+### The menu sits at the bottom, by your thumb
+
+With a phone in one hand, the bottom is easiest to reach. iPhone apps keep their tabs there, so you already know where to look.
+
+Home and Cart take you to their own pages. Shop, Account and More open a menu right where you are. Bigger screens get a header instead.
+
+### It gets out of the way of the shirts
+
+A full bar covers some of the clothes. As you scroll down, it drops its labels, then shrinks into a small button on the left. Tap that and the bar returns.
+
+Shrinking takes 88 pixels of scrolling down. Coming back takes 150 pixels of scrolling up, so a small nudge up while you’re reading doesn’t bring it back.
+
+Product pages have no dock, because the Buy bar takes its place.
+
+### One box changes shape, so you can follow it
+
+A menu that just pops up doesn’t show where it came from. So the bar, the small button and the open menu are one box. You watch the menu grow out of the bar and go back into it.
+
+The old words leave first and the new ones follow, so they hardly overlap. The text never stretches or jumps to a new line.
+
+Change your mind while it’s still opening and it turns around from whatever size it has reached.
+
+The words used to blur as they faded. I took that out of the store in November 2026, because animating a blur is heavy work for a phone. The dock on this page is older, so you’ll still see it.
+
+### Opening is soft, closing is quick
+
+The line under the dock draws each move as it happens. The steeper it climbs, the faster the box is changing.
+
+Opening goes a tiny bit past its final size and settles back, so it feels like it has some weight. Closing is the quickest and doesn’t bounce, because by then you’re done with the menu.
+
+Motion like this is called a spring, and CSS doesn’t have one. So the code works out where a spring would be at 49 evenly spaced moments and hands CSS that list. The browser does the rest, which is why it can turn around halfway.
+
+A spring made this way always starts from standing still, so it can’t carry on at the speed of your finger. To let you drag the menu, I’d need one running live in JavaScript.
+
+### It works with your settings and your keyboard
+
+A dark iPhone gets a dark dock. If you’ve asked for less transparency it turns solid, and with less motion it just fades. From a keyboard, opening a menu puts you on its first link, and Escape closes it.

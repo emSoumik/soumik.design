@@ -1,0 +1,10 @@
+---
+// two plain columns: a thing, and what became of it
+interface Props { of: [string, string][] }
+const { of } = Astro.props;
+---
+<ul class="steps">{of.map(([a, b]) => <li><span>{a}</span><span class="soft">{b}</span></li>)}</ul>
+<style>
+  .steps { display: grid; gap: 14px; } li { display: grid; grid-template-columns: minmax(0, 22em) minmax(0, 27em); gap: 0 32px; }
+  @media (max-width: 760px) { .steps { gap: 18px; } li { grid-template-columns: 1fr; } }
+</style>

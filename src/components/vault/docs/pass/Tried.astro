@@ -1,0 +1,14 @@
+---
+// the versions before this one, in order. they scroll sideways
+const of: [string, number, number, string][] = [
+  ['dir-a-calm', 610, 760, 'A plain receipt.'], ['dir-c-journey', 1050, 690, 'A timeline.'], ['dir-b-ticket', 910, 640, 'A ticket. I kept this one.'],
+  ['p-mobile', 1165, 612, 'Then a photo at the top. I took it out.'], ['a-grid', 1145, 850, 'Then a flat drawing for each stage.'], ['d0-desk', 1050, 583, 'The laptop version, still a stretched phone.'],
+];
+---
+<div class="op-old" tabindex="0" role="group" aria-label="Earlier versions">{of.map(([n, w, h, say]) => <figure><picture><source srcset={`/assets/vault/order-pass/try-${n}.avif`} type="image/avif" /><img src={`/assets/vault/order-pass/try-${n}.webp`} width={w} height={h} alt="" loading="lazy" decoding="async" draggable="false" /></picture><figcaption>{say}</figcaption></figure>)}</div>
+<style>
+  .op-old { --edge: max(var(--gut), calc((100vw - var(--wide)) / 2)); display: flex; gap: 16px; width: 100vw; margin: 2em 0 0 50%; translate: -50% 0; padding: 4px var(--edge) 12px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: var(--edge); scrollbar-width: none; }
+  .op-old::-webkit-scrollbar { display: none; } .op-old:focus-visible { outline-offset: -4px; }
+  figure { flex: none; scroll-snap-align: start; } img { width: auto; max-width: none; height: clamp(220px, 24vw, 320px); border-radius: 16px; }
+  figcaption { margin-top: 12px; font: 400 15px/1.5 var(--allo); color: var(--ink-2); text-align: center; }
+</style>

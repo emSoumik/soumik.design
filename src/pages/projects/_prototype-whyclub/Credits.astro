@@ -4,8 +4,11 @@
 const rows: [string, string][] = [
   ['Intro', 'After a work in progress by <a href="https://x.com/Mike_Andreuzza/status/2114825408046911962" target="_blank" rel="noopener">Michael Andreuzza</a>'],
   ['Dock', 'After <a href="https://x.com/dannyjpwilliams/status/2099861544326848811" target="_blank" rel="noopener">Danny Williams’ “A dock that unfolds”</a>'],
+  ['Loading', 'Stage after <a href="https://skelecho.vercel.app/" target="_blank" rel="noopener">SkelEcho</a> by Yi Xiang'],
   ['Safari tint', 'After <a href="https://joshpuckett.me/seamless-mobile-safari" target="_blank" rel="noopener">Josh Puckett’s seamless mobile Safari</a>'],
   ['Photos', 'Model photos made with AI. The tees are real.'],
+  ['Empty states', 'Motion made with Midjourney'],
+  ['Pen notes', 'After <a href="https://neat-annotations.syabro.com/" target="_blank" rel="noopener">neat-annotations</a> by syabro'],
   ['Type', '<a href="https://allo.joshpuckett.me" target="_blank" rel="noopener">Allo</a> by Josh Puckett'],
 ];
 ---
@@ -16,12 +19,12 @@ const rows: [string, string][] = [
 </footer>
 
 <style>
-  .credits { width: min(var(--wide), 100%); margin: clamp(112px, 15vw, 200px) auto 0; padding-top: 24px; border-top: 1px solid var(--line);
+  .credits { width: min(var(--wide), 100%); margin: clamp(112px, 15vw, 200px) auto 0;
     display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: 20px clamp(28px, 5vw, 72px); align-items: start; }
-  .label { font: 500 13px/1.4 var(--display); color: var(--ink-3); }
+  .label { font: var(--t-small); font-weight: 500; color: var(--ink-2); }
   dl { margin: 0; display: grid; gap: 8px; }
-  dl div { display: grid; grid-template-columns: 6em 1fr; gap: 16px; font: 400 13.5px/1.5 var(--display); }
-  dt { color: var(--ink-3); }
+  dl div { display: grid; grid-template-columns: 6em 1fr; gap: 16px; font: var(--t-small); }
+  dt { color: var(--ink-2); }
   dd { margin: 0; color: var(--ink-2); }
   dd :global(a), .visit { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: var(--line); text-underline-offset: 3px; transition: text-decoration-color .2s; }
   @media (hover: hover) and (pointer: fine) { dd :global(a:hover), .visit:hover { text-decoration-color: currentColor; } }

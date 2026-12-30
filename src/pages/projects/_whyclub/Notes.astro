@@ -1,0 +1,50 @@
+---
+// a few words about parts of the screen above. with room beside the picture each sits level with its part, on a hairline
+// that ends there; without, they're a short list under it. point at one, or tap it, and its part lights up (Spots)
+interface Props { of: [string, ...unknown[]][] }
+const { of } = Astro.props;
+---
+<ul class="notes">{of.map(([t]) => <li><button type="button" aria-pressed="false"><span>{t}</span></button><s aria-hidden="true"></s></li>)}</ul>
+<style>
+  .notes { display: grid; padding-top: 10px; transition: opacity .2s ease, visibility 0s; } li { position: relative; }
+  button { position: relative; display: block; min-height: 34px; padding-left: 16px; text-align: left; color: var(--soft); transition: color .2s ease; } button::after { content: ''; position: absolute; inset: -5px 0; }
+  button::before { content: ''; position: absolute; left: 0; top: calc(17px - 2.5px); width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+  [aria-pressed='true'] { color: var(--ink); } s { display: none; }
+  @container (min-width: 500px) {
+    .notes { position: absolute; inset: 0; padding: 0; pointer-events: none; font-size: 14px; line-height: 1.4; }
+    li { position: absolute; left: 20px; top: var(--y, 0); width: var(--w, 130px); } button { min-height: 0; padding: 0; color: var(--ink); pointer-events: auto; } button::before { display: none; } button::after { inset: -12px -8px; }
+    s { display: block; position: absolute; top: .7em; left: var(--x, 0); width: var(--l, 0); height: 1px; background: rgba(20, 20, 20, .42); transition: background-color .2s ease; }
+    s::after { content: ''; position: absolute; right: -2px; top: -2px; width: 5px; height: 5px; border-radius: 50%; background: var(--ink); }
+    li:has([aria-pressed='true']) s { background: var(--ink); }
+  }
+  @media (hover: hover) and (pointer: fine) { button:hover { color: var(--ink); } }
+  @media (prefers-reduced-motion: reduce) { .notes, button, s { transition: none !important; } }
+</style>
+<script>
+  document.querySelectorAll<HTMLElement>('.noted').forEach((n) => {
+    const list = n.querySelector<HTMLElement>('.notes')!, items = [...list.querySelectorAll('li')], spots = [...n.querySelectorAll<HTMLElement>('.spots i')], b = items.map((l) => l.querySelector('button')!);
+    const place = () => {
+      const beside = getComputedStyle(list).position === 'absolute'; n.classList.toggle('listed', !beside); if (!beside) return;
+      const o = n.getBoundingClientRect(), edge = n.querySelector('.iphone, .tint, .spots')!.getBoundingClientRect().left, w = Math.min(150, edge - o.left - 20 - 16);
+      items.forEach((l) => l.style.setProperty('--w', `${w}px`));
+      items.forEach((l, i) => {
+        const s = spots[i].getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(b[i].firstElementChild!);
+        // the line leaves from the end of the first row of words
+        const first = r.getClientRects()[0], x = first.width + 8;
+        l.style.setProperty('--y', `${s.top + s.height / 2 - o.top - 10}px`); l.style.setProperty('--x', `${x}px`); l.style.setProperty('--l', `${Math.max(0, s.left - o.left - 20 - x)}px`);
+      });
+    };
+    const light = (i: number) => { spots.forEach((s, j) => s.classList.toggle('lit', i === j)); b.forEach((x, j) => x.setAttribute('aria-pressed', String(i === j))); };
+    const lit = () => b.findIndex((x) => x.getAttribute('aria-pressed') === 'true');
+    b.forEach((x, i) => {
+      x.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') light(i); });
+      x.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') light(-1); });
+      x.addEventListener('focus', () => { if (x.matches(':focus-visible')) light(i); }); x.addEventListener('blur', () => light(-1));
+      // a finger turns it on and off; a mouse is already on it
+      x.addEventListener('click', (e) => { if ((e as PointerEvent).pointerType !== 'mouse') light(lit() === i && e.detail ? -1 : i); });
+    });
+    // touching the screen itself, or anything else, puts the light out
+    document.addEventListener('pointerdown', (e) => { if (lit() >= 0 && !list.contains(e.target as Node)) light(-1); });
+    new ResizeObserver(place).observe(n); document.fonts.ready.then(place);
+  });
+</script>

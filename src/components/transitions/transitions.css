@@ -41,7 +41,7 @@ html.pt-held *, html.pt-held *::before, html.pt-held *::after { animation-play-s
   /* ---- quiet */
   html[data-pt="quiet"]::view-transition-old(root) { animation: 140ms var(--pt-out) both pt-fade-out; }
   html[data-pt="quiet"]::view-transition-new(root) { animation: 280ms var(--pt-out) 60ms both pt-rise; }
-  /* the dock: one pill moving between the two pages' places (the bud's corner, home's lower line) while the two
+  /* the dock: one pill moving between the two pages' places (home's lower line, a reading page's) while the two
      crossfade at their own size, centred, so nothing in it stretches. above everything, the seam included */
   html[data-pt]::view-transition-group(pt-mast) { z-index: 100; animation-duration: 420ms; animation-timing-function: var(--pt-ios); }
   /* the browser's own crossfade (plus-lighter, one timing): the same dock on both pages stays solid all the way */

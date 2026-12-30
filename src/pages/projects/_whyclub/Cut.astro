@@ -1,0 +1,16 @@
+---
+// a window onto one of the live screens with no phone around it: the part you'd point at, at its own size.
+// x, y, w and h are in the screen's 393 by 852
+interface Props { label: string; x?: number; y: number; w?: number; h: number; clear?: boolean; class?: string }
+const { label, x = 0, y, w = 393, h, clear, class: cls } = Astro.props;
+---
+<div class:list={['cut', { clear }, cls]} role="group" aria-label={label} style={`--w:${w}px;aspect-ratio:${w}/${h}`}>
+  <div class="in" style={`--x:${-x}px;--y:${-y}px`}><slot /></div>
+</div>
+<style>
+  .cut { container-type: inline-size; position: relative; width: 100%; overflow: hidden; overflow: clip; }
+  .in { position: absolute; left: 0; top: 0; width: 393px; height: 852px; transform: scale(tan(atan2(100cqw, var(--w)))) translate(var(--x), var(--y)); transform-origin: 0 0; font: 500 15px/1.4 Manrope, sans-serif; letter-spacing: 0; text-align: left; color: #111; }
+  /* no edge where the window ends: what runs past it fades */
+  .clear { mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
+  .clear :global(.lay) { background: none; } .clear :global(.fade) { display: none; }
+</style>

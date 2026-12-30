@@ -1,0 +1,6 @@
+---
+import { marks } from './marks';
+interface Props { of: string; class?: string }
+const { of, class: cls } = Astro.props, m = marks[of];
+---
+<svg class={cls} viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" style={`--c:${m.c}`} aria-hidden="true"><path d={m.d} /></svg>

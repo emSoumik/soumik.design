@@ -1,0 +1,55 @@
+---
+// how a piece was built, as its own page: the piece running live at the top, then the words from
+// docs/<slug>.mdx. the order pass opens with the store's real pass (docs/pass/), the dock with its motion drawn under it, and
+// the two badges keep their layers as switches
+import { PIECES } from './pieces'; import Media from './Media.astro'; import Bar from './Bar.astro'; import Springs from './docs/Springs.astro'; import Live from './docs/pass/Live.astro';
+import Dock from './docs/dock.mdx'; import OrderPass from './docs/order-pass.mdx'; import Riso from './docs/riso-glyphs.mdx'; import Asterisk from './docs/dithered-asterisk.mdx';
+interface Props { slug: string }
+const p = PIECES.find((x) => x.slug === Astro.props.slug)!;
+const Doc = ({ dock: Dock, 'order-pass': OrderPass, 'riso-glyphs': Riso, 'dithered-asterisk': Asterisk } as Record<string, typeof Dock>)[p.slug];
+// [index into the shader's u_layers, name]
+const LAYERS = ({ 'riso-glyphs': [[1, 'Paper tooth'], [2, 'Ink band'], [0, 'Grain']], 'dithered-asterisk': [[1, 'Dither'], [0, 'Grain']] } as Record<string, [number, string][]>)[p.slug];
+const pass = p.slug === 'order-pass', line = pass ? 'The page you land on after paying at WhyClub. It prints like a ticket, then changes as your order moves.' : p.line;
+const more = p.links.filter(([, h]) => !h.startsWith('/vault/'));
+---
+<Bar slug={p.slug} name={p.name} />
+<article class="wu" data-wu={p.slug}>
+  <header><h1>{p.name}</h1><p>{line}</p></header>
+  {pass ? <Live /> : <div class="wu-art" style={`--ar:${p.ar}`}><Media p={p} eager /></div>}
+  {p.slug === 'dock' && <Springs />}
+  {LAYERS && <div class="wu-c wu-l" role="group" aria-label="Layers">{LAYERS.map(([k, name]) => <button type="button" data-layer={k} aria-pressed="true"><i aria-hidden="true"></i>{name}</button>)}</div>}
+  <div class="prose"><Doc /></div>
+  <p class="wu-k">{more.map(([l, h]) => <a href={h}>{l}</a>)}</p>
+</article>
+<style is:global>
+  .wu { max-width: 680px; margin: 0 auto; padding-top: max(0px, 80px - clamp(20px, 9vw, 112px)); color: var(--ink); }
+  .wu h1 { margin: 0; font: 500 clamp(36px, 4.6vw, 52px)/1.05 var(--allo-head); letter-spacing: -.03em; text-wrap: balance; }
+  .wu header p { margin: 12px 0 0; max-width: 34em; font: 400 18px/1.5 var(--allo); color: var(--ink-2); text-wrap: pretty; }
+  .wu-art { position: relative; margin-top: 32px; aspect-ratio: var(--ar); border-radius: 20px; overflow: hidden; box-shadow: 0 0 0 1px rgba(31, 29, 27, .08); }
+  .wu[data-wu="dock"] .wu-art { aspect-ratio: auto; height: 440px; } .wu:is([data-wu="riso-glyphs"], [data-wu="dithered-asterisk"]) .wu-art { max-width: 480px; margin-inline: auto; }
+  .wu-c { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 20px; margin-top: 8px; }
+  .wu-c button { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0; border: 0; background: none; font: 500 15px/1 var(--allo); color: var(--ink-3); cursor: pointer; transition: color .15s, transform .16s var(--ease); -webkit-tap-highlight-color: transparent; }
+  .wu-c button[aria-pressed="true"] { color: var(--ink); } .wu-c button:active { transform: scale(.97); }
+  .wu-l i { width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px currentColor; transition: background-color .15s; } .wu-l [aria-pressed="true"] i { background: currentColor; }
+  .wu .prose { margin-top: 48px; font-size: 17px; line-height: 1.65; } .wu .prose h3 { font-size: 21px !important; margin-top: 2.2em; }
+  .wu .prose table { width: 100%; border-collapse: collapse; font: 400 15px/1.45 var(--allo); font-variant-numeric: tabular-nums; } .wu .prose :is(th, td) { padding: 9px 12px 9px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); font-weight: 400; } .wu .prose thead th { color: var(--ink-3); }
+  .wu-k { display: flex; flex-wrap: wrap; gap: 0 22px; margin: 48px 0 0; } .wu-k a { display: inline-flex; align-items: center; min-height: 44px; font: 500 16px/1 var(--allo); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; text-decoration-color: rgba(31, 29, 27, .28); }
+  @media (hover: hover) and (pointer: fine) { .wu-c button:hover { color: var(--ink); } .wu-k a:hover { text-decoration-color: currentColor; } }
+  /* the dock's motion, drawn under it */
+  .dsp { margin: 20px 0 0; } .dsp svg { display: block; width: 100%; height: auto; overflow: visible; } .dsp :is(path, circle) { opacity: 0; transition: opacity .2s ease; } .dsp[data-on] :is(path, circle) { opacity: 1; }
+  .dsp path { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; } .dsp-end { stroke: rgba(31, 29, 27, .12); } .dsp-line { stroke: var(--ink); } .dsp-dot { fill: var(--ink); }
+  .dsp figcaption { min-height: 3em; margin-top: 12px; font: 400 15px/1.5 var(--allo); color: var(--ink-2); text-align: center; text-wrap: balance; }
+</style>
+<script>
+  import { live, all } from './live';
+  import { pickSpring } from './springs';
+  const wu = document.querySelector<HTMLElement>('.wu')!, art = wu.querySelector<HTMLElement>('.wu-art');
+  if (art) {
+  const run = live(art.querySelector<HTMLElement>('.md')!, wu, wu.dataset.wu === 'dock' ? pickSpring : undefined);
+  new IntersectionObserver(([e]) => (e.isIntersecting ? run.on() : run.off()), { rootMargin: '12% 0px' }).observe(art);
+  art.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; const b = art.getBoundingClientRect(); run.tilt((e.clientX - b.left) / b.width - .5, (e.clientY - b.top) / b.height - .5); });
+  art.addEventListener('pointerleave', () => run.tilt(0, 0));
+  const layers = all('[data-layer]', wu);
+  layers.forEach((l) => l.addEventListener('click', () => { l.setAttribute('aria-pressed', String(l.getAttribute('aria-pressed') !== 'true')); const v = [1, 1, 1, 1]; layers.forEach((x) => { v[Number(x.dataset.layer)] = x.getAttribute('aria-pressed') === 'true' ? 1 : 0; }); run.layers(v); }));
+  }
+</script>

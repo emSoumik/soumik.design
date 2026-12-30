@@ -1,0 +1,17 @@
+---
+// one control, a white key that slides under the choice you're looking at. set: an attribute it also flips on that screen
+interface Props { label: string; of: [string, string][]; start?: number; set?: string; class?: string }
+const { label, of, start = 0, set, class: cls } = Astro.props;
+---
+<div class:list={['sw', cls]} role="radiogroup" aria-label={label} data-set={set} style={`--c:${of.length}`}>{of.map(([v, l], i) => <button type="button" role="radio" data-v={v} aria-checked={String(i === start)} tabindex={i === start ? 0 : -1}>{l}</button>)}</div>
+<style>
+  .sw { position: relative; display: grid; grid-template-columns: repeat(var(--c), minmax(0, 1fr)); padding: 4px; border-radius: 14px; background: #efeff0; font-size: 15px; }
+  .sw::before { content: ''; position: absolute; left: 4px; top: 4px; bottom: 4px; width: calc((100% - 8px) / var(--c)); border-radius: 10px; background: #fff; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .06), 0 1px 3px rgba(0, 0, 0, .12); transform: translateX(calc(var(--i, 0) * 100%)); transition: transform .32s var(--move); }
+  .sw:has(:nth-child(2)[aria-checked='true']) { --i: 1; } .sw:has(:nth-child(3)[aria-checked='true']) { --i: 2; } .sw:has(:nth-child(4)[aria-checked='true']) { --i: 3; }
+  .sw button { position: relative; min-width: 76px; height: 40px; padding: 0 14px; border-radius: 10px; text-align: center; white-space: nowrap; color: #666; transition: color .2s ease, transform .16s var(--out); }
+  .sw button::after { content: ''; position: absolute; inset: -4px 0; }
+  .sw [aria-checked='true'] { color: var(--ink); } .sw button:active { transform: scale(.97); }
+  @media (hover: hover) and (pointer: fine) { .sw button:hover { color: var(--ink); } }
+  @media (max-width: 760px) { .sw button { min-width: 66px; padding: 0 8px; } }
+  @media (prefers-reduced-motion: reduce) { .sw::before, .sw button { transition: none; } }
+</style>

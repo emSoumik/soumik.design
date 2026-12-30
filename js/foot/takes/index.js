@@ -34,7 +34,7 @@ const deck = 'tray'; // what goes round the map (decks.js)
 const setHour = (n, first) => { hour = n; if (live?.spot) { const [lon, lat] = live.spot(first); setSky(n, lat, lon); live.refresh(); } };
 export const end = (year = new Date().getFullYear()) => ({
   copy: `<span>© ${year} Soumik Halder</span>`,
-  up: `<a class="sf-up" href="#top"><span>back to top</span>${icon('up')}</a>`,
+  up: `<a class="sf-up" href="#top"><span>Back to top</span>${icon('up')}</a>`,
 });
 
 async function show(root, n) {

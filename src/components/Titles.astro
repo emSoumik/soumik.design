@@ -1,5 +1,5 @@
 ---
-// titles, in two voices: Allo Display titles (roundness set per section below), a pixel kicker above every title, the second clause in Allo's drawn oblique.
+// titles: Allo Display, with roundness set per section below. no kickers: a title says what the page is on its own.
 // one override layer for every page (home, projects, vault, blog), so it sits in the head of Base.astro and index.astro.
 // the !important is deliberate: these rules win over each page's own title styles without touching them.
 ---
@@ -27,17 +27,17 @@
 
   html {
     /* index heads: one size, left aligned, eyebrow above */
-    :is(.index-head h1, .vlt-intro h1) {
+    .index-head h1 {
       font: var(--t-w1) var(--t-hi)/var(--t-lh1) var(--t-face) !important; letter-spacing: var(--t-ls1) !important; margin-top: 14px !important; text-align: left; text-wrap: balance; overflow-wrap: break-word;
     }
     /* article heads (case study, post, hand-built project pages): one size */
-    :is(.article-head h1, .bp-title, .vy h1, .pj h1, .vlt-name h1, .wk-hi) {
+    :is(.article-head h1, .bp-title, .vy h1, .pj h1, .wk-hi) {
       font: var(--t-w1) var(--t-ha)/var(--t-lh1) var(--t-face) !important; letter-spacing: var(--t-ls1) !important; text-align: left; text-wrap: balance; overflow-wrap: break-word;
     }
     .bp-title { max-width: none !important; }
     .vy h1 [lang="hi"] { font-size: .84em !important; letter-spacing: 0 !important; }
     /* section heads */
-    :is(.prose h2, .blog .prose h2, .vy .vy-sec h2, .pj h2, .wk-h2, .wk-title, .sk-h2, .sk-title, .vlt-name h2) {
+    :is(.prose h2, .blog .prose h2, .vy .vy-sec h2, .pj h2, .wk-h2, .wk-title, .sk-h2, .sk-title) {
       font: var(--t-w2) var(--t-h2)/var(--t-lh2) var(--t-face) !important; letter-spacing: var(--t-ls2) !important; text-wrap: balance; overflow-wrap: break-word;
     }
     :is(.wk-title, .sk-title) { line-height: var(--t-lh1) !important; }
@@ -46,7 +46,6 @@
     :is(.card h2, .post h2) { font: var(--t-w2) var(--t-h3)/var(--t-lh2) var(--t-face) !important; letter-spacing: var(--t-ls2) !important; overflow-wrap: break-word; }
     .ab-top h2 { font: var(--t-w2) var(--t-ab)/1.05 var(--t-face) !important; letter-spacing: var(--t-ls2) !important; }
     :is(.prose h3, .pj h3) { font: var(--t-w2) var(--t-sub)/1.2 var(--t-face) !important; letter-spacing: var(--t-ls2) !important; }
-    .vlt-cap h2 { font: var(--t-w2) var(--t-sm)/1.2 var(--t-face) !important; letter-spacing: var(--t-ls2) !important; }
     .wk-hi-dev, .vy h1 [lang="hi"] { font-family: "Tiro Devanagari Hindi", "Kohinoor Devanagari", serif !important; font-weight: 400 !important; }
     /* the emphasised clause */
     :is(.wk-hi, .bp-title, .prose h2, .ab-top h2) :is(em, i) {
@@ -60,11 +59,10 @@
     :is(.bp-meta, .blog .px, .bp-end h2, .bp-near span, .bp-refs li > span) { font-family: var(--t-meta) !important; font-variant-numeric: tabular-nums; }
     /* roundness, the one axis the titles carry (Allo Display, 0 sharp to 100 round): each section sets its own, so the
        type changes character without a new face. case studies sit just under the default so the longer reads stay
-       clear, the blog is warmer, the work and the about card are the roundest, the vault is the sharpest.
+       clear, the blog is warmer, the work and the about card are the roundest.
        later rules win ties, so the blog's .prose comes after the case studies' */
     :is(.vy h1, .vy .vy-sec h2, .pj h1, .pj h2, .pj h3, .article-head h1, .prose h2, .prose h3) { font-variation-settings: "ROND" 35 !important; }
     :is(.bp-title, .blog .prose h2, .blog .prose h3, .card h2, .post h2) { font-variation-settings: "ROND" 70 !important; }
-    :is(.vlt-intro h1, .vlt-name h1, .vlt-name h2, .vlt-cap h2) { font-variation-settings: "ROND" 0 !important; }
     :is(.wk-hi, .wk-h2, .wk-title, .sk-h2, .sk-title, .ab-top h2) { font-variation-settings: "ROND" 100 !important; }
     .blog .prose h3 { font-family: var(--t-kick) !important; }
     /* home corner words */
@@ -72,23 +70,4 @@
   }
 
 
-  /* two voices: every title gets a pixel kicker above it, even where the page had none */
-  html :is(.vy h1, .pj.fp h1, .vlt-intro h1, .vlt-name h1)::before {
-    content: var(--t-kicker, "project"); display: block; margin-bottom: 14px; font: 500 14px/1 var(--t-pix); letter-spacing: .01em; color: var(--ink-2, rgba(31, 29, 27, .68));
-  }
-  html .vy h1 { --t-kicker: "concept"; }
-  html .pj.fp h1 { --t-kicker: "open source tool"; }
-  html .vlt-intro h1 { --t-kicker: "small live experiments"; }
-  html .vlt-name h1 { --t-kicker: "vault"; }
-
-  /* projects opener emphasised clause ("then built."): Instrument Serif italic, echoing the home wordmark. the sk- twins are
-     the section's skeleton (index.astro), styled the same so nothing moves when the real section replaces it */
-  html :is(.wk-h2, .sk-h2) em {
-    font-family: var(--inst-serif) !important;
-    font-style: italic !important;
-    font-weight: 400 !important;
-    font-size: 1.12em !important;
-    letter-spacing: -.01em !important;
-    font-variation-settings: normal !important;
-  }
 </style>
