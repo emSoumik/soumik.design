@@ -277,8 +277,8 @@ if (early.length) {
 
 // ---- projects: one scroll below; mounted when it gets close
 const work = document.getElementById('projects');
-// the tide (js/tide/, PROTOTYPE): how the projects come in from the garden: h ships, d and e stay to
-// compare. a take may own the "projects" press (to()); otherwise it's a plain smooth scroll and the take runs off it
+// the tide (js/tide/): how the projects come in from the garden. it owns the "projects" press (to()) once it's ready;
+// until then it's a plain smooth scroll and the tide runs off it
 const tide = mountTide({ work, reduced, ready: () => mountWork() });
 const toWork = () => tide.to() || work.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
 // the dock's projects is a real link to /projects/ (so search finds the page): a plain press scrolls, a new-tab click still goes there

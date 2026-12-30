@@ -1,5 +1,5 @@
-// zero-dependency ground for tide h (production): CSS scroll-driven animations, lightweight Range-based line splitting,
-// the opener poster and lifecycle,no GSAP, ScrollTrigger, ScrollToPlugin or SplitText on the home page.
+// ground for the tide (h.js), no library: css scroll-driven animations, line splitting by Range, the opener's poster
+// and the lifecycle.
 export const CSS = `
 .tk-card.wk-root { position: absolute; z-index: 3; margin: 0; padding: 0; background: none; pointer-events: none; display: grid; justify-items: start; align-content: start; }
 .tk-card .wk-label, .tk-card .wk-h2 { margin: 0; max-width: none; transform-origin: 0 0; }
@@ -223,12 +223,10 @@ const fontsIn = (work) => {
   return Promise.race([all, new Promise(res => setTimeout(res, 2500))]);
 };
 
-export const isNight = ctx => ctx.night() || ctx.root.classList.contains('nt-on');
-
-export function life(ctx, { build, teardown, endY, night = false }) {
+export function life(ctx, { build, teardown, endY }) {
   const { root, work } = ctx;
-  let dead = false, rz = 0, mz = 0, nz = 0, w0 = innerWidth, h0 = innerHeight, live = null, mo = null, no = null, built = false, offFont = null;
-  const run = () => { built = isNight(ctx); live = build() || null; if (live) { live.w = live.h2.offsetWidth; live.hh = live.h2.offsetHeight; } };
+  let dead = false, rz = 0, mz = 0, w0 = innerWidth, h0 = innerHeight, live = null, mo = null, offFont = null;
+  const run = () => { live = build() || null; if (live) { live.w = live.h2.offsetWidth; live.hh = live.h2.offsetHeight; } };
   const rebuild = () => { if (dead) return; teardown(); run(); };
   const onResize = () => {
     if (innerWidth === w0 && (innerHeight === h0 || matchMedia('(pointer: coarse)').matches)) return;
@@ -262,15 +260,11 @@ export function life(ctx, { build, teardown, endY, night = false }) {
       }, 160);
     });
     mo.observe(work, { childList: true, subtree: true, characterData: true });
-    if (night) {
-      no = new MutationObserver(() => { clearTimeout(nz); nz = setTimeout(() => { if (!dead && isNight(ctx) !== built) rebuild(); }, 1500); });
-      no.observe(root, { attributes: true, attributeFilter: ['class', 'data-theme'] });
-    }
   });
   return {
     rebuild,
     destroy() {
-      dead = true; clearTimeout(rz); clearTimeout(mz); clearTimeout(nz); mo?.disconnect(); no?.disconnect(); offFont?.();
+      dead = true; clearTimeout(rz); clearTimeout(mz); mo?.disconnect(); offFont?.();
       removeEventListener('resize', onResize); document.removeEventListener('click', onLink, true);
       teardown();
     },
