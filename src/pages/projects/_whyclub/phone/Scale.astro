@@ -1,0 +1,13 @@
+---
+// the home page's first load on a phone, before and now, drawn to scale: a quarter of the area is half of the side
+---
+<div class="scale" role="img" aria-label="Two blocks drawn to scale: the first load is now a quarter of what it was"><span>Before</span><i></i><b>Now</b></div>
+<style>
+  .scale { position: relative; width: 100%; max-width: 480px; aspect-ratio: 3 / 2; margin-inline: auto; background: #e3e4e7; } .scale span, .scale b { position: absolute; font-size: 17px; font-weight: 500; } .scale span { right: 20px; top: 18px; color: #5d5d62; } .scale b { left: 20px; bottom: 18px; color: #fff; }
+  .scale i { position: absolute; inset: 0; background: var(--ink); transform: scale(.501); transform-origin: 0 100%; transition: transform 1.1s var(--move) .15s; } .far i { transform: none; transition: none; }
+  @media (prefers-reduced-motion: reduce) { .scale i { transition: none; } }
+</style>
+<script>
+  // starts whole and shrinks to what it is now, once
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.querySelectorAll<HTMLElement>('.scale').forEach((s) => { s.classList.add('far'); new IntersectionObserver(([e], io) => { if (e.isIntersecting) { io.disconnect(); s.classList.remove('far'); } }, { threshold: .6 }).observe(s); });
+</script>

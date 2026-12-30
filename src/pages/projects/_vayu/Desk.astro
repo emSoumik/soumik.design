@@ -1,0 +1,34 @@
+---
+// the laptop page reads like a case study: who and what, the film, the problem in large letters, where the idea came from, the
+// three versions next to each other, what was wrong with them, the two answers side by side, and what's still open
+import Start from './Start.astro'; import Versions from './Versions.astro'; import When from './When.astro'; import Way from './Way.astro'; import Picks from './Picks.astro'; import Out from './Out.astro'; import Film from './Film.astro'; import Team from './Team.astro'; import Problem from './Problem.astro'; import Notes from './Notes.astro'; import Cover from './Cover.astro'; import Links from './Links.astro';
+import { LINKS, end, facts, hero, learned, start, three, way, when } from './copy';
+---
+<header>
+  <div class="name"><img src="/assets/work/vayu/case/icon.png" alt="" width="68" height="68" /><h1>Vayu</h1><Links /></div>
+  <p class="lede">{hero.text}</p>
+  <Cover />
+  <dl><div><dt>Role</dt><dd>{facts.role}</dd></div><div class="wide"><dt>Team</dt><dd><Team /></dd></div><div><dt>When</dt><dd>{facts.when}</dd></div><div><dt>Air data</dt><dd>{facts.data}</dd></div></dl>
+</header>
+<section class="first"><Film at="d" /></section>
+<section><Problem /></section>
+<section class="two-up"><div class="tx"><h2>{start.title}</h2>{start.text.map((t) => <p>{t}</p>)}</div><Start /></section>
+<section><h2 class="mid">{three.title}</h2><Versions /></section>
+<section><h2 class="mid">{learned.title}</h2><Notes /></section>
+<section class="ans">
+  <div><h2>{when.title}</h2><p class="soft">{when.text}</p><When /></div>
+  <div data-trip><h2>{way.title}</h2><p class="soft">{way.text}</p><Way /><p class="ask">{way.ask}</p><Picks /><p class="cap soft">{way.cap}</p><p class="osm soft">{way.map}</p></div>
+</section>
+<section class="end"><div><h2>{end.title}</h2><p class="q">{end.ask}</p><p class="soft">{end.text}</p></div>
+  <div class="open"><img src="/assets/work/vayu/case/open.svg" alt="QR code for vayu.soumik.design" width="104" height="104" loading="lazy" /><div><Out href={LINKS.app}>Open Vayu</Out><p class="soft">{hero.scan}</p><p><Out href={LINKS.devpost}>FigBuild entry on Devpost</Out></p></div></div></section>
+<style>
+  header, section { width: min(1080px, 100% - 96px); margin-inline: auto; } header { padding-top: clamp(56px, 9vh, 96px); } section { margin-top: 128px; } .first { margin-top: 72px; }
+  .name { display: flex; align-items: center; gap: 18px; } .name img { border-radius: 16px; } .name :global(.links) { margin-left: auto; } h1 { font-size: 64px; line-height: 1; letter-spacing: -.04em; } .lede { font-size: 24px; line-height: 1.4; letter-spacing: -.016em; max-width: 33em; margin-top: 18px; }
+  dl { display: grid; grid-template-columns: 1fr 1.75fr 1fr 1fr; gap: 32px; margin-top: 36px; font-size: 16px; line-height: 1.5; } dt { color: var(--soft); margin-bottom: 2px; }
+  section :global(h2) { font-size: 34px; line-height: 1.14; letter-spacing: -.028em; } .mid { text-align: center; margin-bottom: 20px; }
+  .two-up { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(32px, 6vw, 88px); align-items: center; } .tx p { margin-top: 16px; max-width: 26em; } .two-up :global(.wrists) { --w: clamp(130px, 13.4vw, 184px); grid-template-columns: calc(var(--w) * 1.087) minmax(24px, 110px) var(--w); }
+  .ans { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(40px, 6vw, 88px); align-items: start; } .ans h2 + p { margin-top: 12px; min-height: 6em; } .ans :global(.best) { font-size: 17px; } .ans :global(.best b) { font-size: 34px; } .ans :global(.when4 .plot) { height: 380px; margin-top: 22px; } .ans :global(.when4) { margin-top: 24px; }
+  .ans :global(.map) { height: 400px; margin-top: 24px; border-radius: 14px; --k: .86; --oy: calc(50% - 304px * var(--k)); } .ask { font: 500 18px/1.4 var(--allo); margin: 18px 0 8px; } .ans :global(.picks) { margin: 0 -16px; } .cap { font-size: 14px; margin-top: 10px; } .osm { font-size: 12px; margin-top: 4px; }
+  .end { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 64px; align-items: end; padding-bottom: 40px; } .q { font-size: 24px; line-height: 1.35; letter-spacing: -.016em; margin: 14px 0 8px; } .end div > .soft { max-width: 34em; } .open { display: flex; align-items: center; gap: 22px; font-size: 17px; }
+  @media (max-width: 1000px) { header, section { width: calc(100% - 64px); } section { margin-top: 104px; } dl { grid-template-columns: 1fr 1fr; gap: 20px 32px; } .two-up, .ans, .end { grid-template-columns: 1fr; } .ans { gap: 88px; } .ans h2 + p { min-height: 0; } .end { gap: 36px; } }
+</style>

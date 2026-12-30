@@ -7,6 +7,7 @@ import Opening from './_prototype-whyclub/Opening.astro';
 import Viewer from './_prototype-whyclub/Viewer.astro';
 import './_whyclub/base.css';
 import Small from './_whyclub/Small.astro';
+import Phone from './_whyclub/phone/Phone.astro';
 
 const { data, card } = await caseStudy('whyclub');
 const facts = { role: data.role, year: data.date.getUTCFullYear(), link: data.link! };
@@ -14,18 +15,36 @@ const facts = { role: data.role, year: data.date.getUTCFullYear(), link: data.li
 <Base title={data.title} description={data.summary} type="article" published={data.date} noindex={data.draft} image={card} back={{ href: '/projects/', label: 'projects' }}>
   <article>
     <Opening title={data.title} summary={data.summary} year={facts.year} role={data.role} link={data.link} />
-    <div class="wcs"><Small {...facts} /></div>
+    <!-- two pages with the same story: one laid out for a laptop, one made for the phone it's read on. only one is ever shown -->
+    <div class="wcs desk"><Small link={facts.link} /></div>
+    <div class="wcs palm"><Phone link={facts.link} /></div>
     <Viewer />
   </article>
 </Base>
 <style>
-  .wcs { width: 100vw; margin-left: calc(50% - 50vw); }
-  /* reading down, the site's dock leaves altogether: a faint pill over the phones would sit on their switches. scroll up and it's back */
-  :global(html.rd-quiet .rdock:not(:has(:focus-visible))) { opacity: 0; pointer-events: none; }
+  /* pulled up into the room the opening leaves under its last picture (--rest, from Opening), over its pinned stage */
+  .wcs { position: relative; z-index: 1; width: 100vw; margin-top: calc(var(--rest, 0px) * -1); margin-left: calc(50% - 50vw); }
+  .palm { display: none; } @media (max-width: 760px) { .palm { display: block; } .desk { display: none; } }
   /* the intro wears the same sharp cut as the rest of the page */
   article :global(.open) { --display: 'Allo Sharp', 'Allo fallback', system-ui, sans-serif; }
   article :global(.open h1), article :global(.open h2) { font-weight: 570; }
 </style>
 <script>
   import './_whyclub/drive';
+  // ios only shows :active where something listens for touches
+  document.addEventListener('touchstart', () => {}, { passive: true });
+  // a link to a part of the laptop's page lands on the same part of the phone's, and the other way round
+  const land = () => { const id = location.hash.slice(1), on = document.getElementById(id); if (!id || on?.getClientRects().length) return; const other = document.getElementById(id.startsWith('p-') ? id.slice(2) : `p-${id === 'menu' ? 'home' : id}`); other?.scrollIntoView(); };
+  addEventListener('hashchange', land); land();
+  // pictures are lazy, and each browser's own margin differs (safari's is short). once the first screen is in, fetch a
+  // part's pictures a screen and a half before it's reached; the hidden layout's have no box, so they're left alone
+  const near = () => {
+    const io = new IntersectionObserver((es) => es.forEach((e) => {
+      if (!e.isIntersecting) return;
+      io.unobserve(e.target);
+      e.target.querySelectorAll<HTMLImageElement>('img[loading="lazy"]').forEach((i) => { if (i.getClientRects().length) i.loading = 'eager'; });
+    }), { rootMargin: '150% 0px' });
+    document.querySelectorAll('.wcs section').forEach((s) => io.observe(s));
+  };
+  if (document.readyState === 'complete') near(); else addEventListener('load', near, { once: true });
 </script>

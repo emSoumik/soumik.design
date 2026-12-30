@@ -1,0 +1,20 @@
+---
+// where it came from, in one picture: apple's tap for noise, and the same tap for air. the tap runs along the line between them
+import Watch from './Watch.astro';
+import { start } from './copy';
+---
+<button class="wrists" type="button" data-wrists aria-label="Play the tap">
+  <span class="w a"><picture><source srcset="/assets/work/vayu/case/noise.avif" type="image/avif" /><img src="/assets/work/vayu/case/noise.webp" alt="Apple Watch showing the Noise app: 100 decibels, loud" width="584" height="960" loading="lazy" decoding="async" /></picture></span>
+  <svg class="wire" viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"><path class="lie" d="M0 20H200" /><path class="beat" d="M0 20H66C72 20 73 6 78 6S84 34 90 34 96 6 102 6 108 34 114 34 121 20 127 20H200" /></svg>
+  <span class="w b"><Watch on="tap" lv={3} screens={['tap']} label="The Vayu watch idea: bad air ahead, with a button for a cleaner way" /></span>
+  <span class="n a">{start.left}</span><span class="n b">{start.right}</span>
+</button>
+<style>
+  .wrists { --w: clamp(128px, 19vw, 250px); display: grid; grid-template-columns: calc(var(--w) * 1.087) minmax(24px, 200px) var(--w); justify-content: center; align-items: center; margin: 0 auto; width: 100%; } .w { grid-row: 1; } .w.b { grid-column: 3; } img { width: 100%; height: auto; }
+  .wire { width: 100%; height: 40px; fill: none; stroke: #1f1d1b; stroke-width: 1.6; overflow: visible; } .wire path { vector-effect: non-scaling-stroke; } .beat { clip-path: inset(-20px 100% -20px 0); opacity: 0; } .lie { opacity: .28; }
+  .n { grid-row: 2; font-size: 16px; line-height: 1.35; color: var(--soft); margin-top: 18px; text-wrap: balance; } .n.b { grid-column: 3; } .n.a { grid-column: 1; }
+  .go .beat { animation: beat 1s linear .35s; } .go .w.a img { animation: knock .5s linear; } @keyframes beat { 0% { clip-path: inset(-20px 100% -20px 0); opacity: 1; } 45% { clip-path: inset(-20px 30% -20px 0); opacity: 1; } 100% { clip-path: inset(-20px 0 -20px 100%); opacity: 1; } }
+  @keyframes knock { 0%, 100% { translate: 0; } 15%, 65% { translate: -2px 0; } 30%, 80% { translate: 2px 0; } 45% { translate: 0; } }
+  @media (max-width: 760px) { .wrists { --w: min(36vw, 168px); grid-template-columns: calc(var(--w) * 1.087) minmax(20px, 60px) var(--w); } .n { font-size: 14px; margin-top: 12px; } }
+  @media (prefers-reduced-motion: reduce) { .go * { animation: none !important; } }
+</style>

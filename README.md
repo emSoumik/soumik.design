@@ -165,7 +165,7 @@ Markdown images (`![alt](./shot.png)`) are optimised automatically. For more, th
 |---|---|
 | Email, socials, project links | `js/content.js` |
 | Projects section copy | `js/work/work.js` |
-| The Vayu and Font Preview pages | `src/components/vayu/Vayu.astro`, `src/components/fontpreview/FontPreview.astro` (the demo's files, fonts and facts are in `fontpreview/data.ts`) |
+| The Vayu and Font Preview pages | `src/pages/projects/_vayu/` (words and links in `copy.ts`), `src/components/fontpreview/FontPreview.astro` (the demo's files, fonts and facts are in `fontpreview/data.ts`) |
 | A film's chapters | the `chapters` passed to `Player` (seconds and a name) |
 | The first visit's loader (Orbit) | `js/loader/orbit.js` (`?loader=orbit` plays it again) |
 | What's in the vault, and what each item says | `src/components/vault/pieces.ts` (the write-ups are in `docs/` beside it) |

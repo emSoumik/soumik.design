@@ -1,0 +1,25 @@
+---
+// the live app with a note at each thing that changed: what it does now, then what was wrong before. each line ends on the
+// thing it's about. the lines are placed on the phone's own 425 by 884, so they stay on it at any size
+import IPhone from './IPhone.astro'; import Today from './Today.astro';
+import { learned } from './copy';
+import { AIR, FIRST, today } from './days';
+import { band } from './aqi';
+import { isNight, sky } from './sky';
+const h = AIR.now;
+---
+<div class="notes" data-app data-night={isNight(h) ? '' : undefined}>
+  <div class="ph"><IPhone label="Vayu today, with notes on what changed"><div class="sky" data-sky aria-hidden="true"><i style={`background:${sky(band(today(FIRST)[h]), h)}`}></i><i style="opacity:0"></i></div><div class="live"><Today /></div></IPhone></div>
+  {learned.notes.map((n) => <p class:list={['note', n.side]} style={`--at:${n.at + 16};--to:${n.to}`}>{n.say} <span class="soft">{n.why}</span><i aria-hidden="true"></i></p>)}
+</div>
+<div class="gone">{learned.out.map(([a, b]) => <p>{a} <span class="soft">{b}</span></p>)}</div>
+<style>
+  .notes { --w: clamp(250px, 28vw, 330px); --u: calc(var(--w) / 425); position: relative; margin-top: 28px; } .ph { width: var(--w); margin: 0 auto; } .sky, .sky i { position: absolute; inset: 0; } .sky { isolation: isolate; } .live { position: absolute; left: 0; right: 0; top: 60px; } .notes[data-night] :global(.os) { color: #fff; }
+  .note { --gap: clamp(28px, 6vw, 84px); position: absolute; top: calc(var(--at) * var(--u) - .75em); width: calc(50% - var(--w) / 2 - var(--gap)); max-width: 270px; line-height: 1.5; } .l { right: calc(50% + var(--w) / 2 + var(--gap)); } .r { left: calc(50% + var(--w) / 2 + var(--gap)); }
+  /* the line: ink up to the phone, then in the colour the screen reads in, to a dot */
+  .note i { position: absolute; top: .75em; width: calc(var(--gap) - 10px); height: 1px; background: #b9b6b2; } .l i { left: calc(100% + 10px); } .r i { right: calc(100% + 10px); }
+  .note i::after { content: ''; position: absolute; top: -3px; width: 7px; height: 7px; border-radius: 50%; background: #10162b; box-shadow: 0 0 0 2px #fff; } .note i::before { content: ''; position: absolute; top: 0; height: 1px; width: calc((var(--to) + 16) * var(--u)); background: #10162b; }
+  .l i::before { left: 100%; } .r i::before { right: 100%; } .l i::after { left: calc(100% + (var(--to) + 16) * var(--u)); } .r i::after { right: calc(100% + (var(--to) + 16) * var(--u)); } [data-night] .note i::before { background: #fff; }
+  .gone { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(32px, 6vw, 88px); max-width: 900px; margin: 52px auto 0; }
+  @media (max-width: 960px) { .notes { --w: 280px; } .note { --gap: 26px; font-size: 15px; line-height: 1.42; } }
+</style>

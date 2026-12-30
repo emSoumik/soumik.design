@@ -1,0 +1,22 @@
+@font-face { font-family: 'Geist'; font-weight: 400 600; font-display: swap; src: url(/assets/work/vayu/case/geist-latin.woff2) format('woff2'); }
+/* the page wears the site's own allo; geist is only inside the watch and the phone, because the app wears it */
+.vc { --ink: #1f1d1b; --soft: #6f6c68; --line: #e9e8e6; --out: cubic-bezier(.23, 1, .32, 1); --move: cubic-bezier(.77, 0, .175, 1); --head: var(--allo-head);
+  position: relative; width: 100vw; margin-left: calc(50% - 50vw); background: #fff; color: var(--ink); font: 400 18px/1.5 var(--allo); text-align: left; overflow-x: clip; margin-top: calc(clamp(20px, 9vw, 112px) * -1); }
+.vc *, .vc *::before, .vc *::after { box-sizing: border-box; }
+.vc :where(h1, h2, h3, p, figure, blockquote, ul, ol, li, dl, dd, dt) { margin: 0; padding: 0; list-style: none; font: inherit; color: inherit; letter-spacing: inherit; }
+.vc :where(button) { font: inherit; letter-spacing: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.vc :where(svg, canvas, img) { display: block; }
+.vc :where(a) { color: inherit; -webkit-tap-highlight-color: transparent; }
+.vc :focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 6px; }
+.vc p { text-wrap: pretty; } .vc :is(h1, h2) { text-wrap: balance; font-family: var(--head); font-weight: 540; font-variation-settings: 'ROND' 20; }
+.vc section { position: relative; z-index: 1; } .vc section.hero { z-index: 0; }
+.vc .soft { color: var(--soft); }
+.palm { display: none; } @media (max-width: 760px) { .palm { display: block; } .desk { display: none; } }
+
+/* the time you drag: the trip as a line in the colours of its air, and a white knob that says when */
+.vc .when { position: relative; height: 48px; touch-action: pan-y; cursor: grab; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; } .vc .when:active { cursor: grabbing; }
+.vc .when > i { position: absolute; left: 0; right: 0; top: 21px; height: 6px; border-radius: 3px; }
+.vc .when > b { position: absolute; left: 0; top: 6px; width: 72px; height: 36px; margin-left: -36px; border-radius: 18px; display: grid; place-items: center; background: #fff; box-shadow: 0 0 0 1px rgb(16 22 43 / .07), 0 4px 12px -2px rgb(16 22 43 / .2); font: 600 15px/1 'Geist', system-ui, sans-serif; font-variant-numeric: tabular-nums; transform: translateX(var(--x, 0px)); }
+.vc .when > b::after { content: ''; position: absolute; inset: -6px; }
+.vc .thought { display: grid; } .vc .thought > p { grid-area: 1 / 1; opacity: 0; visibility: hidden; transform: translateY(6px); transition: opacity .16s ease, transform .16s ease, visibility 0s .16s; } .vc .thought > p.on { opacity: 1; visibility: visible; transform: none; transition: opacity .32s var(--out) .12s, transform .42s var(--out) .12s; }
+@media (prefers-reduced-motion: reduce) { .vc .thought > p, .vc .thought > p.on { transition: none; } }

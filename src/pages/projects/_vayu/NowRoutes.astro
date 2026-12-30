@@ -1,0 +1,26 @@
+---
+// the live app's routes screen, redrawn with the walk it was asked for on 30 december (trip.ts, the same one the map below shows)
+import { TRIP } from './trip';
+const a = TRIP.quick.from, z = TRIP.quick.to, ways = [['47', 'Cleanest'], ['32', 'Fastest'], ['38', 'Route 3']];
+---
+<div class="nr" aria-hidden="true">
+  <div class="map"><img src="/assets/work/vayu/case/bengaluru.svg" alt="" width="1000" height="600" loading="lazy" decoding="async" />
+    <svg viewBox="0 0 1000 600" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d={TRIP.quick.d} stroke="#a9b1bf" stroke-width="6" /><path d={TRIP.clean.d} stroke="#fff" stroke-width="11" /><path d={TRIP.clean.d} stroke="#1fa463" stroke-width="7" /><circle cx={a[0]} cy={a[1]} r="8" fill="#fff" stroke="#10162b" stroke-width="5" /><rect x={z[0] - 9} y={z[1] - 9} width="18" height="18" rx="4" fill="#10162b" /></svg></div>
+  <div class="sheet"><i class="grab"></i>
+    <p class="min"><b>47</b> min</p><p class="ok"><b>Good air</b> · 3.7 km</p>
+    <p class="ends"><i></i>Richmond Town<u></u>Vidhana Soudha</p>
+    <div class="ways">{ways.map(([m, n], i) => <p class:list={{ on: !i }}><b>{m}</b> min<span>{n}</span></p>)}</div>
+    <p class="why">The cleanest of these routes.</p><p class="pm">PM2.5 4.9 · <b>Trees, away from main roads</b></p>
+  </div>
+  <div class="dock"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.500 1.500M16.900 16.900l1.500 1.500M5.600 18.400l1.500-1.500M16.900 7.100l1.500-1.500" /></svg><span><svg viewBox="0 0 24 24"><circle cx="6" cy="19" r="2" /><circle cx="18" cy="5" r="2" /><path d="M12 19h4.500a3.500 3.500 0 0 0 0-7h-8a3.500 3.500 0 0 1 0-7H12" /></svg>Routes</span><svg viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-8M14 7h7v7" /></svg><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M5 21v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1" /></svg></div>
+</div>
+<style>
+  .nr { position: absolute; inset: 0; background: #f3f4f7; color: #10162b; text-align: left; font: 500 15px/1.4 'Geist', system-ui, sans-serif; letter-spacing: -.01em; }
+  .map { position: absolute; left: 0; right: 0; top: 0; height: 430px; overflow: hidden; } .map > * { position: absolute; left: -196px; top: 34px; width: 820px; height: 492px; max-width: none; }
+  .sheet { position: absolute; left: 0; right: 0; top: 400px; bottom: 0; padding: 26px 20px 0; border-radius: 30px 30px 0 0; background: #fff; box-shadow: 0 -8px 30px -10px rgb(16 22 43 / .16); } .grab { position: absolute; left: 50%; top: 9px; width: 38px; height: 5px; margin-left: -19px; border-radius: 3px; background: #d5d7dd; }
+  .min { font-size: 21px; } .min b { font-size: 50px; line-height: 1; font-weight: 600; letter-spacing: -.05em; } .ok { color: #5b6172; } .ok b { color: #178a52; font-weight: 600; }
+  .ends { display: flex; align-items: center; gap: 9px; height: 48px; margin-top: 14px; padding: 0 15px; border-radius: 16px; background: #f1f2f5; font-weight: 600; } .ends i { width: 13px; height: 13px; border: 3.5px solid; border-radius: 50%; } .ends u { width: 12px; height: 12px; margin-left: 8px; border-radius: 3px; background: #10162b; }
+  .ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 12px -6px 0; } .ways p { padding: 11px 13px 12px; border-radius: 16px; color: #5b6172; } .ways .on { background: #f1f2f5; color: #10162b; } .ways b { font-size: 25px; font-weight: 600; letter-spacing: -.04em; } .ways span { display: block; font-weight: 600; }
+  .why { margin-top: 12px; font-size: 17px; } .pm { margin-top: 2px; color: #5b6172; } .pm b { color: #178a52; font-weight: 600; }
+  .dock { position: absolute; left: 50%; bottom: 30px; width: 292px; height: 64px; margin-left: -146px; padding: 6px; border-radius: 32px; background: #fff; box-shadow: 0 0 0 1px rgb(16 22 43 / .05), 0 10px 28px -8px rgb(16 22 43 / .26); display: grid; grid-template-columns: 1fr 116px 1fr 1fr; align-items: center; justify-items: center; color: #5b6172; } .dock span { width: 100%; height: 52px; border-radius: 26px; background: #10162b; color: #fff; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; } .dock svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+</style>

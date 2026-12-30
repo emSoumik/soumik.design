@@ -1,0 +1,72 @@
+---
+// one order, seen from both sides, a stop at a time: on the light half the thing you touch, under the ground the service that
+// answers. each stop is as wide as the phone and the ground runs through all five, so a swipe walks along it. it walks by
+// itself once. the same facts as the laptop's Behind (checked against why-club's convex/ and docs/architecture.md)
+import Mark from '../Mark.astro';
+const A = '/assets/work/whyclub/';
+const stops: { by: string; icons: string[]; see: string; does: string; more: string }[] = [
+  { by: 'Cloudflare', icons: ['cloudflare'], see: 'You open the store', does: 'A computer near you answers.', more: 'It keeps finished pages ready, so you don’t wait for them to be made.' },
+  { by: 'Astro and React', icons: ['astro', 'react'], see: 'You pick a shirt', does: 'The page is light.', more: 'Only the parts you press, like the bag, load anything extra.' },
+  { by: 'Convex', icons: ['convex'], see: 'You check out', does: 'The price is worked out again.', more: 'Nobody can change it from their phone. Your size is held for you while you pay.' },
+  { by: 'Razorpay', icons: ['razorpay'], see: 'You pay', does: 'Razorpay takes the money.', more: 'The store checks the message is really from them. If it comes twice, it counts once.' },
+  { by: 'Shiprocket', icons: ['shiprocket'], see: 'You wait for it', does: 'A courier picks it up.', more: 'Every scan moves your ticket along, and you get an email at each stop.' },
+];
+---
+<div class="trip" role="group" aria-label="What happens when you buy a shirt">
+  <ol tabindex="0" aria-label="Five stops, swipe for the next">{stops.map((s, i) => (
+    <li>
+      <div class="up" aria-hidden="true">
+        {i === 0 && <span class="pic"><picture><source srcset={`${A}store/hero-star.avif`} type="image/avif" /><img src={`${A}store/hero-star.webp`} width="900" height="1600" alt="" loading="lazy" decoding="async" draggable="false" /></picture></span>}
+        {i === 1 && <span class="pick"><picture><source srcset={`${A}load/tee-star.avif`} type="image/avif" /><img src={`${A}load/tee-star.webp`} width="480" height="600" alt="" loading="lazy" decoding="async" draggable="false" /></picture>{['S', 'M', 'L', 'XL'].map((z) => <b class={z === 'M' ? 'm' : undefined}>{z}</b>)}</span>}
+        {i === 2 && <span class="sum"><span class="it"><picture><source srcset={`${A}load/tee-star.avif`} type="image/avif" /><img src={`${A}load/tee-star.webp`} width="480" height="600" alt="" loading="lazy" decoding="async" draggable="false" /></picture><span>Please, I’m a Star<span>Size M</span></span></span><span class="tot"><span>Total</span><b>₹1,599</b></span></span>}
+        {i === 3 && <span class="sum"><span class="tot"><span>Total</span><b>₹1,599</b></span><span class="pay"><b class="a">Pay now</b><b class="b"><svg viewBox="0 0 24 24"><path d="M5 12.500 10 17.500 19 7.500" /></svg>Paid</b></span></span>}
+        {i === 4 && <span class="tick">{['confirmed', 'packed', 'shipped', 'delivered'].map((n) => <picture><source srcset={`${A}pass/${n}-m.avif`} type="image/avif" /><img src={`${A}pass/${n}-m.webp`} alt="" loading="lazy" decoding="async" draggable="false" /></picture>)}<span class="way"><s></s><s></s><s></s><s></s></span></span>}
+      </div>
+      <span class="drop" aria-hidden="true"><i></i></span>
+      <div class="dn"><span class="tiles" aria-hidden="true">{s.icons.map((n) => <span class="tile"><Mark of={n} /></span>)}</span><p class="by">{s.by}</p>
+        <h3>{s.see}</h3><p>{s.does} <span>{s.more}</span></p></div>
+    </li>
+  ))}</ol>
+  <div class="bits">{stops.map((s, i) => <button type="button" aria-label={s.see} aria-current={i ? undefined : 'step'}><i></i></button>)}</div>
+</div>
+<p class="cap">Swipe to follow the order.</p>
+<style>
+  .trip { position: relative; --up: 268px; background: linear-gradient(180deg, #e3e4e7, #f4f5f6) 0 0 / 100% var(--up) no-repeat, #0e0e10; }
+  ol { display: flex; margin: 0; padding: 0; overflow: auto hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; } ol::-webkit-scrollbar { display: none; } ol:focus-visible { outline-offset: -4px; }
+  li { position: relative; flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; }
+  .up { display: grid; place-items: end center; height: var(--up); padding-bottom: 52px; } .up > * { transform: scale(.94); transition: transform .6s var(--out); } .on .up > * { transform: none; }
+  .pic { width: 124px; height: 186px; border-radius: 22px; overflow: hidden; box-shadow: 0 18px 30px -8px rgba(20, 20, 24, .3); } .pic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
+  .pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .pick picture { grid-column: 1 / -1; justify-self: center; height: 118px; aspect-ratio: 1; border-radius: 24px; overflow: hidden; background: #fff; } .pick img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .pick b { display: grid; place-items: center; width: 68px; height: 56px; border-radius: 16px; background: #fff; font-size: 17px; font-weight: 600; transition: color .2s ease .35s, background-color .2s ease .35s; } .on .pick .m { background: var(--ink); color: #fff; }
+  .sum { display: grid; gap: 14px; width: min(300px, 80vw); padding: 16px; border-radius: 28px; background: #fff; box-shadow: 0 18px 30px -14px rgba(20, 20, 24, .22); } .it { display: flex; align-items: center; gap: 14px; font-weight: 600; } .it > span { display: grid; font-size: 16px; line-height: 1.35; } .it > span > span { font-weight: 500; color: var(--soft); } .it picture { width: 72px; height: 80px; border-radius: 16px; overflow: hidden; background: #fff; } .it img { display: block; width: 100%; height: 100%; object-fit: cover; scale: 1.1; }
+  .tot { display: flex; justify-content: space-between; align-items: center; padding: 0 6px 2px; color: var(--soft); } .tot b { font-size: 23px; font-weight: 700; color: var(--ink); }
+  .pay { display: grid; place-items: center; height: 56px; border-radius: 28px; background: var(--ink); color: #fff; } .pay b { grid-area: 1 / 1; display: flex; align-items: center; gap: 8px; font-weight: 600; transition: opacity .2s ease, transform .35s var(--out); } .pay svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .pay .b { opacity: 0; transform: translateY(8px); } .on .pay .a { opacity: 0; transform: translateY(-8px); transition-delay: 1s; } .on .pay .b { opacity: 1; transform: none; transition-delay: 1s; }
+  .tick { position: relative; display: block; width: 236px; height: 184px; border-radius: 24px; overflow: hidden; background: #fff; box-shadow: 0 18px 30px -8px rgba(20, 20, 24, .22); } .tick picture { position: absolute; inset: 0 0 auto; height: 150px; overflow: hidden; transition: opacity .3s ease; } .tick img { display: block; width: 257px; max-width: none; height: auto; margin: -10.500px 0 0 -10.500px; } .tick picture + picture { opacity: 0; }
+  .way { position: absolute; left: 20px; right: 20px; bottom: 16px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; } .way s { height: 5px; border-radius: 3px; background: #e4e4e6; transition: background-color .3s ease; } .way s:first-child { background: var(--ink); }
+  .on .tick picture + picture { opacity: 1; } .on .way s { background: var(--ink); } .on :is(.tick picture, .way s):nth-child(2) { transition-delay: .9s; } .on :is(.tick picture, .way s):nth-child(3) { transition-delay: 1.7s; } .on :is(.tick picture, .way s):nth-child(4) { transition-delay: 2.5s; }
+  /* a light goes down to whoever answers, and back */
+  .drop { position: absolute; left: 50%; top: calc(var(--up) - 36px); width: 1px; height: 84px; margin-left: -.5px; background: linear-gradient(180deg, rgba(20, 20, 20, .3) 42.500%, rgba(255, 255, 255, .34) 43%); } .drop i { position: absolute; left: -4px; top: -4px; width: 9px; height: 9px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.500px #141414; opacity: 0; } .on .drop i { animation: trip 1.2s var(--move) .1s both; }
+  @keyframes trip { 0% { opacity: 0; transform: none; } 12%, 88% { opacity: 1; } 50% { transform: translateY(80px); } 100% { opacity: 0; transform: none; } }
+  .cap { margin-top: 16px; padding-inline: 20px; text-align: center; color: var(--soft); }
+  .dn { padding: 48px 20px 84px; color: #fff; } .tiles { display: flex; justify-content: center; gap: 10px; } .tile { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 22px; background: #2a2a2e; color: #a5a5ac; transition: background-color .3s ease .45s, color .3s ease .45s; } .tile :global(svg) { width: 42px; height: 42px; } .on .tile { background: #fff; color: #141414; } .on .tile :global(svg) { color: var(--c); transition: color .3s ease .45s; }
+  .by { margin-top: 12px; text-align: center; font-size: 15px; color: #a0a0a8; } .dn .by { min-height: 0; max-width: none; }
+  .dn h3 { margin-top: 22px; font-size: 22px; line-height: 1.25; letter-spacing: -.03em; } .dn p { min-height: 4.500em; margin-top: 6px; max-width: 24em; } .dn p span { color: #a0a0a8; }
+  .bits { position: absolute; left: 20px; right: 20px; bottom: 16px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; } .bits button { display: grid; align-items: center; height: 44px; } .bits i { height: 3px; border-radius: 2px; background: #4b4b52; transition: background-color .3s ease; } .bits [aria-current] i { background: #fff; } .bits button:focus-visible { outline-color: #fff; outline-offset: -2px; }
+  @media (max-height: 719px) { .trip { --up: 236px; } .pic { width: 104px; height: 152px; } .dn { padding-bottom: 72px; } }
+  @media (prefers-reduced-motion: reduce) { .trip * { transition: none !important; animation: none !important; } }
+</style>
+<script>
+  document.querySelectorAll<HTMLElement>('.trip').forEach((r) => {
+    const roll = r.querySelector<HTMLElement>('ol')!, li = [...roll.children] as HTMLElement[], b = [...r.querySelectorAll('button')], still = matchMedia('(prefers-reduced-motion: reduce)');
+    let now = -1, t = 0, mine = false;
+    const light = (i: number) => { if (i === now) return; now = i; li.forEach((l, j) => l.classList.toggle('on', i === j)); b.forEach((x, j) => (i === j ? x.setAttribute('aria-current', 'step') : x.removeAttribute('aria-current'))); };
+    const go = (i: number) => roll.scrollTo({ left: i * roll.clientWidth, behavior: still.matches ? 'auto' : 'smooth' });
+    roll.addEventListener('scroll', () => light(Math.min(li.length - 1, Math.round(roll.scrollLeft / (roll.clientWidth || 1)))), { passive: true });
+    // one walk along, then it waits. a touch takes over for good
+    const walk = () => { t = window.setTimeout(() => { if (mine || now >= li.length - 1) return; go(now + 1); walk(); }, 3400); };
+    const take = () => { mine = true; clearTimeout(t); };
+    ['pointerdown', 'wheel', 'keydown'].forEach((e) => r.addEventListener(e, take, { passive: true }));
+    b.forEach((x, i) => x.addEventListener('click', () => go(i)));
+    new IntersectionObserver(([e]) => { clearTimeout(t); if (!e.isIntersecting) return; if (now < 0) light(0); if (!mine && !still.matches) walk(); }, { threshold: .55 }).observe(r);
+  });
+</script>

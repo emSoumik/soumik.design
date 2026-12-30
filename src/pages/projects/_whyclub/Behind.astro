@@ -17,7 +17,7 @@ const stops: { by: string; icons: string[]; see: string; does: string; more: str
     <li data-i={i}>
       <button type="button" class="scene" aria-label={`${s.see}: ${s.by}`} aria-pressed="false">
         <span class="top">
-          {i === 0 && <span class="pic"><picture><source srcset={`${A}store/hero-star.avif`} type="image/avif" /><img src={`${A}store/hero-star.webp`} alt="" loading="lazy" decoding="async" draggable="false" /></picture></span>}
+          {i === 0 && <span class="pic"><picture><source srcset={`${A}store/hero-star.avif`} type="image/avif" /><img src={`${A}store/hero-star.webp`} width="900" height="1600" alt="" loading="lazy" decoding="async" draggable="false" /></picture></span>}
           {i === 1 && <span class="pick">{['S', 'M', 'L', 'XL'].map((z) => <b class={z === 'M' ? 'm' : undefined}>{z}</b>)}</span>}
           {i === 2 && <span class="sum"><span>Total</span><b>₹1,599</b></span>}
           {i === 3 && <span class="pay"><b class="a">Pay ₹1,599</b><b class="b">Paid</b></span>}
@@ -38,7 +38,7 @@ const stops: { by: string; icons: string[]; see: string; does: string; more: str
   .scene { position: relative; display: grid; grid-template-rows: 230px 250px; width: 100%; background: linear-gradient(180deg, #e6e7e9, #f4f5f6) 0 0 / 100% 230px no-repeat, linear-gradient(180deg, #0d0d0f, #1c1c20) 0 230px / 100% 250px no-repeat; }
   li:first-child .scene { border-radius: var(--r) 0 0 var(--r); } li:last-child .scene { border-radius: 0 var(--r) var(--r) 0; }
   .scene:focus-visible { outline-offset: -6px; outline-color: #888; }
-  .top { display: grid; place-items: end center; padding-bottom: 44px; } .top > * { transition: transform .5s var(--out); }
+  .top { display: grid; place-items: end center; padding-bottom: 44px; } .top > * { transition: transform .3s var(--out), scale .16s ease-out; }
   .pic { width: 84px; height: 126px; border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 4px #0b0b0c, 0 14px 24px rgba(20, 20, 24, .16); } .pic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
   .pick { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .pick b { display: grid; place-items: center; width: 52px; height: 44px; border-radius: 12px; background: #fff; font-size: 14px; font-weight: 500; transition: color .2s ease, background-color .2s ease; }
   .sum { display: flex; justify-content: space-between; align-items: center; width: 160px; height: 56px; padding: 0 18px; border-radius: 16px; background: #fff; font-size: 14px; color: var(--soft); } .sum b { font-size: 16px; font-weight: 600; color: var(--ink); }
@@ -67,13 +67,15 @@ const stops: { by: string; icons: string[]; see: string; does: string; more: str
   @media (prefers-reduced-motion: reduce) { .behind * { transition: none !important; animation: none !important; } }
 </style>
 <script>
-  const root = document.querySelector<HTMLElement>('.behind')!, li = [...root.querySelectorAll('li')], b = li.map((l) => l.querySelector('button')!), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let t = 0, mine = false, seen = false, now = -1;
-  const go = (i: number) => { now = i; li.forEach((l, j) => l.classList.toggle('on', i === j)); b.forEach((x, j) => x.setAttribute('aria-pressed', String(i === j))); };
-  // walks through the order once and rests on the last stop; a press takes over for good
-  const walk = () => { go(now + 1); if (now < li.length - 1) t = window.setTimeout(walk, 2600); };
-  b.forEach((x, i) => x.addEventListener('click', () => { mine = true; clearTimeout(t); go(-1); void x.offsetWidth; go(i); }));
-  // swiped along on a phone: the stop in view is the one that's lit
-  root.addEventListener('scroll', () => { mine = true; clearTimeout(t); const w = li[0].offsetWidth, end = root.scrollLeft + root.clientWidth >= root.scrollWidth - 8, i = end ? li.length - 1 : Math.round(root.scrollLeft / w); if (i !== now) go(i); }, { passive: true });
-  new IntersectionObserver(([e]) => { if (e.isIntersecting && !seen) { seen = true; if (still || root.scrollWidth > root.clientWidth + 8) { if (now < 0) go(0); } else if (!mine) walk(); } }, { threshold: .4 }).observe(root);
+  document.querySelectorAll<HTMLElement>('.behind').forEach((root) => {
+    const li = [...root.querySelectorAll('li')], b = li.map((l) => l.querySelector('button')!), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let t = 0, mine = false, seen = false, now = -1;
+    const go = (i: number) => { now = i; li.forEach((l, j) => l.classList.toggle('on', i === j)); b.forEach((x, j) => x.setAttribute('aria-pressed', String(i === j))); };
+    // walks through the order once and rests on the last stop; a press takes over for good
+    const walk = () => { go(now + 1); if (now < li.length - 1) t = window.setTimeout(walk, 2600); };
+    b.forEach((x, i) => x.addEventListener('click', () => { mine = true; clearTimeout(t); go(-1); void x.offsetWidth; go(i); }));
+    // swiped along on a phone: the stop in view is the one that's lit
+    root.addEventListener('scroll', () => { mine = true; clearTimeout(t); const w = li[0].offsetWidth, end = root.scrollLeft + root.clientWidth >= root.scrollWidth - 8, i = end ? li.length - 1 : Math.round(root.scrollLeft / w); if (i !== now) go(i); }, { passive: true });
+    new IntersectionObserver(([e]) => { if (e.isIntersecting && !seen) { seen = true; if (still || root.scrollWidth > root.clientWidth + 8) { if (now < 0) go(0); } else if (!mine) walk(); } }, { threshold: .4 }).observe(root);
+  });
 </script>

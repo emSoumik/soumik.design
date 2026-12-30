@@ -1,0 +1,77 @@
+---
+// how the store is found, twice: google's own result for its name (redrawn from a real search on 29 december 2026), and an
+// agent asked for a shirt. the line the agent reads is word for word from whyclub.in/llms.txt; the chat round it is an
+// example. there is no ordering api, so an agent orders in a browser like anyone, and a person approves the payment.
+// with room the two stand side by side; on a phone they share one place and a switch
+import Switch from './Switch.astro';
+const A = '/assets/work/whyclub/';
+const links = ['Shop Oversized Streetwear', 'Please, I’m a Star', 'Men’s Streetwear'];
+---
+<div class="found" data-by="google">
+  <div class="panes">
+    <div class="pane goog">
+      <p class="q"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM15.3 15.3 20.5 20.5" /></svg><span role="img" aria-label="whyClub">{[...'whyClub'].map((c, i) => <i aria-hidden="true" style={`--i:${i}`}>{c}</i>)}</span></p>
+      <p class="tabs" aria-hidden="true"><span>AI Mode</span><b>All</b><span>Shopping</span><span>Images</span><span>News</span></p>
+      <div class="hit">
+        <div class="site"><picture><source srcset={`${A}store/icon.avif`} type="image/avif" /><img src={`${A}store/icon.webp`} width="96" height="96" alt="" loading="lazy" decoding="async" /></picture><p>whyclub.in<span>https://whyclub.in</span></p></div>
+        <p class="ti">WhyClub</p>
+        <p class="de">Bold streetwear for the next generation. Oversized fits, disruptive graphics, and zero rules. Represent yourself.</p>
+        <ul>{links.map((l) => <li>{l}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6" /></svg></li>)}</ul>
+      </div>
+    </div>
+    <div class="pane ask">
+      <p class="me s">Get me the Please, I’m a Star tee in M.</p>
+      <div class="s"><p class="did">Read whyclub.in/llms.txt</p>
+        <p class="file">Please, I’m a Star: <mark>₹1,599</mark> (MRP ₹1,999) · unisex · tees · Oversized · Heavyweight terry · sizes in stock: S, <mark>M</mark>, L, XL</p></div>
+      <div class="s"><p class="did">Put it in the bag. Pay for it?</p>
+        <div class="buyit"><picture><source srcset={`${A}load/tee-star.avif`} type="image/avif" /><img src={`${A}load/tee-star.webp`} width="480" height="600" alt="" loading="lazy" decoding="async" /></picture><p>Please, I’m a Star<span>Size M</span></p><b>₹1,599</b>
+          <button type="button" aria-pressed="false"><span class="a">Approve</span><span class="b"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.5 19 7.5" /></svg>Approved</span></button></div></div>
+      <p class="did done" role="status"></p>
+    </div>
+  </div>
+  <Switch class="by" label="Who is looking" of={[['google', 'Google'], ['agent', 'An AI agent']]} />
+  <p class="cap"><span class="g">What Google shows for the store’s name.</span><span class="a">An example chat. The text it reads is the store’s own.</span></p>
+</div>
+<style>
+  .found { container-type: inline-size; } .panes { display: grid; } .pane { grid-area: 1 / 1; min-width: 0; min-height: 508px; padding: 24px 20px; }
+  /* one at a time, in the same place */
+  .ask, .cap .a, [data-by='agent'] .goog, [data-by='agent'] .cap .g { opacity: 0; visibility: hidden; } [data-by='agent'] :is(.ask, .cap .a) { opacity: 1; visibility: visible; } .pane, .cap span { transition: opacity .24s ease, visibility .24s; }
+  .found :global(.by) { width: max-content; margin: 18px auto 0; } .cap { display: grid; margin-top: 14px; padding-inline: 20px; text-align: center; color: var(--soft); } .cap span { grid-area: 1 / 1; }
+
+  .goog { background: #202124; color: #e8eaed; font-family: 'Google Sans', Roboto, system-ui, sans-serif; letter-spacing: 0; font-weight: 400; }
+  .q { display: flex; align-items: center; gap: 14px; height: 50px; padding: 0 18px; border-radius: 25px; background: #303134; box-shadow: inset 0 0 0 1px #46484c; font-size: 17px; } .q svg { width: 22px; } .pane svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .q svg, li svg { color: #9aa0a6; } .q i { font-style: normal; }
+  .tabs { display: flex; gap: 24px; margin: 16px -20px 0; padding-inline: 20px; border-bottom: 1px solid #3c4043; font-size: 15px; line-height: 24px; white-space: nowrap; overflow: hidden; color: #9aa0a6; } .tabs > * { padding-bottom: 10px; } .tabs b { font-weight: 500; color: #e8eaed; box-shadow: inset 0 -3px #e8eaed; }
+  .site { display: flex; align-items: center; gap: 12px; margin-top: 22px; font-size: 15px; line-height: 1.35; } .site img { display: block; width: 32px; height: 32px; border-radius: 50%; background: #fff; } .site span { display: block; font-size: 13px; color: #bdc1c6; }
+  .ti { margin-top: 12px; font-size: 24px; line-height: 1.3; color: #8ab4f8; } .de { margin-top: 6px; font-size: 15px; line-height: 1.5; color: #bdc1c6; }
+  .hit ul { margin-top: 14px; } .hit li { display: flex; align-items: center; justify-content: space-between; min-height: 54px; border-top: 1px solid #3c4043; font-size: 17px; } .hit li svg { width: 20px; }
+
+  .ask { display: grid; align-content: start; gap: 22px; background: linear-gradient(180deg, #e3e4e7, #f4f5f6); font-size: 16px; }
+  .found .me { justify-self: end; max-width: 17em; text-wrap: balance; padding: 11px 16px; border-radius: 22px; background: var(--ink); color: #fff; } .did { font-weight: 600; }
+  .file { margin-top: 8px; font-size: 15px; line-height: 1.6; color: #6b6b71; } .file mark { padding: 1px 5px; margin-inline: -1px; border-radius: 6px; background: #fff; color: var(--ink); font-weight: 600; }
+  .buyit { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 14px; margin-top: 10px; padding: 14px; border-radius: 28px; background: #fff; box-shadow: 0 18px 30px -14px rgba(20, 20, 24, .22); } .buyit picture { height: 72px; border-radius: 16px; overflow: hidden; } .buyit img { display: block; width: 100%; height: 100%; object-fit: cover; scale: 1.12; } .buyit p { font-weight: 600; line-height: 1.4; } .buyit p span { display: block; font-weight: 500; color: var(--soft); } .buyit > b { padding-right: 4px; font-size: 18px; font-weight: 700; }
+  .buyit button { grid-column: 1 / -1; display: grid; place-items: center; height: 52px; border-radius: 26px; background: var(--ink); color: #fff; font-weight: 600; transition: transform .16s var(--out); } .buyit button:active { transform: scale(.98); } .buyit button > span { grid-area: 1 / 1; display: flex; align-items: center; gap: 8px; transition: opacity .2s ease, transform .35s var(--out); } .buyit button svg { width: 20px; stroke-width: 2.2; } .buyit .b, [aria-pressed='true'] .a { opacity: 0; } .buyit .b { transform: translateY(8px); } [aria-pressed='true'] .a { transform: translateY(-8px); } [aria-pressed='true'] .b { opacity: 1; transform: none; }
+  .done { min-height: 1.5em; }
+
+  /* the search is typed, then answered; the chat arrives a line at a time. nothing moves the lines below it */
+  .wait .q i, .wait .hit { opacity: 0; } .q i { transition: opacity 0s calc(120ms + var(--i) * 75ms); } .hit { transition: opacity .4s ease .85s; } .wait :is(.q i, .hit) { transition: none; }
+  .s { transition: opacity .3s ease, transform .45s var(--out); } .s.off { opacity: 0; transform: translateY(8px); transition: none; }
+
+  @container (min-width: 700px) {
+    .panes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } .pane, .found[data-by] .pane { grid-area: auto; opacity: 1; visibility: visible; border-radius: var(--r); padding: 40px max(24px, 50% - 200px); min-height: 552px; } .tabs { margin-inline: 0; padding-inline: 0; }
+    .found :global(.by) { display: none; } .found[data-by] .cap { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 18px; padding: 0; } .found[data-by] .cap span { grid-area: auto; opacity: 1; visibility: visible; }
+  }
+  @media (prefers-reduced-motion: reduce) { .found * { transition: none !important; } }
+</style>
+<script>
+  document.querySelectorAll<HTMLElement>('.found').forEach((r) => {
+    const goog = r.querySelector<HTMLElement>('.goog')!, ask = r.querySelector<HTMLElement>('.ask')!, lines = [...ask.querySelectorAll<HTMLElement>('.s')], ok = ask.querySelector<HTMLButtonElement>('.buyit button')!, done = ask.querySelector<HTMLElement>('.done')!;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches; let late: number[] = [];
+    if (!still) { goog.classList.add('wait'); lines.forEach((l) => l.classList.add('off')); }
+    const chat = () => { if (still || !lines[0].classList.contains('off')) return; late = lines.map((l, i) => window.setTimeout(() => l.classList.remove('off'), [150, 1000, 2400][i])); };
+    const keys = [...r.querySelectorAll<HTMLElement>('.by button')];
+    const pick = (i: number) => { keys.forEach((k, j) => { k.setAttribute('aria-checked', String(i === j)); k.tabIndex = i === j ? 0 : -1; }); r.dataset.by = keys[i].dataset.v; if (i) chat(); };
+    keys.forEach((k, i) => { k.addEventListener('click', () => pick(i)); k.addEventListener('keydown', (e) => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault(); e.stopPropagation(); pick(1 - i); keys[1 - i].focus(); }); });
+    ok.addEventListener('click', () => { const on = ok.getAttribute('aria-pressed') !== 'true'; ok.setAttribute('aria-pressed', String(on)); done.textContent = on ? 'Ordered. Your ticket is WC-1182.' : ''; });
+    const see = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; see.disconnect(); goog.classList.remove('wait'); if (getComputedStyle(ask).visibility === 'visible') chat(); }, { threshold: .4 }); see.observe(r.querySelector('.panes')!);
+  });
+</script>

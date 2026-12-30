@@ -1,0 +1,9 @@
+---
+interface Props { href: string }
+---
+<a class="out" href={Astro.props.href} target="_blank" rel="noopener"><slot /><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 9 9 3M4.200 3H9v4.800" /></svg></a>
+<style>
+  .out { display: inline-flex; align-items: center; gap: .3em; min-height: 32px; font-weight: 500; text-decoration: none; position: relative; } .out::after { content: ''; position: absolute; inset: -6px 0; } svg { width: .68em; height: .68em; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform .25s var(--out); }
+  @media (hover: hover) and (pointer: fine) { .out:hover svg { transform: translate(2px, -2px); } }
+  @media (prefers-reduced-motion: reduce) { svg { transition: none; } }
+</style>

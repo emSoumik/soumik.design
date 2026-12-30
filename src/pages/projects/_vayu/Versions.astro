@@ -1,0 +1,39 @@
+---
+// the same app three times: march, november, now. on a laptop they stand side by side and one switch turns all three from the
+// home screen to routes; on a phone they share one iphone and the switch picks the version. now's home screen is the live one
+import IPhone from './IPhone.astro'; import March from './March.astro'; import MarchRoutes from './MarchRoutes.astro'; import November from './November.astro'; import NowRoutes from './NowRoutes.astro'; import Today from './Today.astro'; import Sw from './Sw.astro';
+import { three } from './copy';
+import { AIR, FIRST, NAME, today } from './days';
+import { band } from './aqi';
+import { isNight, sky } from './sky';
+interface Props { palm?: boolean }
+const { palm } = Astro.props, h = AIR.now, ids = ['march', 'nov', 'now'];
+---
+<div class:list={['three', { palm }]} data-three data-view="home" data-show="march">
+  <div class="top">{palm ? <Sw name="era" label="Version" of={three.of.map((v, i) => [ids[i], v.short])} on="march" /> : <Sw name="view" label="Screen" of={[['home', 'Home'], ['routes', 'Routes']]} on="home" />}</div>
+  <div class="row">{three.of.map((v, i) => (
+    <figure data-v={ids[i]} {...(i === 2 ? { 'data-app': '', 'data-night': isNight(h) ? '' : undefined } : {})}>
+      <div class="ph"><IPhone label={`Vayu, ${v.when}`}>
+        <div class="scr home">{i === 0 && <March />}{i === 1 && <November screen="home" />}{i === 2 && <><div class="sky" data-sky aria-hidden="true"><i style={`background:${sky(band(today(FIRST)[h]), h)}`}></i><i style="opacity:0"></i></div><div class="live"><Today /></div></>}</div>
+        {!palm && <div class="scr routes">{i === 0 && <MarchRoutes />}{i === 1 && <November screen="routes" />}{i === 2 && <NowRoutes />}</div>}
+      </IPhone></div>
+      <figcaption><h3>{v.when}</h3><p class="home">{v.home[0]} <span class="soft">{v.home[1]}</span></p>{!palm && i === 2 && <div class="city home"><Sw name="city" label="City" of={Object.entries(NAME) as [string, string][]} on={FIRST} /><span class="soft"><span data-live>Air saved on 30 December 2026.</span></span></div>}{!palm && <p class="routes">{v.routes[0]} <span class="soft">{v.routes[1]}</span></p>}</figcaption>
+    </figure>))}
+  </div>
+  <p class="cap soft">{three.cap}</p>
+</div>
+<style>
+  .top { display: flex; justify-content: center; margin-bottom: 32px; } .row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(20px, 3.4vw, 56px); } figure { display: grid; justify-items: center; align-content: start; }
+  .ph { width: min(100%, 296px); } .scr, .sky, .sky i { position: absolute; inset: 0; } .sky { isolation: isolate; } .live { position: absolute; left: 0; right: 0; top: 60px; }
+  .scr { transition: opacity .3s ease, transform .5s var(--out), visibility 0s .3s; } [data-view='home'] .scr.routes, [data-view='routes'] .scr.home { opacity: 0; visibility: hidden; } [data-view='home'] .scr.routes { transform: translateX(28px); } [data-view='routes'] .scr.home { transform: translateX(-28px); }
+  [data-view='home'] .scr.home, [data-view='routes'] .scr.routes { transition: opacity .3s ease, transform .5s var(--out), visibility 0s; }
+  [data-view='home'] [data-night] :global(.os) { color: #fff; }
+  figcaption { max-width: 296px; margin-top: 24px; font-size: 17px; line-height: 1.5; display: grid; } h3 { font: 500 22px/1.25 var(--allo); letter-spacing: -.018em; margin-bottom: 6px; } figcaption p { grid-area: 2 / 1; transition: opacity .25s ease, visibility 0s .25s; } [data-view='home'] p.routes, [data-view='routes'] p.home { opacity: 0; visibility: hidden; }
+  .city { grid-area: 3 / 1; margin-top: 16px; font-size: 14px; display: grid; gap: 8px; justify-items: start; transition: opacity .25s ease; } .city :global(.sw) { font-size: 15px; margin-left: -3px; } .city :global(.sw button) { min-width: 0; padding: 0 13px; } [data-view='routes'] .city { opacity: 0; visibility: hidden; }
+  @media (max-width: 940px) { .city :global(.sw) { font-size: 13px; } .city :global(.sw button) { padding: 0 9px; } }
+  .cap { font-size: 15px; text-align: center; margin-top: 28px; }
+  /* one iphone, three versions in it */
+  .palm .top { margin-bottom: 26px; } .palm .top :global(.sw button) { min-width: 0; padding: 0 16px; } .palm .row { display: block; position: relative; display: grid; grid-template-columns: 1fr; gap: 0; } .palm figure { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility 0s .3s; } .palm .ph { width: min(74vw, 300px); } .palm figcaption { text-align: center; max-width: 21em; text-wrap: pretty; } .palm .cap { font-size: 14px; margin-top: 18px; }
+  .palm[data-show='march'] [data-v='march'], .palm[data-show='nov'] [data-v='nov'], .palm[data-show='now'] [data-v='now'] { opacity: 1; visibility: visible; transition: opacity .3s ease; }
+  @media (prefers-reduced-motion: reduce) { .scr, figcaption p, .palm figure { transition: none !important; } }
+</style>

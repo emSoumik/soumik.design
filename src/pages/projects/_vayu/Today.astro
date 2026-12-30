@@ -1,0 +1,42 @@
+---
+// the live app's Today, on real days: turn the hours and the number, the words and the sky behind them follow (dial.ts).
+// it has no background of its own. it stands on the page's sky
+import Face from './Face.astro';
+import { BANDS, band } from './aqi';
+import { AIR, FIRST, NAME, calm, say, span, today, type City } from './days';
+interface Props { city?: City }
+const { city = FIRST } = Astro.props, d = today(city), name = NAME[city], v = d[AIR.now], b = band(v);
+---
+<div class="today" data-today>
+  <div class="place"><b data-place>{name}</b><span>Today</span></div>
+  <div class="dial" data-dial role="slider" tabindex="0" aria-label="Hour of the day" aria-valuemin="0" aria-valuemax="23" aria-valuenow={AIR.now} aria-valuetext={`Now, AQI ${v}`}>
+    <canvas aria-hidden="true"></canvas>
+    <div class="box" aria-hidden="true"><b>Now</b><svg viewBox="0 0 24 24"><g data-sun><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.500 1.500M16.900 16.900l1.500 1.500M5.600 18.400l1.500-1.500M16.900 7.100l1.500-1.500" /></g><path data-moon d="M20 14.500A8 8 0 1 1 9.500 4a6.500 6.500 0 0 0 10.500 10.500Z" /></svg></div>
+  </div>
+  <p class="num" data-num>{v}</p>
+  <p class="unit">US AQI</p>
+  <div class="strip" style={`background:linear-gradient(90deg, ${BANDS.map((x) => x.strip).join(', ')})`}><i data-dot></i></div>
+  <div class="pills">{BANDS.map((x, i) => <span class:list={{ on: i === b }} data-pill={i} style={`--tint:${x.tint};--ink:${x.ink};--light:${x.light}`}><Face band={i} size={28} />{x.name}</span>)}</div>
+  <p class="story" data-story set:html={say(b, name)} />
+  <p class="best">Cleanest <b data-best>{span(calm(d, AIR.now))}</b></p>
+  <canvas class="day" data-day aria-hidden="true"></canvas>
+  <div class="dock" aria-hidden="true"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.500 1.500M16.900 16.900l1.500 1.500M5.600 18.400l1.500-1.500M16.900 7.100l1.500-1.500" /></svg>Today</span><svg viewBox="0 0 24 24"><circle cx="6" cy="19" r="2" /><circle cx="18" cy="5" r="2" /><path d="M12 19h4.500a3.500 3.500 0 0 0 0-7h-8a3.500 3.500 0 0 1 0-7H12" /></svg><svg viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-8M14 7h7v7" /></svg><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M5 21v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1" /></svg></div>
+</div>
+<style>
+  .today { position: relative; width: 100%; font: 500 15px/1.4 'Geist', system-ui, sans-serif; letter-spacing: -.01em; color: #10162b; text-align: center; font-variant-numeric: tabular-nums; }
+  .today { transition: color .3s ease; }
+  .place { display: grid; text-align: left; padding: 0 20px; height: 44px; } .place b { font-size: 20px; line-height: 1.2; font-weight: 600; letter-spacing: -.025em; } .place span { font-size: 13px; }
+  .dial { position: relative; height: 100px; margin-top: 16px; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; overflow: hidden; } .dial:active { cursor: grabbing; } .dial:focus-visible { outline-color: currentColor; outline-offset: -8px; border-radius: 26px; }
+  .dial canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .box { position: absolute; left: 50%; top: 14px; width: 84px; height: 60px; margin-left: -42px; border-radius: 23px; background: #fff; box-shadow: 0 6px 20px -6px rgb(16 22 43 / .3); color: #10162b; display: grid; justify-items: center; align-content: center; gap: 3px; } .box b { font-size: 14px; line-height: 1.2; font-weight: 600; } .box svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .num { font-size: 116px; line-height: 1; font-weight: 600; letter-spacing: -.055em; margin-top: 14px; } .unit { font-size: 13px; margin-top: 4px; }
+  .strip { position: relative; width: 252px; height: 6px; border-radius: 3px; margin: 16px auto 0; } .strip i { position: absolute; left: 0; top: -5px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgb(16 22 43 / .35); transform: translateX(var(--at, 0)); }
+  .pills { display: grid; justify-items: center; height: 36px; margin-top: 16px; } .pills span { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 15px 0 4px; border-radius: 18px; font-weight: 600; color: var(--ink); background: linear-gradient(90deg, var(--light) 0 10px, var(--tint)); opacity: 0; transition: opacity .4s ease; white-space: nowrap; } .pills .on { opacity: 1; }
+  .story { max-width: 330px; min-height: 60px; margin: 22px auto 0; font-size: 23px; line-height: 1.27; letter-spacing: -.028em; color: rgb(16 22 43 / .74); text-wrap: balance; } .story :global(b) { font-weight: 600; color: #10162b; }
+  .best { margin-top: 14px; font-size: 15px; color: rgb(16 22 43 / .66); } .best b { font-weight: 600; color: #10162b; }
+  .day { position: relative; inset: auto; width: calc(100% - 40px); height: 104px; margin: 8px 20px 0; }
+  .dock { position: absolute; left: 50%; top: 684px; width: 292px; height: 64px; margin-left: -146px; padding: 6px; border-radius: 32px; background: #fff; box-shadow: 0 0 0 1px rgb(16 22 43 / .05), 0 10px 28px -8px rgb(16 22 43 / .26); display: grid; grid-template-columns: 116px repeat(3, 1fr); align-items: center; justify-items: center; color: #5b6172; } .dock span { width: 100%; height: 52px; border-radius: 26px; background: #10162b; color: #fff; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; } .dock svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  [data-moon] { display: none; }
+  :global([data-night]) .today { color: #fff; } :global([data-night]) [data-sun] { display: none; } :global([data-night]) [data-moon] { display: block; }
+  @media (prefers-reduced-motion: reduce) { .today, .pills span { transition: none; } }
+</style>

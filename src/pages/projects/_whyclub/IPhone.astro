@@ -23,9 +23,10 @@ const { label, class: cls } = Astro.props;
 </div>
 <style>
   .iphone { container-type: inline-size; width: 100%; aspect-ratio: 425 / 884; position: relative; }
-  .body { position: absolute; left: 0; top: 0; width: 425px; height: 884px; transform: scale(tan(atan2(100cqw, 425px))); transform-origin: 0 0; border-radius: 71px;
-    filter: drop-shadow(0 34px 34px rgba(20, 20, 24, .16)) drop-shadow(0 6px 8px rgba(20, 20, 24, .1)); }
-  .edge { position: absolute; inset: 0; border-radius: 71px; background: linear-gradient(100deg, #77777b, #2f2f32 3%, #59595d 7%, #3a3a3d 50%, #59595d 93%, #2f2f32 97%, #77777b); }
+  .body { position: absolute; left: 0; top: 0; width: 425px; height: 884px; transform: scale(tan(atan2(100cqw, 425px))); transform-origin: 0 0; border-radius: 71px; }
+  .edge { position: absolute; inset: 0; border-radius: 71px; background: linear-gradient(100deg, #77777b, #2f2f32 3%, #59595d 7%, #3a3a3d 50%, #59595d 93%, #2f2f32 97%, #77777b);
+    /* a box shadow, not a drop-shadow filter: the screen inside keeps moving, and a filter is redrawn with it (safari) */
+    box-shadow: 0 34px 68px rgba(20, 20, 24, .16), 0 6px 16px rgba(20, 20, 24, .1); }
   .edge::after { content: ''; position: absolute; inset: 3px; border-radius: 68px; background: #050505; box-shadow: 0 0 0 1px #111; }
   .key { position: absolute; width: 4px; background: linear-gradient(90deg, #55555a, #2b2b2e); border-radius: 2px 0 0 2px; left: -3px; }
   .action { top: 152px; height: 32px; } .up { top: 214px; height: 60px; } .down { top: 290px; height: 60px; }

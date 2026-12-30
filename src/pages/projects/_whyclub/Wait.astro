@@ -1,6 +1,7 @@
 ---
 // the product page loading, on the 393 by 852 screen. the loading shapes sit exactly where Product's "bar" version
-// puts each piece, over a still copy of that page, so it arrives without anything moving
+// puts each piece, over a still copy of that page, so it arrives without anything moving. it behaves as the store's own does:
+// warm grey shapes that fill in from the top, 26ms apart, one light that crosses and then rests, and the page easing in over them
 const A = '/assets/work/whyclub/';
 const P = {
   cart: '<path d="M3 4h2.500l2 11h10l2-8H6.500"/><circle cx="9" cy="19" r="1.200"/><circle cx="16.500" cy="19" r="1.200"/>',
@@ -10,8 +11,8 @@ const ico = (k: keyof typeof P) => `<svg viewBox="0 0 24 24" aria-hidden="true">
 ---
 <div class="lay wait" data-lay="wait">
   <div class="shot" aria-hidden="true">
-    <img class="wm" src={A + 'wordmark.svg'} alt="" />
-    <picture><source srcset={A + 'load/model-star.avif'} type="image/avif" /><img class="photo" src={A + 'load/model-star.webp'} width="768" height="1029" alt="" /></picture>
+    <img loading="lazy" decoding="async" class="wm" src={A + 'wordmark.svg'} alt="" />
+    <picture><source srcset={A + 'load/model-star.avif'} type="image/avif" /><img loading="lazy" decoding="async" class="photo" src={A + 'load/model-star.webp'} width="768" height="1029" alt="" /></picture>
     <div class="dots">{Array.from({ length: 8 }, () => <i />)}</div>
     <i class="fav" set:html={ico('heart')} />
     <div class="sheet"></div>
@@ -46,22 +47,23 @@ const ico = (k: keyof typeof P) => `<svg viewBox="0 0 24 24" aria-hidden="true">
   .fav { right: 16px; top: 112px; width: 44px; height: 44px; border-radius: 50%; background: rgba(255, 255, 255, .82); display: grid; place-items: center; }
   .sheet { inset: 482px 0 0; border-radius: 28px 28px 0 0; background: #fff; }
   .nm { left: 20px; top: 502px; font: 400 27px/34px 'Faculty Glyphic', serif; letter-spacing: -.01em; }
-  .pr { left: 20px; top: 541px; font-weight: 700; font-size: 17px; line-height: 24px; white-space: nowrap; } .pr s { margin-left: 4px; font-weight: 400; font-size: 15px; color: #8a8a8a; } .pr em { margin-left: 4px; font-style: normal; font-size: 14px; color: #d60000; } .pr span { margin-left: 8px; padding: 5px 9px; border-radius: 12px; background: #f3f3f3; font-weight: 600; font-size: 12px; }
+  .pr { left: 20px; top: 541px; font-weight: 700; font-size: 17px; line-height: 24px; white-space: nowrap; } .pr s { margin-left: 4px; font-weight: 400; font-size: 15px; color: #767676; } .pr em { margin-left: 4px; font-style: normal; font-size: 14px; color: #d60000; } .pr span { margin-left: 8px; padding: 5px 9px; border-radius: 12px; background: #f3f3f3; font-weight: 600; font-size: 12px; }
   .sz { left: 20px; right: 20px; top: 584px; display: flex; justify-content: space-between; font-size: 13px; line-height: 18px; color: #6f6f6f; } .sz u { color: #111; font-weight: 600; text-underline-offset: 3px; text-decoration-thickness: 1px; }
   .sizes { left: 20px; right: 20px; top: 611px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
   .sizes span { height: 46px; border-radius: 12px; background: #f1f1f1; font-weight: 600; display: grid; place-items: center; }
   .hint { left: 20px; top: 667px; font-size: 13px; line-height: 18px; color: #6f6f6f; }
-  .tabs { left: 20px; right: 20px; top: 700px; height: 42px; border-radius: 21px; background: #f1f1f1; display: grid; grid-template-columns: repeat(3, 1fr); padding: 3px; font-weight: 600; font-size: 13px; color: #777; }
+  .tabs { left: 20px; right: 20px; top: 700px; height: 42px; border-radius: 21px; background: #f1f1f1; display: grid; grid-template-columns: repeat(3, 1fr); padding: 3px; font-weight: 600; font-size: 13px; color: #6c6c6c; }
   .tabs span { display: grid; place-items: center; border-radius: 18px; } .tabs span:first-child { background: #fff; color: #111; box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
   .bar { left: 0; right: 0; bottom: 0; height: 100px; background: #fff; border-top: 1px solid #ececec; }
   .rnd { top: 764px; width: 48px; height: 48px; border-radius: 50%; background: #f1f1f1; display: grid; place-items: center; }
   .bk { left: 16px; } .bag { left: 72px; }
   .cta { left: 128px; top: 764px; width: 249px; height: 48px; border-radius: 24px; background: #111; color: #fff; font-weight: 700; font-size: 16px; display: grid; place-items: center; }
   /* loading: one shape per piece */
-  .skel { background: #fff; transition: opacity .28s ease; }
-  .skel i { background: #ececec; border-radius: 8px; }
+  .skel { background: #fff; } .skel i { background: #e9e9e6; border-radius: 6px; }
+  /* the page comes in over the shapes and settles its last few pixels; only then do they go */
+  .shot { z-index: 1; opacity: 0; transform: translateY(6px); transition: opacity .18s ease; pointer-events: none; } .done .shot { opacity: 1; transform: none; transition: opacity .3s ease, transform .42s var(--out); }
   .s-wm { left: 113px; top: 63px; width: 167px; height: 24px; }
-  .skel .s-photo { left: 0; top: 98px; width: 393px; height: 410px; border-radius: 0; }
+  .skel .s-photo { background: #e4e4df; left: 0; top: 98px; width: 393px; height: 410px; border-radius: 0; }
   .skel .s-sheet { inset: 482px 0 0; border-radius: 28px 28px 0 0; background: #fff; }
   .s-nm { left: 20px; top: 508px; width: 202px; height: 22px; }
   .s-pr { left: 20px; top: 545px; width: 167px; height: 16px; }
@@ -73,31 +75,38 @@ const ico = (k: keyof typeof P) => `<svg viewBox="0 0 24 24" aria-hidden="true">
   .skel .s-back, .skel .s-bag { left: 16px; top: 764px; width: 48px; height: 48px; border-radius: 50%; } .skel .s-bag { left: 72px; }
   .skel .s-cta { left: 128px; top: 764px; width: 249px; height: 48px; border-radius: 24px; }
   /* one light across the whole screen. white over white stays white, so only the shapes catch it */
-  .light { inset: 0; transform: translateX(-100%); background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, .75) 50%, transparent 80%); }
-  .run:not(.done) .light { animation: light 1.2s linear infinite; }
-  @keyframes light { to { transform: translateX(100%); } }
-  .done .skel { opacity: 0; }
-  .cut .skel { transition: none; }
-  @media (prefers-reduced-motion: reduce) { .skel { transition: none; } .light { display: none; } }
+  .light { inset: 0; transform: translateX(-100%); background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, .9) 50%, transparent 70%); }
+  .run .light { animation: light 1.5s cubic-bezier(.4, 0, .6, 1) infinite; }
+  @keyframes light { 70%, 100% { transform: translateX(100%); } }
+  .cut .shot { transition: none; }
+  @media (prefers-reduced-motion: reduce) { .shot { transition: none !important; } .light { display: none; } }
   /* before: a pale outline, and nothing in it moves */
-  [data-was='outline'] .skel > i { background: none; box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, .07); } [data-was='outline'] .light { display: none; }
+  [data-was='outline'] .skel > i { background: none; box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, .07); } [data-was='outline'] .light { display: none; } [data-was='outline'] .shot { transform: none; transition: none; }
 </style>
 <script>
-  const w = document.querySelector<HTMLElement>('.wait')!, still = matchMedia('(prefers-reduced-motion: reduce)');
-  let t = 0;
-  // load, arrive, hold, load again. only while the beat is on
-  const cycle = () => { w.classList.remove('done'); t = window.setTimeout(() => { w.classList.add('done'); t = window.setTimeout(cycle, 2000); }, 2400); };
-  const start = () => {
-    clearTimeout(t);
-    // begin from loading, with no fade back
-    w.classList.add('cut'); w.classList.remove('done', 'run'); void w.offsetWidth; w.classList.remove('cut');
-    if (!still.matches) { w.classList.add('run'); cycle(); }
-  };
-  w.addEventListener('beat', start);
-  // before or now: start again from loading, so the difference is on screen at once
-  w.addEventListener('set', () => { if (w.classList.contains('on')) start(); });
-  w.style.cursor = 'pointer'; w.addEventListener('click', start);
-  w.addEventListener('rest', () => { clearTimeout(t); w.classList.remove('run'); });
-  // the story may have turned this screen on before this ran
-  if (w.classList.contains('on')) start();
+  document.querySelectorAll<HTMLElement>('.wait').forEach((w) => {
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    let t = 0;
+    const bones = [...w.querySelectorAll('.skel > i:not(.s-sheet)')];
+    // the shapes come in from the top, one just after another; the first version's were simply there
+    const fill = () => { if (w.dataset.was !== 'outline') bones.forEach((b, i) => b.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, delay: i * 26, fill: 'backwards', easing: 'ease' })); };
+    // load, arrive, hold, load again. only while the beat is on
+    const turn = (done: boolean) => { w.classList.toggle('done', done); if (!done) fill(); w.dispatchEvent(new CustomEvent('turn', { detail: done })); };
+    const cycle = () => { turn(false); t = window.setTimeout(() => { turn(true); t = window.setTimeout(cycle, 2000); }, 2400); };
+    // or it keeps no time of its own and turns when it's told, so two of them can't drift apart
+    w.addEventListener('follow', (e) => { w.classList.add('run'); turn((e as CustomEvent).detail); });
+    const start = () => {
+      clearTimeout(t);
+      // begin from loading, with no fade back
+      w.classList.add('cut'); w.classList.remove('done', 'run'); void w.offsetWidth; w.classList.remove('cut');
+      if (!still.matches) { w.classList.add('run'); cycle(); }
+    };
+    w.addEventListener('beat', start);
+    // before or now: start again from loading, so the difference is on screen at once
+    w.addEventListener('set', () => { if (w.classList.contains('on')) start(); });
+    w.style.cursor = 'pointer'; w.addEventListener('click', start);
+    w.addEventListener('rest', () => { clearTimeout(t); w.classList.remove('run'); });
+    // the story may have turned this screen on before this ran
+    if (w.classList.contains('on')) start();
+  });
 </script>

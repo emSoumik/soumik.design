@@ -1,11 +1,11 @@
 ---
 // whyclub's case study. the overview is a story in large sentences; after it, one text size and one weight, with order from ink, grey and space.
 // what it is stays on the left. each part says what was wrong, what i did and what it cost, next to the working screen
-import IPhone from './IPhone.astro'; import Cut from './Cut.astro'; import NavBar from './NavBar.astro'; import Switch from './Switch.astro'; import Steps from './Steps.astro'; import Out from './Out.astro'; import Index from './Index.astro'; import Tint from './Tint.astro'; import Tale from './Tale.astro'; import Behind from './Behind.astro'; import Fast from './Fast.astro'; import Made from './Made.astro'; import Credits from './Credits.astro'; import Notes from './Notes.astro'; import Spots from './Spots.astro';
+import IPhone from './IPhone.astro'; import Cut from './Cut.astro'; import NavBar from './NavBar.astro'; import Switch from './Switch.astro'; import Steps from './Steps.astro'; import Out from './Out.astro'; import Index from './Index.astro'; import Tint from './Tint.astro'; import Tale from './Tale.astro'; import Behind from './Behind.astro'; import Fast from './Fast.astro'; import Made from './Made.astro'; import Credits from './Credits.astro'; import Notes from './Notes.astro'; import Spots from './Spots.astro'; import Found from './Found.astro';
 import Home from './Home.astro'; import Shop from './Shop.astro'; import Product from './Product.astro'; import Cart from './Cart.astro'; import Pass from './Pass.astro'; import Wait from './Wait.astro'; import Bag from './Bag.astro';
-interface Props { role: string; year: number; link: string }
-const { role, year, link } = Astro.props;
-const at: [string, string][] = [['overview', 'Start'], ['menu', 'Menu'], ['home', 'Home'], ['shop', 'Adding'], ['product', 'Product'], ['buy', 'Paying'], ['quiet', 'Waiting'], ['out', 'Taken out'], ['how', 'How it works'], ['next', 'Next']];
+interface Props { link: string }
+const { link } = Astro.props;
+const at: [string, string][] = [['overview', 'Start'], ['menu', 'Menu'], ['home', 'Home'], ['shop', 'Adding'], ['product', 'Product'], ['buy', 'Paying'], ['quiet', 'Waiting'], ['out', 'Taken out'], ['how', 'How it works'], ['found', 'Being found'], ['year', 'The year'], ['next', 'Next']];
 const P = '/assets/work/whyclub/process/';
 const photos = [['tee', 'The black Please, Iâ€™m a Star T-shirt on white.'], ['front', 'A generated model wearing the same shirt, from the front.'], ['back', 'The same model from behind, showing the star print.']];
 type Note = [string, number, number, number, number, number];
@@ -15,7 +15,6 @@ const onBar: Note[] = [['The storeâ€™s menu', 56, 540, 608, 134, 34], ['Safariâ€
 ---
 <div class="small" style={`--n:${at.length}`}>
   <Index at={at} />
-  <aside><p>WhyClub</p><p class="soft">An online T-shirt store</p><p class="soft">{role}, {year}</p><Out link={link} /></aside>
   <div class="main">
     <section class="words" id="overview">
       <Tale />
@@ -28,7 +27,7 @@ const onBar: Note[] = [['The storeâ€™s menu', 56, 540, 608, 134, 34], ['Safariâ€
         <p>Tap a tab and the bar grows into the menu. <span class="soft">You stay on the same page. When you scroll, it shrinks to a small button so the shirts get more room.</span></p>
       </div>
       <div class="stage wall bar"><NavBar light /></div>
-      <div class="cap"><p>This is the storeâ€™s real menu. <span class="soft">Tap it, or press one of these.</span></p><Switch class="menu-go" label="The menu" of={[['bar', 'Closed'], ['shop', 'Shop'], ['account', 'Account'], ['more', 'More']]} /></div>
+      <div class="cap"><p>This is the storeâ€™s real menu. <span class="soft">Tap it, or press one of these.</span></p><Switch class="menu-go" label="The menu" start={1} of={[['pill', 'Scrolled'], ['bar', 'Closed'], ['shop', 'Shop'], ['account', 'Account'], ['more', 'More']]} /></div>
     </section>
 
     <section id="home">
@@ -75,19 +74,19 @@ const onBar: Note[] = [['The storeâ€™s menu', 56, 540, 608, 134, 34], ['Safariâ€
         <div><div class="stage wall tall"><div class="slip"><Cut label="The bag and checkout" x={12} w={369} y={146} h={574}><Cart /></Cut></div></div>
           <div class="cap"><p class="soft">Press Checkout to pay.</p></div></div>
         <div class="stage"><div class="noted"><div class="wall tall pass"><Cut label="The order ticket" y={92} h={684} clear><Pass /><Spots of={onPass} box={[21, 112, 352, 631, 26]} /></Cut></div><Notes of={onPass} /></div>
-          <div class="cap"><p class="soft">Follow the order home.</p><Switch label="Order" of={[['confirmed', 'Paid'], ['packed', 'Packed'], ['shipped', 'Shipped'], ['delivered', 'Home']]} /></div></div>
+          <div class="cap"><p class="soft">Follow the order home.</p><Switch label="Order" of={[['confirmed', 'Paid'], ['packed', 'Packed'], ['shipped', 'Shipped'], ['delivered', 'Delivered']]} /></div></div>
       </div>
     </section>
 
     <section id="quiet">
       <div class="lead">
         <p>My first loading screen looked frozen. <span class="soft">It was a pale outline with a light too faint to see. Now the shapes are solid, the light is clear, and the page lands in the same places.</span></p>
-        <p>An empty bag is a screen too. <span class="soft">I made the first and last frame, and Midjourney animated between them. Today Iâ€™d draw it in code. It would be lighter and easier to change.</span></p>
+        <p>When the bag or the wishlist is empty, you see this instead of a blank screen. <span class="soft">I made the first and last frame, and Midjourney animated between them.</span></p>
       </div>
       <div class="two still">
         <div class="stage"><div class="grey"><div class="ph"><IPhone label="The product page loading on an iPhone"><Wait /></IPhone></div></div>
           <div class="cap"><p class="soft">Tap the screen to load it again.</p><Switch label="Loading screen" of={[['outline', 'Before'], ['solid', 'Now']]} start={1} set="was" /></div></div>
-        <div><div class="stage grey"><div class="ph"><IPhone label="The empty bag on an iPhone"><Bag /></IPhone></div></div><div class="cap"><p class="soft">The bags drop in by themselves.</p></div></div>
+        <div class="stage"><div class="grey"><div class="ph"><IPhone label="The empty bag and wishlist on an iPhone"><Bag /></IPhone></div></div><div class="cap"><p class="soft">Both play by themselves.</p><Switch label="Which one is empty" of={[['bag', 'Bag'], ['wishlist', 'Wishlist']]} set="what" /></div></div>
       </div>
     </section>
 
@@ -107,7 +106,8 @@ const onBar: Note[] = [['The storeâ€™s menu', 56, 540, 608, 134, 34], ['Safariâ€
       </div>
       <Behind />
       <div class="gap"><Fast /></div>
-      <div class="gap"><div class="lead"><p>I started in April, with the pages and the server together. <span class="soft">By September I knew what was wrong with it, so I designed it again.</span></p><p>We tried ideas in the browser instead of drawing them first. <span class="soft">I picked Convex because AI agents work well with it: the database and the server code sit in one project, so an agent can read all of it.</span></p></div><Made /></div>
+      <div class="gap" id="found"><div class="lead"><p>I did the SEO too. <span class="soft">Every product page tells Google its price, whatâ€™s in stock and how exchanges work.</span></p><p>AI agents get the whole store as one short text file. <span class="soft">So you can ask ChatGPT or Muse for a shirt. It orders on the website like you would, and you approve the payment.</span></p></div><Found /></div>
+      <div class="gap" id="year"><div class="lead"><p>I started in April, with the pages and the server together. <span class="soft">By September I knew what was wrong with it, so I designed it again.</span></p><p>We tried ideas in the browser instead of drawing them first. <span class="soft">I picked Convex because AI agents work well with it: the database and the server code sit in one project, so an agent can read all of it.</span></p></div><Made /></div>
     </section>
 
     <section class="words" id="next">
@@ -118,12 +118,11 @@ const onBar: Note[] = [['The storeâ€™s menu', 56, 540, 608, 134, 34], ['Safariâ€
   </div>
 </div>
 <style>
-  /* the index sits low enough to clear the facts and high enough that every name fits under the first */
-  .small { --r: 6px; --row: 30px; --idx-x: 32px; --idx-y: calc(100svh - var(--n) * var(--row) - 8px); display: grid; grid-template-columns: 264px minmax(0, 1fr); padding: 120px 32px 140px; font-size: 16px; line-height: 1.5; }
-  aside { position: sticky; top: 40px; align-self: start; } .main { display: grid; gap: 136px; max-width: 1240px; } section { min-width: 0; scroll-margin-top: 40px; }
+  .small { --r: 6px; --row: 30px; --idx-x: 32px; display: grid; grid-template-columns: 264px minmax(0, 1fr); padding: clamp(56px, var(--rest, 120px) * .36, 120px) 32px 140px; font-size: 16px; line-height: 1.5; }
+  .main { grid-column: 2; display: grid; gap: 136px; max-width: 1240px; } section { min-width: 0; } section, .gap[id] { scroll-margin-top: 40px; }
   .words { display: grid; gap: 1.5em; } .words > p, .words > h2 { max-width: 27em; } .words > :global(.steps) { margin-top: .25em; }
   .lead { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5em 16px; padding-bottom: 32px; } .lead p, .tell p { max-width: 27em; } .gap { margin-top: 88px; }
-  .wall, .grey { border-radius: var(--r); overflow: hidden; } .stage { position: relative; } .bar { padding: 56px 16px; } .grey { display: grid; place-items: center; padding: 56px 0; background: #f4f4f4; } .grey .ph { width: min(264px, 80%); }
+  .wall, .grey { border-radius: var(--r); overflow: hidden; } .stage { position: relative; } .bar { padding: 40px 16px 32px; } .grey { display: grid; place-items: center; padding: 56px 0; background: #f4f4f4; } .grey .ph { width: min(264px, 80%); }
   .cap { display: grid; justify-items: center; gap: 14px; padding-top: 18px; text-align: center; } .cap p { max-width: 30em; }
   .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 56px; } .three img { display: block; width: 100%; height: auto; border-radius: var(--r); } .three picture:first-child img { background: #f4f4f4; mix-blend-mode: multiply; } .three picture:first-child { background: #f4f4f4; border-radius: var(--r); }
   /* words beside the picture they explain */
@@ -137,7 +136,7 @@ const onBar: Note[] = [['The storeâ€™s menu', 56, 540, 608, 134, 34], ['Safariâ€
   .full { height: 780px; } .full .ph { width: 324px; }
   .slip { width: min(369px, 88%); border-radius: 24px; overflow: hidden; background: #fff; } .pass :global(.cut) { width: min(372px, 100%); }
   @media (max-height: 819px) { .small { --row: 26px; } }
-  @media (max-width: 1179px) { .small { grid-template-columns: minmax(0, 1fr); padding: 88px 20px 110px; gap: 48px; } aside { position: static; } .main { gap: 112px; } section { scroll-margin-top: 72px; } .tall { height: 620px; } .up .ph, .down .ph { width: min(300px, 78%); } .full { height: 700px; } .full .ph { width: 292px; } .tell { top: 80px; } }
+  @media (max-width: 1179px) { .small { grid-template-columns: minmax(0, 1fr); padding: clamp(48px, var(--rest, 88px) * .36, 88px) 20px 110px; gap: 48px; } .main { grid-column: 1; gap: 112px; } section, .gap[id] { scroll-margin-top: 72px; } .tall { height: 620px; } .up .ph, .down .ph { width: min(300px, 78%); } .full { height: 700px; } .full .ph { width: 292px; } .tell { top: 80px; } }
   @media (max-width: 760px) {
     .small { font-size: 17px; } .main { gap: 84px; } .bar { padding: 28px 8px; } .lead { grid-template-columns: 1fr; gap: 1em; padding-bottom: 24px; } .side { grid-template-columns: minmax(0, 1fr); gap: 24px; } .tell { position: static; gap: 1em; padding-right: 0; }
     /* pairs stay side by side: swipe for the second one instead of scrolling past both */

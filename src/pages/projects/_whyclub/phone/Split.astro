@@ -1,0 +1,43 @@
+---
+// the loading screen, before and now, in the same picture: the same page loads twice at once and a line decides how much of
+// each you see. drag it anywhere across
+import Cut from '../Cut.astro'; import Wait from '../Wait.astro';
+---
+<div class="split">
+  <div class="wall band"><div class="sheet">
+    <div class="old"><Cut label="The first loading screen" y={98} h={594}><Wait /></Cut></div><div class="new"><Cut label="The loading screen now" y={98} h={594}><Wait /></Cut></div>
+    <i class="line" aria-hidden="true"><b><svg viewBox="0 0 24 24"><path d="M9.500 7 4.500 12l5 5M14.500 7l5 5-5 5" /></svg></b></i>
+  </div></div>
+  <div class="names" aria-hidden="true"><span>Before</span><span>Now</span></div>
+  <input class="sr" type="range" min="0" max="100" value="50" aria-label="How much of the old loading screen you see" />
+</div>
+<style>
+  .split { position: relative; --at: 50%; } .band { display: grid; justify-items: center; padding: 24px 12px; }
+  .sheet { position: relative; width: min(100%, 420px, (100svh - 140px) * 393 / 594); border-radius: 34px; overflow: hidden; overflow: clip; background: #fff; box-shadow: 0 0 0 .5px rgba(20, 20, 24, .08), 0 22px 40px -12px rgba(20, 20, 24, .16); isolation: isolate; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: ew-resize; }
+  .old, .new { pointer-events: none; } .new { position: absolute; inset: 0; clip-path: inset(0 0 0 var(--at)); }
+  .line { position: absolute; top: 0; bottom: 0; left: var(--at); width: 2px; margin-left: -1px; background: var(--ink); box-shadow: 0 0 0 1px rgba(255, 255, 255, .7); } .line b { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 44px; height: 44px; margin: -22px; border-radius: 50%; background: var(--ink); color: #fff; box-shadow: 0 0 0 2px #fff; transition: transform .2s var(--out); } .line svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .hold .line b { transform: scale(1.1); }
+  /* once the page is in, the two halves are the same page: the line would only cut it */
+  .line { transition: background-color .3s ease, box-shadow .3s ease; } .sheet:has(.new :global(.done)):not(:has(.old :global(.run:not(.done)))) .line { background: transparent; box-shadow: none; }
+  .names { display: grid; grid-template-columns: 1fr 1fr; margin-top: 16px; text-align: center; } .names span:first-child { color: var(--soft); }
+  .sr { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; } .split:has(.sr:focus-visible) .line b { outline: 2px solid var(--ink); outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) { .line b { transition: none; } }
+</style>
+<script>
+  document.querySelectorAll<HTMLElement>('.split').forEach((r) => {
+    const sheet = r.querySelector<HTMLElement>('.sheet')!, w = [...r.querySelectorAll<HTMLElement>('.wait')], range = r.querySelector('input')!;
+    w[0].dataset.was = 'outline'; w[1].dataset.was = 'solid';
+    // one clock: the new one keeps time and the old one follows it. two timers drift apart in safari, and then the old one can win
+    w[1].addEventListener('turn', (e) => w[0].dispatchEvent(new CustomEvent('follow', { detail: (e as CustomEvent).detail })));
+    const at = (v: number) => { const x = Math.min(100, Math.max(0, v)); r.style.setProperty('--at', `${x}%`); range.value = String(x); };
+    const from = (e: PointerEvent) => { const b = sheet.getBoundingClientRect(); at(((e.clientX - b.left) / b.width) * 100); };
+    let down: { x: number; y: number } | null = null;
+    // a finger has to mean it: sideways first, or it was the page being scrolled
+    sheet.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; if (e.pointerType === 'mouse') { sheet.setPointerCapture(e.pointerId); r.classList.add('hold'); from(e); } });
+    sheet.addEventListener('pointermove', (e) => { if (!down) return; if (!r.classList.contains('hold')) { if (Math.abs(e.clientX - down.x) < 6) return; r.classList.add('hold'); sheet.setPointerCapture(e.pointerId); } from(e); });
+    const up = () => { down = null; r.classList.remove('hold'); };
+    sheet.addEventListener('pointerup', up); sheet.addEventListener('pointercancel', up);
+    range.addEventListener('input', () => at(+range.value));
+    let on = false;
+    new IntersectionObserver(([e]) => { if (e.isIntersecting === on) return; on = e.isIntersecting; w[1].dispatchEvent(new CustomEvent(on ? 'beat' : 'rest')); if (!on) w[0].dispatchEvent(new CustomEvent('rest')); }, { threshold: .35 }).observe(sheet);
+  });
+</script>

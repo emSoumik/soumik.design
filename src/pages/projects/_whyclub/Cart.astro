@@ -16,12 +16,12 @@ const reels = (s: string) => [...s].map((c) => (/\d/.test(c) ? `<i class="d"><i 
 const num = (key: string, s: string) => `<span class="num" data-n="${key}"><span aria-hidden="true">${reels(s)}</span><span class="sr">${s}</span></span>`;
 ---
 <div class="lay crt" data-lay="cart" data-pay="idle">
-  <img class="wm" src={A + 'wordmark.svg'} alt="WhyClub" />
+  <img loading="lazy" decoding="async" class="wm" src={A + 'wordmark.svg'} alt="WhyClub" />
   <i class="ret" set:html={ico('back')} />
   <p class="title" set:html={`Your cart (${num('count', '1')})`} />
 
   <div class="tile item">
-    <picture><source srcset={A + 'load/tee-star.avif'} type="image/avif" /><img src={A + 'load/tee-star.webp'} width="480" height="600" alt="Black Please, I’m a Star tee." /></picture>
+    <picture><source srcset={A + 'load/tee-star.avif'} type="image/avif" /><img loading="lazy" decoding="async" src={A + 'load/tee-star.webp'} width="480" height="600" alt="Black Please, I’m a Star tee." /></picture>
     <p class="nm">Please, I’m a Star <span>M</span></p>
     <button class="fav" type="button" aria-pressed="false" aria-label="Save to wishlist" set:html={ico('heart')} />
     <p class="pr" set:html={num('line', '₹1,599')} />
@@ -108,7 +108,7 @@ const num = (key: string, s: string) => `<span class="num" data-n="${key}"><span
   .h { font-weight: 700; font-size: 13px; line-height: 18px; letter-spacing: .01em; }
   .row { display: flex; justify-content: space-between; margin-top: 10px !important; font-size: 14px; line-height: 22px; white-space: nowrap; }
   .h + .row { margin-top: 12px !important; }
-  .row s { position: relative; display: inline-block; margin-right: 3px; text-decoration: none; color: #9a9a9a; }
+  .row s { position: relative; display: inline-block; margin-right: 3px; text-decoration: none; color: #767676; }
   .row s::after { content: ''; position: absolute; left: 0; right: 0; top: 11px; height: 1px; background: currentColor; }
   .total { margin-top: 12px !important; padding-top: 12px !important; border-top: 1px solid #ececec; align-items: center; line-height: 28px; color: #111; font-weight: 600; font-size: 16px; }
   .total em { font-weight: 800; font-size: 19px; }
@@ -135,52 +135,54 @@ const num = (key: string, s: string) => `<span class="num" data-n="${key}"><span
   @media (prefers-reduced-motion: reduce) { .crt, .crt :global(*), .crt :global(*::before) { transition: none !important; animation: none !important; } .step button, .add, .pay { scale: 1 !important; transform: none !important; } }
 </style>
 <script>
-  const root = document.querySelector<HTMLElement>('.crt')!, $ = (s: string) => root.querySelector<HTMLElement>(s)!;
-  const less = $('.less'), more = $('.more'), add = $('.add'), fav = $('.fav'), pay = $('.pay'), said = $('.said');
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  let q = 1, touched = false, demoed = false, timers: number[] = [];
-  const later = (ms: number, f: () => void) => timers.push(window.setTimeout(f, ms));
-  const stop = () => { timers.forEach(clearTimeout); timers = []; };
-  const rupees = (n: number) => '₹' + n.toLocaleString('en-IN');
+  document.querySelectorAll<HTMLElement>('.crt').forEach((root) => {
+    const $ = (s: string) => root.querySelector<HTMLElement>(s)!;
+    const less = $('.less'), more = $('.more'), add = $('.add'), fav = $('.fav'), pay = $('.pay'), said = $('.said');
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    let q = 1, touched = false, demoed = false, timers: number[] = [];
+    const later = (ms: number, f: () => void) => timers.push(window.setTimeout(f, ms));
+    const stop = () => { timers.forEach(clearTimeout); timers = []; };
+    const rupees = (n: number) => '₹' + n.toLocaleString('en-IN');
 
-  // every number on the screen comes from q. the slots never change count between 1 and 5
-  const set = (key: string, text: string) => {
-    const el = $(`[data-n="${key}"]`);
-    [...text.replace(/\D/g, '')].forEach((c, i) => { el.querySelectorAll<HTMLElement>('.d > i')[i].style.transform = `translateY(-${+c * 10}%)`; });
-    el.querySelector('.sr')!.textContent = text;
-  };
-  const show = (n: number) => {
-    q = n;
-    ['count', 'qty', 'badge'].forEach((k) => set(k, String(q)));
-    ['line', 'sub', 'total'].forEach((k) => set(k, rupees(1599 * q)));
-    set('was', rupees(1999 * q));
-    less.setAttribute('aria-disabled', String(q === 1)); more.setAttribute('aria-disabled', String(q === 5));
-  };
-  const nudge = (b: HTMLElement) => { if (calm.matches) return; b.classList.add('nudge'); setTimeout(() => b.classList.remove('nudge'), 120); };
-  const step = (d: number, b: HTMLElement) => { const n = q + d; if (n < 1 || n > 5) return nudge(b); show(n); said.textContent = `Quantity ${n}, total ${rupees(1599 * n)}`; };
-  less.addEventListener('click', () => step(-1, less));
-  more.addEventListener('click', () => step(1, more));
-  [add, fav].forEach((b) => b.addEventListener('click', () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); }));
+    // every number on the screen comes from q. the slots never change count between 1 and 5
+    const set = (key: string, text: string) => {
+      const el = $(`[data-n="${key}"]`);
+      [...text.replace(/\D/g, '')].forEach((c, i) => { el.querySelectorAll<HTMLElement>('.d > i')[i].style.transform = `translateY(-${+c * 10}%)`; });
+      el.querySelector('.sr')!.textContent = text;
+    };
+    const show = (n: number) => {
+      q = n;
+      ['count', 'qty', 'badge'].forEach((k) => set(k, String(q)));
+      ['line', 'sub', 'total'].forEach((k) => set(k, rupees(1599 * q)));
+      set('was', rupees(1999 * q));
+      less.setAttribute('aria-disabled', String(q === 1)); more.setAttribute('aria-disabled', String(q === 5));
+    };
+    const nudge = (b: HTMLElement) => { if (calm.matches) return; b.classList.add('nudge'); setTimeout(() => b.classList.remove('nudge'), 120); };
+    const step = (d: number, b: HTMLElement) => { const n = q + d; if (n < 1 || n > 5) return nudge(b); show(n); said.textContent = `Quantity ${n}, total ${rupees(1599 * n)}`; };
+    less.addEventListener('click', () => step(-1, less));
+    more.addEventListener('click', () => step(1, more));
+    [add, fav].forEach((b) => b.addEventListener('click', () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); }));
 
-  // a pretend checkout: spinner, tick, back again. no request of any kind
-  const state = (s: 'idle' | 'busy' | 'paid') => { root.dataset.pay = s; };
-  const paid = () => { state('paid'); said.textContent = 'Paid as guest'; later(2000, () => { state('idle'); said.textContent = ''; }); };
-  pay.addEventListener('click', () => {
-    if (root.dataset.pay !== 'idle') return;
-    if (calm.matches) return paid();
-    state('busy'); later(900, paid);
-  });
+    // a pretend checkout: spinner, tick, back again. no request of any kind
+    const state = (s: 'idle' | 'busy' | 'paid') => { root.dataset.pay = s; };
+    const paid = () => { state('paid'); said.textContent = 'Paid as guest'; root.dispatchEvent(new CustomEvent('paid')); later(2000, () => { state('idle'); said.textContent = ''; }); };
+    pay.addEventListener('click', () => {
+      if (root.dataset.pay !== 'idle') return;
+      if (calm.matches) return paid();
+      state('busy'); later(900, paid);
+    });
 
-  // any press ends the demo for good
-  const touch = () => { if (touched) return; touched = true; if (root.dataset.pay === 'idle') stop(); };
-  root.addEventListener('pointerdown', touch); root.addEventListener('keydown', touch);
-  root.addEventListener('click', touch, true);
-  root.addEventListener('beat', () => {
-    if (touched || demoed || calm.matches) return;
-    later(900, () => { demoed = true; show(2); later(1300, () => show(1)); });
-  });
-  root.addEventListener('rest', () => {
-    stop(); show(1); state('idle'); said.textContent = '';
-    [add, fav].forEach((b) => b.setAttribute('aria-pressed', 'false'));
+    // any press ends the demo for good
+    const touch = () => { if (touched) return; touched = true; if (root.dataset.pay === 'idle') stop(); };
+    root.addEventListener('pointerdown', touch); root.addEventListener('keydown', touch);
+    root.addEventListener('click', touch, true);
+    root.addEventListener('beat', () => {
+      if (touched || demoed || calm.matches) return;
+      later(900, () => { demoed = true; show(2); later(1300, () => show(1)); });
+    });
+    root.addEventListener('rest', () => {
+      stop(); show(1); state('idle'); said.textContent = '';
+      [add, fav].forEach((b) => b.setAttribute('aria-pressed', 'false'));
+    });
   });
 </script>

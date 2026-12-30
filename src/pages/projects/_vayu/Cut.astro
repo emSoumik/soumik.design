@@ -1,0 +1,19 @@
+---
+// what was dropped on the way, as one sentence. press a marked part to hear why
+import { cut } from './copy';
+const TINT = ['#A9E3C6', '#FBE38C', '#FFC89B'];
+---
+<div class="cut" data-cut>
+  <p class="line">{cut.quote.map((q) => typeof q === 'string' ? q : <span class="mark" role="button" tabindex="0" data-mark={q[1]} aria-pressed={String(q[1] === 0)} style={`--t:${TINT[q[1]]}`}>{q[0]}</span>)}</p>
+  <div class="thought" aria-live="polite">{cut.answers.map(([a, b], i) => <p data-answer class:list={{ on: !i }}>{a} <span class="soft">{b}</span></p>)}</div>
+  <p class="hint soft">{cut.hint}</p>
+</div>
+<style>
+  .cut { text-align: center; } .line { font: 500 clamp(25px, 3.05vw, 44px)/1.32 var(--allo); letter-spacing: -.028em; text-wrap: balance; }
+  .mark { cursor: pointer; padding: .05em .16em .09em; margin: 0 -.12em; border-radius: .3em; background: color-mix(in srgb, var(--t) 34%, #fff); -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background-color .25s ease; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  .mark[aria-pressed='true'] { background: var(--t); }
+  @media (hover: hover) and (pointer: fine) { .mark:not([aria-pressed='true']):hover { background: color-mix(in srgb, var(--t) 60%, #fff); } }
+  .thought { max-width: 27em; margin: 44px auto 0; font-size: 24px; line-height: 1.36; letter-spacing: -.016em; } .hint { margin-top: 24px; font-size: 15px; }
+  @media (max-width: 760px) { .line { line-height: 1.42; letter-spacing: -.022em; } .thought { margin-top: 26px; font-size: 19px; } .hint { margin-top: 14px; font-size: 14px; } }
+  @media (prefers-reduced-motion: reduce) { .mark { transition: none; } }
+</style>

@@ -14,20 +14,20 @@ const tees = [
   { n: 'Inner Child', p: '1,699', off: 15, tee: 'load/tee-inner', model: 'store/model-inner', h: 1018, alt: 'white tee' },
   { n: 'Please, I’m a Star', p: '1,599', off: 20, tee: 'load/tee-star', model: 'load/model-star', h: 1029, alt: 'black tee with a rose print' },
   { n: 'Midnight in Mumbai', p: '1,599', off: 20, tee: 'store/tee-midnight', model: 'store/model-midnight', h: 1029, alt: 'black tee with small white type' },
-  { n: 'Cupid’s Last Shot', p: '1,599', off: 20, tee: 'store/tee-cupid', model: 'store/model-cupid', h: 768, alt: 'brown tee with script down the side' },
+  { n: 'Cupid’s Last Shot', p: '1,599', off: 20, tee: 'store/tee-cupid', model: 'store/model-cupid', h: 1033, alt: 'brown tee with script down the side' },
 ];
 // tile corners on the screen: two across, the pitch leaves room for name and price
 const at = (i: number) => ({ x: 16 + (i % 2) * 186, y: 154 + Math.floor(i / 2) * 283 });
 ---
 <div class="lay shp" data-lay="shop">
   <div class="under">
-    <img class="wm" src={A + 'wordmark.svg'} alt="WhyClub" />
+    <img loading="lazy" decoding="async" class="wm" src={A + 'wordmark.svg'} alt="WhyClub" />
     <p class="all">All styles<Fragment set:html={ico('down')} /></p>
     <p class="filter"><Fragment set:html={ico('sliders')} />Filter & sort</p>
     {tees.map((t, i) => (
       <div class="tee" data-i={i} style={`left:${at(i).x}px;top:${at(i).y}px`}>
         <div class="ph">
-          <picture><source srcset={`${A}${t.tee}.avif`} type="image/avif" /><img src={`${A}${t.tee}.webp`} width="480" height="600" alt={`${t.n}, ${t.alt}.`} /></picture>
+          <picture><source srcset={`${A}${t.tee}.avif`} type="image/avif" /><img src={`${A}${t.tee}.webp`} width="480" height="600" alt={`${t.n}, ${t.alt}.`} loading="lazy" /></picture>
           <span class="chip">Sale</span>
           <button class="fav" type="button" aria-pressed="false" aria-label={`Save ${t.n} to wishlist`} set:html={ico('heart')} />
           <button class="add" type="button" aria-label={`Quick add ${t.n}`} aria-haspopup="dialog" set:html={ico('plus')} />
@@ -48,7 +48,7 @@ const at = (i: number) => ({ x: 16 + (i % 2) * 186, y: 154 + Math.floor(i / 2) *
       {tees.map((t, i) => (
         <div class="one" data-i={i}>
           <picture><source srcset={`${A}${t.model}.avif`} type="image/avif" /><img class="model" src={`${A}${t.model}.webp`} width="768" height={t.h} alt={`A model in the ${t.n} tee.`} loading="lazy" /></picture>
-          <picture><source srcset={`${A}${t.tee}.avif`} type="image/avif" /><img class="pack" src={`${A}${t.tee}.webp`} width="480" height="600" alt="" /></picture>
+          <picture><source srcset={`${A}${t.tee}.avif`} type="image/avif" /><img class="pack" src={`${A}${t.tee}.webp`} width="480" height="600" alt="" loading="lazy" /></picture>
         </div>
       ))}
     </div>
@@ -68,7 +68,7 @@ const at = (i: number) => ({ x: 16 + (i % 2) * 186, y: 154 + Math.floor(i / 2) *
     <button class="x" type="button" aria-label="Close" set:html={ico('close')} />
   </div>
 </div>
-<script is:inline type="application/json" id="shop-tees" set:html={JSON.stringify(tees.map((t, i) => ({ n: t.n, p: t.p, off: t.off, ...at(i) })))} />
+<script is:inline type="application/json" class="data" set:html={JSON.stringify(tees.map((t, i) => ({ n: t.n, p: t.p, off: t.off, ...at(i) })))} />
 <style>
   .shp :global(svg) { width: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .shp p { margin: 0; white-space: nowrap; }
@@ -96,7 +96,7 @@ const at = (i: number) => ({ x: 16 + (i % 2) * 186, y: 154 + Math.floor(i / 2) *
   .fav[aria-pressed='true'] :global(svg), .fav.liked :global(svg) { fill: #111; }
   .nm { margin-top: 10px !important; padding-left: 2px; font-weight: 500; font-size: 14.500px; line-height: 20px; }
   .pr, .price { font-weight: 700; } .pr { padding-left: 2px; font-size: 13.500px; line-height: 20px; margin-top: 2px !important; }
-  .shp s { margin-left: 3px; font-weight: 400; color: #8a8a8a; } .shp em { margin-left: 4px; font-style: normal; color: #d60000; } .pr em { font-size: 12.500px; }
+  .shp s { margin-left: 3px; font-weight: 400; color: #767676; } .shp em { margin-left: 4px; font-style: normal; color: #d60000; } .pr em { font-size: 12.500px; }
 
   .dock { left: 32px; width: 329px; top: 735px; height: 64px; border-radius: 32px; padding: 3px; display: grid; grid-template-columns: repeat(5, 1fr); background: rgba(236, 236, 239, .8); -webkit-backdrop-filter: blur(16px) saturate(1.6); backdrop-filter: blur(16px) saturate(1.6); box-shadow: 0 0 0 1px rgba(0, 0, 0, .05), 0 10px 24px -14px rgba(0, 0, 0, .35); }
   .dock span { display: grid; justify-items: center; align-content: center; gap: 3px; border-radius: 29px; font-weight: 600; font-size: 10.500px; line-height: 1; } .dock .now { background: rgba(0, 0, 0, .08); }
@@ -158,82 +158,84 @@ const at = (i: number) => ({ x: 16 + (i % 2) * 186, y: 154 + Math.floor(i / 2) *
   .tee .add { transition: opacity .2s ease; } [data-was='hover'] .tee .add { opacity: 0; pointer-events: none; visibility: hidden; }
 </style>
 <script>
-  const root = document.querySelector<HTMLElement>('.shp')!, $ = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
-  const tees: { n: string; p: string; off: number; x: number; y: number }[] = JSON.parse(document.getElementById('shop-tees')!.textContent!);
-  const under = $('.under'), sheet = $('.qs'), badge = $('.cnt'), bag = $<HTMLButtonElement>('.bag'), face = $('.face .fav');
-  const tiles = [...root.querySelectorAll<HTMLElement>('.tee')], ones = [...root.querySelectorAll<HTMLElement>('.one')], sizes = [...root.querySelectorAll<HTMLButtonElement>('.sizes button')];
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
-  let open = false, mine = false, cur = -1, count = 0, touched = false, land = 0, added = 0, pop = 0, demo: number[] = [];
+  document.querySelectorAll<HTMLElement>('.shp').forEach((root) => {
+    const $ = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const tees: { n: string; p: string; off: number; x: number; y: number }[] = JSON.parse(root.nextElementSibling!.textContent!);
+    const under = $('.under'), sheet = $('.qs'), badge = $('.cnt'), bag = $<HTMLButtonElement>('.bag'), face = $('.face .fav');
+    const tiles = [...root.querySelectorAll<HTMLElement>('.tee')], ones = [...root.querySelectorAll<HTMLElement>('.one')], sizes = [...root.querySelectorAll<HTMLButtonElement>('.sizes button')];
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    let open = false, mine = false, cur = -1, count = 0, touched = false, land = 0, added = 0, pop = 0, demo: number[] = [];
 
-  const size = (i: number) => { sizes.forEach((x, j) => { x.setAttribute('aria-checked', String(i === j)); x.tabIndex = i === j ? 0 : -1; }); $('.size b').textContent = sizes[i].textContent; };
-  const unbag = () => { clearTimeout(added); added = 0; bag.textContent = 'Add to bag'; };
-  const count_ = (n: number) => { count = n; if (n) badge.textContent = String(n); badge.classList.toggle('has', n > 0); };
-  const landed = () => { clearTimeout(land); sheet.classList.remove('live'); tiles.forEach((c) => c.classList.remove('gone')); };
+    const size = (i: number) => { sizes.forEach((x, j) => { x.setAttribute('aria-checked', String(i === j)); x.tabIndex = i === j ? 0 : -1; }); $('.size b').textContent = sizes[i].textContent; };
+    const unbag = () => { clearTimeout(added); added = 0; bag.textContent = 'Add to bag'; };
+    const count_ = (n: number) => { count = n; if (n) badge.textContent = String(n); badge.classList.toggle('has', n > 0); };
+    const landed = () => { clearTimeout(land); sheet.classList.remove('live'); tiles.forEach((c) => c.classList.remove('gone')); };
 
-  const show = (i: number, focus: boolean) => {
-    clearTimeout(land); unbag(); size(1);
-    if (i !== cur) {
-      // jump to the new card before growing, or it would fly over from the last one
-      landed(); cur = i;
-      const t = tees[i], moving = [...sheet.querySelectorAll<HTMLElement>('.big, .info, .pack, .model, .face'), sheet];
-      moving.forEach((e) => { e.style.transition = 'none'; });
-      sheet.style.setProperty('--x', `${t.x}px`); sheet.style.setProperty('--y', `${t.y}px`);
-      ones.forEach((o, j) => o.classList.toggle('cur', i === j));
-      $('.name').textContent = t.n; $('.price span').textContent = t.p; $('.price em').textContent = `${t.off}% off`;
-      sheet.setAttribute('aria-label', `Quick add ${t.n}`);
-      sheet.classList.add('live'); void sheet.offsetWidth;
-      moving.forEach((e) => { e.style.transition = ''; });
-    }
-    face.classList.toggle('liked', tiles[i].querySelector('.fav')!.getAttribute('aria-pressed') === 'true');
-    open = true; sheet.classList.add('live'); if (!still.matches) tiles[i].classList.add('gone');
-    mine = focus; sheet.inert = false; if (focus) sheet.focus({ preventScroll: true }); under.inert = true;
-    root.classList.add('open');
-  };
-  const hide = () => {
-    if (!open) return; open = false;
-    // closing early still counts what was added. the sheet covers the dock, so the badge pops as it gets out of the way
-    if (added) pop = window.setTimeout(() => count_(count + 1), still.matches ? 0 : 320);
-    unbag();
-    // a tap on the dim drops focus on the body first; the reader still gets their + back
-    const had = sheet.contains(document.activeElement) || (mine && document.activeElement === document.body);
-    under.inert = false; if (had) tiles[cur].querySelector<HTMLElement>('.add')!.focus({ preventScroll: true }); sheet.inert = true;
-    root.classList.remove('open');
-    land = window.setTimeout(landed, still.matches ? 220 : 500);
-  };
+    const show = (i: number, focus: boolean) => {
+      clearTimeout(land); unbag(); size(1);
+      if (i !== cur) {
+        // jump to the new card before growing, or it would fly over from the last one
+        landed(); cur = i;
+        const t = tees[i], moving = [...sheet.querySelectorAll<HTMLElement>('.big, .info, .pack, .model, .face'), sheet];
+        moving.forEach((e) => { e.style.transition = 'none'; });
+        sheet.style.setProperty('--x', `${t.x}px`); sheet.style.setProperty('--y', `${t.y}px`);
+        ones.forEach((o, j) => o.classList.toggle('cur', i === j));
+        $('.name').textContent = t.n; $('.price span').textContent = t.p; $('.price em').textContent = `${t.off}% off`;
+        sheet.setAttribute('aria-label', `Quick add ${t.n}`);
+        sheet.classList.add('live'); void sheet.offsetWidth;
+        moving.forEach((e) => { e.style.transition = ''; });
+      }
+      face.classList.toggle('liked', tiles[i].querySelector('.fav')!.getAttribute('aria-pressed') === 'true');
+      open = true; sheet.classList.add('live'); if (!still.matches) tiles[i].classList.add('gone');
+      mine = focus; sheet.inert = false; if (focus) sheet.focus({ preventScroll: true }); under.inert = true;
+      root.classList.add('open');
+    };
+    const hide = () => {
+      if (!open) return; open = false;
+      // closing early still counts what was added. the sheet covers the dock, so the badge pops as it gets out of the way
+      if (added) pop = window.setTimeout(() => count_(count + 1), still.matches ? 0 : 320);
+      unbag();
+      // a tap on the dim drops focus on the body first; the reader still gets their + back
+      const had = sheet.contains(document.activeElement) || (mine && document.activeElement === document.body);
+      under.inert = false; if (had) tiles[cur].querySelector<HTMLElement>('.add')!.focus({ preventScroll: true }); sheet.inert = true;
+      root.classList.remove('open');
+      land = window.setTimeout(landed, still.matches ? 220 : 500);
+    };
 
-  const stop = () => { demo.forEach(clearTimeout); demo = []; };
-  const touch = () => { touched = true; stop(); };
-  ['pointerdown', 'keydown', 'focusin'].forEach((e) => root.addEventListener(e, touch));
+    const stop = () => { demo.forEach(clearTimeout); demo = []; };
+    const touch = () => { touched = true; stop(); };
+    ['pointerdown', 'keydown', 'focusin'].forEach((e) => root.addEventListener(e, touch));
 
-  tiles.forEach((c, i) => {
-    c.querySelector('.add')!.addEventListener('click', () => show(i, true));
-    const fav = c.querySelector('.fav')!;
-    fav.addEventListener('click', () => fav.setAttribute('aria-pressed', String(fav.getAttribute('aria-pressed') !== 'true')));
+    tiles.forEach((c, i) => {
+      c.querySelector('.add')!.addEventListener('click', () => show(i, true));
+      const fav = c.querySelector('.fav')!;
+      fav.addEventListener('click', () => fav.setAttribute('aria-pressed', String(fav.getAttribute('aria-pressed') !== 'true')));
+    });
+    $('.x').addEventListener('click', hide); $('.dim').addEventListener('click', hide);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && open && root.classList.contains('on')) { touch(); hide(); } });
+    sizes.forEach((x, i) => {
+      x.addEventListener('click', () => size(i));
+      x.addEventListener('keydown', (e) => { const d = { ArrowLeft: 3, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); const n = (i + d) % 4; size(n); sizes[n].focus({ preventScroll: true }); } });
+    });
+    bag.addEventListener('click', () => {
+      if (added) return;
+      bag.textContent = 'Added';
+      added = window.setTimeout(hide, 700);
+    });
+
+    // shows itself once, on inner child, unless the reader got there first. never moves focus
+    const beat = () => {
+      ones.forEach((o) => o.querySelectorAll('img').forEach((m) => { m.loading = 'eager'; m.decode().catch(() => {}); }));
+      stop(); if (touched || still.matches || root.dataset.was === 'hover') return;
+      demo = [window.setTimeout(() => show(0, false), 1200), window.setTimeout(hide, 1200 + 480 + 2200)];
+    };
+    // before: the first version, with its way in only on hover, so on a phone there's no way in
+    root.addEventListener('set', () => { stop(); hide(); });
+    root.addEventListener('beat', beat);
+    root.addEventListener('rest', () => {
+      stop(); hide(); clearTimeout(pop); unbag(); size(1); count_(0);
+      tiles.forEach((c) => c.querySelector('.fav')!.setAttribute('aria-pressed', 'false'));
+    });
+    if (root.classList.contains('on')) beat();
   });
-  $('.x').addEventListener('click', hide); $('.dim').addEventListener('click', hide);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && open && root.classList.contains('on')) { touch(); hide(); } });
-  sizes.forEach((x, i) => {
-    x.addEventListener('click', () => size(i));
-    x.addEventListener('keydown', (e) => { const d = { ArrowLeft: 3, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); const n = (i + d) % 4; size(n); sizes[n].focus({ preventScroll: true }); } });
-  });
-  bag.addEventListener('click', () => {
-    if (added) return;
-    bag.textContent = 'Added';
-    added = window.setTimeout(hide, 700);
-  });
-
-  // shows itself once, on inner child, unless the reader got there first. never moves focus
-  const beat = () => {
-    ones.forEach((o) => o.querySelectorAll('img').forEach((m) => { m.loading = 'eager'; m.decode().catch(() => {}); }));
-    stop(); if (touched || still.matches || root.dataset.was === 'hover') return;
-    demo = [window.setTimeout(() => show(0, false), 1200), window.setTimeout(hide, 1200 + 480 + 2200)];
-  };
-  // before: the first version, with its way in only on hover, so on a phone there's no way in
-  root.addEventListener('set', () => { stop(); hide(); });
-  root.addEventListener('beat', beat);
-  root.addEventListener('rest', () => {
-    stop(); hide(); clearTimeout(pop); unbag(); size(1); count_(0);
-    tiles.forEach((c) => c.querySelector('.fav')!.setAttribute('aria-pressed', 'false'));
-  });
-  if (root.classList.contains('on')) beat();
 </script>

@@ -4,8 +4,8 @@
 const A = '/assets/work/whyclub/';
 const drops = [
   { id: 'star', name: 'Please, I’m a Star', pos: '47%', alt: 'A model from behind in the Please, I’m a Star tee, facing a weathered wall.' },
-  { id: 'cupid', name: 'Cupid’s Last Shot', pos: '48%', alt: 'A model in sunglasses wearing the brown Cupid’s Last Shot tee.' },
-  { id: 'inner', name: 'Inner Child', pos: '50%', alt: 'A model in a cap wearing the white Inner Child tee on orange.' },
+  { id: 'cupid', name: 'Cupid’s Last Shot', pos: '50%', alt: 'A model in a red hat wearing the brown Cupid’s Last Shot tee on a lawn.' },
+  { id: 'inner', name: 'Inner Child', pos: '50%', alt: 'A model from behind in the white Inner Child tee, at a flower shop.' },
 ];
 const P = {
   home: '<path d="M4 11l8-7 8 7v8.500a.5.5 0 0 1-.5.5H15v-6H9v6H4.500a.5.5 0 0 1-.5-.5z" fill="currentColor"/>', shop: '<path d="M6 8h12l1 12H5zM9 8V6.500a3 3 0 0 1 6 0V8"/>',
@@ -21,7 +21,7 @@ const ico = (k: keyof typeof P) => `<svg viewBox="0 0 24 24" aria-hidden="true">
     ))}
   </div>
   <div class="shade"></div>
-  <img class="wm" src={A + 'wordmark.svg'} alt="WhyClub" />
+  <img loading="lazy" decoding="async" class="wm" src={A + 'wordmark.svg'} alt="WhyClub" />
   <div class="words">
     <div class="names">{drops.map((d, i) => <p class:list={['nm', { on: !i }]} aria-hidden={i ? 'true' : 'false'}>{d.name}</p>)}</div>
     <p class="line">Bold graphics. Oversized fit.</p>
@@ -67,87 +67,89 @@ const ico = (k: keyof typeof P) => `<svg viewBox="0 0 24 24" aria-hidden="true">
   @media (prefers-reduced-motion: reduce) { .nm, .nm.on, .dots i { transition: none; } }
 </style>
 <script>
-  const h = document.querySelector<HTMLElement>('.lay.hm')!, roll = h.querySelector<HTMLElement>('.roll')!;
-  const names = [...h.querySelectorAll('.nm')], dots = [...h.querySelectorAll<HTMLButtonElement>('.dots button')], imgs = [...roll.querySelectorAll('img')];
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const at = () => Math.round(roll.scrollLeft / (roll.clientWidth || 1));
-  let shown = 0, beat = h.classList.contains('on'), seen = false, touched = false, back = false, timer = 0;
-  // set while our own scroll is running, so it isn't taken for the reader's
-  let mine = false, settle = 0;
+  document.querySelectorAll<HTMLElement>('.lay.hm').forEach((h) => {
+    const roll = h.querySelector<HTMLElement>('.roll')!;
+    const names = [...h.querySelectorAll('.nm')], dots = [...h.querySelectorAll<HTMLButtonElement>('.dots button')], imgs = [...roll.querySelectorAll('img')];
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    const at = () => Math.round(roll.scrollLeft / (roll.clientWidth || 1));
+    let shown = 0, beat = h.classList.contains('on'), seen = false, touched = false, back = false, timer = 0;
+    // set while our own scroll is running, so it isn't taken for the reader's
+    let mine = false, settle = 0;
 
-  const show = (i: number) => {
-    if (i === shown || !names[i]) return; shown = i;
-    names.forEach((n, j) => { n.classList.toggle('on', i === j); n.setAttribute('aria-hidden', String(i !== j)); });
-    dots.forEach((d, j) => d.setAttribute('aria-current', String(i === j)));
-  };
-  const rested = () => { clearTimeout(settle); mine = false; if (!from) roll.classList.remove('drag'); };
-  const go = (i: number) => {
-    const n = Math.max(0, Math.min(imgs.length - 1, i));
-    mine = true; clearTimeout(settle); settle = window.setTimeout(rested, 800);
-    roll.scrollTo({ left: n * roll.clientWidth, behavior: calm.matches ? 'auto' : 'smooth' });
-  };
+    const show = (i: number) => {
+      if (i === shown || !names[i]) return; shown = i;
+      names.forEach((n, j) => { n.classList.toggle('on', i === j); n.setAttribute('aria-hidden', String(i !== j)); });
+      dots.forEach((d, j) => d.setAttribute('aria-current', String(i === j)));
+    };
+    const rested = () => { clearTimeout(settle); mine = false; if (!from) roll.classList.remove('drag'); };
+    const go = (i: number) => {
+      const n = Math.max(0, Math.min(imgs.length - 1, i));
+      mine = true; clearTimeout(settle); settle = window.setTimeout(rested, 800);
+      roll.scrollTo({ left: n * roll.clientWidth, behavior: calm.matches ? 'auto' : 'smooth' });
+    };
 
-  // it walks on by itself only while it's the screen's turn and in view: to the last drop, then back a step at a time
-  const run = () => {
-    clearInterval(timer);
-    if (!beat || !seen) return;
-    imgs.forEach((x) => { x.loading = 'eager'; });
-    if (touched || calm.matches) return;
-    timer = window.setInterval(() => {
-      if (document.hidden) return;
-      const i = at(); back = i >= imgs.length - 1 || (back && i > 0);
-      go(i + (back ? -1 : 1));
-    }, 3200);
-  };
-  const stop = () => { touched = true; clearInterval(timer); };
-  h.addEventListener('beat', () => { beat = true; run(); });
-  h.addEventListener('rest', () => { beat = false; run(); });
-  new IntersectionObserver(([e]) => { seen = e.intersectionRatio >= .4; run(); }, { threshold: .4 }).observe(h);
-  calm.addEventListener('change', run);
+    // it walks on by itself only while it's the screen's turn and in view: to the last drop, then back a step at a time
+    const run = () => {
+      clearInterval(timer);
+      if (!beat || !seen) return;
+      imgs.forEach((x) => { x.loading = 'eager'; });
+      if (touched || calm.matches) return;
+      timer = window.setInterval(() => {
+        if (document.hidden) return;
+        const i = at(); back = i >= imgs.length - 1 || (back && i > 0);
+        go(i + (back ? -1 : 1));
+      }, 3200);
+    };
+    const stop = () => { touched = true; clearInterval(timer); };
+    h.addEventListener('beat', () => { beat = true; run(); });
+    h.addEventListener('rest', () => { beat = false; run(); });
+    new IntersectionObserver(([e]) => { seen = e.intersectionRatio >= .4; run(); }, { threshold: .4 }).observe(h);
+    calm.addEventListener('change', run);
 
-  roll.addEventListener('scroll', () => {
-    const i = at(); show(i);
-    // a scroll we didn't start is a swipe. a few stray pixels from a vertical one don't count
-    if (!mine && Math.abs(roll.scrollLeft - i * roll.clientWidth) > 8) stop();
-  }, { passive: true });
-  roll.addEventListener('scrollend', rested);
-  // a finger or a trackpad taking over mid-glide counts too
-  let finger = { x: 0, y: 0 };
-  roll.addEventListener('touchstart', (e) => { finger = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }, { passive: true });
-  roll.addEventListener('touchmove', (e) => { const dx = Math.abs(e.touches[0].clientX - finger.x); if (dx > 8 && dx > Math.abs(e.touches[0].clientY - finger.y)) { mine = false; stop(); } }, { passive: true });
-  roll.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { mine = false; stop(); } }, { passive: true });
+    roll.addEventListener('scroll', () => {
+      const i = at(); show(i);
+      // a scroll we didn't start is a swipe. a few stray pixels from a vertical one don't count
+      if (!mine && Math.abs(roll.scrollLeft - i * roll.clientWidth) > 8) stop();
+    }, { passive: true });
+    roll.addEventListener('scrollend', rested);
+    // a finger or a trackpad taking over mid-glide counts too
+    let finger = { x: 0, y: 0 };
+    roll.addEventListener('touchstart', (e) => { finger = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }, { passive: true });
+    roll.addEventListener('touchmove', (e) => { const dx = Math.abs(e.touches[0].clientX - finger.x); if (dx > 8 && dx > Math.abs(e.touches[0].clientY - finger.y)) { mine = false; stop(); } }, { passive: true });
+    roll.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { mine = false; stop(); } }, { passive: true });
 
-  // mouse drag. the phone is scaled, so pointer pixels are turned back into screen pixels
-  let from: { x: number; left: number; i: number; k: number } | null = null;
-  roll.addEventListener('pointerdown', (e) => {
-    if (e.pointerType !== 'mouse' || e.button) return;
-    e.preventDefault(); roll.setPointerCapture(e.pointerId); clearTimeout(settle); mine = true;
-    from = { x: e.clientX, left: roll.scrollLeft, i: at(), k: roll.offsetWidth / (roll.getBoundingClientRect().width || 1) };
-    roll.classList.add('drag'); roll.scrollLeft = from.left;
-  });
-  roll.addEventListener('pointermove', (e) => {
-    if (!from) return;
-    const dx = e.clientX - from.x;
-    if (Math.abs(dx) > 4) stop();
-    roll.scrollLeft = from.left - dx * from.k;
-  });
-  const drop = (e: PointerEvent) => {
-    if (!from) return;
-    const dx = e.clientX - from.x, { i } = from; from = null;
-    // released where it already belongs: nothing will scroll, so snap comes straight back
-    const n = Math.abs(dx) > 40 ? i - Math.sign(dx) : i, to = Math.max(0, Math.min(imgs.length - 1, n)) * roll.clientWidth;
-    if (Math.abs(roll.scrollLeft - to) < 1) rested(); else go(n);
-  };
-  roll.addEventListener('pointerup', drop);
-  roll.addEventListener('pointercancel', drop);
+    // mouse drag. the phone is scaled, so pointer pixels are turned back into screen pixels
+    let from: { x: number; left: number; i: number; k: number } | null = null;
+    roll.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' || e.button) return;
+      e.preventDefault(); roll.setPointerCapture(e.pointerId); clearTimeout(settle); mine = true;
+      from = { x: e.clientX, left: roll.scrollLeft, i: at(), k: roll.offsetWidth / (roll.getBoundingClientRect().width || 1) };
+      roll.classList.add('drag'); roll.scrollLeft = from.left;
+    });
+    roll.addEventListener('pointermove', (e) => {
+      if (!from) return;
+      const dx = e.clientX - from.x;
+      if (Math.abs(dx) > 4) stop();
+      roll.scrollLeft = from.left - dx * from.k;
+    });
+    const drop = (e: PointerEvent) => {
+      if (!from) return;
+      const dx = e.clientX - from.x, { i } = from; from = null;
+      // released where it already belongs: nothing will scroll, so snap comes straight back
+      const n = Math.abs(dx) > 40 ? i - Math.sign(dx) : i, to = Math.max(0, Math.min(imgs.length - 1, n)) * roll.clientWidth;
+      if (Math.abs(roll.scrollLeft - to) < 1) rested(); else go(n);
+    };
+    roll.addEventListener('pointerup', drop);
+    roll.addEventListener('pointercancel', drop);
 
-  dots.forEach((d, i) => d.addEventListener('click', () => { stop(); go(i); }));
-  h.addEventListener('keydown', (e) => {
-    const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
-    if (!d) return;
-    e.preventDefault(); stop();
-    const n = Math.max(0, Math.min(dots.length - 1, shown + d));
-    go(n);
-    if (dots.includes(document.activeElement as HTMLButtonElement)) dots[n].focus({ preventScroll: true });
+    dots.forEach((d, i) => d.addEventListener('click', () => { stop(); go(i); }));
+    h.addEventListener('keydown', (e) => {
+      const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      if (!d) return;
+      e.preventDefault(); stop();
+      const n = Math.max(0, Math.min(dots.length - 1, shown + d));
+      go(n);
+      if (dots.includes(document.activeElement as HTMLButtonElement)) dots[n].focus({ preventScroll: true });
+    });
   });
 </script>
