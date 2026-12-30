@@ -82,7 +82,7 @@ const MORE_CSS = `
 `;
 const CHEVRON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 
-export function mountDays(el, d, { reduced = false, more = null } = {}) {
+function mountDays(el, d, { reduced = false, more = null } = {}) {
   useCss('vc-css-2', CSS);
   if (more) useCss('vc-css-2-more', MORE_CSS);
   const vStr = fmt(d.views);

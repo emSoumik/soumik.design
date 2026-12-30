@@ -115,7 +115,6 @@ export function onTheme(fn) {
   mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   return () => mo.disconnect();
 }
-export const isDark = () => document.documentElement.dataset.theme === 'dark';
 export function fitCanvas(cv, w, h) {
   const dpr = Math.min(2, devicePixelRatio || 1), g = cv.getContext('2d');
   cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
@@ -135,7 +134,6 @@ export function land() {
   }
   return cells;
 }
-export function nightOf(cell, s) { return dark(cell.sl * Math.sin(s.dec) + cell.cl * Math.cos(s.dec) * Math.cos(cell.lo - s.lon * R)); }
 
 export const people = (n) => `${fmt(n)} ${plural(n, 'person', 'people')}`;
 export const note = (v, x) => document.dispatchEvent(new CustomEvent('foot:scrub', { detail: { v, x: x / innerWidth } }));

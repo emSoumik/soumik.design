@@ -5,10 +5,10 @@
 // the map is flat, so the ground is too: a plate laid along one long low arc. `put` and `back` are the only projection, for
 // dots, labels and taps alike
 import { useCss } from '../counter/shared.js';
-import { W, ROWS, HOME, DOTS, sun, height, land, time, lonOf, people, spring, loop, fitCanvas, note } from './world.js';
+import { HOME, DOTS, sun, height, land, time, lonOf, people, spring, loop, fitCanvas, note } from './world.js';
 import { FW, FH, fine } from './land-fine.js';
 import { NW, NH, CODES, nearLand } from './land-near.js';
-import { panel, lim, ease, mix, LEVELS, levelOf, ramp, SIZE } from './panel.js';
+import { panel, lim, ease, mix, LEVELS, levelOf, ramp } from './panel.js';
 import { makeSky } from './sky.js';
 import { makeDots } from './dots.js';
 

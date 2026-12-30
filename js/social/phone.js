@@ -1,13 +1,11 @@
-// what the phone's card (self.js) stands on: opening and closing,
-// a spring that can change its stiffness mid-flight, copying and the email address.
+// what the finder stands on: opening and closing, a spring that can change its stiffness mid-flight, the copy button and
+// the email address
 import { phone } from './kit.js';
 import { EMAIL } from '../content.js';
 
 export { EMAIL };
-export const ss = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-export const lerp = (a, b, t) => a + (b - a) * t;
 export const mail = `mailto:${EMAIL}`;
+export const now = () => new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' }).format(new Date()).toLowerCase().replace(/\s/g, ' ');
 
 // springs as [stiffness, damping]: arrivals overshoot a touch, departures never do
 export const IN = [224, 25], OUT = [385, 39];
@@ -36,6 +34,21 @@ export async function copyText(text) {
   document.body.append(t); t.select();
   let ok = false; try { ok = document.execCommand('copy'); } catch {}
   t.remove(); return ok;
+}
+
+// a button that says so once the address is on the clipboard. said: an aria-live node for screen readers
+export function bindCopy(btn, ctx, { label, said }) {
+  let t = 0;
+  btn.addEventListener('click', async (e) => {
+    e.preventDefault(); e.stopPropagation();
+    const ok = await copyText(EMAIL);
+    if (ok) ctx.feel.sparkle?.(e.clientX ? e.clientX / innerWidth : .5);
+    btn.classList.toggle('done', ok);
+    label?.(ok);
+    if (said) said.textContent = ok ? 'Email address copied' : `Copy failed. The address is ${EMAIL}`;
+    clearTimeout(t); t = setTimeout(() => { btn.classList.remove('done'); label?.(null); if (said) said.textContent = ''; }, 1900);
+  });
+  return () => clearTimeout(t);
 }
 
 // open and close for a full-screen layer. show(pillRect) and hide(instant, after) belong to the take; after() puts the layer away
@@ -100,6 +113,9 @@ export const SHARED = `
 .ph button { font: inherit; color: inherit; }
 .ph :is(a, button):focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
 .ph-scrim { position: absolute; inset: 0; background: rgba(31,29,27,.2); opacity: 0; touch-action: none; }
+.ph .cp { display: grid; place-items: center; }
+.ph .cp svg { display: none; grid-area: 1 / 1; width: 19px; height: 19px; }
+@media (max-width: 360px) { .ph .cp { min-width: 44px !important; width: 44px; padding: 0 !important; } .ph .cp span { display: none; } .ph .cp .c-copy { display: block; } .ph .cp.done .c-copy { display: none; } .ph .cp.done .c-done { display: block; } }
 .ph-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 :root[data-theme="dark"] .ph { color: #f6efd2; --dim: rgba(246,239,210,.64); --hair: rgba(246,239,210,.13); --card: #121317; --ink: #f6efd2; --ink-on: #14130f; --press: rgba(246,239,210,.08); }
 :root[data-theme="dark"] .ph-scrim { background: rgba(0,0,0,.62); }

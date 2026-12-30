@@ -2,9 +2,9 @@
 // projects section comes in. h ships (css scroll-driven animations on the page's own scroll, no hold, desktop and phone
 // tuned apart); d (rise: the
 // hero's lines give way to the headline on the same rows) and e (card: the seam unpicks and a title card stands on the
-// clean page) stay to compare. all three build on kit.js: a poster of the opener's own label and headline, set big,
+// clean page) stay to compare. h builds on native.js, d and e on kit.js (gsap): a poster of the opener's own label and headline, set big,
 // carried to the real ones and handed off to them at 0px.
-// production plays PICK; dev: ?tide=d|e|h. a take is lazy (its own chunk, with gsap), mounted on idle or as you head down.
+// production plays PICK; dev: ?tide=d|e|h. a take is lazy (its own chunk), mounted on idle or as you head down.
 //
 // the contract, for every take (js/tide/<k>.js):
 //   export default function mount(ctx) -> { destroy(), to()? } (may be async). to(): the take's own way down to the
@@ -20,7 +20,7 @@
 //     (scrub) or rAF.
 //   - optional: dispatch 'tide:rest' on work before measuring, then 'tide:landed' / 'tide:ship' / 'tide:left' as the
 //     poster hands the heading over, crosses the scroll trigger, and takes it back (js/work/ship.js).
-export const PICK = 'h';
+const PICK = 'h';
 
 export const TAKES = {
   h: ['page', () => import('./h.js')],
@@ -29,10 +29,6 @@ export const TAKES = {
     e: ['card', () => import('./e.js')],
   } : {}),
 };
-// the other session's sheet (js/sheet.js, mountSheet), when it's there; a glob so a missing file doesn't break the build
-const SHEET = import.meta.glob('../sheet.js');
-if (SHEET['../sheet.js']) TAKES.g = ['sheet', () => SHEET['../sheet.js']().then(m => ({ default: ctx => m.mountSheet({ work: ctx.work, hero: ctx.hero, reduced: ctx.reduced }) }))];
-
 const CSS = `
 :root.tide-own .wk-armed [data-wk-r],
 :root.tide-open .wk-armed .wk-open [data-wk-r] { opacity: 1; transform: none; transition: none; }

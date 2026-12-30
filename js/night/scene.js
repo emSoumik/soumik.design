@@ -8,7 +8,7 @@
 //               the left flank; the type turns cream as it goes (2.7 s)
 //   2.7 – 4.6   an afterglow, then blue hour to night: the windows light, the stars come out, the moon rises on the
 //               right and settles (2.9 – 4.9). the camera stays put
-//   after 4.6   the first flowers of light grow in the meadow (flowers.js); s rests at NIGHT (5.1)
+//   after 4.6   the first flowers of light grow in the meadow (blooms.js); s rests at NIGHT (5.1)
 //   after       the night garden: the grass sways and parts round the pointer, taps grow more light, and the glass
 //               guests arrive as it fills (insects.js). the night's own clock X.t (ms) runs on
 //
@@ -19,12 +19,11 @@
 // carries the night on from there; back from the night it's plain day again.
 // Layers: the world on one WebGL canvas behind the hero, and the light on another screened over it (light.js). They
 // ride the page: the night scrolls with the hero and pauses while it's scrolled away.
-import { clamp, lerp, EASE, reduced, note } from './core.js';
+import { clamp, lerp, reduced, note } from './core.js';
 import { createLight } from './light.js';
 import { createWorld } from './world.js';
 import { createFireflies } from './fireflies.js';
 import { createBlooms } from './blooms.js';
-import { OPT } from './options.js';
 import { createFar } from './far.js';
 import { curve } from './world-art.js';
 import { TAKE, DRIFT as EVE0 } from './takes.js';
@@ -105,22 +104,6 @@ const CSS = `
 :root.nt-on .hero .hint { opacity: 0 !important; visibility: hidden; pointer-events: none; transition: opacity .26s ease, visibility 0s .26s !important; }
 `;
 
-// dev: load legacy flowers.js dynamically only when OPT.flowers === 'light' (tree-shaken in prod)
-function eitherGarden(X) {
-  const cells = createBlooms(X);
-  let light = null, loading = null;
-  const pick = () => {
-    if (OPT.flowers === 'light') {
-      if (!light && !loading) {
-        loading = import('./flowers.js').then(m => { light = m.createFlowers(X); });
-      }
-      if (light) return light;
-    }
-    return cells;
-  };
-  return new Proxy({}, { get: (_, k) => pick()[k], has: (_, k) => k in cells });
-}
-
 // the guests (and their wings) come only once the night is here, so their code follows it in. until it lands there are
 // none; a night already running takes them up as they arrive
 function laterInsects(X) {
@@ -172,7 +155,7 @@ export function createScene(N, cfg = {}) {
     free(x, y, pad = 8) { return !X.avoid(pad).some(([a, b, c, d]) => x >= a && x <= c && y >= b && y <= d); },
     dirty: true,
   };
-  const world = createWorld(N, X), flies = createFireflies(N, X), flowers = import.meta.env.DEV ? eitherGarden(X) : createBlooms(X), insects = laterInsects(X), far = createFar(X);
+  const world = createWorld(N, X), flies = createFireflies(N, X), flowers = createBlooms(X), insects = laterInsects(X), far = createFar(X);
   X.world = world;
   Object.assign(X, { world, flies, flowers, insects });
   // the take this night plays (takes.js)

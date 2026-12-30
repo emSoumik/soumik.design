@@ -162,6 +162,13 @@ function route(to, pan, wet, dryK = 1) {
   return { a, p, done: () => { try { p.disconnect(); d?.disconnect(); w?.disconnect(); } catch {} } };
 }
 
+// for the sounds: a number between two, and a sound's level held where it is, so the next change starts from there
+export const rnd = (a, b) => a + Math.random() * (b - a);
+export function hold(p, t) {
+  if (p.cancelAndHoldAtTime) { p.cancelAndHoldAtTime(t); return; }
+  const v = p.value; p.cancelScheduledValues(t); p.setValueAtTime(v, t);
+}
+
 export function cricket({ gain = .0045, pan = Math.random() * 1.6 - .8, to = null, f = 3760 + Math.random() * 640, pulses = 3 + (Math.random() < .5 ? 1 : 0), gap = .046, when = 0, wet = to ? .28 : 0 } = {}) {
   const r = route(to, pan, wet); if (!r) return;
   const { a, p } = r;

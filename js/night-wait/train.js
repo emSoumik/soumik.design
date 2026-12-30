@@ -114,15 +114,14 @@ export default function train(st, k) {
   const vC = W / 3000 * (mob ? 1.25 : 1);
   const T1 = Math.max(250, Math.min(1000, (xA - xB - 1500 * (vC + vK) / 2) / vC)), x1 = xA - vC * T1;
   const T2 = 2 * (x1 - xB) / (vC + vK), G = T1 + T2, END = G + TAIL;
-  const s2 = u => u * u * (3 - 2 * u), s2i = u => u ** 3 - u ** 4 / 2;   // a smoothstep and its integral
+  const s2i = u => u ** 3 - u ** 4 / 2;   // a smoothstep's integral
   const cOf = d => (1 - Math.exp(-d / TAU)) / (1 - Math.exp(-TAIL / TAU));
   // the nose's x at t ms after TB: cruise, then the brake's smoothstep speed integrated, then the creep's tail
   const xAt = t => t <= T1 ? xA - vC * t : t < G ? x1 - vC * (t - T1) - (vK - vC) * T2 * s2i((t - T1) / T2) : xB - half * cOf(Math.min(TAIL, t - G));
   // the couplings close while the brake is firm and let go as it lets go
   const bunched = t => t >= T1 + T2 * .2 && t < T1 + T2 * .88;
-  let travel = null, exiting = false;
+  let travel = null;
   const sync = [], fx = [];
-  const T0 = performance.now();
   let rod = null, rodRed = null;
   const live = [];
   if (reduced) {
@@ -164,7 +163,7 @@ export default function train(st, k) {
 
   return {
     // turned back before the night came: nothing of it keeps running once its box is gone
-    stop() { exiting = true; pax.forEach(a => a.cancel()); sync.forEach(a => a.cancel()); live.forEach(a => a.cancel()); },
+    stop() { pax.forEach(a => a.cancel()); sync.forEach(a => a.cancel()); live.forEach(a => a.cancel()); },
     // the night's sunset wash stays up through the exit, as it does for the sundown (js/night-wait.js adds it for a take with handoff)
     handoff() { return null; },
     // where a visitor can stand: on the lead car's roof, wherever the train shows (hero px)
@@ -173,7 +172,6 @@ export default function train(st, k) {
     // as a train changing its mind. the night being ready is what moves it, through exit() (a quick night rolls it through)
     pull() {},
     async exit() {
-      exiting = true;
       redOut(0);
       play(green, [{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: OUT, fill: 'forwards' });
       if (reduced) {

@@ -6,11 +6,10 @@
 // the sky hushes (X.hush), clouds near a great star catch its light (X.star) and part along its way (X.clear), the
 // river glints under it. and the train's lamp. (the sun's light is painted in the sky now, world-art.js.)
 // reduced motion: nothing falls or pulses, one faint still line comes and goes
-import { clamp, lerp, mulberry } from './core.js';
+import { clamp, lerp, mulberry, ss } from './core.js';
 import { FALL_EASE } from './shaders.js';
 import * as ART from './world-art.js';
 
-const ss = (a, b, v) => { const x = clamp((v - a) / (b - a)); return x * x * (3 - 2 * x); };
 const frac = v => v - Math.floor(v);
 // the one way: DIP below the horizon, to the left, bowing down as it goes (canvas y down)
 const DIP = 25 * Math.PI / 180, DIR = [-Math.cos(DIP), Math.sin(DIP)], DOWN = [Math.sin(DIP), Math.cos(DIP)];

@@ -29,5 +29,5 @@ export function gardenStill(seed: number, xs = [14, 32, 52, 70, 88, 104, 120, 13
 }
 
 // the x-ray: one rose, stitch by stitch. the same plant every time
-export const XRAY_SEED = 7;
+const XRAY_SEED = 7;
 export const xrayPlant = (): Plant => grow('rose', { seed: XRAY_SEED, form: 0, pal: 0, green: 0, len: 8 });

@@ -4,7 +4,8 @@
 // does it all in one movement. a tap on the card, or on the tab again, opens the profile
 import { CSS as CARDS, card, play } from './cards.js';
 import { stage } from './stage.js';
-import { motion, lerp, clamp, mail, now, EMAIL } from './phone.js';
+import { lerp, clamp } from './kit.js';
+import { motion, mail, now, EMAIL } from './phone.js';
 
 // how far the front card travels to leave, in card heights: far enough to be off the next one before it fades
 const LIFT = .92;
@@ -18,7 +19,7 @@ const CSS = `
 /* one soft shadow for the whole deck; four of them on top of each other go muddy */
 .fi-g { position: absolute; inset: 12px 22px 8px; border-radius: 26px; box-shadow: var(--deep); }
 /* the deck's cards are all one height, so the shorter profiles give it to their pictures */
-.fi .li .sc-b { height: 112px; } .fi .li .sc-b img { object-position: 50% 50%; } .fi .x .sc-b { height: 136px; } .fi .gh .sc-g { margin: 18px auto 0; padding: 0; } .fi .gh .sc-t { padding-bottom: 18px; }
+.fi .li .sc-r { padding-top: 12px; } .fi .li .sc-b { height: 112px; } .fi .li .sc-b img { object-position: 50% 50%; } .fi .x .sc-b { height: 136px; } .fi .gh .sc-g { margin: 18px auto 0; padding: 0; } .fi .gh .sc-t { padding-bottom: 18px; }
 .fi.sm .ig .sc-top { gap: 12px; padding: 16px 14px 0; } .fi.sm .ig .sc-c { gap: 12px; } .fi.sm .ig .sc-h { font-size: 15px; } .fi.sm .ig .sc-ring { transform: scale(.88); margin: 0 -6px; } .fi.sm .x .sc-r { gap: 10px; font-size: 13px; }
 .fi-v { position: absolute; inset: 0; border-radius: inherit; background: var(--card); pointer-events: none; }
 .fi-em { display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-end; text-align: right; }
@@ -33,7 +34,7 @@ const CSS = `
 export function mount(ctx) {
   const { btn, list, icon, reduced } = ctx, all = [...list.map((s) => s.label), 'Email'], N = all.length;
   let g = null, at = 0;
-  const html = `<div class="fi-d"><i class="fi-g"></i>${list.map((s) => `<div class="fi-i fi-c">${card(s, icon)}<i class="fi-v"></i></div>`).join('')}<div class="fi-i fi-em"><a href="${mail}" aria-label="Write an email to ${EMAIL}">${EMAIL}</a><p></p><div><button type="button" class="st-cp">Copy</button><a href="${mail}" aria-label="Write an email">Write</a></div></div></div>
+  const html = `<div class="fi-d"><i class="fi-g"></i>${list.map((s) => `<div class="fi-i fi-c">${card(s, icon, { write: false, eager: true })}<i class="fi-v"></i></div>`).join('')}<div class="fi-i fi-em"><a href="${mail}" aria-label="Write an email to ${EMAIL}">${EMAIL}</a><p></p><div><button type="button" class="st-cp">Copy</button><a href="${mail}" aria-label="Write an email">Write</a></div></div></div>
     <div class="fi-r">${all.map((n) => `<button type="button" aria-label="${n}"></button>`).join('')}<i class="fi-e">${icon('Email')}</i><i class="fi-k"><b>${all.map((n) => icon(n)).join('')}</b></i></div>`;
 
   const st = stage(ctx, { cls: 'fi', css: CARDS + CSS, html, pull: false, enter: [175, 22.5], leave: [280, 34],

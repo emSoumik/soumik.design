@@ -483,7 +483,7 @@ void main() {
 }`;
 
 // Stage indices follow the PRISM shader's `if` chain: confirmed=2, packed=3, shipped=4, delivered=5.
-export const SCENES = [
+const SCENES = [
   { id: 'prism-confirmed', title: 'You’re in.', caption: 'Order pass · confirmed', accent: '#12b76a', kind: 'prism', stage: 2, dark: true },
   { id: 'prism-packed', title: 'All packed.', caption: 'Order pass · packed', accent: '#f79009', kind: 'prism', stage: 3, dark: true },
   { id: 'prism-shipped', title: 'On its way.', caption: 'Order pass · shipped', accent: '#2e90fa', kind: 'prism', stage: 4, dark: true },
@@ -592,7 +592,6 @@ export function createReel(canvas, opts = {}) {
 
   let index = 0;
   let sceneStart = performance.now();
-  let drawnKind = null;
   const tilt = { x: 0, y: 0 };
   const eased = { x: 0, y: 0 };
   const layers = [1, 1, 1, 1]; // visual layers on/off, see setLayers
@@ -699,7 +698,6 @@ export function createReel(canvas, opts = {}) {
       gl.uniform1f(u.glow, 0);
     }
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    drawnKind = scene.kind;
     if (!drawnOnce) {
       drawnOnce = true;
       opts.onReady?.();

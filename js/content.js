@@ -1,8 +1,8 @@
 // Copy and links the whole site shares.
 export const EMAIL = 'soumikhalder026@gmail.com';
 
-export const GITHUB = 'https://github.com/emSoumik';
-export const INSTAGRAM = 'https://www.instagram.com/soumikhalder_/';
+const GITHUB = 'https://github.com/emSoumik';
+const INSTAGRAM = 'https://www.instagram.com/soumikhalder_/';
 
 // every place you can find me, in the order the footers and the top bar show them. handle is what a label can show
 export const SOCIALS = [
@@ -23,8 +23,6 @@ export const WHYCLUB ={ href: 'https://design.whyclub.in', domain: 'whyclub.in' 
 
 // href: the write-up on devpost. app: the thing itself, live
 export const VAYU = { href: 'https://devpost.com/software/vayu-ro0jfd', domain: 'devpost.com', app: 'https://vayu.soumik.design' };
-
-export const READER = { href: 'https://reader.soumik.design', domain: 'reader.soumik.design' };
 
 export const FONTPREVIEW = { href: 'https://github.com/emSoumik/font-preview', domain: 'github.com' };
 

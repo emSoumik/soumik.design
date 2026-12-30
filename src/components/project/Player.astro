@@ -78,6 +78,7 @@ const id = `pl-${Math.abs([...src].reduce((h, c) => (h * 31 + c.charCodeAt(0)) |
 
 <script>
   import { mountPlayer } from '../../../js/player/core.js';
+  import { scrollLock } from '../../../js/player/scroll-lock.js';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   document.querySelectorAll<HTMLElement>('[data-player]').forEach((fig) => {
@@ -93,7 +94,7 @@ const id = `pl-${Math.abs([...src].reduce((h, c) => (h * 31 + c.charCodeAt(0)) |
     let fsStage: HTMLDivElement | null = null;
     let fsAnims: Animation[] = [];
     let fsSaved: { from: DOMRect; to: DOMRect; w: number; h: number } | null = null;
-    let savedOverflow = '', savedPadRight = '', scrollLocked = false;
+    const page = scrollLock();
 
     const player = mountPlayer(frame, v, {
       src: fig.dataset.src!,
@@ -113,24 +114,6 @@ const id = `pl-${Math.abs([...src].reduce((h, c) => (h * 31 + c.charCodeAt(0)) |
       if (typeof mb === 'function') mb.call(parent, child, null);
       else parent.append(child);
       if (wasPlaying && v.paused) v.play().catch(() => {});
-    };
-
-    const lockScroll = () => {
-      if (scrollLocked) return;
-      scrollLocked = true;
-      const doc = document.documentElement;
-      const gap = Math.max(0, innerWidth - doc.clientWidth);
-      savedOverflow = doc.style.overflow;
-      savedPadRight = doc.style.paddingRight;
-      doc.style.overflow = 'hidden';
-      if (gap) doc.style.paddingRight = `${gap}px`;
-    };
-    const unlockScroll = () => {
-      if (!scrollLocked) return;
-      scrollLocked = false;
-      const doc = document.documentElement;
-      doc.style.overflow = savedOverflow;
-      doc.style.paddingRight = savedPadRight;
     };
 
     const ensureFsLayer = () => {
@@ -162,7 +145,7 @@ const id = `pl-${Math.abs([...src].reduce((h, c) => (h * 31 + c.charCodeAt(0)) |
       ensureFsLayer();
       const from = box.getBoundingClientRect();
       run.style.minHeight = `${run.offsetHeight}px`;
-      lockScroll();
+      page.lock();
       fsLayer!.hidden = false;
       player.setFullscreen(true);
       moveNode(fsStage!, frame);
@@ -217,7 +200,7 @@ const id = `pl-${Math.abs([...src].reduce((h, c) => (h * 31 + c.charCodeAt(0)) |
         player.setFullscreen(false);
         run.style.minHeight = '';
         fsLayer!.hidden = true;
-        unlockScroll();
+        page.unlock();
         fsAnims.forEach((a) => a.cancel());
         fsAnims = [];
         inFs = false;

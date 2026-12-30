@@ -5,6 +5,8 @@ export const now = () => performance.now();
 export const wait = ms => new Promise(r => setTimeout(r, ms));
 export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
+// 0 at a, 1 at b, eased at both ends
+export const ss = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 
 export function mulberry(seed) {
   let a = seed >>> 0;
@@ -41,12 +43,12 @@ export const PAL = {
   cream: '#f6efd2', moon: '#f8f1cf', moonShade: '#d9cfa8', moonDark: '#b4a983', star: '#fff6d8', starDim: '#8f93c4',
   gold: '#ffd23f', pink: '#f594b8', blue: '#4baff8', orange: '#ff8a3d', mint: '#9cf0c2', firefly: '#e9ff8a', ink: '#05060f',
 };
-export const DUSK = ['#ffffff', '#fff4e4', '#ffe3c4', '#fcc9a4', '#f2a98f', '#d98a92', '#b07399', '#7d6198', '#54508f'];
+const DUSK = ['#ffffff', '#fff4e4', '#ffe3c4', '#fcc9a4', '#f2a98f', '#d98a92', '#b07399', '#7d6198', '#54508f'];
 export const NIGHT = ['#54508f', '#3d3f84', '#2d3577', '#232a66', '#1a2156', '#141a46', '#0f1439', '#0b0f2c', '#080b22', '#06081a'];
 
 const rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
 export const mix = (a, b, t) => { const A = rgb(a), B = rgb(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
-export const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16);
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16);
 export const dith = (x, y, f) => BAYER[((y & 3) << 2) | (x & 3)] < f;
 
 const PENTA = [0, 2, 4, 7, 9];

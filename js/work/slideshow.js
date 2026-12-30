@@ -10,7 +10,7 @@ const ASSET_BASE = new URL('/assets/work/whyclub/', location.origin);
 const asset = n => new URL(n, ASSET_BASE).href;
 
 // tint: two colours sampled from each screenshot (hand-picked from its palette), used by the stage backdrop.
-export const SCREENS = {
+const SCREENS = {
   desktop: [
     { src: asset('d-01.avif'), alt: 'WhyClub home page: a full-bleed campaign hero with the new drop', label: 'Home', path: '', tint: ['#7f9bc9', '#b9c9e6'] },
     { src: asset('d-02.avif'), alt: 'WhyClub shop page: a clean grid of tees with prices', label: 'Shop', path: '/shop', tint: ['#a88f82', '#ddd3c9'] },
@@ -70,7 +70,7 @@ function loadManifest(url) {
 }
 const EASE = 'cubic-bezier(.22,1,.36,1)';
 
-export const SLIDESHOW_CSS = `
+const SLIDESHOW_CSS = `
 .wcs{container-type:inline-size;display:block;width:100%;position:relative;color:#16140f;-webkit-tap-highlight-color:transparent;font:13px/1.2 system-ui,-apple-system,"SF Pro Text",sans-serif;-webkit-font-smoothing:antialiased}
 .wcs *{box-sizing:border-box}
 .wcs .wcs-bars{display:flex;gap:3px;margin:0 0 2px;min-height:14px}

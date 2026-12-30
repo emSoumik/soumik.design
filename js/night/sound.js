@@ -18,7 +18,7 @@ import { createTrain, TAKE, TAKES } from './train.js';
 const NAT = 1.35, CHIME = .62;
 // the least gap between two chimes of a kind (ms), so quick tapping never stacks into noise
 const GAP = { tap: 70, seeds: 170, land: 130, break: 500, full: 1600, glow: 400 };
-export const MIX = { music: 1, nature: 1, train: 1 };
+const MIX = { music: 1, nature: 1, train: 1 };
 
 const PENTA = [0, 3, 5, 7, 10], DETUNE = 2 ** (50 / 1200);
 const hz = d => 440 * DETUNE * 2 ** ((74 + PENTA[((d % 5) + 5) % 5] + 12 * Math.floor(d / 5) - 69) / 12);

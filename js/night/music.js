@@ -3,7 +3,7 @@
 // (falls back to dual <audio> streaming only if decode fails).
 import { feel } from '../feel.js';
 
-export const TRACKS = {
+const TRACKS = {
   // 96 kbps aac, licensed. 54.2 s harmonic cycle (Dm9 → Am7 → Bbmaj7 → Fadd9, +50c): [3.9, 58.1] lands on the same bar
   ambient: { url: '/assets/night/music/ambient.m4a', label: 'ambient', gain: .14, loop: [3.9, 58.1], xf: 4.2, bpm: 88.6, phase: .36 },
 };

@@ -6,6 +6,8 @@
 //
 // createPad(ac, dest, hz, verb, noise) -> { play(fade), stop(ms), playing(), duck(k), level(v), node }
 
+import { rnd, hold } from './kit.js';
+
 // semitone offsets from D5 (hz(0)), giving full Dm9 / Bbmaj9 / Fmaj9 extensions at the night's +50c tuning
 const CHORDS = [
   { sub: -36, voices: [-24, -17, -10, -9, -2], notes: [-5, -2, 0, 2, 3, 7] },    // Dm9:    D2 · D3 A3 E4 F4 C5
@@ -18,12 +20,6 @@ const CHORDS = [
 // gentle Markov transitions so the harmony wanders naturally instead of looping 1-2-3-4
 const NEXT = [[1, 2, 3], [2, 0, 4], [0, 3, 4], [1, 4, 2], [5, 0, 2], [0, 2, 1]];
 
-const rnd = (a, b) => a + Math.random() * (b - a);
-
-function hold(p, t) {
-  if (p.cancelAndHoldAtTime) { p.cancelAndHoldAtTime(t); return; }
-  const v = p.value; p.cancelScheduledValues(t); p.setValueAtTime(v, t);
-}
 function sRamp(p, t0, v0, v1, dur) {
   p.setValueAtTime(v0, t0);
   for (let i = 1; i <= 6; i++) {

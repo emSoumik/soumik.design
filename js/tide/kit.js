@@ -1,4 +1,4 @@
-// shared ground for the tide's takes (d, e, h): gsap, the opener's parts, the poster (a copy of the opener's label and
+// ground for the takes kept to compare (d and e, dev only): what they share with h (native.js), plus gsap, the poster (a copy of the opener's label and
 // headline, set big and carried to the real thing word by word), whyclub's opening, the dock's press and the lifecycle.
 // a poster lives inside #projects, so it takes the section's --wk-* tokens (night needs no rebuild), and the real opener
 // only takes over once both are driven the same way (pinned together, or both on the page's own scroll).
@@ -6,12 +6,14 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ScrollToPlugin } from 'gsap/ScrollToPlugin';
 import { SplitText } from 'gsap/SplitText';
+import { wordBoxes, isNight } from './native.js';
 
 gsap.registerPlugin(ScrollTrigger, ScrollToPlugin, SplitText);
 export { gsap, ScrollTrigger, SplitText };
+export { style, parts, wordBoxes, isNight } from './native.js';
 if (import.meta.env.DEV) { window.__ST = ScrollTrigger; window.__gsap = gsap; }
 
-export const SHUT = 'inset(50% -50vw 50% -50vw)', OPEN = 'inset(-25% -50vw -25% -50vw)';
+const SHUT = 'inset(50% -50vw 50% -50vw)', OPEN = 'inset(-25% -50vw -25% -50vw)';
 
 export const CSS = `
 .tk-card.wk-root { position: absolute; z-index: 3; margin: 0; padding: 0; background: none; pointer-events: none; display: grid; justify-items: start; align-content: start; }
@@ -20,39 +22,6 @@ export const CSS = `
 /* masks: room for descenders and the em's italic overhang */
 .tk-card .tk-l-mask, .wk-p .tk-r-mask { padding: 0 .08em .16em; margin: 0 -.08em -.16em; }
 `;
-
-export const style = css => { const el = document.createElement('style'); el.textContent = css; document.head.append(el); return el; };
-
-// the opener's real parts (scoped, so a poster's clones never match)
-export function parts(work) {
-  const label = work.querySelector('.wk-open > .wk-label'), h2 = work.querySelector('.wk-open > .wk-h2'), p1 = work.querySelector('.wk-p');
-  if (!label || !h2 || !p1) return null;
-  return {
-    label, h2, p1, text: h2.dataset.text || h2.textContent,
-    head: [...p1.querySelectorAll('.wk-idx, .wk-title, .wk-line')],
-    acts: p1.querySelector('.wk-acts'), fig: p1.querySelector('.wk-fig'),
-  };
-}
-
-const rel = (r, o) => ({ x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height });
-
-// each word's glyph box inside an element, relative to the frame's origin rect o
-export function wordBoxes(el, o) {
-  const out = [], rg = document.createRange();
-  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-    for (const m of n.data.matchAll(/\S+/g)) { rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length); out.push(rel(rg.getBoundingClientRect(), o)); }
-  }
-  return out;
-}
-
-// the text's own box inside an element, relative to the frame
-export function inkBox(el, o) {
-  const r = document.createRange(); r.selectNodeContents(el);
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const q of r.getClientRects()) { if (!q.width) continue; x0 = Math.min(x0, q.left); y0 = Math.min(y0, q.top); x1 = Math.max(x1, q.right); y1 = Math.max(y1, q.bottom); }
-  return { x: x0 - o.left, y: y0 - o.top, w: x1 - x0, h: y1 - y0 };
-}
 
 // the poster: clones of the label (as it is) and the headline (set s times bigger, or fitted) in a block at left/top
 // of the frame. the headline's lines sit in masks (for the rise) and its words are kept for the landing.
@@ -95,19 +64,10 @@ export function landing(po, P, o, shiftY = 0) {
   return { words: w, label: l, real, rl };
 }
 
-// the same, a whole poster line at a time: each line lands on the real word its first word stands for
-export function landLines(po, P, o) {
-  const real = wordBoxes(P.h2, o), rl = wordBoxes(P.label, o)[0], lab = po.labelLines[0];
-  return {
-    lines: po.lines.map((el, i) => at(el, real[Math.max(0, po.lineOf.indexOf(i))] || real[0], po.s, o)),
-    label: lab ? at(lab, rl, 1, o) : { x: 0, y: 0 },
-  };
-}
-
 // each project opens as it comes up, on its own triggers: its head's lines rise out of masks, then its buttons; its
 // stage opens from its centre line as the stage itself comes up (whyclub's lineup has its own entrance, so it's left
 // alone). pinned: the section, when a take pins it, so the triggers count the pin's travel. phone: shorter ranges
-export function openProjects(work, { from = 0, pinned, phone = false } = {}) {
+function openProjects(work, { from = 0, pinned, phone = false } = {}) {
   const st = { scrub: phone ? .35 : .3, ...(pinned ? { pinnedContainer: pinned } : {}) };
   work.querySelectorAll('.wk-p').forEach((p, i) => {
     if (i < from) return;
@@ -125,82 +85,6 @@ export function openProjects(work, { from = 0, pinned, phone = false } = {}) {
   });
 }
 export const laterProjects = (work, from = 1, o = {}) => openProjects(work, { from, ...o });
-
-// ---- native: css scroll-driven animations ------------------------------------------------------------------------------
-// the scroll itself drives these, off the main thread in chrome and in safari 26.4+, so they keep pace with a finger or a
-// fling exactly and nothing lags behind the page. js only measures, once a build, and writes keyframes with plain numbers.
-// (the global: this module's own CSS is a string)
-const W = globalThis.CSS;
-export const SDA = !!W?.supports && W.supports('animation-timeline: view()') && W.supports('timeline-scope: --a');
-
-export const EASE = {
-  lin: t => t,
-  out2: t => 1 - (1 - t) ** 2,
-  out3: t => 1 - (1 - t) ** 3,
-  io2: t => (t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2),
-};
-// the lineup's spring: the same curve as its linear() in work.js
-const SPRING = [0, .037, .13, .259, .405, .553, .692, .815, .917, .998, 1.057, 1.096, 1.118, 1.126, 1.123, 1.112, 1.097, 1.078, 1.06, 1.042, 1.026, 1.012, 1.002, .994, .988, .985, .984, .984, .986, .987, .99, .992, .994, .996, .998, 1];
-EASE.spring = t => { const n = SPRING.length - 1, i = Math.min(n - 1, Math.floor(t * n)); return SPRING[i] + (SPRING[i + 1] - SPRING[i]) * (t * n - i); };
-
-// one value over a move (u 0..1): v0 until the first segment, then each [t0, t1, to, ease] in turn
-export const track = (v0, segs) => u => {
-  let v = v0, from = v0;
-  for (const [t0, t1, to, ease = EASE.lin] of segs) {
-    if (u <= t0) break;
-    v = from + (to - from) * (u >= t1 ? 1 : ease((u - t0) / (t1 - t0)));
-    from = to;
-  }
-  return v;
-};
-// f(u) -> {css} at n + 1 even steps, plus any extra offsets (a pair of close ones makes a step)
-export const sample = (f, n = 96, extra = []) =>
-  [...new Set([...Array.from({ length: n + 1 }, (_, i) => i / n), ...extra.filter(u => u >= 0 && u <= 1)])].sort((a, b) => a - b).map(u => [u, f(u)]);
-const r2 = v => Math.round(v * 100) / 100;
-export const px = v => r2(v) + 'px';
-
-// a build's scroll-driven parts, removed together: rails (1px boxes in the section, each a named view timeline that the
-// section shares with everything in it) and keyframes. an element's own css is its rest, so a timeline that isn't
-// running leaves it plainly in place
-export function stage(section) {
-  const id = (stage.n = (stage.n || 0) + 1).toString(36), names = [], rails = [], plays = [], css = [];
-  const st = document.createElement('style');
-  return {
-    // a rail D px long whose top is y px under the section's top: 0 as that point meets the screen's bottom, 1 after D
-    // more px of scroll (entry 0%-100% of a box D tall, exact while D is no taller than the screen)
-    rail(y, D) {
-      const name = `--tk${id}r${rails.length}`, el = document.createElement('i');
-      el.className = 'tk-rail';
-      el.style.cssText = `top:${Math.round(y)}px;height:${Math.max(1, Math.round(Math.min(D, innerHeight)))}px`;
-      el.style.setProperty('view-timeline', `${name} block`);
-      section.append(el); rails.push(el); names.push(name);
-      return name;
-    },
-    // el plays frames ([u, {property: value}]) on a rail
-    play(el, rail, frames) {
-      const name = `tk${id}k${plays.length}`;
-      css.push(`@keyframes ${name}{${frames.map(([u, p]) => `${(u * 100).toFixed(3)}%{${Object.entries(p).map(([k, v]) => `${k}:${v}`).join(';')}}`).join('')}}`);
-      plays.push([el, name, rail]);
-    },
-    commit() {
-      st.textContent = css.join('\n');
-      document.head.append(st);
-      section.style.setProperty('timeline-scope', names.join(', '));
-      // the shorthand resets the timeline, so it goes first
-      for (const [el, name, rail] of plays) {
-        el.style.setProperty('animation', `${name} linear both`);
-        el.style.setProperty('animation-timeline', rail);
-        el.style.setProperty('animation-range', 'entry 0% entry 100%');
-      }
-    },
-    destroy() {
-      for (const [el] of plays) for (const p of ['animation', 'animation-timeline', 'animation-range']) el.style.removeProperty(p);
-      rails.forEach(el => el.remove());
-      st.remove();
-      section.style.removeProperty('timeline-scope');
-    },
-  };
-}
 
 // whyclub's head: the rows (split into masked lines), buttons and stage, hidden until the timeline raises them
 export function whyclub(P) {
@@ -232,8 +116,6 @@ const fontsIn = (work) => {
   const all = Promise.all([...want].map(f => document.fonts.load(f).catch(() => {}))).then(() => document.fonts.ready);
   return Promise.race([all, new Promise(res => setTimeout(res, 2500))]);
 };
-
-export const isNight = ctx => ctx.night() || ctx.root.classList.contains('nt-on');
 
 // night: the take builds differently by night (the night's layers scroll on the page), so it is built again, once the
 // sky has settled, when day turns to night or back

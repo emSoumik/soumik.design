@@ -3,11 +3,9 @@
 // from the foot up. every stage is a pure function of a (seconds since the seed landed), so leaving is the same thing
 // run backwards. css px, y down, linear light, premultiplied: lines carry coverage in alpha, cells leave it at 0.
 // h is the stem's full length everywhere here (the bloom sits on its tip, drawn elsewhere)
+import { clamp, lerp, ss } from './core.js';
 import { QUAD_VS } from './shaders.js';
 
-const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
-const lerp = (a, b, t) => a + (b - a) * t;
-const ss = (a, b, v) => { const f = clamp((v - a) / (b - a)); return f * f * (3 - 2 * f); };
 const rnd = (seed, i) => { const v = Math.sin(seed * 91.7 + i * 47.13) * 43758.5453; return v - Math.floor(v); };
 // a damped spring from 0 to 1, t seconds after it was let go; exactly 0 before
 const spring = (t, d = 5.5, f = 8.5) => t <= 0 ? 0 : 1 - Math.exp(-d * t) * (Math.cos(f * t) + d / f * Math.sin(f * t));

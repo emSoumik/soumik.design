@@ -3,12 +3,12 @@
 import { SOCIALS } from '../../js/content.js';
 
 export const SITE = 'https://soumik.design/';
-export const PERSON_ID = `${SITE}#person`;
+const PERSON_ID = `${SITE}#person`;
 export const WEBSITE_ID = `${SITE}#website`;
 
-export const DESCRIPTION = 'I’m Soumik Halder, a Design Engineer working in UX, UI, product and interaction design.';
+const DESCRIPTION = 'I’m Soumik Halder, a Design Engineer working in UX, UI, product and interaction design.';
 
-export const PERSON = {
+const PERSON = {
   '@type': 'Person',
   '@id': PERSON_ID,
   identifier: 'soumik-halder',

@@ -78,8 +78,8 @@ const L1 = { Lt: .372, Lb: .512, Lw: .5, Rt: .392, Rb: .515, Rw: .46, L2t: .41, 
 export const LAY = () => MOB ? L1 : L0;
 const fallK = 1.7, ez = u => 1 - Math.pow(1 - clamp(u), fallK), st = (a, b, v) => { const x = clamp((v - a) / (b - a)); return x * x * (3 - 2 * x); };
 const side = (u, t, b) => u >= 1 ? 9 : t + (b - t) * ez(u);
-export const flankL = n => { const L = LAY(); return side(n / L.Lw, L.Lt, L.Lb); };
-export const flankR = n => { const L = LAY(); return side((1 - n) / L.Rw, L.Rt, L.Rb); };
+const flankL = n => { const L = LAY(); return side(n / L.Lw, L.Lt, L.Lb); };
+const flankR = n => { const L = LAY(); return side((1 - n) / L.Rw, L.Rt, L.Rb); };
 const ridgeL = n => { const L = LAY(); return side(Math.max(n - L.L2o, 0) / L.L2w, L.L2t, L.L2b); };
 const ridgeR = n => { const L = LAY(); return side((1 - n) / L.R2w, L.R2t, L.R2b); };
 export const R1 = n => Math.min(flankL(n), flankR(n), ridgeL(n), ridgeR(n), LAY().A - .1);
@@ -170,7 +170,7 @@ void main() {
   o = vec4(c, 1.);
 }`;
 
-export const REVEAL = `
+const REVEAL = `
 uniform float u_stitch;
 uniform vec2 u_wipe; uniform vec3 u_wipeAt;
 ${STITCH}
