@@ -1,0 +1,19 @@
+---
+// the problem statement, as the team wrote it for figbuild, marked where it hurts. then where it came from, and what's known
+import { problem } from './copy';
+const [a, b, c] = problem.say;
+---
+<div class="prob">
+  <h2>{problem.title}</h2>
+  <p class="say">{a}<mark>{b}</mark>{c}</p>
+  <div class="mine"><p>{problem.text}</p><p>{problem.who}</p></div>
+  <h3>{problem.found}</h3>
+  <div class="known">{problem.facts.map(([t, x, n, u]) => <p>{t} <span class="soft">{x} <a href={u} target="_blank" rel="noopener">{n}</a></span></p>)}</div>
+</div>
+<style>
+  .say { font: 500 clamp(40px, 4.3vw, 62px)/1.13 var(--allo-head); letter-spacing: -.034em; margin-top: 18px; text-wrap: balance; } mark { white-space: nowrap; mix-blend-mode: multiply; color: inherit; background: #ffe08a; padding: .02em .14em .07em; margin: 0 -.1em; border-radius: .16em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .mine { display: grid; grid-template-columns: 2fr 1fr; gap: 24px clamp(28px, 4vw, 56px); margin-top: 32px; } .mine p { max-width: 34em; } h3 { border: 0; padding: 0; font: 500 22px/1.25 var(--allo); letter-spacing: -.018em; margin-top: 56px; }
+  .known { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px clamp(28px, 4vw, 56px); margin-top: 14px; }
+  a { white-space: nowrap; text-decoration: underline; text-decoration-color: #cfccc8; text-decoration-thickness: 1px; text-underline-offset: 3px; position: relative; } a::after { content: ''; position: absolute; inset: -13px -4px; } @media (hover: hover) and (pointer: fine) { a:hover { color: var(--ink); } }
+  @media (max-width: 760px) { mark { white-space: normal; } .say { font-size: 34px; line-height: 1.16; margin-top: 14px; } .mine, .known { grid-template-columns: 1fr; gap: 16px; } .mine { margin-top: 24px; } h3 { font-size: 20px; margin-top: 40px; } .known { margin-top: 10px; } }
+</style>

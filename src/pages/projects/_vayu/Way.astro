@@ -1,0 +1,22 @@
+---
+// a real trip on bengaluru's real streets: the two ways the live app gave for it, with the numbers it gave (trip.ts). the page
+// walks them (way.ts). the map is openstreetmap, drawn once by _drafts/vayu-case/gen/map.py
+import { way } from './copy';
+import { TRIP } from './trip';
+const ways = [['quick', TRIP.quick, '#5b6b8c'], ['clean', TRIP.clean, '#1fa463']] as const, a = TRIP.quick.from, z = TRIP.quick.to;
+---
+<div class="map" data-map>
+  <img src="/assets/work/vayu/case/bengaluru.svg" alt="" width="1000" height="600" loading="lazy" decoding="async" />
+  <svg viewBox="0 0 1000 600" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    {ways.map(([, w]) => <path d={w.d} stroke="#fff" stroke-width="7" />)}{ways.map(([, w]) => <path d={w.d} stroke="#a9b1bf" stroke-width="3.6" />)}
+    {ways.map(([k, w, c]) => <path class="lit" data-way={k} d={w.d} pathLength="1" stroke={c} stroke-width="4.800" />)}
+    <circle cx={a[0]} cy={a[1]} r="5.500" fill="#fff" stroke="#10162b" stroke-width="3.500" /><rect x={z[0] - 6.5} y={z[1] - 6.5} width="13" height="13" rx="3.500" fill="#10162b" stroke="#fff" stroke-width="2" />
+    <circle class="me" r="6.500" fill="#10162b" stroke="#fff" stroke-width="2.500" />
+  </svg>
+  <span class="end" style={`--x:${a[0]};--y:${a[1]}`}>Richmond Town</span><span class="end top" style={`--x:${z[0]};--y:${z[1]}`}>Vidhana Soudha</span><span class="green" style="--x:455;--y:215">Cubbon Park</span>
+</div>
+<style>
+  .map { position: relative; overflow: hidden; --k: 1.58; --ox: calc(50% - 478px * var(--k)); --oy: calc(50% - 300px * var(--k)); } img, svg { position: absolute; left: var(--ox); top: var(--oy); width: calc(1000px * var(--k)); height: calc(600px * var(--k)); max-width: none; }
+  .lit { stroke-dasharray: 1 1.1; stroke-dashoffset: 1; opacity: 0; } .me { opacity: 0; }
+  .map span { position: absolute; left: calc(var(--ox) + var(--x) * 1px * var(--k)); top: calc(var(--oy) + var(--y) * 1px * var(--k)); font: 600 14px/1 'Geist', system-ui, sans-serif; white-space: nowrap; } .end { color: #10162b; background: #fff; padding: 7px 11px; border-radius: 14px; box-shadow: 0 2px 8px -2px rgb(16 22 43 / .2); transform: translate(-50%, 16px); } .end.top { transform: translate(-50%, calc(-100% - 16px)); } .map .green { color: #3f7d4d; font-weight: 500; transform: translate(-50%, -50%); }
+</style>

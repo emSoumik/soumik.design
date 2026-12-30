@@ -1,0 +1,34 @@
+---
+// the cover is the app: three cities on three phones, each under its own air right now, and the wind behind them. the one in
+// front works, and its sky fills the cover. press another and it comes forward (cover.ts)
+import IPhone from './IPhone.astro'; import Today from './Today.astro';
+import { cover } from './copy';
+import { AIR, NAME, today, type City } from './days';
+import { band } from './aqi';
+import { isNight, sky } from './sky';
+const h = AIR.now, all: [City, number][] = [['mumbai', -1], ['bengaluru', 0], ['delhi', 1]], bg = (c: City) => `background-image:${sky(band(today(c)[h]), h)}`;
+---
+<div class="skies" data-cover>
+  <div class="stand">
+    <div class="back" aria-hidden="true"><i style={bg('bengaluru')}></i><i style="opacity:0"></i></div>
+    <canvas class="air" data-ribbon aria-hidden="true"></canvas>
+    {all.map(([c, s]) => (
+      <div class="one" style={`--s:${s}`} data-app data-start={c} data-still={c === 'bengaluru' ? undefined : ''} data-front={s ? undefined : ''} data-night={isNight(h) ? '' : undefined}>
+        <IPhone label={`Vayu in ${NAME[c]}`}><div class="sky" data-sky aria-hidden="true"><i style={bg(c)}></i><i style="opacity:0"></i></div><div class="live" inert={s ? true : undefined}><Today city={c} /></div></IPhone>
+        <button type="button" class="lift" aria-label={`Bring ${NAME[c]} forward`} hidden={!s}></button>
+      </div>))}
+  </div>
+  <p class="cap soft">{cover}</p>
+</div>
+<style>
+  .skies { margin-top: 32px; } .stand { position: relative; isolation: isolate; height: 440px; border-radius: 24px; overflow: clip; background: #dfe7f0; }
+  .back, .back i, .sky, .sky i { position: absolute; inset: 0; } .back { z-index: -2; } .sky { isolation: isolate; }
+  /* the sky is drawn taller than the card, so the card ends in the glow and never in the white below it */
+  .back i { background-size: 100% 152%; background-repeat: no-repeat; transition: opacity .7s ease; } .air { position: absolute; z-index: -1; left: 0; top: 0; width: 100%; height: 100%; opacity: .75; }
+  .one { --w: clamp(230px, 25vw, 286px); position: absolute; left: 50%; top: 44px; width: var(--w); margin-left: calc(var(--w) / -2); z-index: 1; transform-origin: 50% 0; transform: translate(calc(var(--s) * (100% + clamp(4px, 2.4vw, 30px))), 74px) scale(.86); transition: transform .62s cubic-bezier(.22, 1, .36, 1); }
+  .one[data-front] { z-index: 2; transform: none; } .one[data-night] :global(.os) { color: #fff; } .live { position: absolute; left: 0; right: 0; top: 60px; }
+  .lift { position: absolute; inset: 0; border-radius: 46px; } .lift[hidden] { display: none; } .stand .lift:focus-visible { outline: 3px solid #fff; outline-offset: -8px; border-radius: 40px; }
+  @media (hover: hover) and (pointer: fine) { .one:not([data-front]):hover { transform: translate(calc(var(--s) * (100% + clamp(4px, 2.4vw, 30px))), 58px) scale(.86); transition-duration: .3s; } }
+  .cap { font-size: 15px; text-align: center; margin-top: 14px; }
+  @media (prefers-reduced-motion: reduce) { .one, .back i { transition: none; } }
+</style>

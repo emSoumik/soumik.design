@@ -1,0 +1,62 @@
+---
+// the vayu watch, redrawn in the live app's look: a black glass whose horizon takes the colour of the air. every screen is
+// stacked on the glass and data-on names the one showing; data-lv (0 to 4) is the air. drawn at 252 by 500 and scaled to fit
+import Face from './Face.astro';
+import { BANDS } from './aqi';
+interface Props { on?: string; lv?: number; label: string; screens?: string[]; class?: string }
+const { on = 'quiet', lv = 0, label, screens = ['quiet', 'tap', 'ways', 'turn', 'clean'], class: cls } = Astro.props;
+const has = (s: string) => screens.includes(s);
+---
+<div class:list={['watch', cls]} data-on={on} data-lv={lv} role="img" aria-label={label}>
+  <div class="w-body" aria-hidden="true">
+    <i class="band top"></i><i class="band foot"></i>
+    <i class="crown"></i><i class="side"></i>
+    <div class="case"><div class="bezel"><div class="glass">
+      {BANDS.slice(0, 5).map((b, i) => <i class="air" data-l={i} style={`--c:${b.line}`}></i>)}
+      {has('quiet') && <div class="s" data-s="quiet"><b class="time" data-clock>8:40</b><p class="lvl">{['Good air', 'Fair air', 'A little heavy', 'Bad air', 'Very bad air'].map((x, i) => <span data-l={i}><Face band={i} size={22} />{x}</span>)}</p></div>}
+      {has('tap') && <div class="s" data-s="tap"><em data-clock>8:52</em><Face band={3} size={34} /><b class="big">Bad air<br />ahead</b><p>AQI crossed 150</p><span class="btn">Cleaner way</span></div>}
+      {has('ways') && <div class="s" data-s="ways"><em data-clock>8:53</em><b class="ttl">Two ways</b>
+        <span class="way pick"><i style={`background:${BANDS[0].strip}`}></i><b>Coast road</b><small>28 min</small><u>42</u></span>
+        <span class="way"><i style={`background:${BANDS[2].strip}`}></i><b>Highway</b><small>18 min</small><u>118</u></span></div>}
+      {has('turn') && <div class="s" data-s="turn"><em data-clock>8:58</em><svg class="arrow" viewBox="0 0 64 64"><path d="M50 56V34a10 10 0 0 0-10-10H12M26 10 12 24l14 14" /></svg><b class="big">120 m</b><p>Left, to the coast</p></div>}
+      {has('clean') && <div class="s" data-s="clean"><em data-clock>9:05</em><Face band={0} size={64} /><b class="big">Clean air</b><p>You’re through</p></div>}
+      {has('breath') && <div class="s" data-s="breath"><em data-clock>8:54</em><svg class="lungs" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" opacity=".3" /><circle cx="32" cy="32" r="20" opacity=".6" /><circle cx="32" cy="32" r="11" /></svg><b class="big">Slow your<br />breath</b><p>In for 4, out for 6</p></div>}
+      {has('oxygen') && <div class="s" data-s="oxygen"><em data-clock>8:55</em><Face band={2} size={34} /><b class="big">Oxygen<br />is low</b><p>Rest a little</p><span class="btn">Cleaner way</span></div>}
+    </div></div></div>
+  </div>
+</div>
+<style>
+  .watch { container-type: inline-size; width: 100%; aspect-ratio: 252 / 500; position: relative; }
+  .w-body { position: absolute; left: 0; top: 0; width: 252px; height: 500px; transform: scale(tan(atan2(100cqw, 252px))); transform-origin: 0 0; font: 500 16px/1.25 'Geist', system-ui, sans-serif; letter-spacing: -.01em; color: #fff; text-align: center; }
+  /* the strap turns away from you at both ends: darker, and a touch narrower */
+  .band { position: absolute; left: 28px; width: 188px; height: 132px; background: linear-gradient(90deg, #14171d, #2b303a 9%, #343a45 50%, #2b303a 91%, #14171d); }
+  .band::after { content: ''; position: absolute; inset: 0; }
+  .band.top { top: 0; clip-path: path('M22 0H166C172 0 174 3 175 9 178 60 182 96 188 132H0C6 96 10 60 13 9 14 3 16 0 22 0Z'); } .band.top::after { background: linear-gradient(180deg, rgb(8 9 12 / .82), rgb(8 9 12 / .1) 46%, rgb(8 9 12 / 0) 76%, rgb(8 9 12 / .5)); }
+  .band.foot { bottom: 0; clip-path: path('M0 0H188C182 36 178 72 175 123 174 129 172 132 166 132H22C16 132 14 129 13 123 10 72 6 36 0 0Z'); } .band.foot::after { background: linear-gradient(0deg, rgb(8 9 12 / .82), rgb(8 9 12 / .1) 46%, rgb(8 9 12 / 0) 76%, rgb(8 9 12 / .5)); }
+  .case { position: absolute; left: 4px; top: 107px; width: 236px; height: 286px; border-radius: 74px; background: linear-gradient(100deg, #9a9da5, #4a4d55 5%, #70747d 11%, #5a5e67 50%, #70747d 89%, #4a4d55 95%, #9a9da5); box-shadow: 0 26px 40px -14px rgb(16 22 43 / .32), 0 6px 14px -4px rgb(16 22 43 / .2); }
+  .case::before { content: ''; position: absolute; inset: 4px; border-radius: 70px; background: #1c1e23; box-shadow: inset 0 0 0 1px #0a0a0c; }
+  .crown { position: absolute; left: 236px; top: 168px; width: 13px; height: 48px; border-radius: 3px 6px 6px 3px; background: repeating-linear-gradient(180deg, #3b3e45 0 1.5px, #80848d 1.5px 3px); box-shadow: inset 2px 0 2px rgb(0 0 0 / .55), inset -1px 0 1px rgb(255 255 255 / .3); }
+  .side { position: absolute; left: 238px; top: 262px; width: 5px; height: 72px; border-radius: 0 4px 4px 0; background: linear-gradient(90deg, #33363c, #7b7f88); }
+  .bezel { position: absolute; inset: 6px; border-radius: 68px; background: #000; }
+  .glass { position: absolute; inset: 8px; border-radius: 60px; overflow: hidden; background: #000; isolation: isolate; }
+  .air { position: absolute; inset: 0; opacity: 0; transition: opacity .7s ease; background: linear-gradient(in oklab 180deg, #000 26%, color-mix(in oklab, var(--c) 12%, #0b1020) 48%, color-mix(in oklab, var(--c) 58%, #1a2036) 78%, var(--c) 112%); }
+  .watch[data-lv='0'] [data-l='0'], .watch[data-lv='1'] [data-l='1'], .watch[data-lv='2'] [data-l='2'], .watch[data-lv='3'] [data-l='3'], .watch[data-lv='4'] [data-l='4'] { opacity: 1; }
+  .s { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; opacity: 0; transform: scale(.94); transition: opacity .2s ease, transform .32s cubic-bezier(.23, 1, .32, 1); }
+  .watch[data-on='quiet'] [data-s='quiet'], .watch[data-on='tap'] [data-s='tap'], .watch[data-on='ways'] [data-s='ways'], .watch[data-on='turn'] [data-s='turn'], .watch[data-on='clean'] [data-s='clean'], .watch[data-on='breath'] [data-s='breath'], .watch[data-on='oxygen'] [data-s='oxygen'] { opacity: 1; transform: none; transition-delay: .1s; }
+  .s em { position: absolute; right: 26px; top: 17px; font-style: normal; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; } .s p { color: rgb(255 255 255 / .84); font-size: 15px; }
+  .time { margin-top: 52px; font-size: 78px; line-height: 1; font-weight: 500; letter-spacing: -.055em; font-variant-numeric: tabular-nums; }
+  .s .lvl { position: absolute; bottom: 30px; left: 0; right: 0; height: 24px; color: #fff; font-size: 17px; font-weight: 600; } .lvl span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 7px; opacity: 0; transition: opacity .5s ease; }
+  .big { font-size: 31px; line-height: 1.04; font-weight: 600; letter-spacing: -.035em; }
+  :is([data-s='tap'], [data-s='oxygen']) { padding-top: 38px; } :is([data-s='tap'], [data-s='oxygen']) .big { margin-top: 8px; } :is([data-s='tap'], [data-s='oxygen']) p { margin-top: 5px; }
+  .lungs { width: 84px; height: 84px; margin-top: 44px; fill: none; stroke: #fff; stroke-width: 3; } [data-s='breath'] .big { margin-top: 12px; font-size: 28px; } [data-s='breath'] p { margin-top: 5px; }
+  .btn { position: absolute; left: 16px; right: 16px; bottom: 16px; height: 48px; border-radius: 24px; display: grid; place-items: center; background: #fff; color: #10162b; font-weight: 600; font-size: 17px; }
+  .ttl { position: absolute; left: 26px; top: 15px; font-size: 17px; font-weight: 600; }
+  .way { position: absolute; left: 10px; right: 10px; top: 46px; height: 92px; border-radius: 26px; padding: 15px 16px 0 36px; text-align: left; background: rgb(255 255 255 / .1); } .way.pick { background: rgb(255 255 255 / .2); } .way + .way { top: 144px; }
+  .way i { position: absolute; left: 17px; top: 19px; bottom: 19px; width: 6px; border-radius: 3px; } .way b { display: block; font-size: 18px; font-weight: 600; letter-spacing: -.02em; } .way small { display: block; margin-top: 1px; font-size: 14px; color: rgb(255 255 255 / .8); } .way u { position: absolute; right: 16px; bottom: 12px; text-decoration: none; font-size: 23px; line-height: 1; font-weight: 600; letter-spacing: -.03em; }
+  .arrow { width: 92px; height: 92px; margin-top: 42px; fill: none; stroke: #fff; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; } [data-s='turn'] .big { margin-top: 8px; font-size: 40px; } [data-s='turn'] p { margin-top: 3px; font-size: 16px; }
+  [data-s='clean'] { padding-top: 58px; } [data-s='clean'] .big { margin-top: 16px; } [data-s='clean'] p { margin-top: 4px; }
+  /* a tap: two firm knocks or one soft one, felt through the whole watch */
+  .watch.knock-2 .w-body > * { animation: knock .5s linear; } .watch.knock-1 .w-body > * { animation: knock .22s linear; } .watch.knock-3 .w-body > * { animation: knock .74s linear; }
+  @keyframes knock { 0%, 100% { translate: 0; } 15%, 65% { translate: -2.5px 0; } 30%, 80% { translate: 2.5px 0; } 45% { translate: 0; } }
+  @media (prefers-reduced-motion: reduce) { .air, .s, .lvl span { transition: none; } .watch .w-body > * { animation: none !important; } }
+</style>

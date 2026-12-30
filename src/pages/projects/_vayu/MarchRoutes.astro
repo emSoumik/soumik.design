@@ -1,0 +1,22 @@
+---
+// the first design's routes screen (figbuild, march 2026), redrawn from the submitted design with its example numbers. 393 wide
+const ways = [['CLEAN ROUTE', 'Low pollution', '28 min', '#1f7a3d', 'AQI 42'], ['FAST ROUTE', 'Western Express Highway', '22 min', '#f5691d', 'AQI 87'], ['PARK ROUTE', 'Via Aarey, best for exercise', '35 min', '#7b3fa0', 'AQI 35']];
+---
+<div class="mr" aria-hidden="true">
+  <header><i>‹</i><p><span>Bandra Station</span><span>Andheri Station</span></p><b><small>AQI</small>42</b></header>
+  <svg class="map" viewBox="0 0 393 400" preserveAspectRatio="xMidYMid slice"><rect width="393" height="400" fill="#f4ecd6" /><path d="M0 0H70C60 60 96 110 80 170S96 280 70 400H0Z" fill="#cfe6e4" />
+    <g fill="none" stroke="#fff" stroke-width="7"><path d="M90 60 393 20M84 150 393 120M92 240 393 230M82 330 393 340M150 0 140 400M250 0 262 400M340 0 330 400" /></g>
+    <circle cx="96" cy="150" r="40" fill="#2b8a45" opacity=".22" /><circle cx="306" cy="230" r="36" fill="#f5691d" opacity=".22" /><circle cx="214" cy="330" r="30" fill="#e5195e" opacity=".22" />
+    <g fill="none" stroke-width="5" stroke-linecap="round"><path d="M214 20C150 90 110 180 130 330" stroke="#2b8a45" stroke-dasharray="3 10" /><path d="M214 20C190 110 170 200 200 330" stroke="#7b3fa0" stroke-dasharray="3 10" /><path d="M214 20C250 130 262 210 214 330" stroke="#f5691d" stroke-width="8" /></g><rect x="202" y="8" width="24" height="24" fill="#f4ca3f" stroke="#151515" stroke-width="3" transform="rotate(45 214 20)" /></svg>
+  <p class="tag" style="left:64px;top:250px;background:#2b8a45">CLEAN 42</p><p class="tag" style="left:226px;top:270px;background:#f5691d">FAST 87</p>
+  <section><b class="t">ROUTE OPTIONS</b>{ways.map(([n, d, m, c, a]) => <div class="opt" style={`background:${c}`}><p><b>{n}</b><span>{d}</span></p><p class="r"><b>{m}</b><span>{a}</span></p></div>)}</section>
+  <nav><p>HOME</p><p class="on">NAVIGATE</p><p>PROFILE</p></nav>
+</div>
+<style>
+  .mr { position: absolute; inset: 0; background: #f8eeda; color: #151515; text-align: left; font: 600 13px/1.2 'Avenir Next Condensed', 'Roboto Condensed', 'Arial Narrow', 'Geist', sans-serif; letter-spacing: .03em; } small { display: block; font-size: 8.5px; letter-spacing: .06em; }
+  header { position: relative; z-index: 1; display: grid; grid-template-columns: 46px 1fr 54px; gap: 10px; align-items: center; height: 72px; margin-top: 56px; padding: 0 15px; background: #f8eeda; border-bottom: 2.5px solid #151515; } header > * { height: 48px; border: 2.5px solid #151515; border-radius: 12px; background: #fff; display: grid; align-content: center; } header i { font: 500 28px/1 sans-serif; text-align: center; } header p { padding: 0 14px; } header span:first-child { color: #2b8a45; } header span:last-child { color: #e5195e; } header b { background: #f4ca3f; text-align: center; font-size: 19px; line-height: 1; box-shadow: 3px 3px 0 #151515; }
+  .map { position: absolute; left: 0; top: 128px; width: 393px; height: 400px; } .tag { position: absolute; padding: 7px 10px; border: 2.5px solid #151515; border-radius: 9px; color: #fff; box-shadow: 3px 3px 0 #151515; }
+  section { position: absolute; left: 13px; right: 13px; bottom: 104px; padding: 15px 14px 16px; background: #f8eeda; border: 2.5px solid #151515; border-radius: 18px; box-shadow: 4px 4px 0 #151515; display: grid; gap: 11px; } .t { font-size: 18px; letter-spacing: .06em; }
+  .opt { height: 74px; padding: 0 14px; display: flex; justify-content: space-between; align-items: center; color: #fff; border: 2.5px solid #151515; border-radius: 13px; box-shadow: 3px 3px 0 #151515; } .opt b { display: block; font-size: 18px; letter-spacing: .05em; } .opt span { font-weight: 500; letter-spacing: .01em; } .r { text-align: right; }
+  nav { position: absolute; left: 0; right: 0; bottom: 0; height: 92px; padding: 10px 14px 0; background: #f8eeda; border-top: 2.5px solid #151515; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } nav p { height: 46px; border-radius: 12px; background: #eee2c9; color: #7c7668; display: grid; place-items: center; letter-spacing: .08em; } nav .on { background: #e5195e; color: #fff; border: 2.5px solid #151515; box-shadow: 3px 3px 0 #151515; }
+</style>

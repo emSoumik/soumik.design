@@ -1,0 +1,10 @@
+---
+// the app's little face: calmer mouths for better air
+import { BANDS } from './aqi';
+interface Props { band: number; size?: number }
+const { band, size = 28 } = Astro.props, b = BANDS[band];
+const mouth = ['M9.2 16.4c1.5 2.6 8.1 2.600 9.600 0', 'M10 17c1.600 1.500 6.400 1.500 8 0', 'M10 18h8', 'M9.800 19c1.600-2.300 6.800-2.300 8.400 0', 'M9.800 19.400c1.600-2.900 6.800-2.900 8.400 0', 'M9.800 19.600c1.600-3.200 6.800-3.200 8.400 0'][band];
+const id = `f${band}-${Math.random().toString(36).slice(2, 7)}`;
+---
+<svg class="face" width={size} height={size} viewBox="0 0 28 28" aria-hidden="true"><defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop stop-color={b.light} /><stop offset="1" stop-color={b.strip} /></linearGradient></defs>
+  <circle cx="14" cy="14" r="14" fill={`url(#${id})`} /><g fill="none" stroke={b.ink} stroke-width="2" stroke-linecap="round">{band < 4 ? <path d="M10.400 9.800v2.400M17.600 9.800v2.400" /> : <path d="M8.600 11.200c1 .9 2.400.9 3.400 0M16 11.200c1 .9 2.400.9 3.400 0" />}<path d={mouth} /></g></svg>

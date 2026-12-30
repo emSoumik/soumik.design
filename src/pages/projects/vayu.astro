@@ -1,13 +1,27 @@
 ---
-// vayu is built by hand, with live demos, instead of written in mdx (the frontmatter still drives the title, meta and
-// listing). its own page file, so only its css ships with it
+// vayu's case study is built by hand, in _vayu/ (the frontmatter still drives the title, meta and listing). its own page file, so
+// only its css ships with it
 import Base from '../../layouts/Base.astro';
 import { caseStudy } from './_case';
-import Vayu from '../../components/vayu/Vayu.astro';
+import './_vayu/base.css';
+import Desk from './_vayu/Desk.astro';
+import Palm from './_vayu/Palm.astro';
 
 const { data, card } = await caseStudy('vayu');
 ---
 <Base title={data.title} description={data.summary} type="article" published={data.date} noindex={data.draft} image={card} back={{ href: '/projects/', label: 'projects' }}>
-  <link slot="head" rel="preload" as="image" href="/assets/work/vayu/title.webp" fetchpriority="high" />
-  <Vayu />
+  <article class="vc">
+    <!-- the same story laid out twice: one for a laptop, one for the phone it's read on. only one is ever shown -->
+    <div class="desk"><Desk /></div>
+    <div class="palm"><Palm /></div>
+  </article>
 </Base>
+<style>
+  /* reading down, the site's dock leaves altogether, so it never sits on a figure's controls. scroll up and it's back */
+  :global(html.rd-quiet .rdock:not(:has(:focus-visible))) { opacity: 0; pointer-events: none; }
+</style>
+<script>
+  import './_vayu/run';
+  // ios only shows :active where something listens for touches
+  document.addEventListener('touchstart', () => {}, { passive: true });
+</script>
