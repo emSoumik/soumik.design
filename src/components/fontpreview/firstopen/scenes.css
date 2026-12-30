@@ -102,11 +102,11 @@
 .go-scene .go-priv { position: absolute; inset: 0; background: #fff; visibility: hidden; }
 .go-scene .go-priv .go-title { position: absolute; left: 0; right: 0; top: 0; background: #fff; }
 .go-scene .go-view { position: absolute; left: 0; right: 0; top: 38px; bottom: 0; overflow: hidden; }
-.go-scene .go-scroll { position: absolute; left: 0; right: 0; top: 0; transition: top .45s var(--out); }
+.go-scene .go-scroll { position: absolute; left: 0; right: 0; top: 0; transition: translate .45s var(--out); }
 .go-scene[data-state~="pane"] .go-priv { visibility: inherit; }
 .go-scene[data-state~="pane"] [data-n="Appearance"] { background: none; font-weight: 400; }
 .go-scene[data-state~="pane"] [data-n="Privacy"] { background: rgba(0, 0, 0, .09); font-weight: 500; }
-.go-scene[data-state~="scrolled"] .go-scroll { top: -106px; }
+.go-scene[data-state~="scrolled"] .go-scroll { translate: 0 -106px; } /* player.ts knows the 106 */
 .go-scene .go-themes { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 10px; }
 .go-scene .go-k { margin-right: auto; }
 .go-scene .go-theme { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; }

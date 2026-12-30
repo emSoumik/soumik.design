@@ -44,6 +44,7 @@ export const BEE_CSS = `
   box-shadow: 0 0 0 1px rgba(42, 40, 38, .14), 0 6px 14px -8px rgba(0, 0, 0, .3);
   opacity: 0; transform: translateY(4px) scale(.9); transform-origin: 0 100%;
   transition: opacity .2s, transform .3s cubic-bezier(.3, 1.5, .5, 1); pointer-events: none; }
+.bee .say::after { content: attr(data-say); }
 .bee.talk .say { opacity: 1; transform: none; }
 /* near the right edge the bubble opens to the left, so it never runs off a phone screen */
 .bee.edge .say { left: auto; right: 70%; border-radius: 10px 10px 2px 10px; transform-origin: 100% 100%; }
@@ -63,7 +64,7 @@ export function createBee({ spots, start = 1.4 }) {
   el.className = 'bee';
   el.setAttribute('role', 'img');
   el.setAttribute('aria-label', 'A little bee');
-  el.innerHTML = `<div class="tilt"><div class="flip"><div class="jig">${beeSVG()}</div></div></div><span class="say"></span>`;
+  el.innerHTML = `<div class="tilt"><div class="flip"><div class="jig">${beeSVG()}</div></div></div><span class="say" aria-hidden="true"></span>`;
   document.body.appendChild(el);
   const say = el.querySelector('.say'), tilt = el.querySelector('.tilt');
   // its size, read once (and on resize) so placing it every frame never forces a style recalc
@@ -98,7 +99,7 @@ export function createBee({ spots, start = 1.4 }) {
   }
 
   function talk(text, ms = 1600) {
-    say.textContent = text;
+    say.dataset.say = text;
     el.classList.toggle('edge', pos.x - scrollX > innerWidth * .62);
     el.classList.add('talk');
     clearTimeout(talk.t);

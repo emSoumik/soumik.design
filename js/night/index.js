@@ -3,11 +3,28 @@
 // in the background, nothing sized, nothing drawn), so a press only has to start it. throws where webgl2 isn't there.
 import { createNight } from './core.js';
 import { createScene } from './scene.js';
-import { createSound } from './sound.js';
-import { nightSeam } from './seam.js';
 
 // a frame for the page between the pieces of the build, so a press (or a scroll) paints while the night is put together
 const breathe = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+
+// the sound (with its music, pad and train) comes in behind the night, so the valley's own code lands sooner. what's
+// asked of it meanwhile is kept and replayed; the rest (chimes, haptics) has nothing to answer yet
+function laterSound() {
+  let S = null, at = null, level = null, pressed = null;
+  const nil = () => {};
+  const idle = {
+    start(X) { at = X; }, stop() { at = null; pressed = null; }, scroll(v) { level = v; }, toggle(on) { pressed = { on, t: performance.now() }; },
+    turn: nil, unlock: nil, update: nil, chime: nil, guest: nil, haptic: nil, rustle: nil, musicOn: nil, trainTake: nil,
+  };
+  import('./sound.js').then(m => {
+    S = m.createSound();
+    if (level != null) S.scroll(level);
+    if (at) S.start(at);
+    // the press's own note, unless the moment has passed
+    if (pressed && performance.now() - pressed.t < 1500) S.toggle(pressed.on);
+  }, e => console.warn('[night] no sound', e));
+  return new Proxy(idle, { get: (_, k) => (S || idle)[k] });
+}
 
 // rearm: called when a night built ahead (never shown) loses its gpu context, so main.js builds a fresh one on the next
 // press. prefetch: fetch the night's pictures now. drift: whether planting may drift the day into evening.
@@ -22,11 +39,10 @@ export async function mountNight(button, { rearm, prefetch = false, drift = true
   const N = piece(() => createNight(button));
   onProgress?.(.3);
   await breathe();
-  const sound = createSound();
+  const sound = laterSound();
   const scene = piece(() => createScene(N, { sound, seed: 5, guests: 'glass', drift, clear, onLoading, fallen, hold, waiting, sunFrom, sunTaken }));
   onProgress?.(.42);
   await breathe();
-  piece(() => nightSeam());
   const { world, light } = scene.X;
   // a lost gpu context (a phone reclaiming memory, a driver reset) can't be drawn back: give the page its day back and
   // put the moon away rather than leave a black hero. a night built ahead that never showed is just built again
@@ -47,6 +63,8 @@ export async function mountNight(button, { rearm, prefetch = false, drift = true
     if (fresh && rearm && !(e instanceof Error && !/context lost/.test(e.message))) { mine.forEach(n => n.remove()); rearm(); return; }
     button.hidden = true;
   };
+  // the seam's blooms only show once it's dark, so their code can follow the night in
+  import('./seam.js').then(m => { if (!gone) piece(() => m.nightSeam()); }, e => console.warn('[night] no seam', e));
   [world.canvas, light.canvas].forEach(c => c.addEventListener('webglcontextlost', lost, { once: true }));
   // start the sunset as soon as world's core shaders settle; light settles in parallel while the 4.6 s evening plays
   // seam blooms bake lazily inside seam.js only once dark and near the viewport
@@ -79,7 +97,6 @@ export async function mountNight(button, { rearm, prefetch = false, drift = true
 // dev only: "n" plays the toggle, "m" the music, "t" sends a train; __night for the console
 function dev(N, scene, sound) {
   window.__night = { N, scene, sound };
-  import('./flower-bar.js').then(m => m.mountFlowerBar(scene));
   addEventListener('keydown', e => {
     if (e.target.closest?.('input, textarea, [contenteditable]') || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === 'n') scene.toggle();

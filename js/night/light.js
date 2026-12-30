@@ -12,16 +12,15 @@ import { OPT } from './options.js';
 // pngs are in lum/png). a: where the bloom's heart sits in the picture; fade: how much of the bottom the stem lets go
 // over. aspect and avg (each one's average light, linear, for the haze behind it) were measured off the pngs, so a
 // flower can grow its stem and bud before its picture arrives
-export const IMGS = {
+export const IMGS = import.meta.env?.DEV ? {
   'lily-glow': { a: [.52, .5], fade: .14, aspect: .9632, avg: [.94, .682, 1] },
   'lily-prism': { a: [.5, .44], fade: .1, aspect: 1.0435, avg: [1, .875, .619] },
   'lily-xray': { a: [.5, .5], fade: .06, aspect: 1.2093, avg: [.601, .778, 1] },
   'flower-blue': { a: [.5, .17], fade: .08, aspect: .4892, avg: [.136, .516, 1] },
   'flower-cobalt': { a: [.5, .11], fade: .1, aspect: .4138, avg: [.004, .282, 1] },
   'lilies-blue': { a: [.5, .38], fade: .08, aspect: .675, avg: [.081, .467, 1] },
-};
-// the night's first two flowers come first
-const ORDER = ['lilies-blue', 'flower-blue', 'flower-cobalt', 'lily-xray', 'lily-glow', 'lily-prism'];
+} : {};
+const ORDER = import.meta.env?.DEV ? ['lilies-blue', 'flower-blue', 'flower-cobalt', 'lily-xray', 'lily-glow', 'lily-prism'] : [];
 
 // the blooms (blooms.js), cut out with see-through edges. the first ones of the night come first
 export const BLOOMS = ['bloom-lotus', 'bloom-peony', 'bloom-iris', 'bloom-lily-glow', 'bloom-bud', 'bloom-cup', 'bloom-lily-xray', 'bloom-flower-blue', 'bloom-lily-prism', 'bloom-flower-cobalt', 'bloom-lilies-blue'];
@@ -42,7 +41,8 @@ export function createLight(N) {
     P.m2 = function (n, m) { if (!mats.has(n)) mats.set(n, gl.getUniformLocation(P.p, n)); gl.uniformMatrix2fv(mats.get(n), false, m); return this; };
     return P;
   };
-  const PR = { sprite: prog(SH.SPRITE_FS), glow: prog(SH.GLOW_FS), star: prog(SH.STAR_FS), stem: prog(SH.STEM_FS), out: G.program(G.FS_VS, SH.OUT_FS, { ways: [['canvas', 0]] }) };
+  const PR = { glow: prog(SH.GLOW_FS), star: prog(SH.STAR_FS), stem: prog(SH.STEM_FS), out: G.program(G.FS_VS, SH.OUT_FS, { ways: [['canvas', 0]] }) };
+  let spriteP = null;
   const ID = new Float32Array([1, 0, 0, 1]);
   // the guests and the falling stars: compiled lazily so they never compete with SKY_FS during startup. on first use,
   // or ahead of it through warm()
@@ -106,14 +106,28 @@ export function createLight(N) {
     const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, SOLID, SOLID);
     return x.getImageData(0, 0, SOLID, SOLID).data.filter((_, i) => i % 4 === 3);
   };
-  // (dev only: the first garden wants its own set, options.js)
-  const load = () => loading[OPT.flowers] ||= Promise.all((import.meta.env?.DEV && OPT.flowers === 'light' ? ORDER : BLOOMS).map(n => new Promise(res => {
+  // stagger bloom fetches: first 4 immediately, remaining 7 in a second idle wave
+  const fetchOne = n => new Promise(res => {
     const im = new Image();
     im.decoding = 'async';
     im.onload = () => im.decode().catch(() => {}).then(() => { IM[n].tex = G.texture(im); if (BLOOMS.includes(n)) IM[n].solid = solid(im); IM[n].w = im.naturalWidth; IM[n].h = im.naturalHeight; IM[n].at = performance.now(); res(); });
-    im.onerror = () => { console.warn('[night] missing', n); res(); };
-    im.src = `/assets/night/${n}.webp`;
-  })));
+    // a phone or a 1x screen never draws a bloom wider than the -s files, so it fetches those (avif, then webp)
+    const small = BLOOMS.includes(n) && (boxSize().w <= 640 || devicePixelRatio <= 1);
+    const urls = (small ? ['-s.avif', '-s.webp', '.webp'] : ['.webp']).map(e => `/assets/night/${n}${e}`);
+    im.fetchPriority = 'low';
+    im.onerror = () => { if (urls.length) im.src = urls.shift(); else { console.warn('[night] missing', n); res(); } };
+    im.src = urls.shift();
+  });
+  const load = () => loading[OPT.flowers] ||= (() => {
+    if (import.meta.env?.DEV && OPT.flowers === 'light') return Promise.all(ORDER.map(fetchOne));
+    const first = Promise.all(BLOOMS.slice(0, 4).map(fetchOne));
+    first.then(() => setTimeout(() => {
+      const rest = () => BLOOMS.slice(4).forEach(fetchOne);
+      if (window.requestIdleCallback) window.requestIdleCallback(rest, { timeout: 1200 });
+      else rest();
+    }, 400));
+    return first;
+  })();
 
   // the governor may draw the light below the screen's own density; the bloom chain stays sized from the full one, so
   // the halo keeps its reach (the governor's last rung drops its widest level)
@@ -130,7 +144,8 @@ export function createLight(N) {
       sceneT?.free(); sceneT = G.target(cw, ch);
     }
     canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
-    G.bloomSize(Math.round(W * full), Math.round(H * full), 6 - T.bloom);
+    const bq = T.qual === 0;
+    G.bloomSize(bq ? Math.round(cw * .5) : cw, bq ? Math.round(ch * .5) : ch, bq ? 4 : Math.max(3, 6 - T.bloom));
   }
   // sized when the night starts or on first light draw, so a night built ahead holds no big targets
   quality.on(T => { if (sceneT) size(T); });
@@ -188,12 +203,13 @@ export function createLight(N) {
     // hold: deep colour eased under this (0: off); hot: the brightest parts lifted; core: a lift round the picture's
     // heart (im.a), hr its radius in picture heights
     sprite(name, x, y, w, h, { rot = 0, flip = 1, gain = 1, lod = 0, amt = 0, tint = [1, 1, 1], a, reveal = 1, edge = 0, edgeCol = [1, 1, 1], cut = 0, hold = 0, hot = 0, core = 0, hr = .15 } = {}) {
+      if (!import.meta.env?.DEV) return;
       const im = IM[name]; if (!im?.tex || gain <= .001 || reveal <= 0) return;
-      // a picture that arrives while its flower is already out fades in rather than popping
+      spriteP ||= prog(SH.SPRITE_FS);
       gain *= Math.min(1, (performance.now() - im.at) / 400);
       const [ax, ay] = a || im.a;
-      place(PR.sprite.use(), x, y, aff(rot, w * flip, h), [-ax, -ay, 1 - ax, 1 - ay]);
-      PR.sprite.tex('u_tex', 0, im.tex).f('u_amt', amt).f('u_tint', ...tint).f('u_gain', gain).f('u_lod', lod).f('u_fade', im.fade)
+      place(spriteP.use(), x, y, aff(rot, w * flip, h), [-ax, -ay, 1 - ax, 1 - ay]);
+      spriteP.tex('u_tex', 0, im.tex).f('u_amt', amt).f('u_tint', ...tint).f('u_gain', gain).f('u_lod', lod).f('u_fade', im.fade)
         .f('u_reveal', reveal).f('u_edge', edge).f('u_edgeCol', ...edgeCol).f('u_cut', cut)
         .f('u_hold', hold).f('u_hot', hot).f('u_core', core).f('u_hr', hr).f('u_aspect', im.aspect).f('u_heart', ...im.a);
       G.quad();
@@ -224,7 +240,8 @@ export function createLight(N) {
       P.f('u_time', o.time).f('u_seed', o.seed).f('u_open', o.open).f('u_k', o.k).f('u_flare', o.flare || 0).f('u_grow', o.grow ?? 1)
         .f('u_disp', o.disp).f('u_lobe', o.lobe).f('u_rays', o.rays).f('u_streak', o.streak).f('u_reach', o.reach || .72)
         .f('u_tint', ...o.tint).f('u_fore', ...o.fore).f('u_hind', ...o.hind)
-        .f('u_ring', ...(o.ring || [0, 0, 1])).f('u_lean', o.lean || 0).f('u_beat', o.beat?.[0] || 0, o.beat?.[1] || 0).f('u_openH', o.openH ?? o.open);
+        .f('u_ring', ...(o.ring || [0, 0, 1])).f('u_lean', o.lean || 0).f('u_beat', o.beat?.[0] || 0, o.beat?.[1] || 0).f('u_openH', o.openH ?? o.open)
+        .f('u_qual', quality.T.qual);
       G.quad();
     },
     // falling stars: data holds 12 floats a star (FALL_VS says which), all on one way. T: the second they're seen at;
@@ -250,6 +267,8 @@ export function createLight(N) {
     },
     warmFall() { LATER.FALL_FS.warm(); LATER.GLINT_FS.warm(); },
     aff,
+    // the targets and the canvas's own store, until size() makes them again
+    free() { G.free(); sceneT?.free(); sceneT = null; canvas.width = canvas.height = 1; },
     remove() { G.free(); sceneT?.free(); canvas.remove(); },
   };
   return L;

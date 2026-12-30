@@ -1,0 +1,32 @@
+---
+// the first visit's loader, Orbit (js/loader/). inlined at the top of <body>, so it paints with the page's first bytes and
+// asks the network for nothing. once per browser, on a direct visit only. ?loader=orbit plays it again, ?loader=off hides it
+import { minJs } from '../lib/minify';
+import core from '../../js/loader/core.js?raw';
+import kit from '../../js/loader/kit.js?raw';
+import orbit from '../../js/loader/orbit.js?raw';
+import font from '../../js/loader/allo-whisper.woff2?inline';
+import wordmark from './Wordmark.astro?raw';
+
+const glyphs = [...wordmark.matchAll(/<path d="([^"]+)" style="--i:\d+"/g)].map((m) => ({ d: m[1] }));
+const cells = [...wordmark.matchAll(/<rect x="([\d.-]+)" y="([\d.-]+)" width="([\d.]+)" height="[\d.]+" fill="(#\w+)" style="--k:(\d+)"/g)]
+  .map((m) => ({ x: +m[1], y: +m[2], s: +m[3], fill: m[4], k: +m[5] }));
+// what the page waits for: a pattern for the file, a rough size until the real one lands, and what to call it
+const files = [
+  ['\\.css$', 10000, 'paper'], ['pixelify', 6952, 'pixel type'], ['allo-core\\.', 44596, 'type'],
+  ['index\\.astro.*\\.js$|/js/main\\.js', 33000, 'wiring'], ['pixels|flora', 13000, 'flowers'], ['bee|flight', 5000, 'bee'], ['feel', 5000, 'sound'],
+].map(([m, bytes, group]) => ({ m, bytes, group }));
+
+const js = `(() => {
+const forced = new URLSearchParams(location.search).get('loader');
+let seen = true; try { seen = !!localStorage.getItem('soumik.seen'); } catch {}
+if (forced === 'off' || (!forced && (seen || location.hash || document.referrer.startsWith(location.origin + '/')))) return;
+window.__bootData = ${JSON.stringify({ glyphs, cells, files, font, real: import.meta.env.PROD })};
+${core}
+;${kit}
+;${orbit}
+window.__boot.lift.then(() => { try { localStorage.setItem('soumik.seen', '1'); } catch {} });
+})();`;
+const code = minJs(js);
+---
+<script is:inline set:html={code}></script>

@@ -5,6 +5,7 @@ import '../styles/site.css';
 import Fonts from '../components/Fonts.astro';
 import Speculation from '../components/Speculation.astro';
 import PageTransitions from '../components/transitions/PageTransitions.astro';
+import Going from '../components/Going.astro';
 import Analytics from '../components/Analytics.astro';
 import Titles from '../components/Titles.astro';
 import ReadDock from '../components/ReadDock.astro';
@@ -106,6 +107,7 @@ const faces = here.startsWith('/blog/')
 <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
 <Fonts preload={[...faces]} />
 <PageTransitions />
+<Going />
 <Speculation />
 {ld && <script type="application/ld+json" set:html={JSON.stringify(ld)} />}
 <Titles />
@@ -113,6 +115,9 @@ const faces = here.startsWith('/blog/')
 <slot name="head" />
 </head>
 <body>
+{/* the dock first: a page transition holds the first frame until it's parsed, and at the end of a long page that meant the
+     whole page. it's also where a keyboard should start */}
+<ReadDock back={back} />
 <main class="page">
   <slot />
 </main>
@@ -124,9 +129,6 @@ const faces = here.startsWith('/blog/')
     import('../../js/agentation-dev.js').catch((err) => console.warn('[dev]', err));
   </script>
 )}
-<ReadDock back={back} />
-<script>
-  if (import.meta.env.DEV) import('../../js/dev-pages.js');
-</script>
+<i id="pt-end" hidden></i>
 </body>
 </html>

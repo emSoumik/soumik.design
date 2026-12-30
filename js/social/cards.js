@@ -53,7 +53,7 @@ export const CSS = `
 `;
 
 const A = '/assets/social/';
-export const pic = (n, w, cls = '', hh = w) => `<picture><source srcset="${A}${n}.avif" type="image/avif"><img${cls ? ` class="${cls}"` : ''} src="${A}${n}.webp" alt="" width="${w}" height="${hh}" decoding="async" draggable="false"></picture>`;
+export const pic = (n, w, cls = '', hh = w) => `<picture><source srcset="${A}${n}.avif" type="image/avif"><img${cls ? ` class="${cls}"` : ''} src="${A}${n}.webp" alt="" width="${w}" height="${hh}" loading="lazy" decoding="async" draggable="false"></picture>`;
 export const PIN = '<svg viewBox="0 0 24 24"><path d="M12 21c4.5-4.4 7-7.8 7-11a7 7 0 1 0-14 0c0 3.2 2.5 6.6 7 11z"/><path d="M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg>';
 export const LINK = '<svg viewBox="0 0 24 24"><path d="M9.5 14.5l5-5"/><path d="M11 6.5l1-1a4.6 4.6 0 0 1 6.5 6.5l-1 1"/><path d="M13 17.5l-1 1a4.6 4.6 0 0 1-6.5-6.5l1-1"/></svg>';
 export const TICK = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 1.5l2.7 2 3.3-.2 1 3.2 2.7 2-1.1 3.2 1.1 3.2-2.7 2-1 3.2-3.3-.2-2.7 2-2.7-2-3.3.2-1-3.2-2.7-2 1.1-3.2L2.3 8.5l2.7-2 1-3.2 3.3.2z"/><path d="M8.2 11.9l2.7 2.7 5-5.3" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';

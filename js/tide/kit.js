@@ -221,8 +221,8 @@ export function whyclub(P) {
 }
 
 // the lifecycle: build once the section's copy and fonts are in, again on a new width, the dock's press, destroy.
-// build() returns the opener's parts (kit's parts()) or nothing. in dev, skullet first traces the section with placeholder
-// text and then swaps in the real nodes, so a headline that changes under us (a new node, or new text) is built again.
+// build() returns the opener's parts (kit's parts()) or nothing. a headline that changes under us (a new node, or new text)
+// is built again.
 // the section's faces, asked for by name before anything is measured: a heading inserted a moment ago may not have asked
 // for its font yet ("then built." is the only text in instrument serif italic), so fonts.ready alone can resolve early.
 // capped, so a stalled font never holds the tide back (a late one rebuilds it, see life())

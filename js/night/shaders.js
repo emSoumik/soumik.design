@@ -180,10 +180,10 @@ void main() {
 export const LUX_FS = `#version 300 es
 ${COMMON}
 in vec2 v_p; out vec4 o;
-uniform float u_time, u_seed, u_open, u_k, u_flare, u_grow, u_disp, u_lobe, u_rays, u_streak, u_reach;  // reach: the light's extent, in box halves
+uniform float u_time, u_seed, u_open, u_k, u_flare, u_grow, u_disp, u_lobe, u_rays, u_streak, u_reach, u_qual;
 uniform vec3 u_tint, u_ring; uniform vec4 u_fore, u_hind;
-uniform vec2 u_beat;  // a beat of light: how far out it has run, how strong (0: none, and nothing changes)
-uniform float u_lean, u_openH;  // ring: a touch [x, y, age 0..1] in the box (age 1: none); lean: the nearer side shows more; openH: the hind pair's own open amount
+uniform vec2 u_beat;
+uniform float u_lean, u_openH;
 float h3(ivec3 c) { return float(pcg(uint(c.x) + pcg(uint(c.y) * 7919u + pcg(uint(c.z) + 77u)))) * (1. / 4294967296.); }
 float vn3(vec3 p) {
   ivec3 i = ivec3(floor(p)); vec3 f = fract(p), u = f * f * (3. - 2. * f);
@@ -191,37 +191,43 @@ float vn3(vec3 p) {
   float c = mix(h3(i + ivec3(0, 0, 1)), h3(i + ivec3(1, 0, 1)), u.x), d = mix(h3(i + ivec3(0, 1, 1)), h3(i + ivec3(1, 1, 1)), u.x);
   return mix(mix(a, b, u.y), mix(c, d, u.y), u.z);
 }
-float fbm3d(vec3 p) { float s = 0., a = .5; for (int i = 0; i < 3; i++) { s += a * vn3(p); p = p * 2.03 + 11.7; a *= .5; } return s / .875; }
+float fbm3d(vec3 p) {
+  float s = 0., a = .5;
+  int oct = u_qual < .5 ? 2 : 3;
+  for (int i = 0; i < 3; i++) {
+    if (i >= oct) break;
+    s += a * vn3(p); p = p * 2.03 + 11.7; a *= .5;
+  }
+  return s / (oct == 2 ? .75 : .875);
+}
 float lobe(float a, vec4 w) { return w.x * exp(-sq((a - w.y) / w.z)); }
 void main() {
   vec2 p = v_p;
+  if (dot(p, p) > .96) discard;
   float open = max(u_open, .06), g = max(u_grow, .015);
-  // the near wing shows more: an open amount per side, and the hind pair keeps its own
   float side = sign(p.x), openS = clamp(open * (1. + .35 * u_lean * side), .06, 1.);
   float openHS = clamp(max(u_openH, .06) * (1. + .35 * u_lean * side), .06, 1.);
   vec2 q = vec2(p.x / openS, p.y) / g, qh = vec2(p.x / openHS, p.y) / g;
   float r = length(q), a = atan(abs(q.x) + 1e-6, -q.y) / 3.14159265;
   float rh = length(qh), ah = atan(abs(qh.x) + 1e-6, -qh.y) / 3.14159265;
+  // evaluate 3d noise once at center channel; dispersion shifts lobes, streak, and radial scale per channel
+  float n = fbm3d(vec3(a * 8., r * 3.7, u_time) + u_seed);
+  float nh = fbm3d(vec3(ah * 8., rh * 3.7, u_time) + u_seed + 5.3);
+  float fine = vn3(vec3(a * 52., r * 1.4, u_time * .5) + u_seed * 3.1);
+  float fineh = vn3(vec3(ah * 52., rh * 1.4, u_time * .5) + u_seed * 3.1);
+  float vane = .12 + u_lobe * pow(max(n, 0.), 2.2), vaneh = .12 + u_lobe * pow(max(nh, 0.), 2.2);
+  float ray = 1. - u_rays * .55 + u_rays * 1.1 * fine * fine;
+  float rayh = 1. - u_rays * .55 + u_rays * 1.1 * fineh * fineh;
   vec3 c;
   for (int k = 0; k < 3; k++) {
     float off = float(k) - 1., ak = a + off * .012 * u_disp, ahk = ah + off * .012 * u_disp;
-    // how far the light reaches by angle: a fore and a hind lobe a side, each on its own fold so the hind pair
-    // lags the fore, fanned by the noise into a few vanes, and a fine streak along the body
     float streak = u_streak * (exp(-sq(ak / .022)) * .8 + exp(-sq((1. - ak) / .028)));
-    float n = fbm3d(vec3(ak * 8., r * 3.7, u_time) + vec3(.1, -.1, -.05) * off * u_disp + u_seed);
-    float nh = fbm3d(vec3(ahk * 8., rh * 3.7, u_time) + vec3(.1, -.1, -.05) * off * u_disp + u_seed + 5.3);
-    float R = u_reach * (lobe(ak, u_fore) * (.12 + u_lobe * pow(max(n, 0.), 2.2)) + streak * .55) + .02;
-    float Rh = u_reach * lobe(ahk, u_hind) * (.12 + u_lobe * pow(max(nh, 0.), 2.2)) + .02;
+    float R = u_reach * (lobe(ak, u_fore) * vane + streak * .55) + .02;
+    float Rh = u_reach * lobe(ahk, u_hind) * vaneh + .02;
     float d = r * (1. + .05 * off * u_disp), dh = rh * (1. + .05 * off * u_disp);
-    // threads of light along each vane
-    float fine = vn3(vec3(ak * 52., r * 1.4, u_time * .5) + u_seed * 3.1);
-    float fineh = vn3(vec3(ahk * 52., rh * 1.4, u_time * .5) + u_seed * 3.1);
-    float I = exp(-pow(d / R, 1.15) * 2.6) * (1. - u_rays * .55 + u_rays * 1.1 * fine * fine)
-            + exp(-pow(dh / Rh, 1.15) * 2.6) * (1. - u_rays * .55 + u_rays * 1.1 * fineh * fineh);
+    float I = exp(-pow(d / R, 1.15) * 2.6) * ray + exp(-pow(dh / Rh, 1.15) * 2.6) * rayh;
     c[k] = I + .45 * exp(-d * d * 420.);
     if (u_beat.y > 0.) c[k] += I * u_beat.y * (exp(-sq((r - u_beat.x - .06 * off) / .2)) + .3 * exp(-sq((r - u_beat.x * .5) / .24)));
-    // a touch: a ring of light travelling across the wing (in unfolded wing space, so it folds with the wing),
-    // split into colour like the rest, and only where the wing already carries light
     float ra = u_ring.z;
     if (ra < 1.) {
       vec2 rp = vec2((p.x - u_ring.x) / openS, p.y - u_ring.y);

@@ -5,6 +5,7 @@
 import './marks.css';
 import './margin.css';
 import Tags from './Tags.astro';
+import { lqip } from '../../lib/lqip';
 import { BRIEF, FULL, MARKS, ME, PEEKS, QUICK, WHYCLUB, type Section } from './copy';
 
 const RAIL = [
@@ -34,6 +35,10 @@ const groups = RAIL.map((r) => ({
 }));
 
 const o = WHYCLUB.order;
+// the photo's own soft colours while it's on the way
+const blur = await lqip(`${ME.photo.src}.webp`);
+const sizes = '(max-width: 479px) min(calc(100vw - 40px), 320px), 300px';
+const set = (ext: string) => `${ME.photo.src}-640.${ext} 640w, ${ME.photo.src}.${ext} 880w`;
 ---
 <div class="t1">
   <nav class="t1-rail" aria-label="On this page">
@@ -47,10 +52,10 @@ const o = WHYCLUB.order;
       <h1>{ME.full}</h1>
       <p class="t1-role">{ME.role}, {ME.place}</p>
       <Tags class="t1-tags" label={false} />
-      <div class="t1-me" data-pt-me>
+      <div class="t1-me" data-pt-me style={blur && `background:url(${blur}) center/cover`}>
         <picture>
-          <source srcset={`${ME.photo.src}.avif`} type="image/avif" />
-          <img src={`${ME.photo.src}.webp`} width={ME.photo.w} height={ME.photo.h} alt={ME.photo.alt} fetchpriority="high" decoding="async" />
+          <source srcset={set('avif')} sizes={sizes} type="image/avif" />
+          <img src={`${ME.photo.src}.webp`} srcset={set('webp')} sizes={sizes} width={ME.photo.w} height={ME.photo.h} alt={ME.photo.alt} fetchpriority="high" decoding="async" />
         </picture>
       </div>
     </header>

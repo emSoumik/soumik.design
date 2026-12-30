@@ -11,8 +11,14 @@
 // transform, clip-path and opacity, and the controls never scale with the picture: they are laid out at the full
 // size and slid into place
 import { playerMarkup } from '../../../js/player/markup.js';
+// the controls are in the page's html, so their css is in the page's css: added by script, they sat unstyled until it ran
+import '../../../js/player/player.css';
 interface Props { src: string; small?: string; poster: string; label: string; duration: number; chapters: [number, string][]; caption?: string; lead?: string; expand?: boolean; autoplay?: boolean }
 const { src, small, poster, label, duration, chapters, caption, lead, expand = false, autoplay = false } = Astro.props;
+// the still is a picture under the video, not its poster: it's found while the html is still arriving, at the size
+// it's drawn. renditions sit beside the file (name.720, name.1100), the file itself being 1600 wide
+const still = poster.replace(/\.\w+$/, ''), set = (ext: string) => `${still}.720.${ext} 720w, ${still}.1100.${ext} 1100w, ${still}.${ext} 1600w`;
+const sizes = '(min-width: 1140px) 1080px, calc(100vw - 32px)';
 const id = `pl-${Math.abs([...src].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)).toString(36)}`;
 ---
 <figure class="pl pj-figure" data-player data-src={src} data-small={small} data-duration={duration} data-chapters={JSON.stringify(chapters)} data-expand={expand ? '' : undefined} data-autoplay={autoplay ? '' : undefined}>
@@ -20,7 +26,8 @@ const id = `pl-${Math.abs([...src].reduce((h, c) => (h * 31 + c.charCodeAt(0)) |
     <div class="pl-frame fp" data-fp="case" tabindex="0" role="group" aria-label={`${label} Space plays or pauses, the arrow keys skip, M turns the sound on, F is full screen.`}>
       <span class="pl-dark" aria-hidden="true"><i></i></span>
       <div class="pl-box">
-        <video playsinline muted preload="none" poster={poster} aria-hidden="true"></video>
+        <picture><source type="image/avif" srcset={set('avif')} sizes={sizes} /><img class="pl-still" src={poster} srcset={set('webp')} sizes={sizes} width="1600" height="900" alt="" fetchpriority="high" decoding="async" /></picture>
+        <video playsinline muted preload="none" aria-hidden="true"></video>
         <span class="pl-shade" aria-hidden="true"></span>
       </div>
       <Fragment set:html={playerMarkup({ id: `${id}-ch`, duration, chapters, poster: true, cls: 'pl-ui' })} />
@@ -228,7 +235,9 @@ const id = `pl-${Math.abs([...src].reduce((h, c) => (h * 31 + c.charCodeAt(0)) |
   .pl-box, .pl-ui { grid-area: 1 / 1; width: var(--fw); aspect-ratio: 16 / 9; }
   .pl-ui { position: relative; }
   .pl-box { position: relative; overflow: hidden; border-radius: 8px; background: #000; cursor: pointer; isolation: isolate; }
-  .pl-box video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pl-box video, .pl-still { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pl-still { position: absolute; inset: 0; }
+  .pl-box video { position: relative; }
   /* focus: a ring inside the picture, so the expand's clip never cuts it off */
   .pl-box::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px rgba(0, 0, 0, .35); opacity: 0; }
   .pl-frame:focus-visible .pl-box::after { opacity: 1; }

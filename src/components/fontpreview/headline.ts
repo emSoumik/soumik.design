@@ -1,17 +1,17 @@
 // the headline's last line, "see all of it.", set in one font after another: the space key presses itself, the letters
 // roll out and come back in the next face, and a line under the headline names it. slow on purpose (long enough to
 // read each one), only while it's on screen; pressing the key does it at once. reduced motion: only on a press
-import { loadFonts } from './actions';
 import { FORMATS } from './data';
 
-// s evens out how big each face looks; the first is the page's own, so the resting headline needs no other font
+// s evens out how big each face looks; the first is the page's own, so the resting headline needs no other font.
+// the "fp " families are a few KB each, only this line's letters (FontPreview.astro), so a turn never waits for the demo's
 const FACES = [
   { name: 'Allo', ext: 'woff2', family: '', style: 'normal', weight: '600', s: 1 },
-  { name: 'Caprasimo', ext: 'dfont', family: 'Caprasimo', style: 'normal', weight: '400', s: .94 },
-  { name: 'Instrument Serif', ext: 'ttc', family: 'Instrument Serif', style: 'italic', weight: '400', s: 1.16 },
-  { name: 'Space Mono', ext: 'otc', family: 'Space Mono', style: 'normal', weight: '700', s: .84 },
-  { name: 'Fraunces', ext: 'ttf', family: 'Fraunces', style: 'normal', weight: '600', s: 1 },
-  { name: 'Bricolage Grotesque', ext: 'woff', family: 'Bricolage Grotesque', style: 'normal', weight: '800', s: .98 },
+  { name: 'Caprasimo', ext: 'dfont', family: 'fp Caprasimo', style: 'normal', weight: '400', s: .94 },
+  { name: 'Instrument Serif', ext: 'ttc', family: 'fp Instrument Serif', style: 'italic', weight: '400', s: 1.16 },
+  { name: 'Space Mono', ext: 'otc', family: 'fp Space Mono', style: 'normal', weight: '700', s: .84 },
+  { name: 'Fraunces', ext: 'ttf', family: 'fp Fraunces', style: 'normal', weight: '600', s: 1 },
+  { name: 'Bricolage Grotesque', ext: 'woff', family: 'fp Bricolage Grotesque', style: 'normal', weight: '800', s: .98 },
 ];
 const FIRST = 2200, HOLD = 3400, AFTER_PRESS = 7000;
 
@@ -52,7 +52,6 @@ export function headline(root: HTMLElement) {
       busy = true;
       const i = (at + 1) % FACES.length, f = FACES[i];
       // the face has to be here before the letters come back, or they'd flash in the fallback first
-      await loadFonts();
       if (f.family) await document.fonts.load(`${f.style} ${f.weight} 40px "${f.family}"`, text).catch(() => {});
       if (still.matches) set(i);
       else {

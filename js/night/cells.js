@@ -1,7 +1,6 @@
 // night · one bloom: a picture of a flower with light in it, redrawn so it reads as living and made of pixels. its petals
-// move in slow air about the heart, its rims thin out unevenly into sparse see-through pixels, and it comes in three looks:
-// 0 tips (the picture, its upper left in fine dots), 1 whole (all flat pixels), 2 both (smooth at the heart, turning to
-// pixels out along every petal). a burst flies it all away as points, one a cell. one quad, a handful of reads.
+// move in slow air about the heart, its rims thin out unevenly into sparse see-through pixels, and it is
+// smooth at the heart, turning to pixels out along every petal. a burst flies it all away as points, one a cell. one quad, a handful of reads.
 import { QUAD_VS } from './shaders.js';
 
 // the padded quad's margin, as a share of the flower's size
@@ -13,7 +12,7 @@ const HEAD = `#version 300 es
 precision highp float; precision highp int;
 uniform sampler2D u_tex;
 uniform vec2 u_size, u_base, u_turn;  // css px; uv; (cos, sin) of its lean
-uniform float u_flip, u_dpr, u_pitch, u_cover, u_scatter, u_time, u_seed, u_gain, u_depth, u_lum, u_whole, u_thin;  // whole: the look, 0 1 2
+uniform float u_flip, u_dpr, u_pitch, u_cover, u_scatter, u_time, u_seed, u_gain, u_depth, u_lum, u_thin;
 uint pcg(uint v) { uint s = v * 747796405u + 2891336453u; uint w = ((s >> ((s >> 28u) + 4u)) ^ s) * 277803737u; return (w >> 22u) ^ w; }
 vec4 hash4(ivec2 c, uint k) {
   uint a = pcg(uint(c.x + 4096) + pcg(uint(c.y + 4096) + k + uint(u_seed * 977.))), b = pcg(a), d = pcg(b), e = pcg(d);
@@ -27,20 +26,16 @@ float vnoise(vec2 p) {
 // flower but never leans with it
 vec2 up(vec2 uv) { vec2 v = (uv - u_base) * u_size; v.x *= u_flip; return vec2(u_turn.x * v.x - u_turn.y * v.y, u_turn.y * v.x + u_turn.x * v.y); }
 vec2 back(vec2 s) { vec2 v = vec2(u_turn.x * s.x + u_turn.y * s.y, u_turn.x * s.y - u_turn.y * s.x); v.x *= u_flip; return v / u_size + u_base; }
-// the side it's seen from (radians about each axis), and where a burst starts (css px from its base; from.z: is there one)
-uniform vec2 u_face; uniform vec3 u_from; uniform float u_fine;
-float P;   // css px of the pixel being drawn: u_pitch, or half of it
-// a flower is a shallow bowl: seen from another side, its near petals come forward and the far ones close up. fwd: from
-// the picture to the eye, in shares of its size from the heart; seen: the way back, in a few steps. the base stays put.
-// blooms.js does the same sums for the taps and the spacing (turned, there): change both
+uniform vec2 u_faceS, u_faceC; uniform vec3 u_from; uniform float u_fine;
+float P;
 vec2 fwd(vec2 d) {
-  float r = dot(d, d), z = ${BOWL} * r * (1. - .5 * r); vec2 s = sin(u_face), c = cos(u_face);
-  return (d * c + z * s) * (1. + ${NEAR} * dot(d, s));
+  float r = dot(d, d), z = ${BOWL} * r * (1. - .5 * r);
+  return (d * u_faceC + z * u_faceS) * (1. + ${NEAR} * dot(d, u_faceS));
 }
 vec2 seen(vec2 uv) {
-  if (u_face == vec2(0)) return uv;
+  if (u_faceS == vec2(0)) return uv;
   vec2 k = u_size / max(u_size.x, u_size.y), b = (u_base - vec2(.5, .52)) * k, want = (uv - vec2(.5, .52)) * k + fwd(b) - b, d = want;
-  for (int i = 0; i < 5; i++) d += (want - fwd(d)) * .85;
+  for (int i = 0; i < 3; i++) d += (want - fwd(d)) * .85;
   return d / k + vec2(.5, .52);
 }
 // 0 .. 1 across the bloom from its upper left, upright
@@ -78,13 +73,6 @@ float leaveAt(vec2 cell) {
   vec2 q = about((cell + .5) * u_pitch);
   return .02 + .6 * clamp(vnoise(cell * u_pitch * .045 + 7.) * .5 + hash4(ivec2(cell), 21u).x * .22 + clamp(q.y, 0., 1.) * .42 - .08, 0., 1.);
 }
-// how far into dots a cell is
-float cellOn(vec2 cell) {
-  vec2 q = about((cell + .5) * u_pitch), p = cell * u_pitch;
-  float f = 1. - (q.y * .95 + q.x * .45) + (vnoise(p * .055) - .5) * .55 + (vnoise(p * .17 + 5.) - .5) * .2 + .03 * sin(u_time * .5 + q.x * 5.);
-  float th = u_cover < .55 ? mix(1.8, .55, u_cover / .55) : mix(.55, -1., (u_cover - .55) / .45);
-  return smoothstep(th - .17, th + .17, f) * step(.001, u_cover);
-}
 // how near a petal's rim, off the picture's wide and nearer alpha
 float rimOf(float wide, float near) { return 1. - smoothstep(.25, .9, wide * .55 + near * .45); }
 // the picture's own colour, only its brights rolled off well under white, pale kinds lower than the blues
@@ -118,15 +106,14 @@ float turnAt(vec2 uv, float rim) {
   x += .035 * sin(u_time * .45 + d.x * 9. + d.y * 7.) * step(.001, u_time);
   return x + (u_cover < .55 ? (u_cover / .55 - 1.) * 2.2 : (u_cover - .55) / .45 * 1.6);
 }
-// what pix() found at its cell, for the smooth part beside it
-vec4 g_n; float g_turn;
-// the flower in pixels: each cell one flat colour out of a short ramp, neighbours dithered between two steps the way
-// pixel art shades, so the petals keep their folds
+vec4 g_n, g_m; vec2 g_uv; float g_rim, g_turn; bool g_reuse = false;
 float bayer(ivec2 c) { int x = c.x & 3, y = c.y & 3, q = x ^ y; return (float(((q & 1) << 3) | ((y & 1) << 2) | (q & 2) | ((y & 2) >> 1)) + .5) / 16.; }
 vec4 pix(vec2 cell) {
-  vec2 s = (cell + .5) * P, uv = src(s);
-  vec4 c = at(uv, u_pitch * .6), n = at(uv, u_pitch * 8.), m = at(uv, u_pitch * 2.6);
-  float rim = rimOf(n.a, m.a); g_n = n; g_turn = turnAt(uv, rim);
+  vec2 s = (cell + .5) * P, uv;
+  vec4 n, m; float rim;
+  if (g_reuse) { uv = g_uv; n = g_n; m = g_m; rim = g_rim; g_reuse = false; }
+  else { uv = src(s); n = at(uv, u_pitch * 8.); m = at(uv, u_pitch * 2.6); rim = rimOf(n.a, m.a); g_n = n; g_turn = turnAt(uv, rim); }
+  vec4 c = at(uv, u_pitch * .6);
   if (c.a < .05) return vec4(0);
   vec3 q = dress(c, m, n, s, rim);
   // the petal's veins and folds, read finer than the pixel and carried in its light
@@ -157,23 +144,24 @@ float aa(float d) { return clamp(d + .5, 0., 1.); }
 void main() {
   vec2 uv = v_p + u_base, loc = up(uv), cell = floor(loc / u_pitch), cs = (cell + .5) * u_pitch;
   float t0 = leaveAt(cell), stay = 1. - smoothstep(t0 - .004, t0 + .012, u_scatter);
-  vec3 col = vec3(0); float A = 0., on;
-  // half-size pixels near the heart, so the folds stay, and whole ones out at the tips
+  vec3 col = vec3(0); float A = 0.;
   P = u_pitch;
   if (u_fine > .5) {
     vec2 c0 = src(cs);
-    if (turnAt(c0, rimOf(at(c0, u_pitch * 8.).a, at(c0, u_pitch * 2.6).a)) < 1.12) { P = u_pitch * .5; cell = floor(loc / P); cs = (cell + .5) * P; }
+    vec4 n0 = at(c0, u_pitch * 8.), m0 = at(c0, u_pitch * 2.6);
+    float r0 = rimOf(n0.a, m0.a), t0 = turnAt(c0, r0);
+    if (t0 < 1.12) { P = u_pitch * .5; cell = floor(loc / P); cs = (cell + .5) * P; }
+    else { g_reuse = true; g_uv = c0; g_n = n0; g_m = m0; g_rim = r0; g_turn = t0; }
   }
   float pd = P * u_dpr;
-  if (u_whole > .5) {
+  {
     vec4 q = pix(cell); vec2 f = abs((loc - cs) * u_dpr); float hs = floor(pd * .5 - .5);
     // a hairline between pixels, so it reads as made of them
     float in_ = aa(hs + .5 - max(f.x, f.y));
-    float both = step(1.5, u_whole), square = mix(1., smoothstep(.48, .9, g_turn), both);
     col = q.rgb * mix(.72, 1., in_) * q.a; A = q.a;
     // the smooth picture, moving with the same air: a faint grain comes up in it, then squares, and between them its
     // soft shading carries on until well out
-    float far = mix(1., smoothstep(.95, 1.3, g_turn), both);
+    float far = smoothstep(.95, 1.3, g_turn);
     if (far < .999) {
       vec2 su = src(loc);
       vec4 c = at(su, 1. / u_dpr), m = at(su, u_pitch * 2.6);
@@ -182,31 +170,14 @@ void main() {
       vec4 soft = vec4(dress(c, m, g_n, loc, rim) * a, a);
       float grain = smoothstep(.25, .55, g_turn) * (1. - in_);
       vec4 gap = mix(soft * vec4(vec3(1. - .34 * grain), 1. - .14 * grain), vec4(col, A), far);
-      vec4 v = mix(gap, mix(soft, vec4(col, A), square), in_);
+      vec4 v = mix(gap, mix(soft, vec4(col, A), smoothstep(.48, .9, g_turn)), in_);
       col = v.rgb; A = v.a;
     }
     col *= stay; A *= stay;
-    on = step(.001, u_cover);
-  } else {
-    vec2 su = src(cs);
-    vec4 p = at(src(loc), 1. / u_dpr), c = at(su, u_pitch);
-    on = cellOn(cell);
-    float k = on * smoothstep(.2, .5, c.a), v = value(c.rgb);
-    vec3 lit = tone(p.rgb);
-    // under the dots the petal dims to a deep breath of itself
-    A = p.a * (1. - .3 * k);
-    col = (lit * (1. - .7 * k) + vec3(.002, .02, .13) * (.25 + v) * k) * A;
-    // the dots: as big as the petal under them is bright
-    float r = pd * (.2 + .32 * pow(min(v * 1.3, 1.), .6));
-    float d = aa(r - length((loc - cs) * u_dpr)) * k;
-    d *= mix(1., c.a, .5);
-    col = mix(col, tone(c.rgb * 1.35) + vec3(.01, .03, .06) * v, d); A = max(A, d);
-    col *= stay; A *= stay;
-    on *= 1. - step(.15, c.a);
   }
   // what has come loose, on every side: a cell in the air shows the petal it left, back toward the heart. each has
   // its own while
-  if (A < .05 && u_scatter < .02 && on > .3) {
+  if (A < .05 && u_scatter < .02 && u_cover >= .001) {
     vec4 h = hash4(ivec2(cell), 57u + uint(floor(u_time * .22 + hash4(ivec2(cell), 9u).x)));
     if (h.x < .06) {
       float t = h.y * h.y; vec2 out_ = normalize(cs - up(HEART) + 1e-3);
@@ -234,8 +205,7 @@ void main() {
   float t0 = leaveAt(cell);
   gl_Position = vec4(2, 2, 2, 1); gl_PointSize = 1.;
   if (u_scatter <= t0) return;
-  vec4 c = u_whole > .5 ? pix(cell) : at(src(cs), u_pitch);
-  if (u_whole < .5) c.rgb = tone(c.rgb);
+  vec4 c = pix(cell);
   if (c.a < .12) return;
   float x = clamp((u_scatter - t0) / (1. - t0), 0., 1.), e = 1. - (1. - x) * (1. - x);
   vec4 h = hash4(ivec2(cell), 71u);
@@ -289,16 +259,16 @@ export function createCells(G) {
   // o.face: the side it's seen from; o.from: where it comes apart from (css px from the base).
   // o.x, o.y: where the flower's base sits, css px; it leans and flips about that point. o.cell: css px of one dot
   function draw(place, T, o) {
-    const { x, y, w, h, rot = 0, flip = 1, dpr = 1, cell = 2, cover = .55, scatter = 0, gain = 1, time = 0, seed = 0, depth = 0, lum = 1, thin = 0, whole = 0, face = NONE, from = null, air = 0 } = o;
+    const { x, y, w, h, rot = 0, flip = 1, dpr = 1, cell = 2, cover = .55, scatter = 0, gain = 1, time = 0, seed = 0, depth = 0, lum = 1, thin = 0, face = NONE, from = null, air = 0 } = o;
     if (gain <= .001 || w <= 0 || scatter >= 1) return;
     // (a pixel is only halved where half of one is still two of the screen's)
-    const fine = whole === 2 && cell * dpr >= 3.5, { base } = T, pitch = (fine ? Math.max(4, 2 * Math.round(cell * dpr / 2)) : Math.max(3, Math.round(cell * dpr))) / dpr, c = Math.cos(rot), s = Math.sin(rot);
+    const fine = cell * dpr >= 3.5, { base } = T, pitch = (fine ? Math.max(4, 2 * Math.round(cell * dpr / 2)) : Math.max(3, Math.round(cell * dpr))) / dpr, c = Math.cos(rot), s = Math.sin(rot);
     M[0] = c * w * flip; M[1] = s * w * flip; M[2] = -s * h; M[3] = c * h;
     const set = P => {
       P.use(); place(P, x, y, M, [-base[0] - PAD, -base[1] - PAD, 1 - base[0] + PAD, 1 - base[1] + PAD]);
       P.tex('u_tex', 0, T.tex).f('u_size', w, h).f('u_base', ...base).f('u_turn', c, s).f('u_flip', flip)
-        .f('u_dpr', dpr).f('u_pitch', pitch).f('u_cover', cover).f('u_scatter', scatter).f('u_thin', thin).f('u_time', time).f('u_seed', seed).f('u_gain', gain).f('u_depth', depth).f('u_lum', lum).f('u_whole', +whole)
-        .f('u_face', ...face).f('u_from', from ? from[0] : 0, from ? from[1] : 0, from ? 1 : 0).f('u_fine', +fine);
+        .f('u_dpr', dpr).f('u_pitch', pitch).f('u_cover', cover).f('u_scatter', scatter).f('u_thin', thin).f('u_time', time).f('u_seed', seed).f('u_gain', gain).f('u_depth', depth).f('u_lum', lum)
+        .f('u_faceS', Math.sin(face[0]), Math.sin(face[1])).f('u_faceC', Math.cos(face[0]), Math.cos(face[1])).f('u_from', from ? from[0] : 0, from ? from[1] : 0, from ? 1 : 0).f('u_fine', +fine);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     };
     set(BODY); G.quad();

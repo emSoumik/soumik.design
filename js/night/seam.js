@@ -87,7 +87,15 @@ export function nightSeam() {
     if (!raf) raf = requestAnimationFrame(loop);
   };
 
-  new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; moved = true; kick(); }, { rootMargin: '200px 0px' }).observe(seam);
+  new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; moved = true; kick(); }, { rootMargin: '20px 0px' }).observe(seam);
+  const bakeIO = new IntersectionObserver(es => {
+    if (!es[es.length - 1].isIntersecting) return;
+    bakeIO.disconnect();
+    if (dark) bake();
+    else near = true;
+  }, { rootMargin: '250px 0px' });
+  let near = false;
+  bakeIO.observe(seam);
   addEventListener('scroll', () => { if (dark && seen) { moved = true; kick(); } }, { passive: true });
   const coarse = matchMedia('(pointer: coarse)');
   let lastW = innerWidth, rzT = 0;
@@ -97,19 +105,11 @@ export function nightSeam() {
     clearTimeout(rzT);
     rzT = setTimeout(() => { if (laid) { lay(); progress(); } kick(); }, 150);
   });
-  let baking = false;
   const sync = () => {
-    // a cold press is waiting anyway (its wait moves on the compositor): bake now, so the evening never stops for it.
-    // otherwise the night has started: bake ahead, when the page has a moment
-    if (!baked && !baking && root.classList.contains('nt-loading')) { baking = true; setTimeout(bake, 0); }
-    if (!baked && !baking && root.classList.contains('nt5-on')) {
-      baking = true;
-      (window.requestIdleCallback || (f => setTimeout(f, 600)))(bake, { timeout: 2400 });
-    }
     const on = root.dataset.theme === 'dark';
     if (on === dark) return;
     dark = on;
-    if (on) { moved = true; kick(); }
+    if (on) { if (near) bake(); moved = true; kick(); }
   };
   new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-theme', 'class'] });
   sync();

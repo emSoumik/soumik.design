@@ -1,19 +1,18 @@
 // soumik.design: wires the page together. the garden, the bee and butterflies, the work below.
 import { css } from './content.js';
-import { createBee, BEE_CSS } from './garden/bee.js';
-import { createButterflies, BUTTERFLY_CSS } from './garden/butterflies.js';
 import { createGarden as pixelGarden } from './garden/pixels.js';
-import { createCursor } from './garden/cursor.js';
 import { feel } from './feel.js';
 import { mountTide } from './tide/index.js';
-import { nightWait } from './night-wait.js';
 import { dockGlide } from './dock.js';
 import { mountDock } from './dock/index.js';
+import { getDeviceProfile, onNetworkChange, net } from './device.js';
+import { ahead, warmImage } from './ahead.js';
 
 // mochi, the cat in the corner, is switched off for now. flip this to bring her back; her code is in companions/mochi.js
 const MOCHI = false;
 
-css(BEE_CSS + BUTTERFLY_CSS);
+let profile = getDeviceProfile();
+onNetworkChange(() => { profile = getDeviceProfile(); });
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const touch = matchMedia('(hover: none)').matches;
 
@@ -35,6 +34,9 @@ document.addEventListener('click', e => { if (e.target.closest('a, button') && !
 document.addEventListener('foot:copied', e => { const { x, glint } = e.detail || {}; if (glint) feel.sparkle(x); });
 document.addEventListener('foot:scrub', e => { const { v, x } = e.detail || {}; feel.scrub(v, x); });
 
+// the first visit's loader (js/loader/): signal arrival without blocking garden mount behind lift
+if (window.__boot) window.__boot.arrived();
+
 // ---- garden + bee. pixel flowers by default; ?garden=ink brings back the watercolour
 const canvas = document.getElementById('garden');
 const ink = new URLSearchParams(location.search).get('garden') === 'ink';
@@ -42,9 +44,6 @@ let garden = { plant() {}, patches: () => [] };
 const rectsOf = (sel, pad = 0) => [...document.querySelectorAll(sel)].map(el => { const r = el.getBoundingClientRect(), c = canvas.getBoundingClientRect();
   return [r.left - c.left - pad, r.top - c.top - pad, r.right - c.left + pad, r.bottom - c.top + pad]; });
 const KEEP = '.mark, .cw, .top, .nav, .hint';
-// data saver, slow-2g or 2g: no work section on idle, only when it nears the screen (work.js handles its own videos). no api, not lean
-const conn = navigator.connection;
-const lean = !!conn && (conn.saveData || /^(slow-2g|2g)$/.test(conn.effectiveType));
 // dev only: ?slow=3000 waits that long before building the garden, to see the waiting sprout and the tap replay
 if (import.meta.env.DEV || import.meta.env.PUBLIC_PREVIEW) { const ms = +new URLSearchParams(location.search).get('slow'); if (ms > 0) await new Promise(r => setTimeout(r, ms)); }
 try {
@@ -75,18 +74,31 @@ try {
 const waited = performance.now() > 1250;
 document.documentElement.classList.toggle('waited', waited);
 document.documentElement.classList.add('ready');
+window.__free?.();   // the projects below may draw now (index.astro holdJs)
 
+// bee, butterflies, and custom cursor load right after the initial garden paint
 const spots = () => garden.patches().flatMap(p => p.flowers);
-const bee = createBee({ spots, start: 2.4 });
-// butterflies keep off wherever the bee is sitting (read only when one picks a flower)
-// up to five on a desktop; a phone has room for two, with the bee already doing the rounds
 const FLY_MAX = innerWidth <= 640 ? 2 : 5;
-const flies = createButterflies({ host: document.querySelector('.hero'), spots, count: FLY_MAX,
-  busy: () => { const r = bee.rect(); return [{ x: r.left + r.width / 2 + scrollX, y: r.top + r.height * .82 + scrollY }]; } });
+let bee = { el: null, rect: () => ({ left: 0, top: 0, width: 0, height: 0 }), talk() {}, visit() {}, flyTo() {}, release() {} };
+let flies = { count: 0, add() {}, visit() {}, scatter() {} };
+let cursor = { tapped() {} };
+const mountCompanions = async () => {
+  const [{ createBee, BEE_CSS }, { createButterflies, BUTTERFLY_CSS }, cursorMod] = await Promise.all([
+    import('./garden/bee.js'),
+    import('./garden/butterflies.js'),
+    touch ? Promise.resolve(null) : import('./garden/cursor.js'),
+  ]);
+  css(BEE_CSS + BUTTERFLY_CSS);
+  bee = createBee({ spots, start: 2.4 });
+  flies = createButterflies({ host: document.querySelector('.hero'), spots, count: FLY_MAX,
+    busy: () => { const r = bee.rect(); return [{ x: r.left + r.width / 2 + scrollX, y: r.top + r.height * .82 + scrollY }]; } });
+  if (cursorMod) cursor = cursorMod.createCursor({ canvas, hover: (x, y) => garden.hover?.(x, y), peek: (x, y, id) => garden.peek?.(x, y, id) });
+};
+requestAnimationFrame(() => setTimeout(() => { mountCompanions().catch(e => console.warn('companions unavailable', e)); }, 0));
 // while she's off, everything that talks to her talks to a quiet stand-in
 const mochi = MOCHI ? (await import('./companions/mochi.js')).createMochi() : { say() {}, watch() {}, hush() {}, arrive() {}, mood() {} };
 
-const hint = document.getElementById('hint'), swap = hint.querySelector('.swap');
+const hint = document.getElementById('hint'), words = hint.querySelector('.words');
 let planted = 0, sinceClear = 0;
 // one line at a time, and it moves on with what they do: plant one; once it's grown, tap it (it becomes another of its
 // kind); then the line leaves them to it. the button stays for the keyboard, and shows itself when it's reached
@@ -95,10 +107,11 @@ const LINES = [`${TAP} anywhere to grow a flower`, '', `${TAP} the flower to cha
 let hintStep = 0, hintT, hintMore = 0;
 function sayHint(text) {
   clearTimeout(hintT);
-  if (swap.textContent === text && !hint.classList.contains('gone')) return;
+  if (words.textContent === text && !hint.classList.contains('gone')) return;
   const was = !hint.classList.contains('gone');
   hint.classList.add('gone');
-  if (text) hintT = setTimeout(() => { swap.textContent = text; hint.classList.remove('gone'); }, was && !reduced ? 380 : 0);
+  // the flower above the words acts out the step the new line belongs to
+  if (text) hintT = setTimeout(() => { words.textContent = text; hint.dataset.step = hintStep; hint.classList.remove('gone'); }, was && !reduced ? 380 : 0);
 }
 function hintTo(step) { if (step !== hintStep) { hintStep = step; hintMore = 0; sayHint(line()); } }
 const line = () => hint.matches(':focus-visible') ? 'plant a flower' : LINES[hintStep];
@@ -150,7 +163,7 @@ function hideClearTip() {
   clearTip?.classList.remove('on');
   clearTip?.setAttribute('aria-hidden', 'true');
 }
-function maybeHintClear(text = 'garden’s full:clear for fresh soil') {
+function maybeHintClear(text = 'garden’s full: clear for fresh soil') {
   if (!clearTip || clearTipShown || !clearBtn.classList.contains('on')) return;
   clearTipShown = true;
   clearTip.textContent = text;
@@ -200,7 +213,7 @@ function plant(x, y, slop) {
   planted++; sinceClear++;
   // a visitor who keeps planting may see the day drift into evening (night/scene.js): build the night behind the page.
   // not on data saver or 2g, and not on a phone, where two webgl contexts aren't worth a drift that may never come
-  if (planted === 6 && !lean && !touch) whenIdle(() => getNight().catch(() => {}));
+  if (planted === 6 && profile.canPrefetchNight) whenIdle(() => getNight().catch(() => {}));
   // a few more planted instead of touching one: they've got it
   if (hintStep === 0) hintTo(1); else if (hintStep === 2 && ++hintMore > 3) hintTo(3);
   if (sinceClear >= CLEAR_AT) showClear();
@@ -253,9 +266,7 @@ addEventListener('pointerup', e => {
 }, true);
 addEventListener('pointercancel', e => { if (down?.id === e.pointerId) { down = null; garden.release?.(); } }, true);
 
-// the cursor: a pastel pixel arrow drawn by hand over the garden, for a mouse only (see garden/cursor.js). it also asks the
-// garden which flower is under the pointer, so that flower leans towards it
-const cursor = touch ? { tapped() {} } : createCursor({ canvas, hover: (x, y) => garden.hover?.(x, y), peek: (x, y, id) => garden.peek?.(x, y, id) });
+// custom cursor is attached with companions after initial garden paint
 canvas.addEventListener('pointerleave', () => garden.hover?.(-1, -1));
 
 // taps made while the garden was still loading (recorded by the inline script in index.astro) get planted now, one after another
@@ -283,40 +294,46 @@ new IntersectionObserver(es => { const m = !es[es.length - 1].isIntersecting; ro
 // the hint's breeze stops while the hero is out of sight
 const hero = document.querySelector('.hero');
 new IntersectionObserver(es => { const off = !es[es.length - 1].isIntersecting; hero.classList.toggle('off', off); root.classList.toggle('past', off); }).observe(hero);
-if ('IntersectionObserver' in window) new IntersectionObserver(es => {
-  const at = es[es.length - 1].isIntersecting, a = nav.querySelector('[data-work]');
-  root.classList.toggle('at-work', at);
-  if (at) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
-}, { rootMargin: '-40% 0px -40% 0px' }).observe(work);
-let mounted = false;
-async function mountWork() {
-  if (mounted) return; mounted = true;
-  // skullet's element comes along to draw the waiting section, but the work never waits for it: whichever lands
-  // second simply finds the other done (work.js falls back to plain markup if skullet isn't up yet)
-  import('skullet/element').catch(() => {});
+// html.at-work and projects' aria-current are updated inside dock/kit.js whereabouts() so arrow and label share one threshold
+// the projects are in the page already; work.js brings them alive. it comes while the garden is being played with (ahead()
+// below), or at once on the first move down
+let mounted = null;
+const mountWork = () => mounted ||= (async () => {
+  removeEventListener('scroll', onWorkScroll);
+  tide.start();
   try {
     (await import('./work/work.js')).mountWork(work);
-    // mochi rides along: one line per project, then one at the end
-    const liveWork = work.querySelector('skullet-reveal > [skullet-pane]:not([skullet-loading]):not([skullet-exiting])') || work;
-    mochi.watch(liveWork.querySelector('#work-whyclub .wk-head'), 'he built all of it. front to back.');
-    mochi.watch(liveWork.querySelector('#work-vayu .wk-head'), 'a watch that warns you about bad air.');
-    mochi.watch(liveWork.querySelector('#work-fontpreview .wk-head'), 'press space on a font. that’s it.');
+    mochi.watch(work.querySelector('#work-whyclub .wk-head'), 'he built all of it. front to back.');
+    mochi.watch(work.querySelector('#work-vayu .wk-head'), 'a watch that warns you about bad air.');
+    mochi.watch(work.querySelector('#work-fontpreview .wk-head'), 'press space on a font. that’s it.');
     mochi.watch(document.querySelector('.sf-main'), 'say hi. he reads every email.', { threshold: .6 });
-  } catch (e) { console.warn('work unavailable', e); work.querySelector('skullet-reveal')?.remove(); }
-}
-// nothing below the fold is fetched up front: the work mounts when you head towards it, or once the garden
-// has grown and the phone has a quiet moment. its videos and webgl wait until they're nearly on screen
-new IntersectionObserver((es, io) => { if (es.some(e => e.isIntersecting)) { io.disconnect(); mountWork(); } }, { rootMargin: '0px 0px 50% 0px' }).observe(work);
+  } catch (e) { console.warn('work unavailable', e); mounted = null; }
+})();
+const onWorkScroll = () => { if (scrollY > 24) mountWork(); };
+if (scrollY > 24 || location.hash === '#projects') mountWork();
+else addEventListener('scroll', onWorkScroll, { passive: true });
+document.querySelectorAll('a[data-work]').forEach(a => {
+  ['pointerenter', 'focusin', 'click'].forEach(t => a.addEventListener(t, () => { mountWork(); }, { once: true, passive: true }));
+});
 const whenIdle = f => 'requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 3000 }) : setTimeout(f, 600);
-// ---- socials (js/social/): plain links that paint with the page. what they do on hover, and what the phone's pill
-// opens, comes down on idle or the first time one is touched; a press before it lands opens it once it does
-const soBtn = document.getElementById('so-btn');
+// ---- socials (js/social/): plain links that paint with the page; loaded only on interaction
+const soBtn = document.getElementById('so-btn'), soNav = document.querySelector('[data-so]');
 let soP = null, soReady = false;
 const loadSocial = () => soP ||= import('./social/index.js').then(m => m.mountSocial({ feel, reduced, touch })).then(c => { soReady = true; return c; }).catch(e => { soP = null; console.warn('socials unavailable', e); });
+if (soNav) {
+  const preloadWin = () => { if (matchMedia('(min-width: 641px)').matches) import('./social/window.js').catch(() => {}); };
+  soNav.addEventListener('pointerover', e => {
+    const a = e.target.closest?.('.so-a');
+    if (a && !soReady) { preloadWin(); loadSocial().then(c => c?.hover?.(a, 'hover')); }
+  }, { passive: true });
+  soNav.addEventListener('focusin', e => {
+    const a = e.target.closest?.('.so-a');
+    if (a && !soReady) { preloadWin(); loadSocial().then(c => c?.hover?.(a, 'focus')); }
+  }, { passive: true });
+}
 if (soBtn) {
-  [soBtn, document.querySelector('[data-so]')].forEach(n => ['pointerover', 'focusin'].forEach(t => n.addEventListener(t, loadSocial, { once: true, passive: true })));
+  soBtn.addEventListener('pointerdown', () => { if (!soReady) loadSocial(); }, { once: true, passive: true });
   soBtn.addEventListener('click', () => { if (!soReady) loadSocial().then(c => c?.open()); });
-  addEventListener('load', () => whenIdle(loadSocial), { once: true });
 }
 // heavy work waits for a still page: a gpu busy building shaders can't draw the scroll either, so it runs only once
 // nothing has scrolled for a moment (and, if asked, while ok() holds), on idle
@@ -330,9 +347,23 @@ const whenStill = (f, ok = () => true) => {
   };
   go();
 };
-// data saver or 2g: don't spend their data on it until they scroll that way
-// its code comes down early on idle (fetch and parse only), so a scroll that reaches it only has to build it
-if (!lean) addEventListener('load', () => { setTimeout(() => whenIdle(() => import('./work/work.js').catch(() => {})), 1500); setTimeout(() => whenStill(mountWork), 5200); }, { once: true });
+
+// ---- ahead: what's below gets ready while they plant, nearest first (js/ahead.js): the projects' script and the way down
+// to them, the headline's face, the five screens, then each project's still. on a fast line the first clip too. with data
+// saver on only the scripts come; the pictures wait for the scroll
+{
+  const pics = () => [...work.querySelectorAll('.wk-lineup img')], stills = () => [...work.querySelectorAll('.wk-stage .wk-still:not(.wk-night) img')];
+  const go = () => ahead([
+    mountWork,
+    ...(net() === 'save' ? [] : [
+      () => document.fonts?.load('500 40px "Allo Display"'),
+      () => Promise.all(pics().map(warmImage)),
+      ...[0, 1, 2].map(i => () => warmImage(stills()[i])),
+      () => { const v = work.querySelector('.wk-lineup video'); if (v && net() === 'fast' && !reduced) v.preload = 'auto'; },
+    ]),
+  ], { still: () => performance.now() - movedAt > 400 });
+  if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
+}
 
 // ---- night: the sun in the top bar. its chunk comes down on idle; the night itself (two webgl2 canvases, their
 // programs compiling off the main thread) is built ahead once the page is still: on a phone only where the driver
@@ -341,11 +372,16 @@ if (!lean) addEventListener('load', () => { setTimeout(() => whenIdle(() => impo
 const moon = document.getElementById('night'), ntWait = document.getElementById('nt-wait');
 const rays = moon ? [...moon.querySelectorAll('.ry')] : [];
 let nightChunk = null, night = null, building = null, ntLoadedT = 0, ntRaysT = 0, ntP = 0, ntCreep = 0;
-// PROTOTYPE: what the press shows while a cold night is put together (night-wait.js): the flowers fall, then a take
-// (dev: ?rm=1 plays the wait's reduced-motion path)
-const nWait = moon && !ink ? nightWait({ hero, canvas, unit: () => garden.unit?.(), button: moon,
-  reduced: reduced || !!(import.meta.env.DEV && new URLSearchParams(location.search).get('rm')),
-  demo: import.meta.env.DEV ? () => playCold() : null }) : null;
+// night-wait.js loads lazily only when the user interacts with #night
+let nWait = null, nWaitP = null;
+const rmWait = reduced || !!(import.meta.env.DEV && new URLSearchParams(location.search).get('rm'));
+const loadNightWait = () => {
+  if (!moon || ink) return Promise.resolve(null);
+  return nWaitP ||= import('./night-wait.js').then(({ nightWait }) => {
+    nWait = nightWait({ hero, canvas, unit: () => garden.unit?.(), button: moon, reduced: rmWait });
+    return nWait;
+  }).catch(e => { nWaitP = null; console.warn('night-wait unavailable', e); return null; });
+};
 // dev: ?ntstall=ms holds the main thread that long after the press (a phone compiling shaders), ?nthold=ms keeps the
 // night unready with the page free; either skips building the night ahead, so the press is a cold one
 const devQ = import.meta.env.DEV ? new URLSearchParams(location.search) : null;
@@ -377,7 +413,7 @@ function beeWatch(on, arrived) {
   }
   const t0 = performance.now();
   beeT = setInterval(() => {
-    if (performance.now() - t0 < STALL || ntP >= .98 || !nWait?.live()) return;
+    if (!bee.el || performance.now() - t0 < STALL || ntP >= .98 || !nWait?.live()) return;
     const at = nWait.perch(), h = hero.getBoundingClientRect(), say = BEE_SAY[nWait.take] || { hi: 'slow network…', at: n => `still loading · ${n}%` };
     // no perch (a take without one): by the button
     const r = moon.getBoundingClientRect(), x = (at ? at.x + h.left : r.left - 24) + scrollX, y = (at ? at.y + h.top : r.bottom + 30) + scrollY;
@@ -397,8 +433,9 @@ function setNightLoading(on, handoff = false) {
     root.classList.remove('nt-loaded');
     root.classList.add('nt-loading');
     ntWait?.setAttribute('aria-hidden', 'false');
-    nWait?.start();
-    if (nWait) beeWatch(true);
+    // the press paints first (the dusk wash, the button's pop), then the take is cut and set going in the next task:
+    // reading the garden's flowers back takes a slow phone a while, and the button mustn't feel dead meanwhile
+    loadNightWait().then(async w => { await painted(); if (w && root.classList.contains('nt-loading') && !w.live()) { w.start(); beeWatch(true); } });
     // the rays only go out for a wait you'd notice: a night that's nearly there just sets
     ntP = 0; nightProgress(0);
     ntRaysT = setTimeout(() => root.classList.add('nt-rays'), 250);
@@ -434,58 +471,61 @@ function btnSun() {
 // gpu context before it was ever shown is built again on the next press
 const getNight = () => building ||= loadNight().then(m => m.mountNight(moon, {
   rearm: () => { night = null; building = null; },
-  prefetch: !lean,
-  drift: !touch,
-  lazy: touch,
+  prefetch: profile.canPrefetchNight,
+  drift: profile.canPrefetchNight,
+  lazy: profile.mobile || profile.lowEnd,
   clear: clearCtrl,
   onLoading: setNightLoading,
   fallen: () => nWait?.took() || '',
-  // where the sundown wait left its sun: the night's sun starts from there. a night that's ready at once has no wait, so
-  // its sun comes out of the button instead (world.js sunAt glides it down onto its path): every press starts there
   sunFrom: () => nWait?.sunFrom() || btnSun(),
   sunTaken: () => nWait?.sunTaken(),
-  // the night is ready: the wait plays its short way out at once, and the night starts after it
-  hold: nWait ? () => setNightLoading(false, true) : null,
+  hold: () => (nWait ? setNightLoading(false, true) : null),
   waiting: () => !!nWait?.live(),
   onProgress: p => { if (root.classList.contains('nt-loading')) { clearInterval(ntCreep); nightProgress(p); } },
 })).then(s => (night = s), e => { building = null; throw e; });
 const noNight = e => { console.warn('night unavailable', e); setNightLoading(false); if (moon) moon.hidden = true; };
-// dev (the wait bar's ▶): a press as a poor network sees it: the take plays for a few seconds, then the night comes on
-// through the same hand-off as a real slow press. with the night already on, it turns back to the day first
-async function playCold() {
-  if (!moon || moon.hidden || root.classList.contains('nt-loading')) return;
-  if (moon.getAttribute('aria-pressed') === 'true') { moon.click(); return; }
-  if (feel.context?.state === 'suspended' && !feel.away) feel.context.resume().catch(() => {});
-  setNightLoading(true);
-  let inst;
-  try { inst = await getNight(); } catch (e) { noNight(e); return; }
-  await new Promise(r => setTimeout(r, 3200));
-  // pressed again meanwhile: that was a cancel
-  if (!root.classList.contains('nt-loading')) return;
-  inst.warm?.();
-  inst.toggle(true);
-}
 if (moon && 'WebGL2RenderingContext' in window) {
   moon.hidden = false;
   const atHero = () => !hero.classList.contains('off');
-  const ahead = () => setTimeout(() => whenStill(() => loadNight().then(() => {
-    setTimeout(() => whenStill(() => getNight().catch(() => {}), atHero), touch ? 2500 : 2000);
-  }, () => {}), atHero), touch ? 4200 : 2200);
-  if (!lean && !ntCold) { if (document.readyState === 'complete') ahead(); else addEventListener('load', ahead, { once: true }); }
-  // reaching for it: a mouse or keyboard may build it now; a finger only fetches the code (a build there would hold
-  // the press's own paint)
-  ['pointerenter', 'focus'].forEach(t => moon.addEventListener(t, () => { if (ntCold) return; if (!touch) getNight().catch(() => {}); else loadNight().catch(() => {}); }, { once: true }));
-  moon.addEventListener('pointerdown', () => loadNight().catch(() => {}), { once: true });
+  const ahead = () => setTimeout(() => whenStill(() => {
+    if (!profile.canPrefetchNight) return;
+    loadNight().then(() => {
+      if (!profile.canPrefetchNight) return;
+      setTimeout(() => whenStill(() => { if (profile.canPrefetchNight) getNight().catch(() => {}); }, atHero), 2000);
+    }, () => {});
+  }, atHero), 3000);
+  if (profile.canPrefetchNight && !ntCold) {
+    if (document.readyState === 'complete') ahead();
+    else addEventListener('load', ahead, { once: true });
+  }
+  // the sundown is a few kb, fetched once the page is in (or 1.5 s from here on a slow one) on every device and network, so a
+  // press moves at once. on a phone whose network isn't slow the night's code follows, once the page is still; nothing
+  // is built. (safari has no requestIdleCallback)
+  let early = 0;
+  const fetchAhead = () => {
+    if (early++) return;
+    const idle = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 2000 }) : f => setTimeout(f, 200);
+    idle(() => {
+      loadNightWait();
+      if (!ntCold && !profile.slowNet && !profile.canPrefetchNight) whenStill(() => loadNight().catch(() => {}), atHero);
+    });
+  };
+  if (document.readyState === 'complete') fetchAhead();
+  else { addEventListener('load', fetchAhead, { once: true }); setTimeout(fetchAhead, 1500); }
+  ['pointerenter', 'focus'].forEach(t => moon.addEventListener(t, () => {
+    loadNightWait();
+    if (ntCold) return;
+    if (profile.canPrefetchNight) getNight().catch(() => {});
+    else loadNight().catch(() => {});
+  }, { once: true }));
+  moon.addEventListener('pointerdown', () => { loadNightWait(); loadNight().catch(() => {}); }, { once: true });
   moon.addEventListener('click', async () => {
     feel.press();
-    // built: the scene's own listener (added after this one) has it; a phone built it lazily, so its programs compile now
     if (night) { night.warm?.(); return; }
-    // the night's sound plays through the page's audio context: wake it inside the press, before anything awaits (ios
-    // won't start it later)
     if (feel.context?.state === 'suspended' && !feel.away) feel.context.resume().catch(() => {});
+    loadNightWait();
     setNightLoading(true);
     await painted();
-    // the fall and the wait are on the compositor before the build can hold the page
     await painted();
     if (ntStall) { const t0 = performance.now(); while (performance.now() - t0 < ntStall); }
     let inst;
@@ -502,7 +542,7 @@ document.querySelectorAll('[data-about]').forEach(b => b.addEventListener('click
   if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   if (b.closest('.nav') && root.classList.contains('tuck')) { e.preventDefault(); tuck(false); root.classList.add('open'); return; }
   // dev: the about lab (src/pages/lab/_about) stays reachable from localhost's dock, opening the last take seen
-  if (import.meta.env.DEV && b.closest('.nav')) { e.preventDefault(); let v = '1'; try { const k = localStorage.getItem('about-lab-v'); if (/^[1-3]$/.test(k)) v = k; } catch {} location.href = `/lab/about/${v}/`; }
+  if (import.meta.env.DEV && b.closest('.nav')) { e.preventDefault(); let v = '1'; try { const k = localStorage.getItem('about-lab-v'); if (/^[4-6]$/.test(k)) v = k; } catch {} location.href = `/lab/about/${v}/`; }
 }));
 
 // ---- mochi wakes up, then nudges once, unless they're already looking at the work

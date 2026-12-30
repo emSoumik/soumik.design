@@ -28,6 +28,8 @@ export function mount(root: HTMLElement) {
     let x = el.offsetWidth / 2, y = el.offsetHeight / 2;
     for (let n: HTMLElement | null = el; n && n !== top; n = n.offsetParent as HTMLElement | null) {
       x += n.offsetLeft; y += n.offsetTop;
+      // the scrolled pane moves by translate, which offsets don't see (scenes.css)
+      if (n.classList.contains('go-scroll') && top?.dataset.state?.includes('scrolled')) y -= 106;
     }
     return { x, y };
   }

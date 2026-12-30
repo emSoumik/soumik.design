@@ -96,6 +96,25 @@ const LINKS: [string, string, string][] = [['projects', '/projects/', '/projects
   /* the keyboard never waits for it */
   .rdock:has(:focus-visible) { transition: none; }
 
+  /* shut: only the face is left, the way the home dock closes. for the ride to the top on every page, and on a case study
+     while reading down, where it also drifts to the left corner. it closes, then travels; coming back, travels then opens */
+  .rdock .rd-back { transition: width .5s cubic-bezier(.65, 0, .35, 1) .22s, opacity .3s ease .3s, color .25s var(--ease), transform .16s var(--ease); overflow: hidden; }
+  .rd-more { max-width: 260px; transition: max-width .5s cubic-bezier(.65, 0, .35, 1) .22s, opacity .3s ease .3s; }
+  .rd-more:not(:has(:focus-visible)) { overflow: hidden; }
+  .rd-lb { max-width: 110px; transition: max-width .5s cubic-bezier(.65, 0, .35, 1) .22s, padding .5s cubic-bezier(.65, 0, .35, 1) .22s, opacity .3s ease .3s; }
+  .rdock .rd-me { transition: padding .5s cubic-bezier(.65, 0, .35, 1) .22s, background-color .25s var(--ease), transform .16s var(--ease); }
+  :is(html.dk-fly .rdock, html.rd-quiet .rdock.rd-study):not(:has(:focus-visible)) { gap: 0;
+    .rd-back { width: 0; opacity: 0; transition: width .5s cubic-bezier(.65, 0, .35, 1), opacity .2s ease; }
+    .rd-more { max-width: 0; opacity: 0; transition: max-width .5s cubic-bezier(.65, 0, .35, 1), opacity .2s ease; }
+    .rd-lb { max-width: 0; padding: 0; opacity: 0; transition: max-width .5s cubic-bezier(.65, 0, .35, 1), padding .5s cubic-bezier(.65, 0, .35, 1), opacity .2s ease; }
+    .rd-me { padding: 0 5px; }
+    .rd-dot, .dk-hl { opacity: 0; }
+  }
+  html.rd-quiet .rdock.rdock.rdock.rd-study:not(:has(:focus-visible)) { translate: calc(max(16px, 2vw) - 50vw) var(--dk-y, 0px); opacity: .34;
+    transition: translate .8s cubic-bezier(.65, 0, .35, 1) .28s, opacity .8s ease .28s, scale .8s ease; }
+  html .rdock.rdock.rdock.rd-study { transition: translate .7s cubic-bezier(.65, 0, .35, 1), opacity .3s ease, scale .4s ease; }
+  @media (hover: hover) and (pointer: fine) { html.rd-quiet .rdock.rdock.rdock.rd-study:hover { opacity: 1; } }
+
   /* room under the footer, so at the very bottom the dock floats on paper, not on the credits */
   body > .foot { padding-bottom: calc(max(22px, calc(env(safe-area-inset-bottom) + 12px)) + 72px); }
 
@@ -118,14 +137,18 @@ const LINKS: [string, string, string][] = [['projects', '/projects/', '/projects
 
 <script>
   import { dockGlide } from '../../js/dock.js';
+  import { rise } from '../../js/dock/rise.js';
   const dock = document.querySelector('.rdock');
-  if (dock) dockGlide(dock, '.rd-back, .rd-seg', '.rd-me');
+  if (dock) { dockGlide(dock, '.rd-back, .rd-seg', '.rd-me'); rise(dock); }
 </script>
 
 <script is:inline>
 (function () {
   var html = document.documentElement, dock = document.querySelector('.rdock');
   if (!dock) return;
+  // a case study: any page under /projects/ but the list itself
+  var study = /^\/projects\/./.test(location.pathname);
+  if (study) dock.classList.add('rd-study');
   var y0 = 0, sh = 0, ih = 0, tl = null, quiet = false, ticking = false, woke = false;
   function settle(on) {
     if (on === quiet) return;
@@ -144,7 +167,8 @@ const LINKS: [string, string, string][] = [['projects', '/projects/', '/projects
     ticking = false;
     if (!sh) return;
     var y = pos();
-    if (y < 120 || y >= sh - ih - 80) { settle(false); y0 = y; return; }
+    // up at the top of the screen it never settles
+    if (y < 120 || y >= sh - ih - 80 || html.classList.contains('dk-up')) { settle(false); y0 = y; return; }
     // y0 is the furthest point the current way, so a turn is measured from where it happened: a little up brings the
     // dock straight back, and it takes a real move down to settle it
     if (quiet ? y > y0 : y < y0) y0 = y;
@@ -165,6 +189,7 @@ const LINKS: [string, string, string][] = [['projects', '/projects/', '/projects
   addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(read); } }, { passive: true });
   // the viewport's height alone can change (a phone's url bar) without resizing anything observed
   addEventListener('resize', function () { ih = innerHeight; }, { passive: true });
+  dock.addEventListener('dock:fly', function () { settle(false); y0 = pos(); });
   // the stop you're already on takes you back to the top, the way a phone's tab bar does
   dock.addEventListener('click', function (e) {
     var a = e.target.closest('a[aria-current="page"]');
@@ -173,7 +198,7 @@ const LINKS: [string, string, string][] = [['projects', '/projects/', '/projects
     scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   });
   // a finger on the settled dock wakes it; it doesn't go anywhere until you can see where you're going
-  dock.addEventListener('pointerdown', function (e) { woke = quiet && e.pointerType === 'touch'; });
+  dock.addEventListener('pointerdown', function (e) { woke = quiet && (study || e.pointerType === 'touch'); });
   dock.addEventListener('pointercancel', function () { woke = false; });
   dock.addEventListener('click', function (e) {
     if (!woke) return;

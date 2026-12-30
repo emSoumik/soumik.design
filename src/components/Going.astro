@@ -1,0 +1,45 @@
+---
+// the answer to a pressed link while the next page is still on its way. the link's arrow sets off at once; if the page isn't
+// here within a fifth of a second (3g, mostly) the garden's stitched border starts sewing itself along the top of the screen,
+// quick at first and slower the longer it takes, and the next page takes over from wherever it got to. on a fast line or a
+// prerendered page it never shows. transforms only, so it keeps moving while the browser is busy with the page itself.
+import { minCss, minJs } from '../lib/minify';
+
+const css = minCss(`
+.going { position: fixed; z-index: 120; inset: env(safe-area-inset-top, 0px) 0 auto; height: 9px; overflow: hidden; pointer-events: none; contain: strict; }
+.going > i, .going > i > i { position: absolute; inset: 0; will-change: transform; }
+.going > i { overflow: hidden; transform: translateX(-100%); animation: going-out 14s cubic-bezier(.08, .62, .22, 1) both; }
+.going > i > i { transform: translateX(100%); background: var(--seam) 0 0 / 72px 100% repeat-x; image-rendering: pixelated; animation: going-in 14s cubic-bezier(.08, .62, .22, 1) both; }
+@keyframes going-out { to { transform: translateX(-8%); } }
+@keyframes going-in { to { transform: translateX(8%); } }
+a[data-going] { cursor: progress; }
+@media (prefers-reduced-motion: no-preference) {
+  a[data-going]:not([data-going="back"]) > span:last-child:not(.sr):is(.wk-read > *, .arrow, .arr) { animation: going-arrow .7s cubic-bezier(.45, 0, .25, 1) infinite alternate; }
+  @keyframes going-arrow { to { translate: 5px 0; } }
+}
+@media (prefers-reduced-motion: reduce) { .going > i, .going > i > i { animation: none; transform: none; } .going { opacity: .7; } }
+`);
+const js = minJs(`(function () {
+  var el = null, link = null, t = 0, end = 0;
+  function off() { clearTimeout(t); clearTimeout(end); if (el) el.remove(); el = null; if (link) link.removeAttribute('data-going'); link = null; }
+  addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a = e.target.closest && e.target.closest('a[href]');
+    if (!a || a.target || a.hasAttribute('download')) return;
+    var u = new URL(a.href, location.href);
+    if (u.origin !== location.origin || (u.pathname === location.pathname && u.search === location.search)) return;
+    off(); link = a; a.setAttribute('data-going', '');
+    t = setTimeout(function () {
+      el = document.createElement('div'); el.className = 'going'; el.setAttribute('role', 'status'); el.setAttribute('aria-label', 'Loading the page');
+      el.innerHTML = '<i><i></i></i>'; document.body.appendChild(el);
+    }, 200);
+    end = setTimeout(off, 30000);
+  });
+  addEventListener('pagehide', function () { setTimeout(off, 0); });
+  addEventListener('pageshow', function (e) { if (e.persisted) off(); });
+  // ios draws :active only where something listens for touches
+  document.addEventListener('touchstart', function () {}, { passive: true });
+})();`);
+---
+<style is:inline set:html={css}></style>
+<script is:inline set:html={js}></script>

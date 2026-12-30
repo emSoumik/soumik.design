@@ -1,0 +1,3 @@
+fp-head-*.woff2: subsets of only the letters in "See all of it." for the Font Preview headline, from Google Fonts.
+Caprasimo, Instrument Serif, Space Mono, Fraunces and Bricolage Grotesque, each under the SIL Open Font License 1.1
+(https://openfontlicense.org), copyright its own authors.

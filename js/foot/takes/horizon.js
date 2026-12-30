@@ -1,31 +1,27 @@
-// horizon: the white page runs down through one long, grainy stretch of light to the edge of the world. the dots start as its
-// stars; a shooting star lands on bengaluru and they stream out from there into the map, which lies along the ground. then it
-// glides to your country and the light turns to that country's own hour. two skins of it:
-// meadow: a plain green hill, land in stitched squares, every country people came from a small pixel flower
-// orbit: the same place from high up, polished: black space, a thin bright band of air, the land in fine round dots that turn to
-// city lights where it's night
+// orbit: the page falls away into black space, down to a thin bright band of air on the edge of the world. the dots start as its
+// stars; a shooting star lands on bengaluru and they stream out from there into the map, which lies along the ground in fine round
+// dots, city lights where it's night. then it glides to your country. the light is your own hour's from the first frame, so
+// nothing changes colour on the way; it only turns when you go to look at somewhere else
 // the map is flat, so the ground is too: a plate laid along one long low arc. `put` and `back` are the only projection, for
 // dots, labels and taps alike
 import { useCss } from '../counter/shared.js';
-import { lightCell, W, ROWS, HOME, DOTS, sun, height, land, time, morning, lonOf, people, spring, loop, fitCanvas, note } from './world.js';
+import { W, ROWS, HOME, DOTS, sun, height, land, time, lonOf, people, spring, loop, fitCanvas, note } from './world.js';
 import { FW, FH, fine } from './land-fine.js';
 import { NW, NH, CODES, nearLand } from './land-near.js';
 import { panel, lim, ease, mix, LEVELS, levelOf, ramp, SIZE } from './panel.js';
 import { makeSky } from './sky.js';
 import { makeDots } from './dots.js';
-import { stitch, PETALS } from './meadow.js';
 
 const CSS = `
-.ft[data-hz] { position: relative; isolation: isolate; --f-ring: rgba(243, 246, 232, .2); --f-paper: #14202e; --f-surface: rgba(10, 16, 28, .4); --f-ink: #fff; --f-ink2: rgba(247, 248, 238, .88); --f-ink3: rgba(243, 246, 232, .8); --f-line: rgba(243, 246, 232, .17); --f-line2: rgba(243, 246, 232, .34); --f-wash: rgba(255, 255, 255, .08); }
-.hz-sky { position: absolute; z-index: -1; top: 0; left: calc(50% - 50vw); width: 100vw; bottom: calc(-96px - var(--dock-f, max(22px, env(safe-area-inset-bottom)))); overflow: hidden; pointer-events: none; background: #0d1c30; }
+.ft[data-hz] { position: relative; isolation: isolate; --f-ring: rgba(243, 246, 232, .2); --f-paper: #0a1328; --f-surface: rgba(12, 24, 52, .62); --f-ink: #fff; --f-ink2: rgba(247, 248, 238, .88); --f-ink3: rgba(243, 246, 232, .8); --f-line: rgba(243, 246, 232, .17); --f-line2: rgba(243, 246, 232, .34); --f-wash: rgba(255, 255, 255, .08); }
+.hz-sky { position: absolute; z-index: -1; top: 0; left: calc(50% - 50vw); width: 100vw; bottom: calc(-96px - var(--dock-f, max(22px, env(safe-area-inset-bottom)))); overflow: hidden; pointer-events: none; background: #04060d; }
+html.dk-rise .hz-sky { bottom: calc(-1 * var(--dock-f, 22px)); } /* the dock has left its seat (js/dock/rise.js), so the ground ends with the icons */
 .ft[data-hz] .dl-stage { overflow: clip; } /* what's round the back of the globe mustn't lengthen the page */
 .hz-sky canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hz-far { position: absolute; inset: 0 0 auto; height: 300px; opacity: 0; }
 .hz-far i { position: absolute; border-radius: 50%; background: #fff; opacity: .15; animation: hz-tw 5s ease-in-out infinite; animation-play-state: paused; }
 .hz-sky[data-live] .hz-far i { animation-play-state: running; }
 @keyframes hz-tw { 50% { opacity: .95; } }
-[data-hz="orbit"] { --f-paper: #0a1328 !important; --f-surface: rgba(12, 24, 52, .62) !important; }
-[data-hz="orbit"] .hz-sky { background: #04060d; }
 @media (prefers-reduced-motion: reduce) { .hz-far i { animation: none; opacity: .6; } }
 /* the capsule on a dark sky: white ink, so what sits on it is dark, as at night */
 .ft[data-hz] .c4 { --on2: rgba(8, 18, 32, .6); --on-wash: rgba(8, 18, 32, .07); --on-wash2: rgba(8, 18, 32, .12); }
@@ -33,21 +29,18 @@ const CSS = `
 `;
 const R = Math.PI / 180, LAT = (r) => 84 - (r + .5) * 2.88, turn = (d) => ((d + 180) % 360 + 360) % 360 - 180;
 const smooth = (a, b, x) => { x = lim((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
-// stitches by the light on them: lamps at night, the last warm light, pale leaf by day
-const RAMPS = {
-  meadow: ramp([[-1, [255, 196, 118]], [-.12, [255, 204, 134]], [0, [255, 220, 170]], [.16, [255, 238, 208]], [.45, [252, 250, 234]], [1, [255, 255, 246]]]),
-  orbit: ramp([[-1, [255, 188, 92]], [-.14, [255, 194, 106]], [-.02, [255, 206, 150]], [.1, [236, 226, 220]], [.3, [214, 232, 250]], [1, [230, 242, 255]]]),
-};
+// dots by the light on them: lamps at night, the last warm light, pale blue by day
+const RAMP = ramp([[-1, [255, 188, 92]], [-.14, [255, 194, 106]], [-.02, [255, 206, 150]], [.1, [236, 226, 220]], [.3, [214, 232, 250]], [1, [230, 242, 255]]]);
 
 export function mount(el, o) {
   useCss('ft-css-hz', CSS);
-  const { reduced, phone, skin = 'meadow' } = o, orbit = skin === 'orbit', RAMP = RAMPS[skin]; el.dataset.hz = skin;
+  const { reduced, phone } = o; el.dataset.hz = '';
   const P = panel(el, { ...o, above: '<div class="hz-sky" aria-hidden="true"><canvas></canvas><div class="hz-far"></div></div>', pick: (k, i) => { mine(); M.to = 1; M.pace = 1.1; if (!arrived) { arrived = true; D.to = 1; } if (k === 'you') goYou(); else show(k, i); } });
   const { pts, all, you, stage } = P, $ = (s) => el.querySelector(s), cv = $('.dl-stage canvas'), heaven = $('.hz-sky'), far = $('.hz-far'), avatar = $('.dl-me'), tag = $('.dl-tag');
-  const sky = makeSky(heaven.querySelector('canvas'), skin);
+  const sky = makeSky(heaven.querySelector('canvas'));
   const lonlat = ([c, r]) => [lonOf(c), LAT(r)];
   for (const p of pts) p.ll = lonlat(p.at);
-  const home = [HOME.lon, HOME.lat], yours = you ? lonlat(DOTS[you]) : null;
+  const home = [HOME.lon, HOME.lat], yours = you ? lonlat(DOTS[you]) : null, mineAt = you ? lonlat(P.where('you', -1).at) : home; // where your clock's light is
 
   // ---- the dots. the whole world uses the map's own 3 degree grid; close in, each opens into finer
   // ones that know their country, set in rows that stay evenly spaced however far north you are
@@ -58,53 +51,52 @@ export function mount(el, o) {
   // towns gather: a slow noise over the land decides where the lights are thick
   const lump = (lo, la) => .5 + .25 * (Math.sin(lo * .21 + Math.sin(la * .17) * 2) + Math.sin(la * .29 - lo * .11 + 1.7)), bright = (lo, la) => lim(lump(lo, la) * .85 + f0() * .6 - .2, .12, 1);
   L.forEach((c, i) => { const lo = lonOf(c.c), la = LAT(c.r), j = f0(); A.lo[i] = lo; A.la[i] = la; A.far[i] = away(lo, la); A.lag[i] = Math.min(1, A.far[i] / 62) * .8 + j * .2; A.turn[i] = j - .5; A.b[i] = mix(.55, 1, bright(lo, la)); });
-  const isLand = fine(), near = new Set(L.map((c) => c.r * W + c.c)), F = [];
-  if (!orbit) { for (let r = 0; r < FH - 14; r += 2) for (let c = 0; c < FW; c += 2) if (isLand(c, r)) { const lo = c - 179.5, la = 84 - (r + .5) * .96; F.push(lo, la, mix(.55, 1, bright(lo, la)), away(lo, la), 999); } }
-  else for (let r = 0; r < FH - 14; r++) { const la = 84 - (r + .5) * .96, n = FW; for (let j = 0; j < n; j++) { const lo = -180 + (j + .5) * 360 / n; if (!isLand(Math.min(FW - 1, Math.floor(lo + 180)), r)) continue;
-    F.push(lo, la, bright(lo, la), away(lo, la), 999); } }
-  const cells = nearLand(), rows = [], C = [];
-  for (let r = 0; r < NH - 30; r++) {
-    const la = 84 - (r + .5) * .48, n = Math.round(NW * Math.cos(la * R)), id = new Uint8Array(n);
-    for (let j = 0; j < n; j++) { const lo = -180 + (j + .5) * 360 / n; id[j] = cells[r * NW + Math.min(NW - 1, Math.floor((j + .5) / n * NW))]; if (id[j]) C.push(lo, la, bright(lo, la), away(lo, la), id[j]); }
-    rows.push({ la, n, id, c: Math.cos(la * R) });
-  }
-  const chip = makeDots([C, F], (l) => RAMP[levelOf(l)].match(/\d+/g).slice(0, 3).map(Number), orbit);
+  // the fine dots are only for going close, long after the first frame, so they're laid once the scene is up, in tasks of their own
+  let chip = null, rows = []; const fineDots = () => {
+    const isLand = fine(), F = [];
+    for (let r = 0; r < FH - 14; r++) { const la = 84 - (r + .5) * .96, n = FW; for (let j = 0; j < n; j++) { const lo = -180 + (j + .5) * 360 / n; if (!isLand(Math.min(FW - 1, Math.floor(lo + 180)), r)) continue;
+      F.push(lo, la, bright(lo, la), away(lo, la), 999); } }
+    then(() => {
+      const cells = nearLand(), near = [], C = [];
+      for (let r = 0; r < NH - 30; r++) {
+        const la = 84 - (r + .5) * .48, n = Math.round(NW * Math.cos(la * R)), id = new Uint8Array(n);
+        for (let j = 0; j < n; j++) { const lo = -180 + (j + .5) * 360 / n; id[j] = cells[r * NW + Math.min(NW - 1, Math.floor((j + .5) / n * NW))]; if (id[j]) C.push(lo, la, bright(lo, la), away(lo, la), id[j]); }
+        near.push({ la, n, id, c: Math.cos(la * R) });
+      }
+      rows = near;
+      then(() => { chip = makeDots([C, F], (l) => RAMP[levelOf(l)].match(/\d+/g).slice(0, 3).map(Number)); if (w) chip?.size(w, h, Math.min(2, devicePixelRatio || 1)); run(); });
+    });
+  };
+  const then = (fn) => setTimeout(() => { if (alive) fn(); }, 0);
   for (const p of pts) p.id = CODES.indexOf(p.code);
   // a visitor from a place with no flower yet still sees their own country light up
   const guest = you && !pts.some((p) => p.code === you) ? { id: CODES.indexOf(you), ll: yours, big: spring(0, 16) } : null, lamps = guest ? [...pts, guest] : pts;
   let S0 = sun(time());
-  // on the meadow another hour isn't a cut: the sun goes round to it, always westward, and the sky and the map follow it there
-  const SL = spring(0, 1.7); SL.rest = .02; let sunny = false;
-  const nights = () => {
-    const s = sun(time());
-    if (!orbit && sunny && visible && !reduced && M.x > .99) { let d = ((SL.x - s.lon) % 360 + 360) % 360; if (d > 350) d -= 360; SL.to = SL.x - d; } else SL.snap(s.lon);
-    sunny = true; S0 = { dec: s.dec, lon: turn(SL.x) }; shine0();
-  };
-  const shine0 = () => { const sd = Math.sin(S0.dec), cd = Math.cos(S0.dec), at0 = S0.lon * R; L.forEach((c, i) => { A.l[i] = c.sl * sd + c.cl * cd * Math.cos(c.lo - at0); }); };
+  const nights = () => { S0 = sun(time()); const sd = Math.sin(S0.dec), cd = Math.cos(S0.dec), at0 = S0.lon * R; L.forEach((c, i) => { A.l[i] = c.sl * sd + c.cl * cd * Math.cos(c.lo - at0); }); };
 
   // ---- the camera: a longitude, a latitude, and how close (0 the whole world, 1 a country)
   let g, w = 0, seen = 0, full = 0;
-  // the stage takes the screen it's given: room for the sky, the hill and the words under it, on a short laptop too
-  const below = () => { const b = stage.getBoundingClientRect(); return b.height ? Math.round(document.documentElement.scrollHeight - scrollY - b.bottom) : 282; };
-  const tall = () => (phone ? lim(Math.round(orbit ? innerHeight * .57 : innerHeight - below() + 14), 360, 500) : orbit ? lim(innerHeight - 370, 440, 680) : lim(innerHeight - below(), 440, 700));
+  // the stage takes the screen it's given: room for the sky, the ground and the pill under it, on a short laptop too
+  const tall = () => (phone ? lim(Math.round(innerHeight * .57), 360, 500) : lim(innerHeight - 300, 440, 750));
   const HIGH = phone ? .47 : .44;
   let h = tall(), SKY = Math.round(h * HIGH);
-  const DISC = orbit ? (phone ? 10 : 16) : phone ? 38 : 62;
+  const DISC = phone ? 10 : 16;
   const cx = spring(8, 4.4), cy = spring(0, 4.4), cz = spring(0, 3.7), M = spring(reduced ? 1 : 0, 1.55), S = spring(reduced ? 1 : 0, 9), D = spring(reduced ? 1 : 0, 2.6), par = spring(0, 11), sel = P.sel;
   // the arrival runs on a steady clock, not a spring: a spring does most of its travel at once, and this should drift
-  const LONG = orbit ? 6.2 : 7.4; M.pace = LONG; M.step = (dt) => { if (M.to <= M.x) { const was = M.x; M.x = M.to; return was !== M.to; } M.x = Math.min(M.to, M.x + dt / M.pace); return M.x < M.to; };
+  const LONG = 6.2; M.pace = LONG; M.step = (dt) => { if (M.to <= M.x) { const was = M.x; M.x = M.to; return was !== M.to; } M.x = Math.min(M.to, M.x + dt / M.pace); return M.x < M.to; };
   cx.rest = cy.rest = .02; cz.rest = .001; par.rest = .004;
-  // the light goes with the clock, which can be a way off from the middle of a big country
-  const ox = spring(0, 4), oy = spring(0, 4); ox.rest = oy.rest = .05;
-  const lean = () => { const k = P.on?.kind, c = k === 'you' ? yours : P.on?.i >= 0 ? pts[P.on.i].ll : null, [lon, lat] = c ? lonlat(P.where().at) : [0, 0]; ox.to = c ? turn(lon - c[0]) : 0; oy.to = c ? lat - c[1] : 0; };
+  // the sky's hour is the chosen place's, never the camera's: yours from the first star to the last dot and over the whole world, then
+  // straight across to the hour of wherever you pick, whatever light the camera flies over on the way
+  const hl = spring(0, 3.2), hu = spring(0, 3.2); hl.rest = hu.rest = .0008;
+  const lean = () => { const k = P.on?.kind, [lon, lat] = k === 'me' ? home : k === 'land' ? lonlat(P.where().at) : mineAt; hl.to = height(lat, lon, S0); hu.to = smooth(-.18, .18, Math.cos(S0.dec) * Math.sin((S0.lon - lon) * R)); };
   let zoomTo = 0;
   const MAX = 1.55, G = {}; // G: this frame's projection
   const aim = () => {
     const q = cz.x, e = ease(M.x), o = smooth(0, .7, q), room = h - SKY, all = Math.min(w * (phone ? .95 : .84) / 360, (room - (phone ? 26 : 34)) / 133);
     G.px = Math.exp(mix(Math.log(all), Math.log(phone ? 9 : 15), q)); // px to a degree
-    G.r = w * (orbit ? (phone ? 1.9 : 2.1) : phone ? 3.6 : 4.6) * mix(1.35, 1, e); G.limb = mix(h * (orbit ? (phone ? .84 : .8) : .74), SKY, e) + (1 - par.x) * (orbit ? (phone ? 26 : 54) : phone ? 74 : 120); G.x = w / 2; G.y = G.limb + G.r;
+    G.r = w * (phone ? 1.9 : 2.1) * mix(1.35, 1, e); G.limb = mix(h * (phone ? .84 : .8), SKY, e) + (1 - par.x) * (phone ? 26 : 54); G.x = w / 2; G.y = G.limb + G.r;
     // which latitude rests where, measured down from the edge
-    G.lat = mix(18, cy.x, o); G.down = room * mix(phone ? .47 : .51, phone ? .46 : .5, o) + (orbit ? 0 : (phone ? 12 : 16) * (1 - o)); G.lon = cx.x;
+    G.lat = mix(18, cy.x, o); G.down = room * mix(phone ? .47 : .51, phone ? .46 : .5, o); G.lon = cx.x;
     G.wx = G.px * mix(1, Math.max(.3, Math.cos(G.lat * R)), o); // and a degree sideways, so countries keep their true shape close in
   };
   // a place on earth to a point on screen; z is how far under the edge, 0 on it
@@ -112,23 +104,14 @@ export function mount(el, o) {
   const back = (x, y) => { const a = x - G.x, b = G.y - y, deep = G.r - Math.hypot(a, b); return deep < 0 ? null : [G.lon + Math.atan2(a, b) * G.r / G.wx, lim(G.lat + (G.down - deep) / G.px, -90, 90)]; };
   const aimAt = (lon, lat, z) => { cx.w = cy.w = 4.4; if (cz.x < .04) cy.snap(lat); cx.to = cx.x + turn(lon - cx.x); cy.to = lat; zoomTo = z; run(); };
 
-  // ---- the sky's hour: bengaluru's over the whole world, and the hour of wherever you go. it always opens at night
-  const hour = () => {
-    const lx = lim((cz.x - .1) / .5, 0, 1), s = { lon: S0.lon, dec: S0.dec }, a = height(HOME.lat, HOME.lon, s), at = cx.x + ox.x, b = height(cy.x + oy.x, at, s), day = mix(a, b, lx * lx * (3 - 2 * lx));
-    const side = Math.cos(S0.dec) * Math.sin((S0.lon - mix(HOME.lon, HOME.lon + turn(at - HOME.lon), lx)) * R);
-    const up = smooth(-.18, .18, side), m = M.x;
-    if (orbit || m >= 1) return { l: orbit ? mix(-.24, day, smooth(.26, 1, m)) : day, side, up };
-    // the meadow opens in the light just before: a night begins as a sunset, a noon as a dawn, a sunset in the gold of the afternoon
-    const [from, u0] = day < -.2 ? [.12, 0] : day > .25 ? [-.1, 1] : side < 0 ? [day + .22, 0] : [day - .24, 1];
-    return { l: mix(from, day, smooth(.04, .94, m)), side, up: mix(u0, up, smooth(.74, 1, m)) };
-  };
-
-  let over = -1, touched = false, arrived = false, timer = 0, visible = false, held = false;
+  let over = -1, touched = false, arrived = false, timer = 0, visible = false, held = false, tick = 0, alive = true, lastAt = Date.now();
+  const isLive = () => alive && visible && !document.hidden;
   const rings = [], drop = ([lon, lat]) => { if (reduced) return; const x = spring(0, 3.4); x.to = 1; rings.push({ lon, lat, x }); if (rings.length > 3) rings.shift(); };
   const ring = (i) => { const p = pts[i]; if (p) drop(p.ll); note(p ? p.v : .5, w / 2); };
   // how close to stand: near enough that the country fills the stage, never so near that a big one runs off it
-  const reach = (p) => { if (p.reach) return p.reach; const xs = [], ys = [], [lo0, la0] = p.ll; for (const e of rows) if (Math.abs(e.la - la0) < 22) e.id.forEach((id, i) => { if (id !== p.id) return; const d = turn(-180 + (i + .5) * 360 / e.n - lo0); if (Math.abs(d) < 34) { xs.push(Math.abs(d) * e.c); ys.push(Math.abs(e.la - la0)); } }); const far = (a) => a.sort((m, n) => m - n)[Math.floor(a.length * .96)] || 1; return p.reach = [far(xs), far(ys)]; };
-  const closeOn = (a) => { const p = lamps.find((q) => q.ll === a || (q.ll[0] === a[0] && q.ll[1] === a[1])); if (!p) return 1; const [x, y] = reach(p), room = h - SKY, all = Math.min(w * (phone ? .95 : .84) / 360, (room - (phone ? 26 : 34)) / 133), px = Math.min(w * .44 / x, room * (orbit ? .46 : .385) / y); return lim(Math.log(px / all) / Math.log((phone ? 9 : 15) / all), .72, 1.32); };
+  const reach = (p) => { if (p.reach) return p.reach; if (!rows.length) return [12, 9, 9]; const xs = [], ys = [], north = [], [lo0, la0] = p.ll; for (const e of rows) if (Math.abs(e.la - la0) < 22) e.id.forEach((id, i) => { if (id !== p.id) return; const d = turn(-180 + (i + .5) * 360 / e.n - lo0); if (Math.abs(d) < 34) { xs.push(Math.abs(d) * e.c); ys.push(Math.abs(e.la - la0)); north.push(Math.max(0, e.la - la0)); } }); const far = (a, k = .96) => a.sort((m, n) => m - n)[Math.floor(a.length * k)] || 1; return p.reach = [far(xs), far(ys), far(north, .985)]; };
+  const closeOn = (a) => { const p = lamps.find((q) => q.ll === a || (q.ll[0] === a[0] && q.ll[1] === a[1])); if (!p) return 1; const [x, y, up] = reach(p), room = h - SKY, all = Math.min(w * (phone ? .95 : .84) / 360, (room - (phone ? 26 : 34)) / 133), px = Math.min(w * .44 / x, room * .46 / y, (room * (phone ? .46 : .5) - 26) / up); // its north clear of the edge, where the dots fade
+    return lim(Math.log(px / all) / Math.log((phone ? 9 : 15) / all), .72, 1.32); };
   const show = (kind, i = -1) => { P.say(kind, i); if (kind === 'world') aimAt(8, 0, 0); else { const a = kind === 'me' ? home : kind === 'you' ? yours : pts[i].ll; if (kind !== 'land') drop(a); aimAt(a[0], a[1], closeOn(a)); } };
   const goYou = () => show('you', pts.findIndex((p) => p.code === you));
 
@@ -140,33 +123,31 @@ export function mount(el, o) {
   let lastM = -1; const pt = [0, 0, 0];
   const paint = () => {
     if (!g) return;
-    aim(); const m = M.x, q = cz.x, ok = chip && !chip.lost, close = ok ? smooth(.1, .6, q) : 0, mid = ok && (orbit || !phone) ? Math.max(smooth(.35, .95, D.x), smooth(.02, .3, q)) * (m > .99 ? 1 : 0) : 0, open = Math.max(mid, close), t = hour(), limb = G.limb;
-    const near0 = smooth(-.2, -.05, t.l) * (orbit ? smooth(.2, .05, t.l) : smooth(.42, .16, t.l)), page = document.documentElement.dataset.theme === 'dark' ? 0 : 1;
-    // the sun keeps to the sky there is: it slows as it climbs and is never cut off by the top
-    const top = SKY - DISC - (phone ? 30 : 26), rise = t.l > 0 && !orbit ? top * (1 - Math.exp(-t.l * h * 1.15 / top)) : t.l * h * (orbit ? .5 : 1.15);
-    sky.draw({ x: G.x, y: +G.y.toFixed(1), r: +G.r.toFixed(1), l: +t.l.toFixed(4), up: +t.up.toFixed(3), sun: [G.x, +(limb - rise - DISC * (orbit ? .3 : .6)).toFixed(1), +near0.toFixed(3)], disc: DISC, drift: [0, +((1 - par.x) * (phone ? 30 : 60)).toFixed(1)], page });
-    far.style.opacity = String(smooth(.1, -.14, t.l).toFixed(2)); far.style.transform = `translate3d(0, ${((1 - par.x) * -22).toFixed(1)}px, 0)`;
+    aim(); const m = M.x, q = cz.x, ok = chip && !chip.lost, close = ok ? smooth(.1, .6, q) : 0, mid = ok ? Math.max(smooth(.35, .95, D.x), smooth(.02, .3, q)) * (m > .99 ? 1 : 0) : 0, open = Math.max(mid, close), t = { l: hl.x, up: hu.x }, limb = G.limb;
+    const near0 = smooth(-.2, -.05, t.l) * smooth(.2, .05, t.l), page = document.documentElement.dataset.theme === 'dark' ? 0 : 1;
+    sky.draw({ x: G.x, y: +G.y.toFixed(1), r: +G.r.toFixed(1), l: +t.l.toFixed(4), up: +t.up.toFixed(3), sun: [G.x, +(limb - t.l * h * .5 - DISC * .3).toFixed(1), +near0.toFixed(3)], disc: DISC, drift: [0, +((1 - par.x) * (phone ? 30 : 60)).toFixed(1)], page });
+    far.style.opacity = String(mix(.55, 1, smooth(.1, -.14, t.l)).toFixed(2)); far.style.transform = `translate3d(0, ${((1 - par.x) * -22).toFixed(1)}px, 0)`;
     g.clearRect(0, 0, w, h); for (const a of [bins, streaks, stars]) for (const b of a) b.length = 0;
     const flying = m > .001 && m < .999, moving = flying && lastM >= 0 && Math.abs(m - lastM) > 1e-4, amp = phone ? 36 : 74; lastM = m;
     const front = D.x * 92 - 4, gust = arrived ? 1 - D.x : 0;
     const swell = (lon, lat, fa) => { let v = 0; if (gust > .02) { const d = (fa - front) / 4.2; v = Math.exp(-d * d) * Math.min(1, gust * 2.2); } for (const c of rings) { const d = (Math.hypot(turn(lon - c.lon) * Math.cos(lat * R), lat - c.lat) / 3 - c.x.x * mix(12, 7, open)) / mix(1.5, .8, open); v = Math.max(v, Math.exp(-d * d) * (1 - c.x.x) * 1.15); } return Math.min(1, v); };
     const calm = gust <= .02 && !rings.length;
     // one dot: how squarely it faces you sets its size and weight, its light sets its colour; at night some shine and some barely
-    const base = lim(G.px * .6, .95, 2.5), tiny = orbit ? lim(G.px * .2, phone ? .5 : .62, 1.9) : lim(G.px * .5, .75, 2.7);
+    const base = lim(G.px * .6, .95, 2.5), tiny = lim(G.px * .2, phone ? .5 : .62, 1.9);
     const dot = (x, y, z, l, b, a, r, sw) => { const lit = smooth(-.12, .14, l), lv = levelOf(l), shine = mix(b * b, .78, lit), size = lim(Math.round((mix(b * 1.25, 1, lit) * .62 + sw * .5) * (SW - 1)), 0, SW - 1), ai = Math.round(a * mix(.22, 1, lim(shine + sw, 0, 1)) * smooth(0, .3, z) * AB); if (ai > 0) bins[(lv * SW + size) * (AB + 1) + ai].push(x, y); };
     const sideA = (x) => Math.min(1, (x + 10) / 40, (w - x + 10) / 40);
     if (open < .999) for (let i = 0; i < N; i++) {
       // each star lets go in turn, outward from where the first one landed, and drifts down to its place: it leaves slowly, leans on
       // the same breeze as everything near it, and has all but stopped by the time it touches the ground
-      const u = lim(orbit ? (m - .23 - A.lag[i] * .33) / .43 : (m - .08 - A.lag[i] * .38) / .5, 0, 1), k = u * u * u * (u * (6 * u - 15) + 10); put(A.lo[i], A.la[i], pt);
+      const u = lim((m - .23 - A.lag[i] * .33) / .43, 0, 1), k = u * u * u * (u * (6 * u - 15) + 10); put(A.lo[i], A.la[i], pt);
       const mx = pt[0], my = pt[1], z = pt[2]; let x = mx, y = my, lift = 0;
       if (k < 1) { x = A.sx[i]; y = A.sy[i]; if (u > 0) { const across = 1 - (1 - u) ** 2.2, kx = mix(k, across * across, .35), air = Math.sin(Math.PI * k); lift = air; x = mix(x, mx, kx) + air * amp * (.55 * Math.sin(A.sx[i] / w * 5.2 + m * 5) + A.turn[i] * .22); y = mix(y, my, k) - air * amp * (.3 + .2 * Math.cos(A.sx[i] / w * 4.1 - m * 4)); } }
       const ox = A.px[i], oy = A.py[i]; A.px[i] = x; A.py[i] = y;
       if (x < -4 || x > w + 4 || y < -4 || y > h + 4 || (k === 1 && z < 0)) continue;
       const lit = smooth(.35, .95, k), fadeY = Math.min(1, (h - y + 8) / 50);
-      if (lit < 1) { const v = A.mag[i], a = Math.round(S.x * (v > 1 ? 1 : v ? .9 : .62) * (1 - lit) * smooth(limb * (document.documentElement.dataset.theme === 'dark' ? .1 : .4), limb * .62, y) * (orbit ? 1 : Math.max(smooth(-.04, -.2, t.l), smooth(limb - 40, limb + 30, y))) * AB); if (a > 0) stars[v * (AB + 1) + a].push(x, y); }
+      if (lit < 1) { const v = A.mag[i], a = Math.round(S.x * (v > 1 ? 1 : v ? .9 : .62) * (1 - lit) * smooth(limb * (document.documentElement.dataset.theme === 'dark' ? .1 : .4), limb * .62, y) * AB); if (a > 0) stars[v * (AB + 1) + a].push(x, y); }
       if (lit > 0) dot(x, y, mix(1, z, k), A.l[i], A.b[i], S.x * lit * (1 - open) * fadeY * sideA(x), 0, k === 1 && !calm ? swell(A.lo[i], A.la[i], A.far[i]) : u < 1 ? .55 * smooth(.8, .97, k) : 0);
-      if (orbit && moving && lift > .3 && A.mag[i] > 0) { const dx = ox - x, dy = oy - y, d = Math.hypot(dx, dy); if (d > .5 && d < 40) { const f = Math.min(3.4, (phone ? 9 : 15) / d); streaks[levelOf(A.l[i])].push(x, y, x + dx * f, y + dy * f); } }
+      if (moving && lift > .3 && A.mag[i] > 0) { const dx = ox - x, dy = oy - y, d = Math.hypot(dx, dy); if (d > .5 && d < 40) { const f = Math.min(3.4, (phone ? 9 : 15) / d); streaks[levelOf(A.l[i])].push(x, y, x + dx * f, y + dy * f); } }
     }
     if (open > .001) {
       const on = lamps.filter((p) => p.id > 0 && p.big.x > .01).sort((a, b) => b.big.x - a.big.x).slice(0, 2).map((p) => [p.id, lim(p.big.x, 0, 1)]), rest = 1 - .55 * (on[0]?.[1] || 0), size = mix(mix(base, tiny, mid), G.px * (phone ? .115 : .12), close);
@@ -177,11 +158,11 @@ export function mount(el, o) {
     g.fillStyle = '#fff6e2'; for (let v = 0; v < 3; v++) for (let a = 1; a <= AB; a++) { const b = stars[v * (AB + 1) + a]; if (!b.length) continue; g.globalAlpha = a / AB; const r = BIG[v]; if (v < 2) discs(b, r); else { g.beginPath(); for (let i = 0; i < b.length; i += 2) { g.rect(b[i] - r * 1.5, b[i + 1] - r / 2, r * 3, r); g.rect(b[i] - r / 2, b[i + 1] - r * 1.5, r, r * 3); } g.fill(); } }
     g.lineCap = 'round'; g.globalAlpha = .26 * S.x; for (let c = 0; c <= LEVELS; c++) { const b = streaks[c]; if (!b.length) continue; g.strokeStyle = RAMP[c]; g.lineWidth = base * .8; g.beginPath(); for (let i = 0; i < b.length; i += 4) { g.moveTo(b[i], b[i + 1]); g.lineTo(b[i + 2], b[i + 3]); } g.stroke(); }
     const r0 = mix(base, tiny, open) ;
-    for (let c = 0; c <= LEVELS; c++) { g.fillStyle = RAMP[c]; for (let v = 0; v < SW; v++) for (let a = 1; a <= AB; a++) { const b = bins[(c * SW + v) * (AB + 1) + a]; if (b.length) { g.globalAlpha = a / AB; { const r = r0 * (.5 + v / (SW - 1) * .85), d = r * 2; if (orbit && r > .8) discs(b, r * 1.08); else { g.beginPath(); for (let i = 0; i < b.length; i += 2) g.rect(b[i] - r, b[i + 1] - r, d, d); g.fill(); } }; } } }
+    for (let c = 0; c <= LEVELS; c++) { g.fillStyle = RAMP[c]; for (let v = 0; v < SW; v++) for (let a = 1; a <= AB; a++) { const b = bins[(c * SW + v) * (AB + 1) + a]; if (b.length) { g.globalAlpha = a / AB; { const r = r0 * (.5 + v / (SW - 1) * .85), d = r * 2; if (r > .8) discs(b, r * 1.08); else { g.beginPath(); for (let i = 0; i < b.length; i += 2) g.rect(b[i] - r, b[i + 1] - r, d, d); g.fill(); } }; } } }
 
     // the shooting star: down out of the top right, onto bengaluru, and that is what sets the rest moving
     const fall = (m - .03) / .21;
-    if (orbit && fall > 0 && fall < 1.5) {
+    if (fall > 0 && fall < 1.5) {
       const [ex, ey] = put(...home), u = Math.min(1, fall) ** 1.25, sx = ex + (phone ? 150 : 460), sy = ey - (phone ? 190 : 330), x = mix(sx, ex, u), y = mix(sy, ey, u), d = Math.hypot(ex - sx, ey - sy), ux = (sx - ex) / d, uy = (sy - ey) / d;
       const go = fall > 1 ? 1 - (fall - 1) * 2 : 1, len = (phone ? 92 : 190) * Math.min(1, fall * 2.2) * go, wd = phone ? 1.1 : 1.5;
       const tail = g.createLinearGradient(x, y, x + ux * len, y + uy * len); tail.addColorStop(0, 'rgba(255, 240, 205, .95)'); tail.addColorStop(.3, 'rgba(255, 216, 150, .5)'); tail.addColorStop(1, 'rgba(255, 216, 150, 0)');
@@ -192,18 +173,16 @@ export function mount(el, o) {
 
     hits.length = 0;
     const names = smooth(.4, .7, q), [ax, ay, az] = put(...home), boxes = [[ax - 16, ay - 16, ax + 16, ay + 16]];
-    if (P.on?.kind === 'you') { const [x, y] = put(...yours); boxes.push([x - (orbit ? 80 : 46), y - 56, x + (orbit ? 80 : 46), y - 20]); }
+    if (P.on?.kind === 'you') { const [x, y] = put(...yours); boxes.push([x - 80, y - 56, x + 80, y - 20]); }
     pts.forEach((p, i) => {
       const s = lim((front - away(...p.ll) + 3) / 10, 0, 1); if (!s) return; // each lights as the wave reaches it
       const [x, y, z] = put(...p.ll); if (z < .1 || x < -20 || x > w + 20 || y > h) return;
       const e = smooth(.08, .3, z) * Math.min(1, (h - y) / 30) * lim(Math.min(x + 6, w - x + 6) / 24, 0, 1); if (e < .05) return;
       const b = lim(p.big.x, 0, 1), pop = 1 + .28 * Math.sin(Math.PI * s), z1 = lim(q, 0, 1), up1 = .5 + .5 * ease(s), hov = i === over ? 1.5 : 0;
-      const rr = orbit ? (phone ? 1.7 + 2.6 * p.v : 2.6 + 4.2 * p.v) * mix(1, 1.5, z1) * up1 + b * 2.4 + hov : (phone ? 3.3 + 3 * p.v : 4.6 + 5 * p.v) * mix(1, 1.45, z1) * up1 + b * (phone ? 2.4 : 3.4) + hov;
+      const rr = (phone ? 1.7 + 2.6 * p.v : 2.6 + 4.2 * p.v) * mix(1, 1.5, z1) * up1 + b * 2.4 + hov;
       g.globalAlpha = Math.min(1, s * 2) * e;
-      if (orbit) {
-        hole(() => g.arc(x, y, rr * pop + 1.6 + b * 2, 0, 6.2832)); g.fillStyle = '#fffaf0'; g.beginPath(); g.arc(x, y, rr * pop, 0, 6.2832); g.fill();
-        if (b > .02) { hole(() => g.arc(x, y, rr * .7 * b, 0, 6.2832)); g.fillStyle = P.lightAt(p.sky) < 0 ? '#ffb765' : '#ffe08a'; g.beginPath(); g.arc(x, y, rr * .4 * b, 0, 6.2832); g.fill(); }
-      } else { const c = rr * pop / 1.5; hole(() => g.roundRect(x - c * 1.5 - 2, y - c * 1.5 - 2, c * 3 + 4, c * 3 + 4, c)); stitch(g, x, y, c, PETALS[i % PETALS.length], b); }
+      hole(() => g.arc(x, y, rr * pop + 1.6 + b * 2, 0, 6.2832)); g.fillStyle = '#fffaf0'; g.beginPath(); g.arc(x, y, rr * pop, 0, 6.2832); g.fill();
+      if (b > .02) { hole(() => g.arc(x, y, rr * .7 * b, 0, 6.2832)); g.fillStyle = P.lightAt(p.sky) < 0 ? '#ffb765' : '#ffe08a'; g.beginPath(); g.arc(x, y, rr * .4 * b, 0, 6.2832); g.fill(); }
       hits.push({ i, x, y, r: rr, code: p.code });
     });
     // you, from somewhere too new to have a dot: a ring marks the spot
@@ -212,7 +191,6 @@ export function mount(el, o) {
     if (names > 0) {
       g.font = `500 ${phone ? 12 : 13}px Allo, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'top';
       for (const c of [...hits].sort((a, b) => (b.i === P.on?.i) - (a.i === P.on?.i) || a.i - b.i)) {
-        if (!orbit && c.i === P.on?.i && P.on.kind === 'you') continue; // the tag and the line below already say it
         const s = P.name(c.code), tw = g.measureText(s).width / 2 + 3, gap = c.r + 6 + pts[c.i].big.x * 4;
         for (const [x, y] of [[c.x, c.y + gap], [c.x + gap + tw, c.y - 7], [c.x - gap - tw, c.y - 7]]) {
           const b = [x - tw, y - 2, x + tw, y + 15];
@@ -226,7 +204,7 @@ export function mount(el, o) {
     // one label at a time: the dot under the pointer, or "you're here"
     const u = over >= 0 ? hits.find((c) => c.i === over) : null, y0 = !u && P.on?.kind === 'you' && q > .7 ? put(...yours) : null;
     if (u || y0) {
-      const text = u ? `${P.name(u.code)}, ${people(pts[over].n)}` : orbit ? 'You’re visiting from here' : 'You’re here'; if (tag.textContent !== text) { tag.textContent = text; tag.w = tag.offsetWidth; }
+      const text = u ? `${P.name(u.code)}, ${people(pts[over].n)}` : 'You’re visiting from here'; if (tag.textContent !== text) { tag.textContent = text; tag.w = tag.offsetWidth; }
       const [x, y, rr] = u ? [u.x, u.y, u.r] : [...y0.slice(0, 2), 13];
       tag.style.transform = `translate3d(${lim(x - tag.w / 2, 8, w - tag.w - 8).toFixed(1)}px, ${(y - rr - 40).toFixed(1)}px, 0)`;
     }
@@ -237,8 +215,7 @@ export function mount(el, o) {
     // a long flight pulls back a little on the way and comes down as it nears
     const gap = Math.min(1, Math.abs(cx.x - cx.to) / 130); cz.to = Math.max(0, zoomTo - (zoomTo > .3 ? gap * .42 : 0));
     let more = false; lean(); if (guest) guest.big.to = P.on.kind === 'you' ? 1 : 0;
-    for (const s of held ? [ox, oy, cz, M, S, D, sel, par] : [ox, oy, cx, cy, cz, M, S, D, sel, par]) if (s.step(dt)) more = true; else s.x = s.to;
-    if (SL.x !== SL.to) { if (SL.step(dt)) more = true; else SL.x = SL.to; S0.lon = turn(SL.x); shine0(); }
+    for (const s of held ? [hl, hu, cz, M, S, D, sel, par] : [hl, hu, cx, cy, cz, M, S, D, sel, par]) if (s.step(dt)) more = true; else s.x = s.to;
     lamps.forEach((p) => { if (p.big.step(dt)) more = true; else p.big.x = p.big.to; });
     for (let i = rings.length; i--;) if (rings[i].x.step(dt)) more = true; else rings.splice(i, 1);
     if (M.x > .5 && P.on.kind === 'sun') P.say('world'); words();
@@ -248,7 +225,7 @@ export function mount(el, o) {
   });
   // the line under the hill comes in with the light, already saying the right thing
   const line = $('.dl-row'), words = () => { const k = arrived || touched || reduced ? 1 : smooth(.62, .93, M.x), v = k.toFixed(3); if (line.k === v) return; line.k = v; line.style.opacity = v; line.style.transform = k < 1 ? `translate3d(0, ${((1 - k) * 14).toFixed(1)}px, 0)` : ''; line.style.pointerEvents = k < .5 ? 'none' : ''; };
-  const run = () => { if (!w) return; if (reduced) { lean(); for (const s of [ox, oy, cx, cy, M, S, D, sel]) s.snap(s.to); par.snap(1); cz.snap(zoomTo); if (guest) guest.big.to = P.on.kind === 'you' ? 1 : 0; lamps.forEach((p) => p.big.snap(p.big.to)); if (!arrived) arrive(); paint(); P.globe(L, G.lon, A.l); } else frame.go(); };
+  const run = () => { if (!w) return; if (reduced) { lean(); for (const s of [hl, hu, cx, cy, M, S, D, sel]) s.snap(s.to); par.snap(1); cz.snap(zoomTo); if (guest) guest.big.to = P.on.kind === 'you' ? 1 : 0; lamps.forEach((p) => p.big.snap(p.big.to)); if (!arrived) arrive(); paint(); P.globe(L, G.lon, A.l); } else if (isLive()) frame.go(); };
 
   // ---- the arrival: scroll brings the planet up, then it finds you
   const arrive = () => { arrived = true; D.to = 1; if (P.on.kind === 'sun') P.say('world'); if (reduced) return; wait(); run(); };
@@ -260,7 +237,7 @@ export function mount(el, o) {
   // from there it plays by itself, however you got here
   const BEAT = 650; let up = false, held0 = 0;
   const scroll = () => {
-    if (reduced || !w) return;
+    if (reduced || !w || !isLive()) return;
     const b = stage.getBoundingClientRect(); seen = (innerHeight - 84 - b.top) / b.height; // the dock covers the last 84px
     S.to = lim((seen - .08) / .3, 0, 1); par.to = lim(seen, 0, 1); // the planet, its air and the stars keep moving at their own speeds
     if (seen < .99 && !up) clearTimeout(held0), held0 = 0; else if (!up && !held0) held0 = setTimeout(() => { up = true; scroll(); }, BEAT);
@@ -335,18 +312,36 @@ export function mount(el, o) {
   const size = () => {
     const n = stage.clientWidth, t = phone && w === n ? h : tall(), H = heaven.clientHeight; if (!n || (n === w && H === full && t === h)) return; const wide = n !== w || t !== h;
     if (t !== h) { h = t; SKY = Math.round(h * HIGH); stage.parentElement.style.setProperty('--dl-h', h + 'px'); } w = n; full = heaven.clientHeight;
-    sky.size(w, full); if (wide) { g = fitCanvas(cv, w, h); chip?.size(w, h, Math.min(2, devicePixelRatio || 1)); nights(); layStars(); }
+    sky.size(w, full); if (wide) { g = fitCanvas(cv, w, h); chip?.size(w, h, Math.min(2, devicePixelRatio || 1)); nights(); lean(); hl.snap(hl.to); hu.snap(hu.to); layStars(); }
     if (reduced) run(); else scroll(); paint(); P.globe(L, G.lon, A.l); P.settle();
   };
   stage.parentElement.style.setProperty('--dl-h', h + 'px');
   P.say(reduced ? 'world' : 'sun');
   const ro = new ResizeObserver(size); ro.observe(stage); ro.observe(heaven);
   if (!phone) addEventListener('resize', size);
-  const io = new IntersectionObserver((es) => { visible = es[es.length - 1].isIntersecting; P.live(visible); heaven.toggleAttribute('data-live', visible); if (visible) { addEventListener('scroll', scroll, { passive: true }); scroll(); if (arrived) wait(); } else { removeEventListener('scroll', scroll); again(); } }, { rootMargin: '80px 0px' });
+  const again20 = () => { if (!isLive()) return; lastAt = Date.now(); P.tellTime(); nights(); run(); paint(); P.globe(L, G.lon, A.l); };
+  const pauseLoops = () => { clearInterval(tick); tick = 0; clearTimeout(timer); clearTimeout(held0); held0 = 0; frame.stop(); };
+  // pause rAF, the 20s clock, and CSS twinkle while offscreen or in a hidden tab; only reset arrival when scrolled away
+  const syncLive = () => {
+    if (!alive) return;
+    const on = isLive();
+    P.live(on); heaven.toggleAttribute('data-live', on);
+    if (on) {
+      addEventListener('scroll', scroll, { passive: true });
+      if (!tick) { if (Date.now() - lastAt >= 2e4) again20(); tick = setInterval(again20, 2e4); }
+      scroll(); if (arrived) wait();
+    } else {
+      removeEventListener('scroll', scroll);
+      pauseLoops();
+      if (!visible) again();
+    }
+  };
+  if (reduced) fineDots(); else setTimeout(() => { if (alive) fineDots(); }, 120);
+  const io = new IntersectionObserver((es) => { visible = es[es.length - 1].isIntersecting; syncLive(); }, { rootMargin: '80px 0px' });
   io.observe(stage);
-  const mo = new MutationObserver(() => paint()); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  const again20 = () => { P.tellTime(); nights(); paint(); P.globe(L, G.lon, A.l); if (SL.x !== SL.to) run(); }, tick = setInterval(again20, 2e4);
-  document.fonts?.ready.then(() => paint());
+  document.addEventListener('visibilitychange', syncLive);
+  const mo = new MutationObserver(() => { if (visible) paint(); }); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  document.fonts?.ready.then(() => { if (visible) paint(); });
   if (import.meta.env.DEV) stage.still = (m) => { frame.stop(); clearTimeout(timer); touched = true; zoomTo = 0; cz.snap(0); cx.snap(8); P.say(m < 1 ? 'sun' : 'world'); S.snap(1); M.snap(m); par.snap(m); D.snap(m >= 1 ? 1 : 0); paint(); };
-  return { refresh: again20, spot: (first) => lonlat(first && you ? lightCell(you) : P.where().at), destroy() { P.destroy(); frame.stop(); clearInterval(tick); clearTimeout(timer); clearTimeout(held0); io.disconnect(); ro.disconnect(); mo.disconnect(); sky.destroy(); chip?.destroy(); removeEventListener('resize', size); removeEventListener('scroll', scroll); } };
+  return { destroy() { alive = false; P.destroy(); pauseLoops(); io.disconnect(); ro.disconnect(); mo.disconnect(); document.removeEventListener('visibilitychange', syncLive); sky.destroy(); chip?.destroy(); removeEventListener('resize', size); removeEventListener('scroll', scroll); } };
 }

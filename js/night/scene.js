@@ -23,10 +23,8 @@ import { clamp, lerp, EASE, reduced, note } from './core.js';
 import { createLight } from './light.js';
 import { createWorld } from './world.js';
 import { createFireflies } from './fireflies.js';
-import { createFlowers } from './flowers.js';
 import { createBlooms } from './blooms.js';
 import { OPT } from './options.js';
-import { createInsects } from './insects.js';
 import { createFar } from './far.js';
 import { curve } from './world-art.js';
 import { TAKE, DRIFT as EVE0 } from './takes.js';
@@ -107,10 +105,29 @@ const CSS = `
 :root.nt-on .hero .hint { opacity: 0 !important; visibility: hidden; pointer-events: none; transition: opacity .26s ease, visibility 0s .26s !important; }
 `;
 
-// dev: both gardens at once, so the flower bar can switch between the first (flowers.js) and the one that ships (blooms.js)
+// dev: load legacy flowers.js dynamically only when OPT.flowers === 'light' (tree-shaken in prod)
 function eitherGarden(X) {
-  const G = { cells: createBlooms(X), light: createFlowers(X) };
-  return new Proxy({}, { get: (_, k) => (G[OPT.flowers] || G.cells)[k], has: (_, k) => k in G.cells });
+  const cells = createBlooms(X);
+  let light = null, loading = null;
+  const pick = () => {
+    if (OPT.flowers === 'light') {
+      if (!light && !loading) {
+        loading = import('./flowers.js').then(m => { light = m.createFlowers(X); });
+      }
+      if (light) return light;
+    }
+    return cells;
+  };
+  return new Proxy({}, { get: (_, k) => pick()[k], has: (_, k) => k in cells });
+}
+
+// the guests (and their wings) come only once the night is here, so their code follows it in. until it lands there are
+// none; a night already running takes them up as they arrive
+function laterInsects(X) {
+  let real = null, on = false;
+  const idle = { mount() { on = true; }, unmount() { on = false; }, hover: () => false, pick: () => null, poke() {}, tap: () => false, state: () => [], lights: () => [] };
+  import('./insects.js').then(m => { real = m.createInsects(X); if (on) real.mount(X); }, e => console.warn('[night] no guests', e));
+  return new Proxy({}, { get: (_, k) => (real || idle)[k] });
 }
 
 export function createScene(N, cfg = {}) {
@@ -121,10 +138,13 @@ export function createScene(N, cfg = {}) {
 
   // ---- the shared state every part reads. positions are css px in the hero's own space (the page at scroll 0);
   // cells (for the pixel world's lights) are those px / N.cell
-  let boxes = [], navBoxes = [], boxesAt = -1, boxesStale = true;
-  // the boxes are page px, so only a scroll (the dock tucks), a resize or time (its morph) moves them
-  addEventListener('scroll', () => { boxesStale = true; }, { passive: true });
-  addEventListener('resize', () => { boxesStale = true; });
+  let boxes = [], navBoxes = [], boxesStale = true, avoidEls = null;
+  const markAvoidStale = () => { boxesStale = true; };
+  const refreshAvoidEls = () => { avoidEls = [...document.querySelectorAll('.hero .mark, body > .nav, .hero .top')]; boxesStale = true; };
+  addEventListener('scroll', markAvoidStale, { passive: true });
+  addEventListener('resize', refreshAvoidEls);
+  addEventListener('animationend', e => { if (e.target?.classList?.contains?.('in')) boxesStale = true; }, true);
+  new MutationObserver(refreshAvoidEls).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
   const v0 = viewSize();
   const X = {
     N, light, sound, cfg, reduced, EVE: 0, NIGHT: 0, take: null, ground: false,
@@ -135,12 +155,12 @@ export function createScene(N, cfg = {}) {
     pointer: { x: -1e4, y: -1e4, vx: 0, speed: 0, over: false, down: false, type: 'mouse', at: 0, downAt: -1, stillAt: 0, hold: false, cx: null, cy: null, vcx: 0, vcy: 0, pred: null },
     // a short buzz where the browser allows it (android); no-op elsewhere
     haptic(kind) { const p = BUZZ[kind]; if (p) sound?.haptic?.(p, DIRECT.has(kind)); },
-    // the name with its little labels, the buttons (every .nav there is, a layout may split them) and the top bar, as
-    // [x0, y0, x1, y1] in hero px (read from the page after a scroll or resize and every 8th frame; hidden ones left out)
+    // cached element boxes [x0, y0, x1, y1] in hero px; recomputed only when invalidated by mount/resize/scroll/theme/animationend
     avoid(pad = 8) {
-      if (boxesAt !== X.frame && (boxesStale || X.frame - boxesAt >= 8 || X.frame < boxesAt)) {
-        boxesAt = X.frame; boxesStale = false;
-        const els = [...document.querySelectorAll('.hero .mark, body > .nav, .hero .top')].map(el => [el, el.getBoundingClientRect()]).filter(([, r]) => r.width && r.height);
+      if (boxesStale || !avoidEls) {
+        if (!avoidEls) avoidEls = [...document.querySelectorAll('.hero .mark, body > .nav, .hero .top')];
+        boxesStale = false;
+        const els = avoidEls.map(el => [el, el.getBoundingClientRect()]).filter(([, r]) => r.width && r.height);
         boxes = els.map(([, r]) => [r.left, r.top + scrollY, r.right, r.bottom + scrollY]);
         navBoxes = boxes.filter((_, i) => els[i][0].classList.contains('nav'));
       }
@@ -152,7 +172,7 @@ export function createScene(N, cfg = {}) {
     free(x, y, pad = 8) { return !X.avoid(pad).some(([a, b, c, d]) => x >= a && x <= c && y >= b && y <= d); },
     dirty: true,
   };
-  const world = createWorld(N, X), flies = createFireflies(N, X), flowers = import.meta.env.DEV ? eitherGarden(X) : createBlooms(X), insects = createInsects(X), far = createFar(X);
+  const world = createWorld(N, X), flies = createFireflies(N, X), flowers = import.meta.env.DEV ? eitherGarden(X) : createBlooms(X), insects = laterInsects(X), far = createFar(X);
   X.world = world;
   Object.assign(X, { world, flies, flowers, insects });
   // the take this night plays (takes.js)
@@ -421,7 +441,7 @@ export function createScene(N, cfg = {}) {
     // lost (or halted) while the page scrolled up to the night: undo what begin did
     if (X.dead || !active) { finish(); return; }
     root.classList.remove('nt-lock'); root.classList.add('nt5-on');
-    N.fx.clear();
+    refreshAvoidEls();
     // the evening is drawn, not loaded: it starts now, and the flowers' pictures arrive while it plays
     light.load();
     // the size begin just measured with these same classes (measuring again would lay the page out a second time)
@@ -466,14 +486,14 @@ export function createScene(N, cfg = {}) {
     // turned back and finished while the page scrolled up: undo the takeover
     if (!active) { root.classList.remove('nt-on', 'nt-lock', 'nt5-on'); garden.style.visibility = ''; N.isNight = false; return; }
     root.classList.remove('nt-lock', 'nt5-drift'); root.classList.add('nt5-on');
-    N.fx.clear();
+    refreshAvoidEls();
     world.canvas.style.opacity = '';
     light.load();
     N.stage.style.height = X.H + 'px';
     document.querySelector('.hero .ui')?.append(hintEl);
     clearCtrl?.claim?.(handleNightClear);
     nightPlants = 0; nightClearShown = false; fullSaid = false; poked = null;
-    world.mount(X, rooted(N.plants, drifted));
+    world.mount(X, rooted(N.plants.length ? N.plants : drifted, drifted));
     fallOff = Math.max(0, s - FALL0); X.dirty = true;
     sound?.start(X);
     syncScrollAudio();
@@ -499,8 +519,9 @@ export function createScene(N, cfg = {}) {
     if (loadingShown) { loadingShown = false; cfg.onLoading?.(false, false); }
     for (const p of parts) p.unmount?.(X);
     sound?.stop();
-    light.clear();
-    N.sky.clear(); N.fx.clear();
+    // back in the day nothing of the night is on screen: its big buffers go (a phone's memory), and are made again at
+    // the next press
+    light.clear(); light.free(); lightSized = false;
     root.classList.remove('nt5-on', 'nt5-drift', 'nt-on', 'nt-lock', 'nt-dark');
     hintEl.classList.remove('on'); hintEl.remove();
     clearCtrl?.release?.();

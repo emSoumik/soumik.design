@@ -250,9 +250,15 @@ export function stories() {
     new ResizeObserver(([e]) => el.style.setProperty('--k', String(e.contentRect.width / 402))).observe(el);
   });
   document.documentElement.classList.add('vy-js');
-  document.querySelectorAll<HTMLElement>('[data-walk]').forEach(walk);
-  document.querySelectorAll<HTMLElement>('[data-app]').forEach(app);
-  document.querySelectorAll<HTMLElement>('[data-call]').forEach(call);
+  // each demo is set up as it nears the screen, one at a time, not all of them while the page is still arriving
+  const near = (sel: string, f: (el: HTMLElement) => void) => document.querySelectorAll<HTMLElement>(sel).forEach((el) => {
+    new IntersectionObserver(([e], io) => { if (e.isIntersecting) { io.disconnect(); f(el); } }, { rootMargin: '150% 0px' }).observe(el);
+  });
+  near('[data-walk]', walk);
+  near('[data-app]', app);
+  near('[data-call]', call);
+  // ios only shows :active where something listens for touches
+  document.addEventListener('touchstart', () => {}, { passive: true });
 
   // the chart draws in once
   document.querySelectorAll<HTMLElement>('[data-draw]').forEach((el) => {
@@ -260,17 +266,14 @@ export function stories() {
     io.observe(el);
   });
 
-  // stages ease in once as they arrive. anything already on screen at load just stays put
+  // stages ease in once as they arrive. anything already on screen at load just stays put (the observer says which,
+  // so nothing is measured by hand)
   const rise = new IntersectionObserver((es) => es.forEach((e) => {
-    if (!e.isIntersecting) return;
-    e.target.classList.add('vy-on');
-    rise.unobserve(e.target);
+    const el = e.target as HTMLElement;
+    if (e.isIntersecting) { el.classList.add('vy-on'); rise.unobserve(el); }
+    else if (e.boundingClientRect.top >= innerHeight) el.classList.add('vy-pre');
   }), { rootMargin: '0px 0px -8% 0px' });
-  document.querySelectorAll<HTMLElement>('[data-in]').forEach((el) => {
-    if (el.getBoundingClientRect().top < innerHeight) return;
-    el.classList.add('vy-pre');
-    rise.observe(el);
-  });
+  document.querySelectorAll<HTMLElement>('[data-in]').forEach((el) => rise.observe(el));
 
   // the alerts: each one taps its own pattern, its rhythm lights up as it plays, and a phone that can vibrate does it
   document.querySelectorAll<HTMLButtonElement>('[data-buzz]').forEach((b) => {

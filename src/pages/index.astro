@@ -1,9 +1,11 @@
 ---
 import Wordmark from '../components/Wordmark.astro';
+import Loader from '../components/Loader.astro';
 import { published } from '../lib/content';
 import Fonts from '../components/Fonts.astro';
 import Speculation from '../components/Speculation.astro';
 import PageTransitions from '../components/transitions/PageTransitions.astro';
+import Going from '../components/Going.astro';
 import Analytics from '../components/Analytics.astro';
 import Titles from '../components/Titles.astro';
 import { SOCIALS } from '../../js/content.js';
@@ -11,6 +13,30 @@ import SiteFoot from '../components/SiteFoot.astro';
 import { icon } from '../../js/icons.js';
 import { CARD } from '../lib/og';
 import { WEBSITE, profilePage } from '../lib/ld';
+import { minCss, minJs } from '../lib/minify';
+import { lqip } from '../lib/lqip';
+import { workHtml, WORK_CSS, STILLS } from '../../js/work/markup.js';
+
+const workCss = minCss(WORK_CSS);
+const landingJs = minJs("if (location.hash === '#projects') { document.documentElement.classList.add('landing'); document.write('<link rel=\"expect\" href=\"#projects-landed\" blocking=\"render\">'); }");
+const nightJs = minJs("if ('WebGL2RenderingContext' in window) document.getElementById('night').hidden = false;");
+const jumpJs = minJs("if (location.hash === '#projects') document.getElementById('projects').scrollIntoView({ behavior: 'instant' });");
+const holdJs = minJs("(function(){var r=document.documentElement,E=['scroll','wheel','touchmove','keydown'],o={passive:true};if(location.hash==='#projects')return;r.classList.add('hold');var f=window.__free=function(){r.classList.remove('hold');E.forEach(function(e){removeEventListener(e,f,o)})};E.forEach(function(e){addEventListener(e,f,o)});setTimeout(f,6000)})();");
+const earlyJs = minJs(`(function () {
+  var w = window, root = document.documentElement, c = document.getElementById('garden'), early = w.__early = [], d = null;
+  c.addEventListener('pointerdown', function (e) {
+    if (root.classList.contains('ready') || !e.isPrimary || e.button !== 0) { d = null; return; }
+    d = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.pointerType };
+  });
+  c.addEventListener('pointerup', function (e) {
+    if (!d || d.id !== e.pointerId || root.classList.contains('ready')) return;
+    var r = c.getBoundingClientRect();
+    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 12 && early.length < 6) early.push([e.clientX - r.left, e.clientY - r.top, d.t]);
+    d = null;
+  });
+  c.addEventListener('pointercancel', function () { d = null; });
+  setTimeout(function () { root.classList.add('late'); }, 20000);
+})();`);
 
 const card = new URL(CARD.src, Astro.site);
 // the site, this page and the person it's about, for search (lib/ld.ts). bump the date when what it says about him changes
@@ -19,56 +45,13 @@ const ld = { ...profile, '@graph': [WEBSITE, ...profile['@graph']] };
 
 // the work section links a project to its case study only once that case study is published (a draft would 404 on soumik.design)
 const cases = (await published('work')).map((e) => e.id);
+const workBody = workHtml({ cases, tiny: Object.fromEntries(await Promise.all(STILLS.map(async (p: string) => [p, await lqip(p)]))) });
 // the top bar carries every social; the email is the footer's
 const soc = SOCIALS.filter((s) => !s.href.startsWith('mailto:'));
 // the garden's first line of help (js/main.js moves it on); in the page, so it paints at once
 const HINT_CLICK = 'click anywhere to grow a flower';
 const HINT_TAP = 'tap anywhere to grow a flower';
----
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Soumik Halder - Design Engineer Portfolio</title>
-<meta name="description" content="Soumik Halder (soumik.design):Design Engineer in Bengaluru working in UX, UI, product and interaction design. Interfaces designed, then built.">
-<meta name="author" content="Soumik Halder">
-<meta name="robots" content="index, follow, max-image-preview:large">
-<link rel="canonical" href="https://soumik.design/">
-<meta name="theme-color" content="#ffffff">
-<meta property="og:type" content="profile">
-<meta property="og:site_name" content="Soumik Halder">
-<meta property="og:url" content="https://soumik.design/">
-<meta property="og:title" content="Soumik - Design Engineer Portfolio">
-<meta property="og:description" content="I’m Soumik Halder, a Design Engineer working in UX, UI, product and interaction design.">
-{CARD.gif && <meta name="preview:gif" content={new URL(CARD.gif, Astro.site)}>}
-<meta property="og:image" content={card}>
-<meta property="og:image:type" content={CARD.type}>
-<meta property="og:image:width" content={CARD.width}>
-<meta property="og:image:height" content={CARD.height}>
-<meta property="og:image:alt" content={CARD.alt}>
-{CARD.video && <meta property="og:video" content={new URL(CARD.video, Astro.site)}>}
-{CARD.video && <meta property="og:video:type" content="video/mp4">}
-{CARD.video && <meta property="og:video:width" content={CARD.width}>}
-{CARD.video && <meta property="og:video:height" content={CARD.height}>}
-<meta property="profile:first_name" content="Soumik">
-<meta property="profile:last_name" content="Halder">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:site" content="@soumikkhalder">
-<meta name="twitter:creator" content="@soumikkhalder">
-<meta name="twitter:title" content="Soumik - Design Engineer Portfolio">
-<meta name="twitter:description" content="I’m Soumik Halder, a Design Engineer working in UX, UI, product and interaction design.">
-<meta name="twitter:image" content={card}>
-<meta name="twitter:image:alt" content={CARD.alt}>
-<script type="application/ld+json" set:html={JSON.stringify(ld)} />
-<link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg">
-<link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png">
-<link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16.png">
-<link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
-<noscript><style is:inline>.wait, skullet-reveal { display: none; }</style></noscript>
-<Fonts preload={['pixel', 'sans']} />
-<style is:inline>
-  @font-face { font-family: "Faculty Glyphic"; src: url(/assets/fonts/faculty-glyphic.woff2) format("woff2"); font-display: swap; }
+const pageCss = minCss(`
   :root {
     --paper: #ffffff; --ink: #1f1d1b; --ink-2: rgba(31, 29, 27, .68); --ink-3: rgba(31, 29, 27, .62); --line: rgba(31, 29, 27, .12);
     --ease: cubic-bezier(.23, 1, .32, 1); --spring: cubic-bezier(.3, 1.4, .5, 1);
@@ -254,15 +237,45 @@ const HINT_TAP = 'tap anywhere to grow a flower';
     .nav .rd-dot { left: 50%; }
   }
   @media (max-width: 360px) { .nav { font-size: 12.5px; } .nav .seg { padding: 0 8px; } .nav .me { padding-right: 10px; } }
-  .hint { position: absolute; left: 50%; bottom: calc(var(--dock) + 64px); translate: -50% 0; font: 400 16px/1.2 var(--allo); color: var(--ink); white-space: nowrap;
-    padding: 8px 12px; border-radius: 99px; transition: color .2s, transform .16s var(--ease); }
+  .hint { position: absolute; left: 50%; bottom: calc(var(--dock) + 64px); translate: -50% 0; font: 500 15px/1.2 var(--pixel); letter-spacing: .01em; color: var(--ink); white-space: nowrap;
+    padding: 8px 12px; border-radius: 16px; text-shadow: 0 0 3px #fff, 0 0 10px #fff; transition: color .2s, transform .16s var(--ease); }
   .hint .fl-t { display: none; }
   @media (hover: none) { .hint .fl-c { display: none; } .hint .fl-t { display: inline; } }
   .hint:active { transform: scale(.96); }
   /* 24px down: once this line leaves the top, the page counts as moved (an observer watches it, so scrolling reads nothing) */
   .moved-at { position: absolute; left: 0; top: 24px; width: 1px; height: 1px; pointer-events: none; }
   /* one line leaves before the next comes up into its place */
-  .hint .swap { display: inline-block; transition: opacity .7s cubic-bezier(.22, 1, .36, 1), filter .7s cubic-bezier(.22, 1, .36, 1), transform .7s cubic-bezier(.22, 1, .36, 1); }
+  .hint .swap { display: flex; flex-direction: column; align-items: center; gap: 10px; transition: opacity .7s cubic-bezier(.22, 1, .36, 1), filter .7s cubic-bezier(.22, 1, .36, 1), transform .7s cubic-bezier(.22, 1, .36, 1); }
+  /* a slow load: the waiting sprout stands here first, and leaves before this comes */
+  html.waited .hint.in { animation-delay: 1.1s; }
+  /* the pixel flower: 3px cells, stepped like the garden's frames. at rest (and with reduced motion) it's just the bloom */
+  .pf { width: 33px; height: 36px; overflow: visible; color: #e8412f; }
+  .pf :is(.r1, .r2, .r3) { fill: var(--ink); fill-opacity: .34; }
+  .pf :is(.r1, .r2, .r3, .seed, .bud, .b) { opacity: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    .pf { animation: pf-hue 16s step-end infinite; }
+    .pf * { animation-duration: 4s; animation-timing-function: step-end; animation-iteration-count: infinite; }
+    /* plant one: a touch on the soil, a sprout, a bud, a bloom */
+    [data-step="0"] .pf .r1 { animation-name: pf-r1; } [data-step="0"] .pf .r2 { animation-name: pf-r2; }
+    [data-step="0"] .pf .seed { animation-name: pf-seed; } [data-step="0"] .pf .t1 { animation-name: pf-t1; }
+    [data-step="0"] .pf .t2 { animation-name: pf-t2; } [data-step="0"] .pf .bud { animation-name: pf-bud; }
+    [data-step="0"] .pf .a { animation-name: pf-bloom; }
+    /* change it: the same flower, touched, is another of its kind */
+    [data-step="2"] .pf .a { animation-name: pf-a; } [data-step="2"] .pf .b { animation-name: pf-b; }
+    [data-step="2"] .pf .r3 { animation-name: pf-r3; }
+  }
+  .hint.gone .pf, .hint.gone .pf *, .hero.off .pf, .hero.off .pf * { animation-play-state: paused; }
+  @keyframes pf-hue { 0% { color: #e8412f; } 25% { color: #f07ba8; } 50% { color: #2447d8; } 75% { color: #e2562b; } }
+  @keyframes pf-r1 { 0% { opacity: 1; } 9% { opacity: 0; } }
+  @keyframes pf-r2 { 0% { opacity: 0; } 9% { opacity: 1; } 18% { opacity: 0; } }
+  @keyframes pf-seed { 0% { opacity: 1; } 20% { opacity: 0; } }
+  @keyframes pf-t1 { 0% { opacity: 0; } 20% { opacity: 1; } 90% { opacity: .4; } 96% { opacity: 0; } }
+  @keyframes pf-t2 { 0% { opacity: 0; } 29% { opacity: 1; } 90% { opacity: .4; } 96% { opacity: 0; } }
+  @keyframes pf-bud { 0% { opacity: 0; } 38% { opacity: 1; } 49% { opacity: 0; } }
+  @keyframes pf-bloom { 0% { opacity: 0; } 49% { opacity: 1; } 90% { opacity: .4; } 96% { opacity: 0; } }
+  @keyframes pf-a { 0% { opacity: 1; } 50% { opacity: 0; } }
+  @keyframes pf-b { 0% { opacity: 0; } 50% { opacity: 1; } }
+  @keyframes pf-r3 { 0% { opacity: 1; } 7% { opacity: 0; } 50% { opacity: 1; } 57% { opacity: 0; } }
   .hint.gone { pointer-events: none; }
   .hint.gone .swap { opacity: 0; filter: blur(4px); transform: translateY(6px); transition-duration: .36s; transition-timing-function: ease; }
 
@@ -355,59 +368,9 @@ const HINT_TAP = 'tap anywhere to grow a flower';
   /* ---- the projects live right under the garden */
   /* clip sideways: the whyclub lineup slides its phones in from past the edges, and on a phone that would widen the page */
   #projects { position: relative; scroll-margin-top: 0; overflow-x: clip; }
-  /* until work.js mounts, a sample of the section holds its place (blank, then a skeleton once skullet is up).
-     the padding and sizes below mirror .wk-* in js/work/work.js so nothing moves when the real thing arrives; :where keeps them under it */
-  :where(#projects) { padding: clamp(48px, 7vh, 72px) clamp(16px, 4vw, 48px) calc(clamp(56px, 9vh, 96px) + env(safe-area-inset-bottom));
-    --skullet-base: rgb(0 0 0 / .06); --skullet-highlight: #fff; --skullet-radius: 4px; --skullet-animation: pulse; --skullet-speed: slow;
-    --skullet-text-top: x-height; --skullet-text-bottom: baseline; }
-  :root[data-theme="dark"] #projects { --skullet-base: rgb(255 255 255 / .09); --skullet-highlight: rgb(255 255 255 / .12); }
-  #projects skullet-reveal { display: block; }
-  skullet-reveal[loading]:not(:defined) { visibility: hidden; }
-  .sk-col { max-width: 880px; margin: 0 auto; }
-  .sk-open { display: grid; gap: 14px; margin-bottom: clamp(64px, 9vw, 112px); }
-  .sk-label { font: 500 15px/1 var(--pixel); letter-spacing: .02em; }
-  .sk-h2 { max-width: 16em; font: 500 clamp(28px, 3.2vw, 40px)/1.1 var(--display); letter-spacing: -.035em; text-wrap: balance; }
-  .sk-p + .sk-p { margin-top: clamp(96px, 12vw, 152px); }
-  .sk-head { display: grid; justify-items: center; text-align: center; max-width: 560px; margin: 0 auto; }
-  .sk-idx { margin-top: 8px; font: italic 400 16px/1.35 var(--allo); letter-spacing: 0; text-wrap: balance; }
-  .sk-title { font: 500 clamp(30px, 3.4vw, 40px)/1 var(--display); letter-spacing: -.035em; padding-bottom: .04em; }
-  .sk-dev { font: 400 .42em/1 "Tiro Devanagari Hindi", "Kohinoor Devanagari", serif; letter-spacing: 0; vertical-align: .9em; margin-left: .1em; }
-  .sk-line { margin-top: 12px; max-width: 34em; font: 400 15px/1.5 var(--allo); text-wrap: balance; }
-  .sk-acts { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 14px; margin-top: 18px; }
-  .sk-read, .sk-out { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; border-radius: 99px; white-space: nowrap; }
-  .sk-read { padding: 0 20px; font: 500 14px/1 var(--allo); }
-  .sk-out { padding: 0 16px 0 14px; font: 400 12px/1 var(--mono); }
-  .sk-out i { width: 16px; height: 16px; }
-  .sk-visit { gap: 8px; font: 300 14px/1 var(--allo); letter-spacing: .005em; }
-  .sk-h2 em { display: inline-block; vertical-align: baseline; line-height: 1; font-style: normal; white-space: nowrap; }
-  .sk-seg { width: 196px; height: 44px; margin: clamp(16px, 2vw, 22px) auto 0; border-radius: 999px; }
-  .sk-seg + .sk-cap { margin-top: 14px; }
-  .sk-fig { margin-top: clamp(32px, 4.5vw, 56px); }
-  .sk-vywrap { aspect-ratio: 16 / 10; display: grid; place-items: center; }
-  .sk-phone { height: 84%; aspect-ratio: 393 / 852; border-radius: 12%; }
-  .sk-stage { aspect-ratio: 16 / 10; border-radius: clamp(18px, 2.2vw, 28px); }
-  .sk-cap { margin-top: clamp(18px, 2.4vw, 24px); font: 400 12px/1.45 var(--display); text-align: center; text-wrap: balance; }
-  .sk-cap span { display: block; margin-bottom: 2px; font-weight: 500; font-size: 12.5px; }
-  .sk-why { container-type: inline-size; }
-  .sk-lineup { display: flex; justify-content: center; align-items: center; gap: 1.8cqw; padding: clamp(8px, 1.5vw, 16px) 0 0; }
-  .sk-lineup > div { width: 14.5cqw; flex: none; } .sk-lineup > .is-main { width: 17.5cqw; }
-  .sk-lineup .sk-cap span { width: fit-content; margin-inline: auto; }
-  .sk-glass { aspect-ratio: 392 / 848; container-type: inline-size; }
-  .sk-glass > i { display: block; height: 100%; border-radius: 12.5cqw; }
-  @media (max-width: 640px) {
-    :where(#projects) { padding-top: clamp(40px, 6vh, 56px); }
-    .sk-title { font-size: clamp(28px, 8.5vw, 34px); }
-    .sk-line { margin-top: 18px; }
-    .sk-fig { margin-top: 28px; }
-    .sk-why { --hw: calc((100cqw - 32px) / 4.2); }
-    .sk-lineup { gap: 8px; padding: 0 0 40px; }
-    .sk-lineup > div { position: relative; width: calc(var(--hw) * .8); } .sk-lineup > .is-main { width: var(--hw); }
-    .sk-lineup > :nth-child(1) { order: 4; } .sk-lineup > :nth-child(2) { order: 5; } .sk-lineup > :nth-child(3) { order: 3; }
-    .sk-lineup > :nth-child(4) { order: 1; } .sk-lineup > :nth-child(5) { order: 2; }
-    .sk-lineup .sk-cap { position: absolute; left: 50%; top: calc(50% + var(--hw) * 424 / 392 + 19px); translate: -50% 0; margin: 0; font-size: 0; white-space: nowrap; }
-    .sk-lineup .sk-cap span { margin: 0; font: 500 12px/1 var(--display); }
-    .sk-cap { font-size: 11px; } .sk-cap span { font-size: 12px; }
-  }
+  #projects:not(.wk-mounted) { content-visibility: auto; contain-intrinsic-size: auto 2400px; }
+  /* and its pictures and faces hold back until the garden stands (or you head down): .hold is set in the head (holdJs) and dropped by main.js */
+  .hold #projects { content-visibility: hidden; }
   /* night mode (data-theme="dark" on html): everything under the garden goes pitch black, not navy */
   :root[data-theme="dark"] { color-scheme: dark; }
   :root[data-theme="dark"] body { background: #000; }
@@ -433,9 +396,9 @@ const HINT_TAP = 'tap anywhere to grow a flower';
   :root[data-theme="dark"] .nav :is(.me, .seg):focus-visible { outline-color: #f6efd2; }
   @media (hover: hover) and (pointer: fine) { :root[data-theme="dark"] .nav .seg:hover { background: rgba(246, 239, 210, .1); } }
 
-  .in { opacity: 0; animation: in 1.1s var(--ease) forwards; animation-delay: var(--d, .2s); }
-  @keyframes in { from { opacity: 0; translate: var(--tx, 0) 10px; filter: blur(6px); } to { opacity: 1; translate: var(--tx, 0) 0; filter: none; } }
-  .mark.in, .nav.in, .hint.in { --tx: -50%; }
+  .in { opacity: 0; animation: in .55s cubic-bezier(.22, 1, .36, 1) forwards; animation-delay: var(--d, .08s); }
+  .hint.in { animation-duration: .5s; }
+  @keyframes in { from { opacity: 0; transform: translate3d(0, 8px, 0); } to { opacity: 1; transform: none; } }
   /* arriving from another page the dock carries across (components/transitions), so it's already here */
   .pt-came .nav.in { animation: none; opacity: 1; }
 
@@ -465,8 +428,9 @@ const HINT_TAP = 'tap anywhere to grow a flower';
 
   /* ---- from the garden to the work: scrubbed by the scroll itself, off the main thread. no js, nothing to load */
   /* sits wholly below the hero, so at any screen size it stays out of the garden until you scroll */
+  :root { --seam: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 3' shape-rendering='crispEdges'><rect x='1' y='0' width='1' height='1' fill='%23e8412f'/><rect x='0' y='1' width='1' height='1' fill='%23e8412f'/><rect x='1' y='1' width='1' height='1' fill='%23ffd04a'/><rect x='2' y='1' width='1' height='1' fill='%23e8412f'/><rect x='1' y='2' width='1' height='1' fill='%23e8412f'/><rect x='4' y='1' width='1' height='1' fill='%231f8a3a'/><rect x='7' y='0' width='1' height='1' fill='%232447d8'/><rect x='6' y='1' width='1' height='1' fill='%232447d8'/><rect x='7' y='1' width='1' height='1' fill='%23ffd04a'/><rect x='8' y='1' width='1' height='1' fill='%232447d8'/><rect x='7' y='2' width='1' height='1' fill='%232447d8'/><rect x='10' y='1' width='1' height='1' fill='%231f8a3a'/><rect x='13' y='0' width='1' height='1' fill='%23f594b8'/><rect x='12' y='1' width='1' height='1' fill='%23f594b8'/><rect x='13' y='1' width='1' height='1' fill='%23e3a21a'/><rect x='14' y='1' width='1' height='1' fill='%23f594b8'/><rect x='13' y='2' width='1' height='1' fill='%23f594b8'/><rect x='16' y='1' width='1' height='1' fill='%231f8a3a'/><rect x='19' y='0' width='1' height='1' fill='%23ffc93c'/><rect x='18' y='1' width='1' height='1' fill='%23ffc93c'/><rect x='19' y='1' width='1' height='1' fill='%23e2562b'/><rect x='20' y='1' width='1' height='1' fill='%23ffc93c'/><rect x='19' y='2' width='1' height='1' fill='%23ffc93c'/><rect x='22' y='1' width='1' height='1' fill='%231f8a3a'/></svg>"); }
   .seam { --c: 7px; height: calc(var(--c) * 3); margin: 0 var(--gut); position: relative; z-index: 2;
-    background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 3' shape-rendering='crispEdges'><rect x='1' y='0' width='1' height='1' fill='%23e8412f'/><rect x='0' y='1' width='1' height='1' fill='%23e8412f'/><rect x='1' y='1' width='1' height='1' fill='%23ffd04a'/><rect x='2' y='1' width='1' height='1' fill='%23e8412f'/><rect x='1' y='2' width='1' height='1' fill='%23e8412f'/><rect x='4' y='1' width='1' height='1' fill='%231f8a3a'/><rect x='7' y='0' width='1' height='1' fill='%232447d8'/><rect x='6' y='1' width='1' height='1' fill='%232447d8'/><rect x='7' y='1' width='1' height='1' fill='%23ffd04a'/><rect x='8' y='1' width='1' height='1' fill='%232447d8'/><rect x='7' y='2' width='1' height='1' fill='%232447d8'/><rect x='10' y='1' width='1' height='1' fill='%231f8a3a'/><rect x='13' y='0' width='1' height='1' fill='%23f594b8'/><rect x='12' y='1' width='1' height='1' fill='%23f594b8'/><rect x='13' y='1' width='1' height='1' fill='%23e3a21a'/><rect x='14' y='1' width='1' height='1' fill='%23f594b8'/><rect x='13' y='2' width='1' height='1' fill='%23f594b8'/><rect x='16' y='1' width='1' height='1' fill='%231f8a3a'/><rect x='19' y='0' width='1' height='1' fill='%23ffc93c'/><rect x='18' y='1' width='1' height='1' fill='%23ffc93c'/><rect x='19' y='1' width='1' height='1' fill='%23e2562b'/><rect x='20' y='1' width='1' height='1' fill='%23ffc93c'/><rect x='19' y='2' width='1' height='1' fill='%23ffc93c'/><rect x='22' y='1' width='1' height='1' fill='%231f8a3a'/></svg>") 0 0 / calc(var(--c) * 24) 100% repeat-x; image-rendering: pixelated; }
+    background: var(--seam) 0 0 / calc(var(--c) * 24) 100% repeat-x; image-rendering: pixelated; }
   @media (max-width: 640px) { .seam { --c: 5px; } }
   @supports (animation-timeline: view()) {
     @media (prefers-reduced-motion: no-preference) {
@@ -488,29 +452,73 @@ const HINT_TAP = 'tap anywhere to grow a flower';
       }
     }
   }
-</style>
-<script is:inline>
-// opened on /#projects (every other page's projects link): the first frame waits until the section is parsed and jumped
-// to (the script after it), so the page opens on the projects, not the garden; no glide while it lands. a written link
-// counts as the parser's, which an expect link must be to hold rendering. main.js lets go of .landing once it has landed
-if (location.hash === '#projects') { document.documentElement.classList.add('landing'); document.write('<link rel="expect" href="#projects-landed" blocking="render">'); }
-</script>
+`);
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Soumik Halder - Design Engineer Portfolio</title>
+<meta name="description" content="Soumik Halder (soumik.design): Design Engineer in Bengaluru working in UX, UI, product and interaction design. Interfaces designed, then built.">
+<meta name="author" content="Soumik Halder">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://soumik.design/">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:type" content="profile">
+<meta property="og:site_name" content="Soumik Halder">
+<meta property="og:url" content="https://soumik.design/">
+<meta property="og:title" content="Soumik - Design Engineer Portfolio">
+<meta property="og:description" content="I’m Soumik Halder, a Design Engineer working in UX, UI, product and interaction design.">
+{CARD.gif && <meta name="preview:gif" content={new URL(CARD.gif, Astro.site)}>}
+<meta property="og:image" content={card}>
+<meta property="og:image:type" content={CARD.type}>
+<meta property="og:image:width" content={CARD.width}>
+<meta property="og:image:height" content={CARD.height}>
+<meta property="og:image:alt" content={CARD.alt}>
+{CARD.video && <meta property="og:video" content={new URL(CARD.video, Astro.site)}>}
+{CARD.video && <meta property="og:video:type" content="video/mp4">}
+{CARD.video && <meta property="og:video:width" content={CARD.width}>}
+{CARD.video && <meta property="og:video:height" content={CARD.height}>}
+<meta property="profile:first_name" content="Soumik">
+<meta property="profile:last_name" content="Halder">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@soumikkhalder">
+<meta name="twitter:creator" content="@soumikkhalder">
+<meta name="twitter:title" content="Soumik - Design Engineer Portfolio">
+<meta name="twitter:description" content="I’m Soumik Halder, a Design Engineer working in UX, UI, product and interaction design.">
+<meta name="twitter:image" content={card}>
+<meta name="twitter:image:alt" content={CARD.alt}>
+<script type="application/ld+json" set:html={JSON.stringify(ld)} />
+<link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16.png">
+<link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
+<noscript><style is:inline>.wait { display: none; }</style></noscript>
+{/* only the pixel face shows on the first screen; allo comes with the projects under it */}
+<Fonts preload={['pixel']} />
+<style is:inline set:html={pageCss}></style>
+<script is:inline set:html={landingJs}></script>
+<script is:inline set:html={holdJs}></script>
 <PageTransitions />
+<Going />
 <Speculation />
 <Titles />
 <Analytics />
 </head>
 <body>
+<Loader />
+<!--scripts-->
 <main>
   <section class="hero" id="top" aria-label="Garden">
     <div class="nt-dusk-wash" aria-hidden="true"></div>
     <canvas id="garden" aria-hidden="true"></canvas>
     <i class="moved-at" aria-hidden="true"></i>
     <div class="ui">
-      <div class="top in" style="--d:.1s">
+      <div class="top in" style="--d:.08s">
         <div class="tr-l">
           <button class="clear" id="clear" type="button" aria-label="Clear the garden" tabindex="-1"><svg viewBox="0 0 5 12" aria-hidden="true"><path fill="#6e3f12" d="M1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1z"/><path fill="#b8742a" d="M2 2h1v1h-1zM2 3h1v1h-1zM2 4h1v1h-1zM2 5h1v1h-1z"/><path fill="#3d4249" d="M1 6h1v1h-1zM3 6h1v1h-1zM0 7h1v1h-1zM4 7h1v1h-1zM0 8h1v1h-1zM4 8h1v1h-1zM0 9h1v1h-1zM4 9h1v1h-1zM1 10h1v1h-1zM3 10h1v1h-1zM2 11h1v1h-1z"/><path fill="#6b7280" d="M2 6h1v1h-1z"/><path fill="#e3e8ef" d="M1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM1 8h1v1h-1zM1 9h1v1h-1z"/><path fill="#a7b0bd" d="M2 8h1v1h-1zM3 8h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM2 10h1v1h-1z"/></svg><span>clear garden</span></button>
-          <div class="clear-tip" id="clear-tip" role="status" aria-live="polite" aria-hidden="true">garden’s full:clear for fresh soil</div>
+          <div class="clear-tip" id="clear-tip" role="status" aria-live="polite" aria-hidden="true">garden’s full: clear for fresh soil</div>
         </div>
         <div class="tr-r">
           {/* the socials: icons on wide screens, one pill of the four on phones. js/social/ gives both their life (the take
@@ -523,11 +531,11 @@ if (location.hash === '#projects') { document.documentElement.classList.add('lan
           {/* night mode: main.js shows it where webgl2 is there, and fetches the night (js/night/) on idle so a press starts at once */}
           <button class="snd nt-tog" id="night" type="button" aria-pressed="false" aria-label="Night mode" hidden><svg viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#f5ae1f" d="M4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM3 4h1v1h-1zM7 4h1v1h-1zM3 5h1v1h-1zM7 5h1v1h-1zM3 6h1v1h-1zM7 6h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1z"/><path fill="#ffc93c" d="M4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1z"/><g class="ry"><path fill="#ffc93c" d="M5 0h1v1h-1z"/><path fill="#f5ae1f" d="M5 1h1v1h-1z"/></g><g class="ry"><path fill="#f5ae1f" d="M8 2h1v1h-1z"/></g><g class="ry"><path fill="#f5ae1f" d="M9 5h1v1h-1z"/><path fill="#ffc93c" d="M10 5h1v1h-1z"/></g><g class="ry"><path fill="#f5ae1f" d="M8 8h1v1h-1z"/></g><g class="ry"><path fill="#f5ae1f" d="M5 9h1v1h-1z"/><path fill="#ffc93c" d="M5 10h1v1h-1z"/></g><g class="ry"><path fill="#f5ae1f" d="M2 8h1v1h-1z"/></g><g class="ry"><path fill="#f5ae1f" d="M1 5h1v1h-1z"/><path fill="#ffc93c" d="M0 5h1v1h-1z"/></g><g class="ry"><path fill="#f5ae1f" d="M2 2h1v1h-1z"/></g></svg></button>
           {/* shown before the first paint where it can work, so the icons beside it never slide over when the script lands */}
-          <script is:inline>if ('WebGL2RenderingContext' in window) document.getElementById('night').hidden = false;</script>
+          <script is:inline set:html={nightJs}></script>
           <button class="snd" id="snd" type="button" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" d="M3.6 9.2h3.3l5.3-4.4v14.4l-5.3-4.4H3.6z"/><path class="w1" d="M15.6 9.2a4 4 0 0 1 0 5.6"/><path class="w2" d="M18.4 6.6a7.6 7.6 0 0 1 0 10.8"/><g class="x"><path pathLength="1" d="M15.8 9.6l4.8 4.8"/><path pathLength="1" d="M20.6 9.6l-4.8 4.8"/></g></svg></button></div></div>
       </div>
 
-      <div class="mark in" style="--d:.25s">
+      <div class="mark in" style="--d:.04s">
         <span class="cw tl">Hello,</span><span class="cw tr">I’m</span>
         <h1 class="load"><span class="sr">Soumik Halder, design engineer</span><Wordmark /></h1>
         <span class="cw bl">Design</span><span class="cw br">engineer</span>
@@ -550,65 +558,44 @@ if (location.hash === '#projects') { document.documentElement.classList.add('lan
         <span class="w-a">planting the garden…</span><span class="w-b">there it is.</span>
       </div>
       <div class="nt-wait" id="nt-wait" role="status" aria-live="polite" aria-hidden="true"><span class="nw-a">gathering the evening…</span><span class="nw-b">dusk is here.</span></div>
-      <button class="hint in" id="hint" aria-label="Plant a flower" style="--d:0s"><span class="swap"><span class="fl-c">{HINT_CLICK}</span><span class="fl-t">{HINT_TAP}</span></span></button>
+      {/* the line, with a little pixel flower above it that acts it out: a touch, then a bloom; later, one that changes */}
+      <button class="hint in" id="hint" data-step="0" style="--d:.18s"><span class="swap">
+        <svg class="pf" viewBox="0 0 11 12" shape-rendering="crispEdges" aria-hidden="true">
+          <path fill="#c9a67c" d="M3 11h1v1H3zM5 11h1v1H5zM7 11h1v1H7z"/>
+          <path class="r1" d="M4 10h1v1H4zM6 10h1v1H6zM5 9h1v1H5z"/>
+          <path class="r2" d="M2 10h1v1H2zM8 10h1v1H8zM3 8h1v1H3zM7 8h1v1H7zM5 7h1v1H5z"/>
+          <path class="seed" fill="#9b5a14" d="M5 10h1v1H5z"/>
+          <path class="t1" fill="#1f8a3a" d="M5 9h1v2H5z"/>
+          <path class="t2" fill="#1f8a3a" d="M5 7h1v2H5zM3 7h1v1H3zM4 8h1v1H4z"/>
+          <g class="bud"><path fill="#1f8a3a" d="M5 6h1v1H5z"/><path fill="currentColor" d="M5 3h1v1H5zM4 4h3v1H4zM5 5h1v1H5z"/></g>
+          <g class="a"><path fill="#1f8a3a" d="M5 6h1v1H5zM6 8h1v1H6zM7 7h1v1H7z"/><path fill="currentColor" d="M4 1h3v1H4zM3 2h2v1H3zM6 2h2v1H6zM3 3h1v1H3zM7 3h1v1H7zM3 4h2v1H3zM6 4h2v1H6zM4 5h3v1H4z"/><path fill="#ffd04a" d="M5 2h1v1H5zM4 3h3v1H4zM5 4h1v1H5z"/></g>
+          <g class="b"><path fill="#1f8a3a" d="M5 6h1v1H5zM6 8h1v1H6zM7 7h1v1H7z"/><path fill="currentColor" d="M5 0h1v2H5zM3 1h1v1H3zM7 1h1v1H7zM4 2h1v1H4zM6 2h1v1H6zM2 3h2v1H2zM7 3h2v1H7zM4 4h1v1H4zM6 4h1v1H6zM3 5h1v1H3zM7 5h1v1H7zM5 5h1v1H5z"/><path fill="#ffd04a" d="M5 2h1v1H5zM4 3h3v1H4zM5 4h1v1H5z"/></g>
+          <path class="r3" d="M1 0h1v1H1zM9 0h1v1H9zM0 3h1v1H0zM10 3h1v1h-1zM1 6h1v1H1zM9 6h1v1H9z"/>
+        </svg>
+        <span class="words"><span class="fl-c">{HINT_CLICK}</span><span class="fl-t">{HINT_TAP}</span></span></span></button>
     </div>
   </section>
   <div class="seam" aria-hidden="true"></div>
 
-  <section id="projects" aria-label="Projects" data-cases={cases.join(' ') || undefined}>
-    {/* the section's shape, with its real copy, for skullet to trace while work.js is on its way (work.js swaps in the real thing) */}
-    <skullet-reveal id="projects-sk" loading label="loading projects"><div class="sk-col">
-      <div class="sk-open"><p class="sk-label"><a href="/projects/">projects</a></p><p class="sk-h2">Things I designed, <em>then built.</em></p></div>
-      <div class="sk-p">
-        <div class="sk-head"><p class="sk-title">WhyClub</p><p class="sk-idx">A live store</p>
-          <p class="sk-line">A streetwear label from India that sells oversized graphic tees in small drops. The name came from its founder. Everything else is mine: the design, the graphics, the store and the backend.</p>
-          <p class="sk-acts">{cases.includes('whyclub') && <a class="sk-read" href="/projects/whyclub/" skullet-block>Read the case study <span>→</span></a>}<span class="sk-out sk-visit" skullet-block><i></i>Visit WhyClub <span>↗</span></span></p></div>
-        <div class="sk-fig sk-why"><div class="sk-lineup">
-          {[['Shop', 'Two to a row. The + is quick add.'], ['Quick add', 'Size and price, without leaving.'], ['Home', 'One drop per screen. Swipe for the next.'], ['Product', 'Details rise over the photo.'], ['Bag', 'Each piece on one line, then checkout.']].map(([name, does], i) =>
-            <div class={i === 2 ? 'is-main' : undefined}><div class="sk-glass"><i skullet-block></i></div><p class="sk-cap"><span>{name}</span>{does}</p></div>)}
-        </div></div>
-      </div>
-      <div class="sk-p">
-        <div class="sk-head"><p class="sk-title">Vayu <span class="sk-dev" lang="hi">वायु</span></p><p class="sk-idx">A mobile app, made for FigBuild 2026</p>
-          <p class="sk-line">Air-aware routes and a calm daily summary, and a watch that taps your wrist when the air turns bad. It began as a film and a concept for FigBuild 2026 with Shardul N. I redesigned it and built the app on live air data.</p>
-          <p class="sk-acts">{cases.includes('vayu') && <a class="sk-read" href="/projects/vayu/" skullet-block>Read the case study <span>→</span></a>}<span class="sk-out" skullet-block><i></i>Devpost <span>↗</span></span></p></div>
-        <div class="sk-fig"><div class="sk-vywrap"><div class="sk-phone" skullet-block></div></div><div class="sk-seg" skullet-block></div><p class="sk-cap"><span>Swipe the hour, change the city, and the sky takes the colour of the air.</span>The app on live air data, in the order you’d use it: today, then the walk.</p></div>
-      </div>
-      <div class="sk-p">
-        <div class="sk-head"><p class="sk-title">Reader</p><p class="sk-idx">A reading app for web and Android</p>
-          <p class="sk-line">I kept up with design engineers’ blogs across far too many tabs. Reader keeps them in one place, shows each post the way its author made it, and reads it aloud when you’d rather listen.</p>
-          <p class="sk-acts"><a class="sk-read" href="/projects/reader/" skullet-block>See how it works <span>→</span></a><span class="sk-out" skullet-block><i></i>Open Reader <span>↗</span></span></p></div>
-        <div class="sk-fig"><div class="sk-stage" skullet-block></div><p class="sk-cap"><span>One quiet place to read.</span>Follow a blog once, and read or listen to what’s new.</p></div>
-      </div>
-      <div class="sk-p">
-        <div class="sk-head"><p class="sk-title">Font Preview</p><p class="sk-idx">A macOS app, open source</p>
-          <p class="sk-line">Every font file looks the same, until you press Space. Quick Look for fonts on macOS shows the whole family without installing it, WOFF2 included. I kept running into this myself, so I built it.</p>
-          <p class="sk-acts">{cases.includes('font-preview') && <a class="sk-read" href="/projects/font-preview/" skullet-block>Try it here <span>→</span></a>}<span class="sk-out" skullet-block><i></i>GitHub <span>↗</span></span></p></div>
-        <div class="sk-fig"><div class="sk-stage" skullet-block></div><p class="sk-cap"><span>Look before you install.</span>The family set in itself: every weight, every size, every glyph, Devanagari too.</p></div>
-      </div>
-    </div></skullet-reveal>
-    <noscript>
+  {/* the projects, printed at build time from js/work/markup.js: they paint with the page, before any script arrives, and
+      js/work/work.js brings them alive (clips, reveals, the lineup). their css sits here, not in the head, so the garden's
+      first paint never waits for it */}
+  <style is:inline id="wk-css" set:html={workCss}></style>
+  <section id="projects" class="wk-root" aria-label="Projects" data-cases={cases.join(' ') || undefined} set:html={workBody}></section>
+  <noscript>
     <h2>Soumik Halder, design engineer</h2>
     <p>I’m Soumik Halder, a Design Engineer working in UX, UI, product and interaction design.</p>
-    <h3><a href="https://whyclub.in">WhyClub</a></h3>
-    <p>A streetwear label from India that sells oversized graphic tees in small drops. The name came from its founder. Everything else is mine: the design, the graphics, the store and the backend.{cases.includes('whyclub') && <> <a href="/projects/whyclub/">Read the case study</a>.</>}</p>
-    <h3><a href="https://devpost.com/software/vayu-ro0jfd">Vayu</a></h3>
-    <p>A mobile app and a watch that show the air around you and the cleanest way through it. It began as a concept for FigBuild 2026, with Shardul N.{cases.includes('vayu') && <> <a href="/projects/vayu/">Read the case study</a>.</>}</p>
-    <h3><a href="/projects/reader/">Reader</a></h3>
-    <p>A free reading app for web and Android that keeps design engineers’ blogs in one place and reads them aloud.</p>
-    <h3><a href="https://github.com/emSoumik/font-preview">Font Preview</a></h3>
-    <p>A free, open-source Quick Look extension for macOS. Press Space on a font file in Finder and see the whole font, WOFF2 included, without installing it.</p>
     <p><a href="/about/">About</a> · <a href="/projects/">Projects</a> · <a href="/blog/">Blog</a> · <a href="/vault/">Vault</a></p>
     <p><a href="mailto:soumikhalder026@gmail.com">soumikhalder026@gmail.com</a> · <a href="https://www.linkedin.com/in/soumik7/">LinkedIn</a> · <a href="https://x.com/soumikkhalder">X</a></p>
-  </noscript></section>
+  </noscript>
   {/* opened on /#projects: jump to the section as soon as it's parsed, before the first frame (the head holds that frame
       until #projects-landed exists). the browser's own jump waits for the end of parsing, a frame or more too late */}
-  <script is:inline>if (location.hash === '#projects') document.getElementById('projects').scrollIntoView({ behavior: 'instant' });</script>
+  <script is:inline set:html={jumpJs}></script>
   <i id="projects-landed" hidden></i>
 </main>
 
 <!-- the dock stays on screen all the way down, so it lives outside the hero (whose ui fades out on scroll) -->
-<nav class="nav in" id="pt-dock" style="--d:.9s" aria-label="Main">
+<nav class="nav in" id="pt-dock" style="--d:.12s" aria-label="Main">
   <a class="me" href="/about/" data-about><span class="ic"><picture><source srcset="/assets/brand/avatar.avif" type="image/avif"><img src="/assets/brand/avatar.webp" alt="" width="28" height="28" decoding="async"></picture></span><span class="lb">about me</span></a>
   <span class="more">
     <a class="seg" href="/projects/" data-work>projects<svg class="arr" viewBox="0 0 7 7" aria-hidden="true"><path d="M3 0h1v7H3zM0 3h1v1H0zM1 4h1v1H1zM2 5h1v1H2zM4 5h1v1H4zM5 4h1v1H5zM6 3h1v1H6z"/></svg><i class="rd-dot" aria-hidden="true"></i></a>
@@ -619,27 +606,7 @@ if (location.hash === '#projects') { document.documentElement.classList.add('lan
 
 <SiteFoot seam counter />
 
-<script is:inline>
-// before the bundle is up: remember plain taps on the garden (main.js plants them once it's ready), and give up the loader if it never comes
-(function () {
-  var w = window, root = document.documentElement, c = document.getElementById('garden'), early = w.__early = [], d = null;
-  c.addEventListener('pointerdown', function (e) {
-    if (root.classList.contains('ready') || !e.isPrimary || e.button !== 0) { d = null; return; }
-    d = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.pointerType };
-  });
-  c.addEventListener('pointerup', function (e) {
-    if (!d || d.id !== e.pointerId || root.classList.contains('ready')) return;
-    var r = c.getBoundingClientRect();
-    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 12 && early.length < 6) early.push([e.clientX - r.left, e.clientY - r.top, d.t]);
-    d = null;
-  });
-  c.addEventListener('pointercancel', function () { d = null; });
-  setTimeout(function () { root.classList.add('late'); }, 20000);
-})();
-</script>
+<script is:inline set:html={earlyJs}></script>
 <script src="../../js/main.js"></script>
-<script>
-  if (import.meta.env.DEV) import('../../js/dev-pages.js');
-</script>
 </body>
 </html>

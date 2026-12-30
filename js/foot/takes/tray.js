@@ -10,13 +10,15 @@ import { CSS as CARDS, card, play } from '../../social/cards.js';
 const BAR = 52, REST = 252, SHORT = { LinkedIn: 258, GitHub: 226, Instagram: 268, X: 234 }, EASE = 'cubic-bezier(.32, .72, 0, 1)';
 const CSS = `
 .tr-top { padding: 0 20px; margin-bottom: 26px; text-align: center; }
-.tr-slot { height: ${BAR}px; } .dl-row .tr-top { margin-bottom: 22px; }
+.tr-slot { height: ${BAR}px; } .dl-row .tr-top { margin-bottom: 30px; }
 .ft[data-deck="tray"] .dl-row { margin-top: 28px; } .ft[data-panel][data-deck="tray"] .ft-end { display: none; }
 html.dk-rise .sf:has(.ft[data-deck="tray"]) { padding-bottom: var(--dock-f, 22px); } /* it takes the seat the dock leaves (js/dock/rise.js) */
 /* it lives on the page, not in the footer, whose link and button styles would reach into the cards */
 .tray { --w: min(320px, 100vw - 24px); --bg: #fff; --ink: #1f1d1b; --dim: rgba(31, 29, 27, .68); --wash: rgba(31, 29, 27, .065); --line: rgba(31, 29, 27, .1); position: absolute; z-index: 40; left: 0; top: 0; width: 0; height: 0; font: 400 14px/20px var(--ui); color: var(--ink); }
 :root[data-theme="dark"] .tray { --bg: #15161b; --ink: #f1efe8; --dim: rgba(241, 239, 232, .7); --wash: rgba(241, 239, 232, .1); --line: rgba(241, 239, 232, .15); }
 .tr-box { position: absolute; bottom: 0; left: 0; width: ${REST}px; height: ${BAR}px; transform: translateX(-50%); overflow: hidden; border-radius: 26px; background: var(--bg); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgba(31, 29, 27, .04), 0 8px 20px -8px rgba(31, 29, 27, .14); }
+/* at rest there's no object, only the icons in white on the ground (it's dark at every hour); the surface comes with a card */
+.tray:not([data-on]) { --ink: #fff; --dim: rgba(255, 255, 255, .74); } .tray:not([data-on]) .tr-box { background: transparent; box-shadow: none; } .tray:not([data-on]) .tr-hi::before { opacity: 0; }
 .tray[data-on] .tr-box { width: var(--w); }
 .tray[data-on] .tr-box { box-shadow: 0 0 0 1px var(--line), 0 2px 6px rgba(31, 29, 27, .05), 0 28px 56px -16px rgba(31, 29, 27, .3); }
 .tr-strip { position: absolute; left: 0; top: 0; display: flex; align-items: flex-start; visibility: hidden; opacity: 0; } .tray[data-on="card"] .tr-strip { visibility: visible; opacity: 1; }
@@ -24,7 +26,7 @@ html.dk-rise .sf:has(.ft[data-deck="tray"]) { padding-bottom: var(--dock-f, 22px
 .tr-bar { position: absolute; left: 50%; width: ${REST}px; margin-left: -${REST / 2}px; bottom: 0; display: flex; align-items: center; height: ${BAR}px; padding: 0 6px; box-sizing: border-box; }
 .tray button { border: 0; margin: 0; padding: 0; background: none; color: inherit; cursor: pointer; font: inherit; -webkit-tap-highlight-color: transparent; }
 .tray a { -webkit-tap-highlight-color: transparent; }
-.tr-ic { position: relative; display: grid; place-items: center; flex: 1; height: 44px; color: var(--dim); } .tr-ic svg { position: relative; width: 20px; height: 20px; } .tr-ic.at { color: var(--ink); }
+.tr-ic { position: relative; display: grid; place-items: center; flex: 1; height: 44px; color: var(--dim); } .tr-ic svg { position: relative; width: 21px; height: 21px; } .tr-ic.at { color: var(--ink); }
 .tr-dot { position: absolute; left: 0; top: 6px; width: 40px; height: 40px; border-radius: 50%; background: var(--wash); opacity: 0; } .tray[data-on="card"] .tr-dot { opacity: 1; }
 .tray .tr-do > * { display: flex; align-items: center; justify-content: center; gap: 8px; height: 44px; border-radius: 22px; background: var(--ink); color: var(--bg); font: 500 15px/1 var(--ui); white-space: nowrap; text-decoration: none; } .tray .tr-hi { margin-left: 9px; } .tr-hi::before { content: ''; position: absolute; left: -5px; top: 13px; width: 1px; height: 18px; background: var(--line); }
 .tr-mail { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 20px 20px; box-sizing: border-box; visibility: hidden; opacity: 0; } .tray[data-on="mail"] .tr-mail { visibility: visible; opacity: 1; } .tray[data-on="mail"] .tr-bar { visibility: hidden; opacity: 0; }
@@ -35,9 +37,9 @@ html.dk-rise .sf:has(.ft[data-deck="tray"]) { padding-bottom: var(--dock-f, 22px
 .tr-say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .tray .tr-do > *:active { transform: scale(.97); } .tray :focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; border-radius: 22px; } .tray .tr-do a:focus-visible { outline-color: var(--bg); outline-offset: -4px; }
 @media (hover: hover) { .tr-ic:hover, .tr-x:hover { color: var(--ink); } }
-@media (max-width: 560px) { .tr-top { margin-bottom: 18px; } .ft[data-deck="tray"] .dl-row { margin-top: 22px; } }
+@media (max-width: 560px) { .dl-row .tr-top { margin-bottom: 24px; } .ft[data-deck="tray"] .dl-row { margin-top: 22px; } }
 @media (prefers-reduced-motion: no-preference) {
-  .tr-box { transition: height 420ms ${EASE}, width 420ms ${EASE}, box-shadow 300ms var(--ease); }
+  .tr-box { transition: height 420ms ${EASE}, width 420ms ${EASE}, box-shadow 300ms var(--ease), background-color 260ms ease-out; } .tray[data-on] .tr-box { transition-duration: 420ms, 420ms, 300ms, 120ms; }
   .tr-strip { transition: opacity 160ms ease-out, visibility 0s 300ms; } .tray[data-on="card"] .tr-strip { transition: opacity 160ms ease-out, visibility 0s; } .tray[data-slide] .tr-strip, .tray[data-slide] .tr-dot { transition: transform 420ms ${EASE}, opacity 160ms ease-out; }
   .tr-dot { transition: opacity 160ms ease-out; }
   .tr-bar, .tr-mail { transition: opacity 120ms ease-out, visibility 0s 120ms; } .tray:not([data-on="mail"]) .tr-bar, .tray[data-on="mail"] .tr-mail { transition: opacity 220ms ease-out 90ms, visibility 0s; }
@@ -47,11 +49,11 @@ html.dk-rise .sf:has(.ft[data-deck="tray"]) { padding-bottom: var(--dock-f, 22px
 
 export function tray(row, x) {
   useCss('ft-css-sc', CARDS); useCss('ft-css-tr', CSS);
-  const soc = SOCIALS.filter((s) => s.label !== 'Email'), top = document.createElement('div'), scene = row.closest('.ft');
+  const soc = SOCIALS.filter((s) => s.label !== 'Email'), top = document.createElement('div');
   top.className = 'tr-top';
   row.innerHTML = '<div class="tr-slot"></div>'; const slot = row.firstChild;
-  if (scene.dataset.take === '2') scene.prepend(top); else row.prepend(top); // the two skies keep theirs under the world
-  const T = mountTop(top, x, scene);
+  row.prepend(top);
+  const T = mountTop(top, x);
 
   const el = document.createElement('div'); el.className = 'tray'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Find me elsewhere');
   el.innerHTML = `<div class="tr-box"><div class="tr-strip" inert>${soc.map((s) => card(s, icon)).join('')}</div>

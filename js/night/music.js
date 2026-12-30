@@ -75,7 +75,8 @@ export function createMusic() {
   M.load = name => bufs[name] ||= (async () => {
     const a = ensure(); if (!a) return null;
     try {
-      const r = await fetch(url(name));
+      // behind the night's pictures on a thin line
+      const r = await fetch(url(name), { priority: 'low' });
       if (!r.ok) throw new Error(r.status);
       return await a.decodeAudioData(await r.arrayBuffer());
     } catch (e) { console.warn('[night] could not decode', name, e); return null; }
