@@ -36,6 +36,6 @@ const h = AIR.now, bg = `background-image:${sky(band(today(FIRST)[h]), h)}`;
   .one { width: min(80vw, 360px); margin: 0 auto; } .one[data-night] :global(.os) { color: #fff; } .live { position: absolute; left: 0; right: 0; top: 60px; }
   .by { padding: 10px 20px 0; text-align: center; text-wrap: balance; font-size: var(--ui); line-height: 1.45; max-width: 22em; margin-inline: auto; }
   @media (max-width: 380px) { nav a { padding: 0 10px; } .app { padding: 0 16px 0 12px; } .app :global(.go) { display: none; } }
-  @media (max-width: 350px) { nav { gap: 0; } nav a { padding: 0 8px; } .app { padding: 0 13px 0 9px; } }
+  @media (max-width: 350px) { nav { gap: 0; } nav a { padding: 0 8px; } .app { padding: 0 16px; } .app img { display: none; } }
   @media (prefers-reduced-motion: reduce) { h1, .does, nav a, .back i { transition: none; } }
 </style>
