@@ -213,7 +213,8 @@ export function createBee({ spots, start = 1.4 }) {
     hero.className = 'bee-hero';
     hero.setAttribute('aria-hidden', 'true');
     document.body.appendChild(hero);
-    new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; wake(); }).observe(hero);
+    // asleep between flights there's no frame to notice the scroll, so the wings are stopped here
+    new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (!onScreen && !busy()) el.classList.add('away'); wake(); }).observe(hero);
   }
   /** Fly straight to a fresh flower and say so; the next pick after that is business as usual. */
   function visit(spot) {

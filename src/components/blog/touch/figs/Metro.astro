@@ -78,6 +78,7 @@ const STOPS = LINE.slice(1, 5), TRAINS = ['11:49', '11:59', '12:09'];
 </style>
 
 <script>
+  import { onDensity } from '../../../../../js/device.js';
   import { lineGL, STATIONS, LOOKS } from './line-gl';
   import { getDeviceProfile } from '../../../../../js/device.js';
   import { speed, still, onScreen } from '../spring';
@@ -174,6 +175,7 @@ const STOPS = LINE.slice(1, 5), TRAINS = ['11:49', '11:59', '12:09'];
     onScreen(box, (o) => { seen = o; if (o) { wake(); if (!begun) { begun = true; ask(); } } }, .35);
     new ResizeObserver(() => { W = box.clientWidth; H = box.clientHeight; measureLabels(); if (mode === 'ask' && calm) stack(9); sit(); }).observe(box);
     document.fonts?.ready.then(() => { measureLabels(); sit(); });
+    onDensity(sit);
     (fig as any).__line = { m, land, reach, ask };
   });
 </script>

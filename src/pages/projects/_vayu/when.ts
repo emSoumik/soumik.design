@@ -2,6 +2,7 @@
 import { hue, band, BANDS } from './aqi';
 import { AIR, FIRST, HOURS, NAME, TODAY, ask, calm, dayName, hourName, span, type City } from './days';
 import { onView } from './view';
+import { onDensity } from '../../../../js/device.js';
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
 export function when4(root: HTMLElement) {
   const plot = root.querySelector<HTMLElement>('.plot')!, cv = plot.querySelector('canvas')!, g = cv.getContext('2d')!, tip = root.querySelector<HTMLElement>('.tip')!, [tn, tt] = [tip.children[0], tip.children[1]], $ = (s: string) => root.querySelector<HTMLElement>(s)!;
@@ -56,7 +57,8 @@ export function when4(root: HTMLElement) {
   plot.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 6, PageDown: -6, Home: -HOURS, End: HOURS }[e.key]; if (!d) return; e.preventDefault(); mine = true; go(Math.round(to) + d); });
   const fresh = () => { tell(); if (!mine) pos = to = seen || reduced ? pick() + .5 : now(); draw(); };
   document.addEventListener('vy:city', (e) => { city = (e as CustomEvent<City>).detail; mine = false; fresh(); });
-  new ResizeObserver(() => { w = plot.clientWidth; h = plot.clientHeight; if (!w) return; const d = Math.min(2, devicePixelRatio || 1); cv.width = w * d; cv.height = h * d; g.setTransform(d, 0, 0, d, 0, 0); draw(); }).observe(plot);
+  const size = () => { w = plot.clientWidth; h = plot.clientHeight; if (!w) return; const d = Math.min(2, devicePixelRatio || 1); cv.width = w * d; cv.height = h * d; g.setTransform(d, 0, 0, d, 0, 0); draw(); };
+  new ResizeObserver(size).observe(plot); onDensity(size);
   fresh(); ask().then(fresh); document.fonts?.ready.then(draw);
   onView(plot, (v) => { if (v && !seen && !mine) { seen = true; window.setTimeout(() => { if (!mine) go(pick() + .5, 2.4); }, 900); } }, .6);
 }

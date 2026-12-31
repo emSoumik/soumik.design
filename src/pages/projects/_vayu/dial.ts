@@ -4,6 +4,7 @@ import { BANDS, band, hue } from './aqi';
 import { AIR, FIRST, NAME, ask, calm, hourName, say, span, today, type City } from './days';
 import { isNight, sky } from './sky';
 import { onView } from './view';
+import { onDensity } from '../../../../js/device.js';
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = (n: number, a = 0, b = 1) => Math.min(b, Math.max(a, n)), mix = (a: number, b: number, t: number) => a + (b - a) * t, soft = (t: number) => t * t * (3 - 2 * t);
 export function app(root: HTMLElement) {
   const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
@@ -49,7 +50,7 @@ export function app(root: HTMLElement) {
   const tick = (now: number) => { const dt = Math.min(.04, (now - (last || now - 16)) / 1000); last = now; const s = held ? 1 : 1 - Math.exp(-dt * rate); pos += (to - pos) * s; focus += (want - focus) * (1 - Math.exp(-dt * 11)); const rest = Math.abs(to - pos) < .003 && Math.abs(want - focus) < .004; if (rest) { pos = to; focus = want; } show(); draw(); raf = rest && !held ? 0 : requestAnimationFrame(tick); if (!raf) last = 0; };
   let held = false, rate = 12; const wake = () => { if (!raf) raf = requestAnimationFrame(tick); }, turn = (h: number, r = 12) => { to = clamp(h, 0, 23); rate = r; if (reduced) { pos = to; show(); draw(); } else wake(); };
   const size = () => { const w = dial.clientWidth; if (!w) return; const rw = dial.getBoundingClientRect().width; dScale = rw / w || 1; const dpr = Math.min(2, devicePixelRatio || 1) * (rw > w * 1.02 ? 1.2 : 1); W = w; H = dial.clientHeight; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); dW = dc.clientWidth; dH = dc.clientHeight; dc.width = dW * dpr; dc.height = dH * dpr; dg.setTransform(dpr, 0, 0, dpr, 0, 0); draw(); };
-  new ResizeObserver(size).observe(dial); document.fonts?.ready.then(draw);
+  new ResizeObserver(size).observe(dial); onDensity(size); document.fonts?.ready.then(draw);
   // it only takes a finger once it moves sideways, so a scroll that starts here stays a scroll
   let mine = false, x0 = 0, p0 = 0, down = false, moved = false, vx = 0, lx = 0, lt = 0; const scale = () => dScale;
   dial.addEventListener('pointerdown', (e) => { dScale = (dial.getBoundingClientRect().width / W) || dScale; down = true; moved = false; x0 = lx = e.clientX; p0 = pos; vx = 0; lt = e.timeStamp; if (e.pointerType === 'mouse') dial.setPointerCapture(e.pointerId); });

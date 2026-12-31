@@ -109,7 +109,7 @@ const SAY = ['Late, and stops dead', 'Stays with your hand, and gives'];
     async function show() {
       const me = ++demo, ease = (t: number) => t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
       const go = async (to: number, ms: number) => { const t0 = performance.now(); grab(); dot.classList.add('is-held'); while (me === demo) { const now = await new Promise<number>(requestAnimationFrame), k = Math.min(1, (now - t0) / ms); if (me !== demo) return; pull(to * ease(k), now); if (k === 1) break; } dot.classList.remove('is-held'); };
-      await wait(500); while (me === demo && seen && !mine) { await go(reach() * .95, 700); if (me !== demo) return; await wait(260); if (me !== demo) return; drop(0); await wait(1300); if (me !== demo) return; await go(-reach() * .8, 520); if (me !== demo) return; drop(-900); await wait(2100); if (me !== demo) return; await go(reach() * .8, 420); if (me !== demo) return; drop(1500); setTimeout(() => off.set(0), 400); await wait(3000); }
+      await wait(500); if (me === demo && seen && !mine) { await go(reach() * .95, 700); if (me !== demo) return; await wait(260); if (me !== demo) return; drop(0); await wait(1300); if (me !== demo) return; await go(-reach() * .8, 520); if (me !== demo) return; drop(-900); await wait(2100); if (me !== demo) return; await go(reach() * .8, 420); if (me !== demo) return; drop(1500); setTimeout(() => off.set(0), 400); }
     }
     onScreen(fig, (o) => { seen = o; if (o && !mine && !still()) show(); else if (!mine) demo++; }, .5);
     new ResizeObserver(() => { size(); off.set(clamp(off.y)); on.set(clamp(on.x)); }).observe(box[0]);

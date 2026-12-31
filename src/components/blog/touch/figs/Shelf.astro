@@ -19,7 +19,7 @@ const BOOKS = [
   <div class="bk-two">
     <div class="bk-pile" role="tablist" aria-orientation="vertical" aria-label="The reading list">
       {BOOKS.map((b, i) => (
-        <button type="button" role="tab" id={`bk-t${i}`} aria-controls={`bk-p${i}`} aria-selected={i === 0 ? 'true' : 'false'} aria-label={b.t} tabindex={i === 0 ? 0 : -1} style={`--L:${b.L};--T:${b.T};--fg:${b.fg};--j:${b.j}px`}>
+        <button type="button" role="tab" id={`bk-t${i}`} aria-controls={`bk-p${i}`} aria-selected={i === 0 ? 'true' : 'false'} aria-label={b.t.includes(b.s) ? b.t : `${b.s} (${b.t})`} tabindex={i === 0 ? 0 : -1} style={`--L:${b.L};--T:${b.T};--fg:${b.fg};--j:${b.j}px`}>
           <span class="bk-b bk-s"><Obj n={`book${i}-s`} w={1080} h={420} /></span><span class="bk-b"><Obj n={`book${i}`} w={1080} h={420} /><span class="bk-n">{b.s}</span></span>
         </button>
       ))}

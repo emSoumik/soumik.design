@@ -1,5 +1,6 @@
 // the app's first run, carried onto the page: a loose ribbon of fine threads drifting across the sky (vayu: onboarding/AirThreads.tsx)
 import { onView } from './view';
+import { onDensity } from '../../../../js/device.js';
 const smooth = (t: number) => t * t * (3 - 2 * t), reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export function ribbon(root: HTMLElement) {
   const el = root as HTMLCanvasElement, g = el.getContext('2d')!, N = 64; let w = 0, h = 0, t = 2, raf = 0, last = 0;
@@ -10,6 +11,7 @@ export function ribbon(root: HTMLElement) {
     for (let i = 0; i < 12; i++) { const u = (i * .618 + t * (.02 + .006 * (i % 4))) % 1; g.globalAlpha = .85; g.beginPath(); g.arc(u * w, y(u, ((i * .382) % 1) * 1.8 - .9), i % 3 ? 1.1 : 1.7, 0, 7); g.fill(); }
   };
   const tick = (now: number) => { t += Math.min(.05, (now - (last || now)) / 1000); last = now; draw(); raf = requestAnimationFrame(tick); };
-  new ResizeObserver(() => { w = el.clientWidth; h = el.clientHeight; const d = Math.min(2, devicePixelRatio || 1); el.width = w * d; el.height = h * d; g.setTransform(d, 0, 0, d, 0, 0); draw(); }).observe(el);
+  const size = () => { w = el.clientWidth; h = el.clientHeight; const d = Math.min(2, devicePixelRatio || 1); el.width = w * d; el.height = h * d; g.setTransform(d, 0, 0, d, 0, 0); draw(); };
+  new ResizeObserver(size).observe(el); onDensity(size);
   onView(el, (on) => { cancelAnimationFrame(raf); last = 0; if (on && !reduced) raf = requestAnimationFrame(tick); }, .1);
 }

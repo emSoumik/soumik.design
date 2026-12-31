@@ -19,6 +19,7 @@
 // field(w, h, mob) -> { rect: [x0, y0, x1, y1], avoid: [[x0, y0, x1, y1], ...], n } places the opening field.
 
 import { FLOWERS } from './flora.js';
+import { onDensity } from '../device.js';
 
 // how full the garden gets before the oldest flowers start to make room
 const FULL = { phone: 24, desk: 40 };
@@ -955,11 +956,14 @@ export function createGarden(canvas, opts = {}) {
     }
     // a narrower window can mean a smaller garden: start thinning gently, not all at once
     tend(false);
+    // sizing empties the canvas: paint now, not next frame
+    draw(now());
     dirty = true; wake();
   }
 
   const ro = new ResizeObserver(onResize);
   ro.observe(canvas);
+  onDensity(() => { if (!destroyed) onResize(); });
   const io = new IntersectionObserver(es => { visible = es[es.length - 1].isIntersecting; if (visible) { dirty = true; wake(); } });
   io.observe(canvas);
   const onVis = () => { if (!document.hidden) { dirty = true; wake(); } };

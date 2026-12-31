@@ -2,6 +2,7 @@
 // a pixel is a square of the picture in one colour. squares come in halving sizes, all on one grid, and the biggest one that the
 // disturbance at its middle can hold wins, so they pack like a mosaic and never overlap
 import { getDeviceProfile } from '../../../../js/device.js';
+import { onDensity } from '../../../../js/device.js';
 
 const WEAK = getDeviceProfile().lowEnd;
 const VS = `#version 300 es
@@ -58,7 +59,7 @@ export class Pixels {
     const sh = (t: number, s: string) => { const x = g.createShader(t)!; g.shaderSource(x, s); g.compileShader(x); return x; }, P = g.createProgram()!; g.attachShader(P, sh(g.VERTEX_SHADER, VS)); g.attachShader(P, sh(g.FRAGMENT_SHADER, FS)); g.linkProgram(P);
     if (!g.getProgramParameter(P, g.LINK_STATUS)) throw new Error(g.getProgramInfoLog(P) ?? 'link'); g.useProgram(P); g.bindVertexArray(g.createVertexArray());
     for (const k of ['A', 'B', 'res', 'dpr', 'cell', 'sheet', 'wave', 'rest', 'split', 'seed', 'at', 'heart', 'trail']) this.u[k] = g.getUniformLocation(P, k); g.uniform1i(this.u.A, 0); g.uniform1i(this.u.B, 1);
-    new ResizeObserver(() => { const was = this.phone; this.size(); if (this.now && was !== this.phone && this.wave < 0) void this.show(this.now).catch(() => {}); else this.wake(); }).observe(cv); this.size(); cv.addEventListener('webglcontextlost', () => { this.ready = false; cv.style.opacity = '0'; });
+    new ResizeObserver(() => { const was = this.phone; this.size(); if (this.now && was !== this.phone && this.wave < 0) void this.show(this.now).catch(() => {}); else { this.draw(performance.now()); this.wake(); } }).observe(cv); this.size(); onDensity(() => { this.size(); this.draw(performance.now()); }); cv.addEventListener('webglcontextlost', () => { this.ready = false; cv.style.opacity = '0'; });
   }
   size() { const w = this.cv.clientWidth, h = this.cv.clientHeight; if (!w || !h) return; this.w = w; this.hh = h; this.dpr = Math.min(devicePixelRatio || 1, WEAK ? 1.25 : 2); this.cv.width = Math.round(w * this.dpr); this.cv.height = Math.round(h * this.dpr); this.phone = w / h < .66; }
   mid(b: Bloom): [number, number] { return [b.heart[0], this.phone ? b.low : b.heart[1]]; }

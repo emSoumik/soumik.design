@@ -3,12 +3,13 @@
 import { spring, give, onScreen } from './spring';
 import { pull, letGo, resting, stir } from './reader';
 import { feel } from '../../../../js/feel.js';
+import { onDensity } from '../../../../js/device.js';
 
 const ms = document.querySelector<HTMLElement>('.ms')!, cv = document.querySelector<HTMLCanvasElement>('.ms-cord')!, tt = document.querySelector<HTMLElement>('.tt')!;
 const imgs = import.meta.glob('./img/cord.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const braid = new Image(); braid.src = Object.values(imgs)[0];
 const g = cv.getContext('2d')!;
-let mx = 0, my = 0, lx = 0, ly = 0, W = 0, H = 0, ox = 0, oy = 0, u = 32, x0 = 0, y0 = 0, dpr = 1;
+let mx = 0, my = 0, lx = 0, ly = 0, W = 0, H = 0, ox = 0, oy = 0, u = 32, x0 = 0, y0 = 0, dpr = 1, q = 0;
 
 function size() {
   const t = tt.getBoundingClientRect();
@@ -18,10 +19,10 @@ function size() {
   ox = x0 + u * 6; oy = y0 - 260; W = Math.max(60, document.documentElement.clientWidth - t.left - ox); H = u * 8 + 560;
   cv.style.cssText = `left:${ox}px;top:${oy}px;width:${W}px;height:${H}px`;
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  draw();
+  // sizing empties the canvas: paint now, not next frame
+  cancelAnimationFrame(q); paint();
 }
 
-let q = 0;
 const draw = () => { if (!q) q = requestAnimationFrame(paint); };
 function paint() {
   q = 0; g.clearRect(0, 0, W, H);
@@ -77,5 +78,5 @@ ms.addEventListener('keydown', (e) => {
 });
 
 braid.onload = draw;
-new ResizeObserver(size).observe(tt); addEventListener('resize', size); document.fonts?.ready.then(size); size();
+new ResizeObserver(size).observe(tt); addEventListener('resize', size); onDensity(size); document.fonts?.ready.then(size); size();
 onScreen(tt, (v) => { if (v) draw(); }, 0);

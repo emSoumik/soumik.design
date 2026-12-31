@@ -1,6 +1,12 @@
 const SLOW_TYPES = /^(slow-2g|2g|3g)$/;
 const getConn = () => (typeof navigator !== 'undefined' ? navigator.connection : undefined);
 
+// the screen's density can change under a canvas (dragged to another monitor, zoomed) with no resize to say so
+export function onDensity(fn) {
+  const watch = () => matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => { watch(); fn(); }, { once: true });
+  watch();
+}
+
 export function getDeviceProfile() {
   if (typeof window === 'undefined' || typeof navigator === 'undefined') {
     return { mobile: false, android: false, saveData: false, slowNet: false, lowMem: false, tinyMem: false, lowCpu: false, lowEnd: false, canPrefetchNight: false };

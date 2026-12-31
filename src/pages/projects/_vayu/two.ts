@@ -1,6 +1,7 @@
 // the open question, drawn in the same threads as the first screen: the short way is rough, the long way round is calm
 import { hue } from './aqi';
 import { onView } from './view';
+import { onDensity } from '../../../../js/device.js';
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export function two(root: HTMLElement) {
   const el = root as HTMLCanvasElement, g = el.getContext('2d')!; let w = 0, h = 0, T = 4, raf = 0, last = 0;
@@ -21,6 +22,7 @@ export function two(root: HTMLElement) {
     g.globalAlpha = 1;
   };
   const tick = (now: number) => { T += Math.min(.05, (now - (last || now)) / 1000); last = now; draw(); raf = requestAnimationFrame(tick); };
-  new ResizeObserver(() => { w = el.clientWidth; h = el.clientHeight; const d = Math.min(2, devicePixelRatio || 1); el.width = w * d; el.height = h * d; g.setTransform(d, 0, 0, d, 0, 0); draw(); }).observe(el);
+  const size = () => { w = el.clientWidth; h = el.clientHeight; const d = Math.min(2, devicePixelRatio || 1); el.width = w * d; el.height = h * d; g.setTransform(d, 0, 0, d, 0, 0); draw(); };
+  new ResizeObserver(size).observe(el); onDensity(size);
   onView(el, (on) => { cancelAnimationFrame(raf); last = 0; if (on && !reduced) raf = requestAnimationFrame(tick); }, .2);
 }
