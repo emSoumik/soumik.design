@@ -104,7 +104,7 @@ js/                     the home page's scripts, bundled by Astro as they are
   foot/                 the footer's world (takes/), and the visit counts it shows (counter/)
   dock/                 the home dock: its highlight, the place you're in, stepping down at the footer
   social/               the profile cards: a window on wide screens, the finder on phones
-  loader/               the first visit's loader: six squares that become the letters of the name
+  loader/               the first visit's loader: the i's sunflower fills in as files land, then takes its place in the name
   tide/                 the scroll from the garden to the projects
   player/               the controls both film players share
   night-wait/           what a slow night shows while it loads: the sundown, sometimes the last train (pick())
@@ -171,7 +171,7 @@ Markdown images (`![alt](./shot.png)`) are optimised automatically. For more, th
 | Projects section copy | `js/work/work.js` |
 | The Vayu and Font Preview pages | `src/pages/projects/_vayu/` (words and links in `copy.ts`), `src/components/fontpreview/FontPreview.astro` (the demo's files, fonts and facts are in `fontpreview/data.ts`) |
 | A film's chapters | the `chapters` passed to `Player` (seconds and a name) |
-| The first visit's loader (Orbit) | `js/loader/orbit.js` (`?loader=orbit` plays it again) |
+| The first visit's loader (Flower) | `js/loader/flower.js`, its clock and hand-off in `core.js` (`?loader=flower` plays it again) |
 | What's in the vault, and what each item says | `src/components/vault/pieces.ts` (the write-ups are in `docs/` beside it) |
 | How full the garden gets before old flowers make room | `FULL` in `js/garden/pixels.js` |
 | How long a full garden is left alone, and how often the oldest flower then goes | `TEND` in `js/garden/pixels.js` |

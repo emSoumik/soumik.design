@@ -1,23 +1,18 @@
 // the first visit's loader: real progress, a clock, the white sheet, the hand-off to the page under it. inlined first
 // (src/components/Loader.astro), so it can't import anything
 (() => {
-const D = window.__bootData;
+const D = window.__bootData, html = document.documentElement;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
-const conn = navigator.connection;
+const conn = navigator.connection, coarse = matchMedia('(pointer: coarse)').matches;
 const slowNet = !!conn && (conn.saveData === true || /^(slow-2g|2g|3g)$/.test(conn.effectiveType || ''));
-const mobile = innerWidth <= 640 || matchMedia('(pointer: coarse)').matches;
 const mem = navigator.deviceMemory || 8, cpu = navigator.hardwareConcurrency || 8;
-const lowEnd = mobile && (mem <= 2 || (/Android/i.test(navigator.userAgent || '') && mem <= 4 && cpu <= 4));
-// whoever has already waited this long for the first byte gets the short version too, whatever their phone says
-const late = performance.now() > 1200;
-const lean = slowNet || lowEnd || late;
-const MIN_MS = lean ? 280 : 650;
-const OUTRO_MS = lean ? 520 : 700;
-const LIFT = lean ? 160 : 240;
+const lowEnd = (innerWidth <= 640 || coarse) && (mem <= 2 || (/Android/i.test(navigator.userAgent || '') && mem <= 4 && cpu <= 4));
+// whoever has already waited this long for the first byte gets the short version, whatever their phone says
+const lean = slowNet || lowEnd || performance.now() > 1200;
+const SWEEP = 720, OPEN = 900;                               // the quickest it ever fills; how long the page takes to open
 
-const html = document.documentElement;
-html.classList.add('boot-hold', 'booted');
+html.classList.add('boot-hold', 'boot-name', 'booted');
 const style = document.createElement('style');
 style.textContent = `
 html.boot-hold{overflow:hidden}
@@ -25,145 +20,131 @@ html.boot-hold .in{animation-play-state:paused!important}
 html.booted .mark.in{animation:none!important;opacity:1!important;translate:-50% 0;filter:none}
 html.booted .load .wm-l path,html.booted .load .wm-f rect{animation:none!important}
 html.booted .wait{display:none!important}
-html.boot-hold .cw{opacity:0}
+/* the real name waits under this one, and takes over once it has come to rest */
+html.boot-name .mark .wm{visibility:hidden}
 /* the sheet's own fade is what brings the hint in. a second one from nothing would only hide it for longer */
 html.boot-hold .hint{visibility:hidden}
 html.booted .hint.in{animation:none!important;opacity:1!important}
-html.booted:not(.boot-hold) .cw{animation:boot-cw .7s cubic-bezier(.23,1,.32,1) .12s both}
-@keyframes boot-cw{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
-#boot{position:fixed;inset:0;z-index:1000;overflow:hidden;background:#fff;color:#1f1d1b;touch-action:none;cursor:default;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-#boot>svg.b-full,#boot>canvas.b-full{position:absolute;inset:0;width:100%;height:100%;display:block}
+#boot{position:fixed;inset:0;z-index:1000;overflow:hidden;color:#1f1d1b;touch-action:none;cursor:default;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#boot .b-bg{position:absolute;inset:0;background:#fff}
+#boot canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 /* the same box as the real .mark / .wm, so the hand-off doesn't move a pixel */
 #boot .b-mark{position:absolute;left:50%;top:25svh;translate:-50% 0;width:clamp(320px,40vw,600px);line-height:0}
 #boot .b-mark>svg{width:100%;height:auto;display:block;overflow:visible}
 @media(max-width:640px){#boot .b-mark{top:21svh;width:min(84vw,360px)}}
 @media(max-height:640px) and (min-width:641px){#boot .b-mark{top:20svh}}
+#boot .b-say{position:absolute;left:0;right:0;bottom:max(9svh,44px);margin:0;text-align:center;font:500 15px/1.3 system-ui,sans-serif;color:#6b6763;opacity:0;transition:opacity .4s}
+#boot .b-say.on{opacity:1}
 .b-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}`;
 document.head.appendChild(style);
 
-const files = D.files.map(f => ({ ...f, done: false, at: null }));
+const files = D.files.map(f => ({ bytes: f.bytes, re: new RegExp(f.m), type: f.type, done: false }));
 let total = files.reduce((a, f) => a + f.bytes, 0);
-let arrived = false, liftDone = null;
+let arrived = false, skipping = false, gone = false, lifting = false, liftDone;
 const lift = new Promise(r => liftDone = r);
+let def, view, root, bg, live, say, box, raf = 0, t0 = 0, last = 0;
+let v = 0, vel = 0, p = 0, gained = 0, best = 0, rate = 0, doneAt = null, fadeAt = 0, po = null;
 
-const B = window.__boot = {
-  glyphs: D.glyphs, cells: D.cells, reduced, lowEnd, clamp, lift, minMs: MIN_MS, outroMs: OUTRO_MS,
+const NS = 'http://www.w3.org/2000/svg';
+window.__boot = {
+  el(tag, p, a) { const e = p.appendChild(document.createElementNS(NS, tag)); for (const k in a) e.setAttribute(k, a[k]); return e; },
+  // set an attribute only when it changes; null takes it away
+  put(e, k, v) { const c = e.was ||= {}; if (c[k] !== v) { c[k] = v; if (v === null) e.removeAttribute(k); else e.setAttribute(k, v); } },
+  glyphs: D.glyphs, cells: D.cells, reduced, lowEnd, clamp, lift,
   arrived() { arrived = true; },
-  take(def) { mount(def); },
+  take(d) { mount(d); },
   skip() { skipping = true; },
 };
 
-let skipping = false, def, view, root, mark, live, raf = 0, t0 = 0, last = 0;
-let quick = false, v = 0, p = 0, doneAt = null, lastGain = 0, seenDone = 0, rate = 0, lifting = false, gone = false;
-let po = null, onKey = null, onResize = null;
-
 function dispose() {
   cancelAnimationFrame(raf);
-  if (po) { try { po.disconnect(); } catch {} po = null; }
-  if (onKey) { removeEventListener('keydown', onKey); onKey = null; }
-  if (onResize) { removeEventListener('resize', onResize); onResize = null; }
-  view = null;
-  try { delete window.__bootData; } catch {}
+  po?.disconnect(); po = null;
+  removeEventListener('keydown', onKey); removeEventListener('resize', onResize);
+  view?.dispose?.(); view = null;
+  delete window.__bootData;
 }
+const onKey = e => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') skipping = true; };
 
-function groups() {
-  const out = [];
-  for (const f of files) {
-    let g = out.find(o => o.name === f.group);
-    if (!g) out.push(g = { name: f.group, bytes: 0, got: 0, at: null });
-    g.bytes += f.bytes; if (f.done) { g.got += f.bytes; g.at = Math.max(g.at ?? 0, f.at); }
-  }
-  for (const g of out) { g.done = g.got >= g.bytes; if (!g.done) g.at = null; }
-  return out;
-}
-
-// real progress: bytes that have landed, plus a creep toward the next file while it's in the air, so it never sits dead
+// real progress: bytes that have landed, plus a creep toward the next file at the speed the last ones came in. it can only
+// ever cover part of that file, so a dead network brings it to a stop
 function measure(t) {
   // the page under the sheet is real html: once it's all here and its lettering is too, it's worth more than the wait for
   // its scripts. the garden plants itself when they land, and a tap before that is kept (index.astro)
-  if (!arrived && document.readyState !== 'loading' && files.some(f => f.done && f.m === 'pixelify')) arrived = true;
-  if (arrived) for (const f of files) if (!f.done) { f.done = true; f.at = t; }
+  if (!arrived && document.readyState !== 'loading' && files.some(f => f.done && f.type)) arrived = true;
+  if (arrived || skipping) return 1;
   let got = 0, next = null;
-  for (let i = 0; i < files.length; i++) {
-    const f = files[i];
-    if (f.done) got += f.bytes;
-    else if (!next || f.bytes < next.bytes) next = f;
-  }
-  if (got > seenDone) { seenDone = got; lastGain = t; rate = got / Math.max(t, 300); }
-  if (arrived || skipping) return 1;                 // a tap means "just show me": the page under the sheet is real html
-  const tau = next ? clamp(next.bytes / (rate || 25), 600, 5000) : 2500;
-  const creep = ((next?.bytes || total * .06) / total) * .8 * (1 - Math.exp(-(t - lastGain) / tau));
-  return Math.min(.96, got / total * .96 + creep);
+  for (const f of files) if (f.done) got += f.bytes; else if (!next || f.bytes < next.bytes) next = f;
+  if (got > best) { best = got; gained = t; rate = got / Math.max(t, 300); }
+  const n = next ? next.bytes : total * .06, tau = clamp(n / (rate || 25), 600, 5000);
+  return Math.min(.96, got / total * .96 + n / total * .8 * (1 - Math.exp(-(t - gained) / tau)));
 }
 
+// v is what's shown. it has weight: it gathers speed and gives it up, never jumps, never goes back
 function step(t) {
-  const dt = Math.min(64, Math.max(0, t - last)); last = t;
-  p = Math.max(p, measure(t));
-  if (t > 20000) p = 1;                                  // never trap anyone behind a loader
-  // v: what's shown. it never runs faster than the take's natural pace, never jumps, never goes back
-  // the page is ready: nobody should sit through the long version, however long the files took
-  if (arrived) quick = true;
-  const pace = (skipping ? 5 : quick ? 2 : 1) / def.minMs;
-  const dv = Math.min(pace * dt, (p - v) * (1 - Math.exp(-dt / 220)) + (p >= 1 ? pace * dt : 0));
-  v = Math.min(p, v + Math.max(0, dv));
-  if (v > .9995 && p >= 1) v = 1;
-  if (v >= 1 && doneAt === null) { doneAt = t; live.textContent = 'ready'; }
+  const dt = clamp(t - last, 0, 64); last = t;
+  p = Math.max(p, t > 20000 ? 1 : measure(t));               // 20 s: never trap anyone behind a loader
+  // after a real wait the rest fills slower than on a quick visit: a rush at the end would undo the calm
+  const top = skipping ? 4 / SWEEP : 1 / (t > 2000 ? SWEEP * 1.6 : SWEEP), want = Math.min(top, Math.max((p - v) / 340, p >= 1 ? top * .3 : 0));
+  vel += (want - vel) * (1 - Math.exp(-dt / (skipping ? 30 : want > vel ? 130 : 200)));
+  v = Math.min(p, v + vel * dt);
+  if (v >= p) vel = 0;
+  if (v >= 1 && doneAt === null) { doneAt = t; live.textContent = 'Ready'; }
 }
 
-// derive wordmark box from viewport dimensions to avoid forced synchronous reflow on frame 0
-function calcBox(W, H) {
-  const mob = W <= 640;
-  const w = mob ? Math.min(W * 0.84, 360) : Math.max(320, Math.min(W * 0.4, 600));
-  const h = w * 781 / 2782;
-  const y = H * (mob ? 0.21 : H <= 640 ? 0.2 : 0.25);
-  return { x: (W - w) / 2, y, w, h, unit: w / 2782 };
-}
-let vw = innerWidth, vh = innerHeight, cachedBox = calcBox(vw, vh);
-
-function state(t) {
-  const r = cachedBox, unit = r.unit;
-  return { t, v, p, quick: quick || skipping, done: doneAt !== null, since: doneAt === null ? 0 : (t - doneAt) * (skipping ? 2.5 : quick ? 1.5 : 1), stalled: p >= 1 ? 0 : t - lastGain,
-    files: groups(), total, got: v * total, landed: files.reduce((a, f) => a + (f.done ? f.bytes : 0), 0), W: vw, H: vh, phone: vw <= 640, reduced,
-    box: { x: r.x, y: r.y, w: r.w, h: r.h, unit }, toScreen: (x, y) => [r.x + (x + 4) * unit, r.y + (y + 751) * unit] };
+// the box of .wm, worked out rather than measured: no layout is forced on the first frame
+function onResize() {
+  const W = innerWidth, H = innerHeight, phone = W <= 640;
+  const w = phone ? Math.min(W * .84, 360) : clamp(W * .4, 320, 600);
+  box = { x: (W - w) / 2, y: H * (phone ? .21 : H <= 640 ? .2 : .25), w, u: w / 2782, W, H };
+  view?.resize(box);
 }
 
 function draw(t) {
   step(t);
-  const s = state(t);
-  view.render(s);
-  const over = doneAt === null ? -1 : s.since - (reduced ? 250 : def.outroMs);
-  if (over >= 0 && !lifting) { lifting = true; html.classList.remove('boot-hold'); window.scrollTo(0, 0); liftDone(); }
+  const stalled = p >= 1 ? 0 : t - gained;
+  view.render({ t, v, p, stalled, fast: skipping });
+  // the only words it says, and only when it's really stuck
+  const talk = t > 4000 && stalled > 2500;
+  if (talk && !say.style.fontFamily) say.style.fontFamily = document.fonts?.check('500 15px Allo') ? 'Allo,system-ui,sans-serif' : 'system-ui,sans-serif';
+  say.classList.toggle('on', talk);
+  // the page opens outward from the flower while the name is still settling
+  const from = doneAt !== null && !lifting && view.open(t);
+  if (from) { lifting = from; fadeAt = t; html.classList.remove('boot-hold'); scrollTo(0, 0); root.style.pointerEvents = 'none'; liftDone(); }
   if (lifting) {
-    const k = clamp(over / LIFT);
-    root.style.opacity = String(1 - k * k * (3 - 2 * k));
-    root.style.pointerEvents = 'none';
-    if (k >= 1) { gone = true; root.remove(); dispose(); }
+    const k = clamp((t - fadeAt) / (skipping || lean ? OPEN * .6 : OPEN));
+    if (reduced || lowEnd) bg.style.opacity = 1 - k;
+    else {
+      const [x, y] = lifting, soft = innerWidth > 640 ? 170 : 110, far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + soft;
+      const m = far * (1 - (1 - k ** 1.7) ** 2.6);
+      bg.style.webkitMaskImage = bg.style.maskImage = `radial-gradient(circle at ${x.toFixed(1)}px ${y.toFixed(1)}px,transparent ${Math.max(0, m - soft).toFixed(1)}px,#000 ${m.toFixed(1)}px)`;
+    }
+    if (k >= 1 && view.still(t)) { gone = true; html.classList.remove('boot-name'); root.remove(); dispose(); }
   }
 }
 // a loader must never be what breaks the page: any error drops the sheet and lets the page carry on
-function bail(e) { console.warn('loader', e); gone = true; html.classList.remove('boot-hold'); root?.remove(); dispose(); liftDone(); }
-const loop = ts => { try { draw(Math.max(last, ts - t0))   /* a frame can be stamped just before t0 */; } catch (e) { return bail(e); } if (!gone) raf = requestAnimationFrame(loop); };
+function bail(e) { console.warn('loader', e); gone = true; html.classList.remove('boot-hold', 'boot-name'); root?.remove(); try { dispose(); } catch {} liftDone(); }
+const loop = ts => { try { draw(Math.max(last, ts - t0));   /* a frame can be stamped just before t0 */ } catch (e) { return bail(e); } if (!gone) raf = requestAnimationFrame(loop); };
 
 function mount(d) {
-  def = { minMs: MIN_MS, outroMs: OUTRO_MS, ...d };
+  def = d;
   root = document.createElement('div'); root.id = 'boot';
-  mark = document.createElement('div'); mark.className = 'b-mark';
-  const NS = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '-4 -751 2782 781'); svg.setAttribute('aria-hidden', 'true');
-  mark.appendChild(svg);
-  live = document.createElement('p'); live.className = 'b-sr'; live.setAttribute('role', 'status'); live.textContent = 'Loading Soumik’s portfolio';
-  root.append(mark, live); document.body.prepend(root);
+  root.innerHTML = `<div class="b-bg"></div><div class="b-mark"><svg viewBox="-4 -751 2782 781" aria-hidden="true"></svg></div><p class="b-say" aria-hidden="true">Slow connection. ${coarse ? 'Tap' : 'Click'} to skip.</p><p class="b-sr" role="status">Loading Soumik’s portfolio</p>`;
+  bg = root.children[0]; say = root.children[2]; live = root.children[3];
+  document.body.prepend(root);
   root.addEventListener('pointerdown', () => { skipping = true; });
-  onKey = e => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') skipping = true; };
-  addEventListener('keydown', onKey);
-  try { view = def.mount({ root, mark, svg, NS, B }); } catch (e) { return bail(e); }
-  onResize = () => { vw = innerWidth; vh = innerHeight; cachedBox = calcBox(vw, vh); view?.resize?.(); };
-  addEventListener('resize', onResize);
-  const re = files.map(f => (f.url ? null : new RegExp(f.m)));
-  try { po = new PerformanceObserver(list => { for (const e of list.getEntries()) { const path = new URL(e.name).pathname;
-      const idx = files.findIndex((f, i) => !f.done && (f.url ? f.url === path : re[i].test(path)));
-      if (idx >= 0) { const f = files[idx]; f.done = true; f.at = Math.max(0, e.responseEnd - t0); if (e.encodedBodySize && D.real) f.bytes = e.encodedBodySize; total = files.reduce((a, x) => a + x.bytes, 0); } } });
-      po.observe({ type: 'resource', buffered: true }); } catch {}
-  t0 = performance.now(); draw(0); raf = requestAnimationFrame(loop);
+  addEventListener('keydown', onKey); addEventListener('resize', onResize);
+  try { onResize(); view = def.mount({ root, svg: root.querySelector('svg'), B: window.__boot }); view.resize(box); } catch (e) { return bail(e); }
+  try {
+    po = new PerformanceObserver(list => {
+      for (const e of list.getEntries()) {
+        const path = new URL(e.name).pathname, f = files.find(f => !f.done && f.re.test(path));
+        if (!f) continue;
+        f.done = true; if (e.encodedBodySize && D.real) f.bytes = e.encodedBodySize;
+      }
+      total = files.reduce((a, f) => a + f.bytes, 0);
+    });
+    po.observe({ type: 'resource', buffered: true });
+  } catch {}
+  t0 = performance.now(); loop(t0);
 }
 })();
