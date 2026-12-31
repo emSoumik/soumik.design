@@ -1,6 +1,6 @@
 ---
 // the phone page's first screen: the app's own sky, one sentence on the left edge that says what it does, the ways in, and the app
-// itself, working, coming in from the right. turn its hours and the whole sky turns, and the sentence says the hour (hour.ts)
+// itself, working, in the middle. turn its hours and the whole sky turns, and the sentence says the hour (hour.ts)
 import IPhone from './IPhone.astro'; import Today from './Today.astro'; import Brief from './Brief.astro';
 import { icon } from '../../../../js/icons.js';
 import { hero, LINKS } from './copy';
@@ -31,7 +31,7 @@ const h = AIR.now, bg = `background-image:${sky(band(today(FIRST)[h]), h)}`;
   nav { display: flex; align-items: center; gap: 4px; padding: 22px 20px 0; font: 500 var(--ui)/1 var(--allo); } nav a { display: flex; align-items: center; height: 48px; padding: 0 12px; border-radius: 24px; text-decoration: none; white-space: nowrap; transition: transform .16s var(--out), color .3s ease; } nav a:active { transform: scale(.97); }
   .app { gap: 6px; padding: 0 16px 0 20px; margin-right: 4px; background: var(--on); color: var(--under); } .app :global(.go) { width: 17px; height: 17px; }
   .clip { height: clamp(300px, calc(100svh - 41vw - 176px), 560px); margin-top: 30px; overflow: clip; -webkit-mask: linear-gradient(#000 66%, transparent 97%); mask: linear-gradient(#000 66%, transparent 97%); }
-  .one { width: min(80vw, 360px); margin-left: 27vw; } .one[data-night] :global(.os) { color: #fff; } .live { position: absolute; left: 0; right: 0; top: 60px; }
+  .one { width: min(80vw, 360px); margin: 0 auto; } .one[data-night] :global(.os) { color: #fff; } .live { position: absolute; left: 0; right: 0; top: 60px; }
   .by { padding: 10px 20px 0; font-size: var(--body); line-height: 1.45; }
   @media (max-width: 350px) { nav { gap: 0; } nav a { padding: 0 9px; } .app { padding: 0 13px 0 16px; } }
   @media (prefers-reduced-motion: reduce) { h1, nav a, .back i { transition: none; } }
