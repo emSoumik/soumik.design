@@ -1,4 +1,4 @@
-// the headline keeps the app's hour: turn the dial and "right now" becomes the hour you're looking at
+// the line under the headline keeps the app's hour: turn the dial and "right now" becomes the hour you're looking at
 import { AIR, hourName } from './days';
 export function hour(root: HTMLElement) {
   const one = root.querySelector<HTMLElement>('.one')!, word = root.querySelector<HTMLElement>('[data-when]')!, still = matchMedia('(prefers-reduced-motion: reduce)').matches;

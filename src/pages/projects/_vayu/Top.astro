@@ -1,6 +1,6 @@
 ---
-// the phone page's first screen: the app's own sky, one sentence on the left edge that says what it does, the ways in, and the app
-// itself, working, in the middle. turn its hours and the whole sky turns, and the sentence says the hour (hour.ts)
+// the phone page's first screen: the app's own sky, why you'd want it in five words, what it does in one line, the ways in, and the
+// app itself, working. all on the middle line. turn its hours and the whole sky turns, and the sentence says the hour (hour.ts)
 import IPhone from './IPhone.astro'; import Today from './Today.astro'; import Brief from './Brief.astro';
 import { icon } from '../../../../js/icons.js';
 import { hero, LINKS } from './copy';
@@ -13,9 +13,10 @@ const h = AIR.now, bg = `background-image:${sky(band(today(FIRST)[h]), h)}`;
   <div class="scene" data-cover data-pt-hero="vayu" data-pt-at=".one[data-front]">
     <div class="back" aria-hidden="true"><i style={bg}></i><i style="opacity:0"></i></div>
     <canvas class="air" data-ribbon aria-hidden="true"></canvas>
-    <h1 aria-label="Vayu shows the air right now, and a cleaner way to walk or cycle."><span aria-hidden="true"><b>Vayu</b> shows<br />the air <span class="when-w" data-when>right now</span>,<br />and a cleaner way<br />to walk or cycle.</span></h1>
+    <h1><span class="sr">Vayu. </span>Know your air<br />before you go</h1>
+    <p class="does"><span class="sr">Vayu shows the air right now, and a cleaner way to walk or cycle.</span><span aria-hidden="true">Vayu shows the air <span class="when-w" data-when>right now</span>,<br />and a cleaner way to walk or cycle.</span></p>
     <nav aria-label="Vayu’s links">
-      <a class="app" href={LINKS.app} target="_blank" rel="noopener">Open live app<Fragment set:html={icon('out', 'go')} /></a>
+      <a class="app" href={LINKS.app} target="_blank" rel="noopener"><img src="/assets/brand/sites/vayu.png" alt="" width="24" height="24" />Open live app<Fragment set:html={icon('out', 'go')} /></a>
       <a href={LINKS.github} target="_blank" rel="noopener">GitHub</a>
       <a href={LINKS.devpost} target="_blank" rel="noopener">Devpost</a>
     </nav>
@@ -27,12 +28,14 @@ const h = AIR.now, bg = `background-image:${sky(band(today(FIRST)[h]), h)}`;
   .scene { --on: #10162b; --under: #fff; position: relative; isolation: isolate; overflow: clip; color: var(--on); } .scene:has([data-night]) { --on: #fff; --under: #10162b; }
   .back, .back i, .sky, .sky i { position: absolute; inset: 0; } .back { z-index: -2; } .sky { isolation: isolate; } .back i { transition: opacity .7s ease; }
   .air { position: absolute; z-index: -1; left: 0; top: 22%; width: 100%; height: 50%; opacity: .8; }
-  h1 { padding: 30px 20px 0; font-size: min(10.3vw, 46px); line-height: 1.05; letter-spacing: -.04em; text-wrap: nowrap; transition: color .3s ease; } h1 b { font-weight: inherit; } .when-w { display: inline-block; }
-  nav { display: flex; align-items: center; gap: 4px; padding: 22px 20px 0; font: 500 var(--ui)/1 var(--allo); } nav a { display: flex; align-items: center; height: 48px; padding: 0 12px; border-radius: 24px; text-decoration: none; white-space: nowrap; transition: transform .16s var(--out), color .3s ease; } nav a:active { transform: scale(.97); }
-  .app { gap: 6px; padding: 0 16px 0 20px; margin-right: 4px; background: var(--on); color: var(--under); } .app :global(.go) { width: 17px; height: 17px; }
-  .clip { height: clamp(300px, calc(100svh - 41vw - 176px), 560px); margin-top: 30px; overflow: clip; -webkit-mask: linear-gradient(#000 66%, transparent 97%); mask: linear-gradient(#000 66%, transparent 97%); }
+  h1 { padding: 34px 16px 0; text-align: center; font-size: min(12.6vw, 56px); font-weight: 600; line-height: 1; letter-spacing: -.045em; text-wrap: nowrap; transition: color .3s ease; }
+  .does { padding: 16px 16px 0; text-align: center; font: 500 min(4.6vw, 19px)/1.4 var(--allo); letter-spacing: -.012em; text-wrap: nowrap; transition: color .3s ease; } .when-w { display: inline-block; }
+  nav { display: flex; align-items: center; justify-content: center; gap: 2px; padding: 20px 12px 0; font: 500 var(--ui)/1 var(--allo); } nav a { display: flex; align-items: center; height: 48px; padding: 0 12px; border-radius: 24px; text-decoration: none; white-space: nowrap; transition: transform .16s var(--out), color .3s ease; } nav a:active { transform: scale(.97); }
+  .app { gap: 8px; padding: 0 14px 0 12px; margin-right: 4px; background: var(--on); color: var(--under); } .app img { border-radius: 6px; } .app :global(.go) { width: 17px; height: 17px; margin-left: -2px; }
+  .clip { height: clamp(300px, calc(100svh - 38vw - 176px), 560px); margin-top: 30px; overflow: clip; -webkit-mask: linear-gradient(#000 66%, transparent 97%); mask: linear-gradient(#000 66%, transparent 97%); }
   .one { width: min(80vw, 360px); margin: 0 auto; } .one[data-night] :global(.os) { color: #fff; } .live { position: absolute; left: 0; right: 0; top: 60px; }
-  .by { padding: 10px 20px 0; font-size: var(--body); line-height: 1.45; }
-  @media (max-width: 350px) { nav { gap: 0; } nav a { padding: 0 9px; } .app { padding: 0 13px 0 16px; } }
-  @media (prefers-reduced-motion: reduce) { h1, nav a, .back i { transition: none; } }
+  .by { padding: 10px 20px 0; text-align: center; text-wrap: balance; font-size: var(--ui); line-height: 1.45; max-width: 22em; margin-inline: auto; }
+  @media (max-width: 380px) { nav a { padding: 0 10px; } .app { padding: 0 16px 0 12px; } .app :global(.go) { display: none; } }
+  @media (max-width: 350px) { nav { gap: 0; } nav a { padding: 0 8px; } .app { padding: 0 13px 0 9px; } }
+  @media (prefers-reduced-motion: reduce) { h1, .does, nav a, .back i { transition: none; } }
 </style>
