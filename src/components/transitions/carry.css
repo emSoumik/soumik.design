@@ -20,7 +20,7 @@ html.pt-leaving :is([data-pt-src], [data-pt-hero]) { transition: none !important
   html[data-pt="carry"]::view-transition-new(*.pt-word) { animation: 220ms cubic-bezier(.23, 1, .32, 1) 90ms both pt-come; }
   html[data-pt="carry"]::view-transition-group(pt-bit) { z-index: 3; }
   html[data-pt="carry"]::view-transition-new(pt-bit) { animation: none; }
-  html[data-pt="carry"]::view-transition-old(pt-bit) { animation: 70ms linear 160ms both pt-gone; }
+  html[data-pt="carry"]::view-transition-old(pt-bit) { animation: 70ms linear both pt-gone; }
   /* nothing to land on: the picture goes with its page */
   html[data-pt="quiet"]::view-transition-group(pt-pic), html[data-pt="quiet"]::view-transition-group(pt-bit), html[data-pt="quiet"]::view-transition-group(*.pt-word) { animation: none; }
   html[data-pt="quiet"]::view-transition-old(pt-pic), html[data-pt="quiet"]::view-transition-old(pt-bit), html[data-pt="quiet"]::view-transition-old(*.pt-word) { animation: 110ms linear both pt-gone; }

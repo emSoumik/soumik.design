@@ -6,6 +6,7 @@
 //                          (width / height) when it's cropped by object-fit. "a|b": b is for a tall box. a selector: that
 //                          element is the thing. left out: the whole box is
 //   data-pt-cut="h,r"      only the thing travels: its height and corner, as shares of its width
+//   data-pt-back="h,r"     the same, only on the way back: the card's ground would cover what's behind the thing here
 //   data-pt-film           the thing moves in its film: look for its dark frame in the picture on screen
 //   data-pt-out="px"       room around the box for its shadow
 //   data-pt-bit="x,y,w,r"  a small part that goes somewhere else on the other page, to the picture in [data-pt-bit-to="x,y,w"]
@@ -61,8 +62,8 @@ var carry = (function () {
       return w > .15 && w < .6 && t < H / 2 ? [a / W, t / H, w].join() : null;
     } catch (e) { return null; }
   }
-  function look(el) {
-    var b = box(el), at = el.getAttribute('data-pt-at'), cut = el.getAttribute('data-pt-cut'), out = +el.getAttribute('data-pt-out') || 0, f = b, c, r;
+  function look(el, going) {
+    var b = box(el), at = el.getAttribute('data-pt-at'), cut = el.getAttribute('data-pt-cut') || going && el.getAttribute('data-pt-back'), out = +el.getAttribute('data-pt-out') || 0, f = b, c, r;
     if (at && /^(\.[a-z]|[#[])/i.test(at)) { var s = el.querySelector(at); if (s) f = box(s); }
     else if (at) { at = at.split('|'); at = at[1] && b.w / b.h < .66 ? at[1] : at[0]; f = place(el, el.hasAttribute('data-pt-film') && film(el) || at); }
     if (cut) {
@@ -139,7 +140,7 @@ var carry = (function () {
   function leave(slug, dir, name) {
     var el = first(dir === 'open' ? 'data-pt-src' : 'data-pt-hero', slug);
     if (!el || !onScreen(box(el))) return null;
-    var say = look(el), to;
+    var say = look(el, dir === 'close'), to;
     say.paper = getComputedStyle(document.body).backgroundColor;
     if (dir === 'open') { say.bit = bit(el); say.src = shot(el); say.hold = el.hasAttribute('data-pt-hold') ? 1 : 0; }
     else if ((to = bitTo())) { say.bit = bitAt(to); name(to, 'pt-bit'); }
@@ -160,7 +161,7 @@ var carry = (function () {
     var st = root.style;
     st.setProperty('--pt-was', was.paper); st.setProperty('--pt-paper', getComputedStyle(document.body).backgroundColor);
     // measured once the new page has been drawn, before the first frame of the trip
-    vt.ready.then(function () { fly(el, was, dir); var b = was.bit; if (b && dir === 'open' && to) flyBit(bitAt(to), b, dir); else if (b && dir === 'close') flyBit(b, bit(el), dir); }, function () {});
+    vt.ready.then(function () { fly(el, was, dir); var b = was.bit; if (b && dir === 'open' && to) flyBit(bitAt(to), b); }, function () {});
     return true;
   }
   // the browser's own animation of a group goes, and says where the group rests
@@ -191,12 +192,13 @@ var carry = (function () {
     root.animate({ transform: [at(x + dx, y + dy, q), at(g.x, g.y, k)], transformOrigin: ['0 0', '0 0'] }, Object.assign({ pseudoElement: g.ps }, how));
     root.animate({ clipPath: [clip(was.c, was.r, x, y, q), clip(now.c, now.r, now.b.x, now.b.y, k)] }, Object.assign({ pseudoElement: '::view-transition-image-pair(' + NAME + ')' }, how));
   }
-  // the small part: on the way in it goes from the card's place to its own, on the way back from its own to the card's
-  function flyBit(mine, card, dir) {
+  // the small part goes from the card's place to its own. on the way back it only fades: the card's picture has its own already,
+  // and two of them were on screen at once
+  function flyBit(mine, card) {
     var g = group('pt-bit');
     if (!g.w || !card) return;
     var s = card.w / mine.f.w, rest = at(g.x, g.y, g.k), away = at(g.x + card.x - s * (mine.f.x - mine.r.x) - mine.r.x, g.y + card.y - s * (mine.f.y - mine.r.y) - mine.r.y, g.k * s);
-    root.animate({ transform: dir === 'open' ? [away, rest] : [rest, away], transformOrigin: ['0 0', '0 0'] }, { duration: MS, easing: dir === 'open' ? 'cubic-bezier(.3, .9, .25, 1)' : EASE, fill: 'both', pseudoElement: g.ps });
+    root.animate({ transform: [away, rest], transformOrigin: ['0 0', '0 0'] }, { duration: MS, easing: 'cubic-bezier(.3, .9, .25, 1)', fill: 'both', pseudoElement: g.ps });
   }
   return { leave: leave, land: land, solo: solo };
 })();

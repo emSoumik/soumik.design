@@ -8,19 +8,20 @@ import { AIR, FIRST, NAME, today } from './days';
 import { band } from './aqi';
 import { isNight, sky } from './sky';
 const h = AIR.now, bg = `background-image:${sky(band(today(FIRST)[h]), h)}`;
+// only the phone makes the trip from the card (data-pt-hero): the sky and the words come up in place around it
 ---
 <header data-hour>
-  <div class="scene" data-cover data-pt-hero="vayu" data-pt-at=".one[data-front]">
+  <div class="scene" data-cover>
     <div class="back" aria-hidden="true"><i style={bg}></i><i style="opacity:0"></i></div>
     <canvas class="air" data-ribbon aria-hidden="true"></canvas>
-    <h1><span class="sr">Vayu. </span>Know your air<br />before you go</h1>
-    <p class="does"><span class="sr">Vayu shows the air right now, and a cleaner way to walk or cycle.</span><span aria-hidden="true">Vayu shows the air <span class="when-w" data-when>right now</span>,<br />and a cleaner way to walk or cycle.</span></p>
-    <nav aria-label="Vayu’s links">
+    <h1 data-pt-word><span class="sr">Vayu. </span>Know your air<br />before you go</h1>
+    <p class="does" data-pt-word><span class="sr">Vayu shows the air right now, and a cleaner way to walk or cycle.</span><span aria-hidden="true">Vayu shows the air <span class="when-w" data-when>right now</span>,<br />and a cleaner way to walk or cycle.</span></p>
+    <nav aria-label="Vayu’s links" data-pt-word>
       <a class="app" href={LINKS.app} target="_blank" rel="noopener"><img src="/assets/brand/sites/vayu.png" alt="" width="24" height="24" />Open live app<Fragment set:html={icon('out', 'go')} /></a>
       <a href={LINKS.github} target="_blank" rel="noopener">GitHub</a>
       <a href={LINKS.devpost} target="_blank" rel="noopener">Devpost</a>
     </nav>
-    <div class="clip"><div class="one" data-app data-front data-night={isNight(h) ? '' : undefined}><IPhone label={`Vayu in ${NAME[FIRST]}, working`}><div class="sky" data-sky aria-hidden="true"><i style={bg}></i><i style="opacity:0"></i></div><div class="live"><Today /></div></IPhone></div></div>
+    <div class="clip" data-pt-hero="vayu" data-pt-at=".one[data-front]" data-pt-back="2.08,.167"><div class="one" data-app data-front data-night={isNight(h) ? '' : undefined}><IPhone label={`Vayu in ${NAME[FIRST]}, working`}><div class="sky" data-sky aria-hidden="true"><i style={bg}></i><i style="opacity:0"></i></div><div class="live"><Today /></div></IPhone></div></div>
   </div>
   <p class="by soft">{hero.mine} {hero.began}<Brief />.</p>
 </header>
