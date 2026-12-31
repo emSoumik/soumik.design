@@ -34,8 +34,11 @@ document.addEventListener('click', e => { if (e.target.closest('a, button') && !
 document.addEventListener('foot:copied', e => { const { x, glint } = e.detail || {}; if (glint) feel.sparkle(x); });
 document.addEventListener('foot:scrub', e => { const { v, x } = e.detail || {}; feel.scrub(v, x); });
 
-// the first visit's loader (js/loader/): signal arrival without blocking garden mount behind lift
-if (window.__boot) window.__boot.arrived();
+// the first visit's loader (js/loader/) covers the page until all of this is in: the garden (whole, not stitching in), the
+// bee and butterflies, then what's below. each step says so with more(); arrived() lets it open
+const boot = window.__boot;
+let covered = !!boot;
+boot?.lift.then(() => { covered = false; });
 
 // ---- garden + bee. pixel flowers by default; ?garden=ink brings back the watercolour
 const canvas = document.getElementById('garden');
@@ -65,6 +68,7 @@ try {
         avoid: rectsOf(KEEP, mob ? 8 : 16),
         n: mob ? 4 : 12,
       }),
+      whole: () => covered,
       onStitch: (f, part, p) => feel.stitch({ id: f.id, kind: f.kind, part, p, x: f.x }),
       onBloom: f => feel.plant(1, f.x, { id: f.id, kind: f.kind }),
       onMorph: (f, how) => feel.morph(how, f.x, { kind: f.kind }),
@@ -100,7 +104,7 @@ const mountCompanions = async () => {
   if (cursorMod) cursor = cursorMod.createCursor({ canvas, hover: (x, y) => garden.hover?.(x, y), peek: (x, y, id) => garden.peek?.(x, y, id) });
 };
 // after the page change that brought you here, so it doesn't drop its frames
-Promise.resolve(window.__pt).then(() => setTimeout(() => { mountCompanions().catch(e => console.warn('companions unavailable', e)); }, 0));
+const company = Promise.resolve(window.__pt).then(() => new Promise(r => setTimeout(r, 0))).then(mountCompanions).catch(e => console.warn('companions unavailable', e));
 // while she's off, everything that talks to her talks to a quiet stand-in
 const mochi = MOCHI ? (await import('./companions/mochi.js')).createMochi() : { say() {}, watch() {}, hush() {}, arrive() {}, mood() {} };
 
@@ -361,16 +365,28 @@ const whenStill = (f, ok = () => true) => {
 // saver on only the scripts come; the pictures wait for the scroll
 {
   const pics = () => [...work.querySelectorAll('.wk-lineup img')], stills = () => [...work.querySelectorAll('.wk-stage .wk-still:not(.wk-night) img')];
-  const go = () => ahead([
+  const near = [
     mountWork,
     ...(net() === 'save' ? [] : [
       () => document.fonts?.load('500 40px "Allo Display"'),
       () => Promise.all(pics().map(warmImage)),
       ...[0, 1, 2].map(i => () => warmImage(stills()[i])),
+    ]),
+  ];
+  const go = () => ahead([
+    ...near,
+    ...(net() === 'save' ? [] : [
       () => { const v = work.querySelector('.wk-lineup video'); if (v && net() === 'fast' && !reduced) v.preload = 'auto'; },
     ]),
   ], { still: () => performance.now() - movedAt > 400 });
-  if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
+  if (boot) {
+    // under the loader there's nobody to disturb, so it's done now. the garden is planted by here; the rest gets up to
+    // three seconds, then carries on behind the open page
+    const steps = [() => company, ...near], n = steps.length;
+    const all = (async () => { for (let i = 0; i < n; i++) { try { await steps[i](); } catch {} boot.more((i + 1) / n); } })();
+    Promise.race([all, new Promise(r => setTimeout(r, net() === 'fast' ? 3000 : 2000))]).then(() => boot.arrived());
+    Promise.all([all, boot.lift]).then(go);
+  } else if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
 }
 
 // ---- night: the sun in the top bar. its chunk comes down on idle; the night itself (two webgl2 canvases, their
@@ -495,13 +511,14 @@ const noNight = e => { console.warn('night unavailable', e); setNightLoading(fal
 if (moon && 'WebGL2RenderingContext' in window) {
   moon.hidden = false;
   const atHero = () => !hero.classList.contains('off');
-  const ahead = () => setTimeout(() => whenStill(() => {
+  // (not until the loader has opened: building it would stutter the opening)
+  const ahead = async () => { await boot?.lift; setTimeout(() => whenStill(() => {
     if (!profile.canPrefetchNight) return;
     loadNight().then(() => {
       if (!profile.canPrefetchNight) return;
       setTimeout(() => whenStill(() => { if (profile.canPrefetchNight) getNight().catch(() => {}); }, atHero), 2000);
     }, () => {});
-  }, atHero), 3000);
+  }, atHero), 3000); };
   if (profile.canPrefetchNight && !ntCold) {
     if (document.readyState === 'complete') ahead();
     else addEventListener('load', ahead, { once: true });

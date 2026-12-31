@@ -16,6 +16,7 @@
 // opts.onGrown() fires each time everything has finished stitching in. opts.onMorph(f, how) when a tapped flower turns
 // ('ripple' or 'scatter'). opts.onStitch(f, part, p) as stitches land: part 'stem' | 'leaf' | 'petal', p 0..1 (1 = whole).
 //
+// opts.whole() true: the opening field is planted already grown (the first visit's loader is covering it).
 // field(w, h, mob) -> { rect: [x0, y0, x1, y1], avoid: [[x0, y0, x1, y1], ...], n } places the opening field.
 
 import { FLOWERS } from './flora.js';
@@ -707,15 +708,15 @@ export function createGarden(canvas, opts = {}) {
     }
     const start = now();
     // grow one at a time, from the middle outwards, each one sparkling as it opens
-    const pts = bed.sort(middle);
+    const pts = bed.sort(middle), whole = !reduced && opts.whole?.();
     pts.forEach((p, i) => {
-      const f = add(p.x, p.y, frnd, start + (reduced ? 0 : 500 + i * 420), p.fl, true);
-      if (i % 2 === 0 || i < 3) twinkle(f, 1, f.t0 - now() + f.cells.length * f.step * .8);
+      const f = add(p.x, p.y, frnd, start + (reduced ? 0 : whole ? -4000 : 500 + i * 420), p.fl, true);
+      if (!whole && (i % 2 === 0 || i < 3)) twinkle(f, 1, f.t0 - now() + f.cells.length * f.step * .8);
     });
     const srnd = mulberry(5);
     for (let i = 0; i < (mob ? 4 : 7); i++) {
       const x = x0 + srnd() * (x1 - x0), y = y0 - 40 + srnd() * (y1 - y0 + 40);
-      if (!avoid.some(([a, b, c, d]) => x > a && x < c && y > b && y < d)) spark(x, y, 900 + pts.length * 420 + srnd() * 3000, 0, SPARKS[i % SPARKS.length]);
+      if (!avoid.some(([a, b, c, d]) => x > a && x < c && y > b && y < d)) spark(x, y, 900 + (whole ? 0 : pts.length * 420) + srnd() * 3000, 0, SPARKS[i % SPARKS.length]);
     }
     if (reduced) setTimeout(() => opts.onGrown?.());
     changed();

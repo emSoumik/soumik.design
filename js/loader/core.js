@@ -10,7 +10,7 @@ const mem = navigator.deviceMemory || 8, cpu = navigator.hardwareConcurrency || 
 const lowEnd = (innerWidth <= 640 || coarse) && (mem <= 2 || (/Android/i.test(navigator.userAgent || '') && mem <= 4 && cpu <= 4));
 // whoever has already waited this long for the first byte gets the short version, whatever their phone says
 const lean = slowNet || lowEnd || performance.now() > 1200;
-const SWEEP = 720, OPEN = 900;                               // the quickest it ever fills; how long the page takes to open
+const SWEEP = 1500, OPEN = 900;                              // the quickest it ever fills, long enough to be seen; how long the page takes to open
 
 html.classList.add('boot-hold', 'boot-name', 'booted');
 const style = document.createElement('style');
@@ -38,9 +38,9 @@ html.booted .hint.in{animation:none!important;opacity:1!important}
 .b-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}`;
 document.head.appendChild(style);
 
-const files = D.files.map(f => ({ bytes: f.bytes, re: new RegExp(f.m), type: f.type, done: false }));
+const files = D.files.map(f => ({ bytes: f.bytes, re: new RegExp(f.m), done: false }));
 let total = files.reduce((a, f) => a + f.bytes, 0);
-let arrived = false, skipping = false, gone = false, lifting = false, liftDone;
+let arrived = false, extra = 0, skipping = false, gone = false, lifting = false, liftDone;
 const lift = new Promise(r => liftDone = r);
 let def, view, root, bg, live, say, box, raf = 0, t0 = 0, last = 0;
 let v = 0, vel = 0, p = 0, gained = 0, best = 0, rate = 0, doneAt = null, fadeAt = 0, po = null;
@@ -52,6 +52,8 @@ window.__boot = {
   put(e, k, v) { const c = e.was ||= {}; if (c[k] !== v) { c[k] = v; if (v === null) e.removeAttribute(k); else e.setAttribute(k, v); } },
   glyphs: D.glyphs, cells: D.cells, reduced, lowEnd, clamp, lift,
   arrived() { arrived = true; },
+  // the share of what main.js gets ready that's done: planted, mounted, decoded
+  more(k) { extra = Math.max(extra, k); gained = last; },
   take(d) { mount(d); },
   skip() { skipping = true; },
 };
@@ -59,32 +61,30 @@ window.__boot = {
 function dispose() {
   cancelAnimationFrame(raf);
   po?.disconnect(); po = null;
-  removeEventListener('keydown', onKey); removeEventListener('resize', onResize);
+  removeEventListener('keydown', onKey); removeEventListener('resize', onResize); removeEventListener('error', onLost, true);
   view?.dispose?.(); view = null;
   delete window.__bootData;
 }
+// a script that never comes can't say it's ready, so it's let go
+const onLost = e => { if (e.target?.tagName === 'SCRIPT') arrived = true; };
 const onKey = e => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') skipping = true; };
 
 // real progress: bytes that have landed, plus a creep toward the next file at the speed the last ones came in. it can only
 // ever cover part of that file, so a dead network brings it to a stop
 function measure(t) {
-  // the page under the sheet is real html: once it's all here and its lettering is too, it's worth more than the wait for
-  // its scripts. the garden plants itself when they land, and a tap before that is kept (index.astro)
-  if (!arrived && document.readyState !== 'loading' && files.some(f => f.done && f.type)) arrived = true;
   if (arrived || skipping) return 1;
   let got = 0, next = null;
   for (const f of files) if (f.done) got += f.bytes; else if (!next || f.bytes < next.bytes) next = f;
   if (got > best) { best = got; gained = t; rate = got / Math.max(t, 300); }
   const n = next ? next.bytes : total * .06, tau = clamp(n / (rate || 25), 600, 5000);
-  return Math.min(.96, got / total * .96 + n / total * .8 * (1 - Math.exp(-(t - gained) / tau)));
+  return Math.min(.97, (got / total * .96 + n / total * .8 * (1 - Math.exp(-(t - gained) / tau))) * .7 + extra * .3);
 }
 
 // v is what's shown. it has weight: it gathers speed and gives it up, never jumps, never goes back
 function step(t) {
   const dt = clamp(t - last, 0, 64); last = t;
   p = Math.max(p, t > 20000 ? 1 : measure(t));               // 20 s: never trap anyone behind a loader
-  // after a real wait the rest fills slower than on a quick visit: a rush at the end would undo the calm
-  const top = skipping ? 4 / SWEEP : 1 / (t > 2000 ? SWEEP * 1.6 : SWEEP), want = Math.min(top, Math.max((p - v) / 340, p >= 1 ? top * .3 : 0));
+  const top = skipping ? 1 / 180 : 1 / SWEEP, want = Math.min(top, Math.max((p - v) / 340, p >= 1 ? top * .3 : 0));
   vel += (want - vel) * (1 - Math.exp(-dt / (skipping ? 30 : want > vel ? 130 : 200)));
   v = Math.min(p, v + vel * dt);
   if (v >= p) vel = 0;
@@ -132,7 +132,7 @@ function mount(d) {
   bg = root.children[0]; say = root.children[2]; live = root.children[3];
   document.body.prepend(root);
   root.addEventListener('pointerdown', () => { skipping = true; });
-  addEventListener('keydown', onKey); addEventListener('resize', onResize);
+  addEventListener('keydown', onKey); addEventListener('resize', onResize); addEventListener('error', onLost, true);
   try { onResize(); view = def.mount({ root, svg: root.querySelector('svg'), B: window.__boot }); view.resize(box); } catch (e) { return bail(e); }
   try {
     po = new PerformanceObserver(list => {

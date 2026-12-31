@@ -1,6 +1,6 @@
 ---
 // the first visit's loader, Flower (js/loader/). inlined at the top of <body>, so it paints with the page's first bytes and
-// asks the network for nothing. once per browser, on a direct visit only. ?loader=flower plays it again, ?loader=off hides it
+// asks the network for nothing. once per browser, on a direct visit only (the value is the design's name, so a new one is seen once by everybody). ?loader=flower plays it again, ?loader=off hides it
 import { minJs } from '../lib/minify';
 import core from '../../js/loader/core.js?raw';
 import flower from '../../js/loader/flower.js?raw';
@@ -9,20 +9,20 @@ import wordmark from './Wordmark.astro?raw';
 const glyphs = [...wordmark.matchAll(/<path d="([^"]+)" style="--i:\d+"/g)].map((m) => ({ d: m[1] }));
 const cells = [...wordmark.matchAll(/<rect x="([\d.-]+)" y="([\d.-]+)" width="([\d.]+)" height="[\d.]+" fill="(#\w+)" style="--k:(\d+)"/g)]
   .map((m) => ({ x: +m[1], y: +m[2], s: +m[3], fill: m[4], k: +m[5] }));
-// what the page waits for: a pattern for the file, a rough size until the real one lands, and which one is its lettering
+// what the page waits for: a pattern for the file and a rough size until the real one lands
 const files = [
-  { m: '\\.css$', bytes: 10000 }, { m: 'pixelify', bytes: 6952, type: 1 }, { m: 'allo-core\\.', bytes: 44596 },
+  { m: '\\.css$', bytes: 10000 }, { m: 'pixelify', bytes: 6952 }, { m: 'allo-core\\.', bytes: 44596 },
   { m: 'index\\.astro.*\\.js$|/js/main\\.js', bytes: 33000 }, { m: 'pixels|flora', bytes: 13000 }, { m: 'bee|flight', bytes: 5000 }, { m: 'feel', bytes: 5000 },
 ];
 
 const js = `(() => {
 const forced = new URLSearchParams(location.search).get('loader');
-let seen = true; try { seen = !!localStorage.getItem('soumik.seen'); } catch {}
+let seen = true; try { seen = localStorage.getItem('soumik.seen') === 'flower'; } catch {}
 if (forced === 'off' || (!forced && (seen || location.hash || document.referrer.startsWith(location.origin + '/')))) return;
 window.__bootData = ${JSON.stringify({ glyphs, cells, files, real: import.meta.env.PROD })};
 ${core}
 ;${flower}
-window.__boot.lift.then(() => { try { localStorage.setItem('soumik.seen', '1'); } catch {} });
+window.__boot.lift.then(() => { try { localStorage.setItem('soumik.seen', 'flower'); } catch {} });
 })();`;
 const code = minJs(js);
 ---
