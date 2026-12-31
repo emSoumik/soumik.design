@@ -1,44 +1,38 @@
 ---
-// the phone page's first screen: one place, seen from the ground. the name as wide as the hand, the app standing on the horizon in
-// front of it, working, and the sun of the app's own hour going over behind them. turn the dial and the day goes by; swipe the
-// name and it moves like air (gust.ts). under the horizon everything sits on the middle line
-import IPhone from './IPhone.astro'; import Today from './Today.astro'; import Links from './Links.astro'; import Brief from './Brief.astro';
-import { hero } from './copy';
+// the phone page's first screen: the app's own sky, one sentence on the left edge that says what it does, the ways in, and the app
+// itself, working, coming in from the right. turn its hours and the whole sky turns, and the sentence says the hour (hour.ts)
+import IPhone from './IPhone.astro'; import Today from './Today.astro'; import Brief from './Brief.astro';
+import { icon } from '../../../../js/icons.js';
+import { hero, LINKS } from './copy';
 import { AIR, FIRST, NAME, today } from './days';
 import { band } from './aqi';
-import { arc } from './gust';
 import { isNight, sky } from './sky';
-const h = AIR.now, bg = `background-image:${sky(band(today(FIRST)[h]), h)}`, at = arc(h);
+const h = AIR.now, bg = `background-image:${sky(band(today(FIRST)[h]), h)}`;
 ---
-<header data-gust data-up={at.up} style={`--sun:${at.sun};--moon:${at.moon}`}>
+<header data-hour>
   <div class="scene" data-cover data-pt-hero="vayu" data-pt-at=".one[data-front]">
     <div class="back" aria-hidden="true"><i style={bg}></i><i style="opacity:0"></i></div>
-    <i class="orb sun" aria-hidden="true"></i><i class="orb moon" aria-hidden="true"></i>
     <canvas class="air" data-ribbon aria-hidden="true"></canvas>
-    <h1 aria-label="Vayu">{[...'Vayu'].map((l) => <span data-l aria-hidden="true">{l}</span>)}</h1>
+    <h1 aria-label="Vayu shows the air right now, and a cleaner way to walk or cycle."><span aria-hidden="true"><b>Vayu</b> shows<br />the air <span class="when-w" data-when>right now</span>,<br />and a cleaner way<br />to walk or cycle.</span></h1>
+    <nav aria-label="Vayu’s links">
+      <a class="app" href={LINKS.app} target="_blank" rel="noopener">Open live app<Fragment set:html={icon('out', 'go')} /></a>
+      <a href={LINKS.github} target="_blank" rel="noopener">GitHub</a>
+      <a href={LINKS.devpost} target="_blank" rel="noopener">Devpost</a>
+    </nav>
     <div class="clip"><div class="one" data-app data-front data-night={isNight(h) ? '' : undefined}><IPhone label={`Vayu in ${NAME[FIRST]}, working`}><div class="sky" data-sky aria-hidden="true"><i style={bg}></i><i style="opacity:0"></i></div><div class="live"><Today /></div></IPhone></div></div>
-    <i class="ground" aria-hidden="true"></i>
   </div>
-  <div class="tx"><p class="lede">{hero.short}</p><Links palm /><p class="by soft">{hero.mine} {hero.began}<Brief />.</p></div>
+  <p class="by soft">{hero.mine} {hero.began}<Brief />.</p>
 </header>
 <style>
-  /* the two of them move along their arcs, not in straight lines, so what's animated is how far along they are */
-  @property --sun { syntax: '<number>'; inherits: true; initial-value: .5; } @property --moon { syntax: '<number>'; inherits: true; initial-value: -.14; }
-  .scene { position: relative; isolation: isolate; overflow: clip; } header { transition: --sun .9s var(--out), --moon .9s var(--out); } .back, .back i, .sky, .sky i { position: absolute; inset: 0; } .back { z-index: -3; } .sky { isolation: isolate; }
-  /* drawn taller than the scene, so it ends in the glow and the ground has something to stand against */
-  .back i { background-size: 100% 150%; background-repeat: no-repeat; transition: opacity .7s ease; }
-  .orb { --a: calc(var(--t) * 180deg); position: absolute; z-index: -2; left: 50%; bottom: 0; width: var(--d); height: var(--d); margin: 0 0 calc(var(--d) / -2) calc(var(--d) / -2); border-radius: 50%; translate: calc(cos(var(--a)) * -46vw) calc(30px - sin(var(--a)) * var(--rise)); --rise: calc(var(--h) - 23vw); }
-  .sun { --t: var(--sun); --d: 33vw; background: linear-gradient(#fffdf4, #ffe9ae); } .moon { --t: var(--moon); --d: 19vw; background: linear-gradient(130deg, #e9eefc 20%, #93a3cd); }
-  /* the one that's down goes round to its start unseen */
-  .orb { opacity: 0; transition: opacity .5s ease; } [data-up='sun'] .sun { opacity: 1; } [data-up='moon'] .moon { opacity: .55; }
-  .air { position: absolute; z-index: -1; left: 0; top: 0; width: 100%; height: 62%; opacity: .8; }
-  .scene { --clip: clamp(212px, calc(100svh - 41vw - 358px), 470px); --h: calc(var(--clip) + 41vw); }
-  h1 { padding-top: 16px; display: flex; justify-content: center; font-size: 41vw; line-height: .86; letter-spacing: -.055em; text-indent: 0; margin-left: -.04em; color: #10162b; transition: color .3s ease; touch-action: pan-y; cursor: default; user-select: none; -webkit-user-select: none; } .scene:has([data-night]) h1, .one[data-night] :global(.os) { color: #fff; }
-  h1 span { display: block; transform-origin: 50% 84%; } h1 span:first-child { margin-right: -.035em; }
-  /* the phone's edge only just meets the tail of the y: any higher and the name reads vavu */
-  .clip { position: relative; height: var(--clip); margin-top: 4.5vw; overflow: clip; } .one { width: min(74vw, 340px); margin: 0 auto; } .live { position: absolute; left: 0; right: 0; top: 60px; }
-  .ground { position: absolute; z-index: 2; left: -30%; right: -30%; bottom: -1px; height: 38px; background: #fff; clip-path: ellipse(50% 100% at 50% 100%); pointer-events: none; }
-  .tx { padding: 14px 20px 0; text-align: center; } .lede { font: 540 var(--lead)/1.25 var(--allo-head); letter-spacing: -.024em; margin: 0 auto 20px; max-width: 15em; text-wrap: balance; } .by { font-size: var(--ui); line-height: 1.45; max-width: 19em; margin: 14px auto 0; text-wrap: balance; }
-  @media (max-width: 380px) { .lede { font-size: 1.25rem; margin-bottom: 16px; } }
-  @media (prefers-reduced-motion: reduce) { header, h1, .orb, .back i { transition: none; } }
+  .scene { --on: #10162b; --under: #fff; position: relative; isolation: isolate; overflow: clip; color: var(--on); } .scene:has([data-night]) { --on: #fff; --under: #10162b; }
+  .back, .back i, .sky, .sky i { position: absolute; inset: 0; } .back { z-index: -2; } .sky { isolation: isolate; } .back i { transition: opacity .7s ease; }
+  .air { position: absolute; z-index: -1; left: 0; top: 22%; width: 100%; height: 50%; opacity: .8; }
+  h1 { padding: 30px 20px 0; font-size: min(10.3vw, 46px); line-height: 1.05; letter-spacing: -.04em; text-wrap: nowrap; transition: color .3s ease; } h1 b { font-weight: inherit; } .when-w { display: inline-block; }
+  nav { display: flex; align-items: center; gap: 4px; padding: 22px 20px 0; font: 500 var(--ui)/1 var(--allo); } nav a { display: flex; align-items: center; height: 48px; padding: 0 12px; border-radius: 24px; text-decoration: none; white-space: nowrap; transition: transform .16s var(--out), color .3s ease; } nav a:active { transform: scale(.97); }
+  .app { gap: 6px; padding: 0 16px 0 20px; margin-right: 4px; background: var(--on); color: var(--under); } .app :global(.go) { width: 17px; height: 17px; }
+  .clip { height: clamp(300px, calc(100svh - 41vw - 176px), 560px); margin-top: 30px; overflow: clip; -webkit-mask: linear-gradient(#000 66%, transparent 97%); mask: linear-gradient(#000 66%, transparent 97%); }
+  .one { width: min(80vw, 360px); margin-left: 27vw; } .one[data-night] :global(.os) { color: #fff; } .live { position: absolute; left: 0; right: 0; top: 60px; }
+  .by { padding: 10px 20px 0; font-size: var(--body); line-height: 1.45; }
+  @media (max-width: 350px) { nav { gap: 0; } nav a { padding: 0 9px; } .app { padding: 0 13px 0 16px; } }
+  @media (prefers-reduced-motion: reduce) { h1, nav a, .back i { transition: none; } }
 </style>
