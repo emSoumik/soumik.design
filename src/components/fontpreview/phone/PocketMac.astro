@@ -73,7 +73,7 @@ const line = (d: string) => `<svg viewBox="0 0 18 18" aria-hidden="true"><path d
     if (done || !q.matches || !root || !el) return;
     done = true;
     // its own task, so it doesn't add to the one that starts the page
-    setTimeout(() => Promise.all([import('./pocket'), (window as { __pt?: Promise<unknown> }).__pt]).then(([{ mountPocket }]) => mountPocket(root, el, q)));
+    setTimeout(() => import('./pocket').then(({ mountPocket }) => mountPocket(root, el, q)));
   };
   q.addEventListener('change', go);
   go();
