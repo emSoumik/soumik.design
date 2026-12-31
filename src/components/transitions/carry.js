@@ -10,6 +10,10 @@
 //   data-pt-out="px"       room around the box for its shadow
 //   data-pt-bit="x,y,w,r"  a small part that goes somewhere else on the other page, to the picture in [data-pt-bit-to="x,y,w"]
 //   data-pt-word           words that lie over the picture
+//   data-pt-hold           on the list side: this picture stands in on the page until the page's own has downloaded. only for
+//                          one that shows the same thing in the same light
+// a slow line can't break it: the pressed picture stands in for one that isn't here yet (keep), and when the browser has no
+// transition to give (it gives up after 4s, or draws the page before the picture's place exists) the picture flies by itself (solo)
 // plain es5 in a string: it's inlined in the head, before the first frame
 var carry = (function () {
   var root = document.documentElement, NAME = 'pt-pic', EASE = 'cubic-bezier(.32, .72, 0, 1)', MS = 480;
@@ -73,13 +77,71 @@ var carry = (function () {
   function bitAt(el) { return { r: box(el), f: place(el, el.closest('[data-pt-bit-to]').getAttribute('data-pt-bit-to')) }; }
   function words(name) { document.querySelectorAll('[data-pt-word]').forEach(function (el, i) { if (onScreen(box(el))) name(el, 'pt-w-' + i, 'pt-word'); }); }
 
+  // the pressed picture's own address, for the next page. a film's frame has none, so a small copy goes along
+  function shot(el) {
+    var hold = el.hasAttribute('data-pt-hold'), all = el.querySelectorAll('img, video'), v = null, i = null;
+    [].forEach.call(all, function (m) { if (!m.offsetWidth) return; if (m.tagName === 'VIDEO') v = v || m; else if (m.complete && m.naturalWidth > 32) i = i || m; });
+    if (v && hold && v.readyState >= 2) try {
+      var c = document.createElement('canvas'), b = box(v); c.width = Math.min(720, v.videoWidth); c.height = Math.round(c.width * v.videoHeight / v.videoWidth);
+      c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+      if (b.w) return c.toDataURL('image/jpeg', .8);
+    } catch (e) {}
+    return i ? i.currentSrc || i.src : v && v.poster || null;
+  }
+  function still(src) {
+    var d = document.createElement('div'), i = new Image();
+    d.setAttribute('aria-hidden', 'true'); i.alt = ''; i.decoding = 'sync'; i.src = src;
+    i.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;margin:0';
+    d.appendChild(i);
+    return d;
+  }
+  // where the pressed picture lies when the thing in it covers the thing on this page
+  function over(was, now) { var k = now.f.w / was.f.w; return { x: now.f.x - k * (was.f.x - was.b.x), y: now.f.y - k * (was.f.y - was.b.y), w: was.b.w * k, h: was.b.h * k, k: k }; }
+  function cutTo(c, r, o) { return 'inset(' + [c.y - o.y, o.x + o.w - c.x - c.w, o.y + o.h - c.y - c.h, c.x - o.x].map(function (v) { return Math.max(0, v) + 'px'; }).join(' ') + ' round ' + r + 'px)'; }
+  // what shows of it there: only the thing itself when that's all that travels
+  function part(was, now, o) { return was.cut ? { c: { x: o.x + (was.c.x - was.b.x) * o.k, y: o.y + (was.c.y - was.b.y) * o.k, w: was.c.w * o.k, h: was.c.h * o.k }, r: was.r * o.k } : { c: now.c, r: now.r }; }
+  function late(el) { return [].filter.call(el.querySelectorAll('img'), function (i) { return i.offsetWidth && i.loading !== 'lazy' && !(i.complete && i.naturalWidth); }); }
+  // the page's own picture isn't here yet: the pressed one lies over its place, and goes once the real one is under it
+  function keep(el, was) {
+    var wait = late(el);
+    if (!was.src || !was.hold || !wait.length) return;
+    var now = look(el), o = over(was, now), p = part(was, now, o), d = still(was.src), top = el.offsetWidth / now.b.w;
+    if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+    d.style.cssText = 'position:absolute;z-index:9;pointer-events:none;overflow:hidden;left:' + ((o.x - now.b.x) * top - el.clientLeft) + 'px;top:' + ((o.y - now.b.y) * top - el.clientTop) + 'px;width:' + o.w * top + 'px;height:' + o.h * top + 'px;clip-path:' + cutTo(p.c, p.r, o);
+    // the small part that flew off isn't in this one any more
+    if (was.bit) { var h = document.createElement('i'), z = was.bit.w * 1.06; h.style.cssText = 'position:absolute;border-radius:50%;aspect-ratio:1;background:radial-gradient(#1a0d09 45%,#3a2016 78%,#6d3f2a);left:' + (was.bit.x - was.b.x - z * .03) / was.b.w * 100 + '%;top:' + (was.bit.y - was.b.y - z * .03) / was.b.h * 100 + '%;width:' + z / was.b.w * 100 + '%'; d.appendChild(h); }
+    el.appendChild(d);
+    Promise.all(wait.map(function (i) { return new Promise(function (ok) { i.addEventListener('load', ok, { once: true }); i.addEventListener('error', ok, { once: true }); if (i.complete) ok(); }).then(function () { return i.decode && i.decode().catch(function () {}); }); }))
+      .then(function () { return window.__pt; }).then(function () { d.animate({ opacity: [1, 0] }, { duration: 160, easing: 'linear', fill: 'both' }).onfinish = function () { d.remove(); }; });
+  }
+  // no transition from the browser: the pressed picture waits where it was, flies as soon as there's somewhere to land, and
+  // hands over. nothing waits for it, the page can be read and scrolled all along
+  function solo(slug, was) {
+    if (!was || !was.src || !root.animate) return false;
+    var d = still(was.src), t0 = performance.now();
+    d.style.cssText = 'position:fixed;z-index:2147483000;pointer-events:none;overflow:hidden;transform-origin:0 0;left:' + was.b.x + 'px;top:' + was.b.y + 'px;width:' + was.b.w + 'px;height:' + was.b.h + 'px;clip-path:' + cutTo(was.c, was.r, was.b);
+    root.appendChild(d);
+    var off = function (ms) { d.animate({ opacity: [1, 0] }, { duration: ms, easing: 'linear', fill: 'both' }).onfinish = function () { d.remove(); }; };
+    var go = function () {
+      var el = first('data-pt-hero', slug);
+      if (!el) { if (document.readyState === 'loading' && performance.now() - t0 < 8000) requestAnimationFrame(go); else off(160); return; }
+      if (!onScreen(box(el))) return off(160);
+      var now = look(el), o = over(was, now), p = part(was, now, o), c = { x: (p.c.x - o.x) / o.k + was.b.x, y: (p.c.y - o.y) / o.k + was.b.y, w: p.c.w / o.k, h: p.c.h / o.k };
+      if (was.hold || was.cut) el.style.opacity = '0';   // never two of the same thing
+      d.animate({ transform: ['none', at(o.x - was.b.x, o.y - was.b.y, o.k)], clipPath: [cutTo(was.c, was.r, was.b), cutTo(c, p.r / o.k, was.b)] }, { duration: MS, easing: EASE, fill: 'both' })
+        .onfinish = function () { el.style.opacity = ''; keep(el, was); off(140); };
+    };
+    go();
+    return true;
+  }
+
   // the page being left. what it says is for the next page
   function leave(slug, dir, name) {
     var el = first(dir === 'open' ? 'data-pt-src' : 'data-pt-hero', slug);
     if (!el || !onScreen(box(el))) return null;
     var say = look(el), to;
     say.paper = getComputedStyle(document.body).backgroundColor;
-    if (dir === 'open') say.bit = bit(el);
+    if (dir === 'open') { say.bit = bit(el); say.src = shot(el); say.hold = el.hasAttribute('data-pt-hold') ? 1 : 0; }
     else if ((to = bitTo())) { say.bit = bitAt(to); name(to, 'pt-bit'); }
     name(el, NAME);
     if (dir === 'close') words(name);
@@ -94,7 +156,7 @@ var carry = (function () {
     // pictures are decoded with the frame, not after it: a cover that turned up late landed as a black card
     [].forEach.call(document.images, function (im) { if (im.complete && onScreen(box(im))) im.decoding = 'sync'; });
     name(el, NAME);
-    if (dir === 'open') { words(name); if (was.bit && (to = bitTo(true))) name(to, 'pt-bit'); }
+    if (dir === 'open') { keep(el, was); words(name); if (was.bit && (to = bitTo(true))) name(to, 'pt-bit'); }
     var st = root.style;
     st.setProperty('--pt-was', was.paper); st.setProperty('--pt-paper', getComputedStyle(document.body).backgroundColor);
     // measured once the new page has been drawn, before the first frame of the trip
@@ -136,5 +198,5 @@ var carry = (function () {
     var s = card.w / mine.f.w, rest = at(g.x, g.y, g.k), away = at(g.x + card.x - s * (mine.f.x - mine.r.x) - mine.r.x, g.y + card.y - s * (mine.f.y - mine.r.y) - mine.r.y, g.k * s);
     root.animate({ transform: dir === 'open' ? [away, rest] : [rest, away], transformOrigin: ['0 0', '0 0'] }, { duration: MS, easing: dir === 'open' ? 'cubic-bezier(.3, .9, .25, 1)' : EASE, fill: 'both', pseudoElement: g.ps });
   }
-  return { leave: leave, land: land };
+  return { leave: leave, land: land, solo: solo };
 })();

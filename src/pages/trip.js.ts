@@ -34,12 +34,15 @@ const js = `(function () {
   addEventListener('pageshow', function (e) { if (e.persisted) clean(); });
   addEventListener('pagereveal', function (e) {
     clean();
-    if (!e.viewTransition) return;
-    var note = null;
+    var vt = e.viewTransition, note = null;
     try { note = JSON.parse(sessionStorage.getItem(KEY) || 'null'); sessionStorage.removeItem(KEY); } catch (err) {}
-    if (note && (note.to !== path(location.href) || Date.now() - note.t > 5000)) note = null;
-    root.dataset.pt = note && note.pic && carry.land(e.viewTransition, slug, 'open', note.pic, name) ? 'carry' : 'quiet';
-    e.viewTransition.finished.then(clean, clean);
+    if (note && (note.to !== path(location.href) || Date.now() - note.t > 20000)) note = null;
+    var pic = note && !e.persisted && note.pic;
+    if (!vt) { if (pic) carry.solo(slug, pic); return; }
+    var on = pic && carry.land(vt, slug, 'open', pic, name);
+    root.dataset.pt = on ? 'carry' : 'quiet';
+    if (pic && !on) carry.solo(slug, pic);
+    vt.ready.catch(function () {}); vt.finished.then(clean, clean);
   });
 })();`;
 export const GET = () => new Response(minJs(js), { headers: { 'Content-Type': 'text/javascript; charset=utf-8' } });

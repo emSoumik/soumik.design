@@ -4,6 +4,7 @@ import Top from './Top.astro'; import Start from './Start.astro'; import Version
 import { cut, end, facts, start, three, way, when } from './copy';
 ---
 <Top />
+<i id="pt-ready" hidden></i>
 <section class="intro"><dl><div><dt>When</dt><dd>{facts.when}</dd></div><div><dt>Team</dt><dd><Team at="p" palm /></dd></div></dl>
   <details><summary>{facts.who}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6" /></svg></summary>{facts.team.map((p) => <p><img src={`/assets/work/vayu/people/${p.face}.webp`} alt={p.face === 'soumik' ? 'Soumik' : 'Teammate'} width="28" height="28" loading="lazy" /><span>{p.did}</span></p>)}</details></section>
 <section class="film"><Film at="p" /></section>

@@ -30,7 +30,7 @@ const rules = JSON.stringify({
 });
 const slowRules = JSON.stringify({
   prefetch: [
-    { source: 'document', where: { and: [{ href_matches: ['/about/', '/blog/', '/projects/', '/vault/', '/projects/*'] }, { not: { href_matches: REDIRECTS } }, { not: { selector_matches: '[target], [download]' } }] }, eagerness: 'moderate' },
+    { source: 'document', where: { and: [{ href_matches: ['/about/', '/blog/', '/projects/', '/vault/', '/blog/*', '/projects/*'] }, { not: { href_matches: REDIRECTS } }, { not: { selector_matches: '[target], [download]' } }] }, eagerness: 'moderate' },
     { source: 'document', where: { and: [{ href_matches: '/*' }, { not: { href_matches: ['/assets/*', '/_astro/*', '/*.xml', ...REDIRECTS] } }, { not: { selector_matches: '[rel~=nofollow], [target], [download], [href^="#"]' } }] }, eagerness: 'conservative' },
   ],
 });

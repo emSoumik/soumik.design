@@ -11,10 +11,11 @@ const { data, card } = await caseStudy('vayu');
 ---
 <Base title={data.title} seoTitle={data.seoTitle} updated={data.updated} description={data.summary} type="article" published={data.date} noindex={data.draft} image={card} back={{ href: '/projects/', label: 'projects' }}>
   <article class="vc">
-    <!-- the same story laid out twice: one for a laptop, one for the phone it's read on. only one is ever shown -->
-    <div class="desk"><Desk /></div>
+    <!-- the same story laid out twice: one for a laptop, one for the phone it's read on. only one is ever shown. the phone's comes
+         first and says when its first screen is here (pt-ready, in Palm; the laptop's is pt-ready-l, in Desk): a slow phone
+         shouldn't wait for a page it won't show -->
     <div class="palm"><Palm /></div>
-    <i id="pt-ready" hidden></i>
+    <div class="desk"><Desk /></div>
   </article>
 </Base>
 <script>

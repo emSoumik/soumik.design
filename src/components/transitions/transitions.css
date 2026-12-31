@@ -1,5 +1,4 @@
-/* page transitions: the overlays and view-transition animations for every trip (see PageTransitions.astro).
-   the seam and its fringe are inline svg data uris; the fringe is a 24 x 5 grid of 7px cells that thins out away from the seam (bayer order). */
+/* page transitions: the overlays and view-transition animations for every trip (see PageTransitions.astro). */
 @import "./carry.css";
 @view-transition { navigation: auto; }
 ::view-transition { pointer-events: none; }
@@ -8,13 +7,7 @@ html.pt-held *, html.pt-held *::before, html.pt-held *::after { animation-play-s
 :root { --pt-ios: cubic-bezier(.32, .72, 0, 1); --pt-aave: cubic-bezier(.19, 1, .22, 1); --pt-out: cubic-bezier(.23, 1, .32, 1); --pt-inout: cubic-bezier(.65, 0, .35, 1); }
 
 /* the overlays that exist only for the length of a transition */
-.pt-seam, .pt-frame { position: fixed; inset: 0; pointer-events: none; z-index: 2147483000; contain: strict; }
-.pt-seam { view-transition-name: pt-seam; }
-.pt-seam i { position: absolute; left: 0; right: 0; top: 0; height: 56px; display: block;
-  background: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%203'%20shape-rendering='crispEdges'%3E%3Cpath%20fill='%23e8412f'%20d='M1%200h1v1H1zM0%201h1v1H0zM2%201h1v1H2zM1%202h1v1H1z'/%3E%3Cpath%20fill='%23ffd04a'%20d='M1%201h1v1H1zM7%201h1v1H7z'/%3E%3Cpath%20fill='%231f8a3a'%20d='M4%201h1v1H4zM10%201h1v1H10zM16%201h1v1H16zM22%201h1v1H22z'/%3E%3Cpath%20fill='%232447d8'%20d='M7%200h1v1H7zM6%201h1v1H6zM8%201h1v1H8zM7%202h1v1H7z'/%3E%3Cpath%20fill='%23f594b8'%20d='M13%200h1v1H13zM12%201h1v1H12zM14%201h1v1H14zM13%202h1v1H13z'/%3E%3Cpath%20fill='%23e3a21a'%20d='M13%201h1v1H13z'/%3E%3Cpath%20fill='%23ffc93c'%20d='M19%200h1v1H19zM18%201h1v1H18zM20%201h1v1H20zM19%202h1v1H19z'/%3E%3Cpath%20fill='%23e2562b'%20d='M19%201h1v1H19z'/%3E%3C/svg%3E") 0 0 / 168px 21px repeat-x, linear-gradient(var(--pt-paper, #fff), var(--pt-paper, #fff)) 0 0 / 100% 21px no-repeat; image-rendering: pixelated; }
-.pt-seam i::after { content: ""; position: absolute; left: 0; right: 0; top: 21px; height: 35px; background: var(--pt-paper, #fff);
-  --pt-fringe: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%204%205'%20shape-rendering='crispEdges'%3E%3Cpath%20d='M0%200h4v1H0zM1%201h1v1H1zM3%201h1v1H3zM0%202h1v1H0zM2%202h1v1H2zM0%204h1v1H0z'/%3E%3C/svg%3E") 0 0 / 28px 35px repeat-x;
-  -webkit-mask: var(--pt-fringe); mask: var(--pt-fringe); }
+.pt-frame { position: fixed; inset: 0; pointer-events: none; z-index: 2147483000; contain: strict; }
 .pt-frame { view-transition-name: pt-src; }
 
 @keyframes pt-fade-out { to { opacity: 0; } }
@@ -40,7 +33,7 @@ html.pt-held *, html.pt-held *::before, html.pt-held *::after { animation-play-s
   html[data-pt="quiet"]::view-transition-old(root) { animation: 110ms var(--pt-out) both pt-fade-out; }
   html[data-pt="quiet"]::view-transition-new(root) { animation: 220ms var(--pt-out) 40ms both pt-rise; }
   /* the dock: one pill moving between the two pages' places (home's lower line, a reading page's) while the two
-     crossfade at their own size, centred, so nothing in it stretches. above everything, the seam included */
+     crossfade at their own size, centred, so nothing in it stretches. above everything */
   html[data-pt]::view-transition-group(pt-mast) { z-index: 100; animation-duration: 360ms; animation-timing-function: var(--pt-ios); }
   /* the browser's own crossfade (plus-lighter, one timing): the same dock on both pages stays solid all the way */
   html[data-pt]::view-transition-old(pt-mast), html[data-pt]::view-transition-new(pt-mast) { width: auto; height: auto; left: 50%; translate: -50% 0; }
@@ -50,25 +43,6 @@ html.pt-held *, html.pt-held *::before, html.pt-held *::after { animation-play-s
   html[data-pt="quiet"]::view-transition-group(*.pt-ph), html[data-pt="quiet"]::view-transition-group(*.pt-nm) { animation: none; }
   html[data-pt="quiet"]::view-transition-old(*.pt-ph), html[data-pt="quiet"]::view-transition-old(*.pt-nm) { animation: 110ms var(--pt-out) both pt-fade-out; }
   html[data-pt]::view-transition-group(pt-dot) { z-index: 101; animation-duration: 360ms; animation-timing-function: var(--pt-ios); }
-
-  /* ---- seam. a cloth with a stitched hem: the blog is drawn down over the garden, and up off it again. only transforms, over the
-     same distance on the same curve, so the hem can't leave the edge it's sewn to (a clip-path here ran frames behind it).
-     100lvh is the height of the page's picture, a phone's address bar included */
-  @keyframes pt-cloth-down { from { transform: translateY(calc(-100lvh - 56px)); } }
-  @keyframes pt-cloth-up { to { transform: translateY(calc(-100lvh - 56px)); } }
-  @keyframes pt-hem-down { from { transform: translateY(calc(100% - 100lvh - 56px)); } to { transform: translateY(100%); } }
-  @keyframes pt-hem-up { from { transform: translateY(100%); } to { transform: translateY(calc(100% - 100lvh - 56px)); } }
-  html[data-pt="seam"] { --pt-cloth: cubic-bezier(.5, .05, .1, 1); }
-  html[data-pt="seam"]::view-transition-group(pt-seam) { animation: none; }
-  html[data-pt="seam"]::view-transition-new(pt-seam) { animation: 620ms var(--pt-cloth) both pt-hem-down; }
-  html[data-pt="seam"]::view-transition-old(root) { animation: none; }
-  html[data-pt="seam"]::view-transition-new(root) { animation: 620ms var(--pt-cloth) both pt-cloth-down; }
-  html[data-pt="seam"][data-pt-dir="up"]::view-transition-new(pt-seam) { animation: 540ms var(--pt-cloth) both pt-hem-up; }
-  html[data-pt="seam"][data-pt-dir="up"]::view-transition-old(root) { z-index: 1; animation: 540ms var(--pt-cloth) both pt-cloth-up; }
-  html[data-pt="seam"][data-pt-dir="up"]::view-transition-new(root) { animation: none; }
-  /* the dock changes hands as the hem goes by it: near the end on the way down, at once on the way up */
-  html[data-pt="seam"]:not([data-pt-dir="up"])::view-transition-old(pt-mast) { animation-delay: 200ms; }
-  html[data-pt="seam"]:not([data-pt-dir="up"])::view-transition-new(pt-mast) { animation-delay: 230ms; }
 
   /* ---- window. --pt-t/r/b/l is the source's rect as an inset of the screen, --pt-rad its corner. the page itself is
      scaled to cover that rect (--pt-cx/cy/cs) and clipped to it in its own coordinates (--pt-ix/iy/irad), so it opens out

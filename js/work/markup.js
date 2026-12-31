@@ -120,7 +120,7 @@ export function workHtml({ cases = [], standalone = false, tiny: t = {} } = {}) 
           </p>
         </header>
         <figure class="wk-fig" data-wk-r style="--d:.08s">
-          <div class="wk-stage wk-st-fp wk-st-flat" data-pt-src="reader" data-pt-at=".3042,.1733,.3917" data-pt-cut="2.08,.165">${clip(R('reader-film'), RD_ALT, { poster: R('reader-film-poster'), cls: 'wk-day' })}${clip(R('reader-film-night'), '', { poster: R('reader-film-night-poster'), cls: 'wk-night' })}</div>
+          <div class="wk-stage wk-st-fp wk-st-flat" data-pt-src="reader" data-pt-hold data-pt-at=".3042,.1733,.3917" data-pt-cut="2.08,.165">${clip(R('reader-film'), RD_ALT, { poster: R('reader-film-poster'), cls: 'wk-day' })}${clip(R('reader-film-night'), '', { poster: R('reader-film-night-poster'), cls: 'wk-night' })}</div>
         </figure>
       </article>
 
