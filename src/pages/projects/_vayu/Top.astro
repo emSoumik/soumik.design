@@ -1,30 +1,44 @@
 ---
-// the phone page's first screen: the name as wide as the hand, and the app standing right under it, working, both under the
-// air of this hour. the sky turns with the hours (cover.ts), and the phone sinks into its haze where the words begin
+// the phone page's first screen: one place, seen from the ground. the name as wide as the hand, the app standing on the horizon in
+// front of it, working, and the sun of the app's own hour going over behind them. turn the dial and the day goes by; swipe the
+// name and it moves like air (gust.ts). under the horizon everything sits on the middle line
 import IPhone from './IPhone.astro'; import Today from './Today.astro'; import Links from './Links.astro'; import Brief from './Brief.astro';
 import { hero } from './copy';
 import { AIR, FIRST, NAME, today } from './days';
 import { band } from './aqi';
+import { arc } from './gust';
 import { isNight, sky } from './sky';
-const h = AIR.now, bg = `background-image:${sky(band(today(FIRST)[h]), h)}`;
+const h = AIR.now, bg = `background-image:${sky(band(today(FIRST)[h]), h)}`, at = arc(h);
 ---
-<header>
+<header data-gust data-up={at.up} style={`--sun:${at.sun};--moon:${at.moon}`}>
   <div class="scene" data-cover data-pt-hero="vayu" data-pt-at=".one[data-front]">
     <div class="back" aria-hidden="true"><i style={bg}></i><i style="opacity:0"></i></div>
+    <i class="orb sun" aria-hidden="true"></i><i class="orb moon" aria-hidden="true"></i>
     <canvas class="air" data-ribbon aria-hidden="true"></canvas>
-    <h1>Vayu</h1>
+    <h1 aria-label="Vayu">{[...'Vayu'].map((l) => <span data-l aria-hidden="true">{l}</span>)}</h1>
     <div class="clip"><div class="one" data-app data-front data-night={isNight(h) ? '' : undefined}><IPhone label={`Vayu in ${NAME[FIRST]}, working`}><div class="sky" data-sky aria-hidden="true"><i style={bg}></i><i style="opacity:0"></i></div><div class="live"><Today /></div></IPhone></div></div>
+    <i class="ground" aria-hidden="true"></i>
   </div>
-  <div class="tx"><p class="lede">{hero.short} <span class="soft">{hero.mine} {hero.began}<Brief />.</span></p><Links palm /></div>
+  <div class="tx"><p class="lede">{hero.short}</p><Links palm /><p class="by soft">{hero.mine} {hero.began}<Brief />.</p></div>
 </header>
 <style>
-  .scene { position: relative; isolation: isolate; overflow: clip; } .back, .back i, .sky, .sky i { position: absolute; inset: 0; } .back { z-index: -2; } .sky { isolation: isolate; } .back i { transition: opacity .7s ease; }
+  /* the two of them move along their arcs, not in straight lines, so what's animated is how far along they are */
+  @property --sun { syntax: '<number>'; inherits: true; initial-value: .5; } @property --moon { syntax: '<number>'; inherits: true; initial-value: -.14; }
+  .scene { position: relative; isolation: isolate; overflow: clip; } header { transition: --sun .9s var(--out), --moon .9s var(--out); } .back, .back i, .sky, .sky i { position: absolute; inset: 0; } .back { z-index: -3; } .sky { isolation: isolate; }
+  /* drawn taller than the scene, so it ends in the glow and the ground has something to stand against */
+  .back i { background-size: 100% 150%; background-repeat: no-repeat; transition: opacity .7s ease; }
+  .orb { --a: calc(var(--t) * 180deg); position: absolute; z-index: -2; left: 50%; bottom: 0; width: var(--d); height: var(--d); margin: 0 0 calc(var(--d) / -2) calc(var(--d) / -2); border-radius: 50%; translate: calc(cos(var(--a)) * -46vw) calc(30px - sin(var(--a)) * var(--rise)); --rise: calc(var(--h) - 23vw); }
+  .sun { --t: var(--sun); --d: 33vw; background: linear-gradient(#fffdf4, #ffe9ae); } .moon { --t: var(--moon); --d: 19vw; background: linear-gradient(130deg, #e9eefc 20%, #93a3cd); }
+  /* the one that's down goes round to its start unseen */
+  .orb { opacity: 0; transition: opacity .5s ease; } [data-up='sun'] .sun { opacity: 1; } [data-up='moon'] .moon { opacity: .55; }
   .air { position: absolute; z-index: -1; left: 0; top: 0; width: 100%; height: 62%; opacity: .8; }
-  h1 { padding-top: 16px; text-align: center; font-size: 41vw; line-height: .86; letter-spacing: -.055em; text-indent: -.04em; color: #10162b; transition: color .3s ease; } .scene:has([data-night]) h1, .one[data-night] :global(.os) { color: #fff; }
+  .scene { --clip: clamp(212px, calc(100svh - 41vw - 358px), 470px); --h: calc(var(--clip) + 41vw); }
+  h1 { padding-top: 16px; display: flex; justify-content: center; font-size: 41vw; line-height: .86; letter-spacing: -.055em; text-indent: 0; margin-left: -.04em; color: #10162b; transition: color .3s ease; touch-action: pan-y; cursor: default; user-select: none; -webkit-user-select: none; } .scene:has([data-night]) h1, .one[data-night] :global(.os) { color: #fff; }
+  h1 span { display: block; transform-origin: 50% 84%; } h1 span:first-child { margin-right: -.035em; }
   /* the phone's edge only just meets the tail of the y: any higher and the name reads vavu */
-  .clip { position: relative; height: clamp(290px, calc(100svh - 484px), 440px); margin-top: 4.5vw; overflow: clip; overflow-clip-margin: 0; -webkit-mask: linear-gradient(#000 72%, transparent 98%); mask: linear-gradient(#000 72%, transparent 98%); } .one { width: min(72vw, 330px); margin: 0 auto; } .live { position: absolute; left: 0; right: 0; top: 60px; }
-  .tx { padding: 6px 20px 0; } .lede { font: 500 var(--lead)/1.4 var(--allo); letter-spacing: -.022em; margin-bottom: 22px; text-wrap: pretty; }
-  /* small phones: the button has to clear the site's dock on the first screen */
-  @media (max-width: 380px) { .clip { height: clamp(270px, calc(100svh - 464px), 440px); } .lede { font-size: 1.25rem; margin-bottom: 18px; } }
-  @media (prefers-reduced-motion: reduce) { h1, .back i { transition: none; } }
+  .clip { position: relative; height: var(--clip); margin-top: 4.5vw; overflow: clip; } .one { width: min(74vw, 340px); margin: 0 auto; } .live { position: absolute; left: 0; right: 0; top: 60px; }
+  .ground { position: absolute; z-index: 2; left: -30%; right: -30%; bottom: -1px; height: 38px; background: #fff; clip-path: ellipse(50% 100% at 50% 100%); pointer-events: none; }
+  .tx { padding: 14px 20px 0; text-align: center; } .lede { font: 540 var(--lead)/1.25 var(--allo-head); letter-spacing: -.024em; margin: 0 auto 20px; max-width: 15em; text-wrap: balance; } .by { font-size: var(--ui); line-height: 1.45; max-width: 19em; margin: 14px auto 0; text-wrap: balance; }
+  @media (max-width: 380px) { .lede { font-size: 1.25rem; margin-bottom: 16px; } }
+  @media (prefers-reduced-motion: reduce) { header, h1, .orb, .back i { transition: none; } }
 </style>
