@@ -66,9 +66,14 @@ const CSS = `
 :root.nt5-on .nt-layer, :root.nt5-on .nt-stage { position: absolute; }
 :root.nt5-on .nt-stage { inset: 0 0 auto 0; touch-action: pan-y; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 /* the night's one line of help, set like the day's hint just above the dock; it comes once the night is here and goes at the first plant */
-.nt5-hint { position: absolute; left: 50%; bottom: calc(var(--dock, 22px) + 64px); translate: -50% 0; font: 400 16px/1.2 var(--allo, sans-serif); color: #f6efd2; white-space: nowrap;
+.nt5-hint { --ink: #f6efd2; position: absolute; left: 50%; bottom: calc(var(--dock, 22px) + 64px); translate: -50% 0; font: 500 15px/1.2 var(--pixel); letter-spacing: .01em; color: var(--ink); white-space: nowrap;
   text-shadow: 0 0 14px rgba(4, 14, 32, .9), 0 1px 3px rgba(4, 14, 32, .7); padding: 6px 12px; pointer-events: none; opacity: 0; transform: translateY(6px); filter: blur(4px); transition: opacity .4s ease, transform .4s ease, filter .4s ease; }
 .nt5-hint.on { opacity: 1; transform: none; filter: none; transition-duration: .7s; transition-timing-function: cubic-bezier(.22, 1, .36, 1); }
+/* the day's stitched flower over the words, in hues that hold on the dark */
+.nt5-hint { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+@media (prefers-reduced-motion: no-preference) { .nt5-hint .pf { animation-name: nt-pf-hue; } }
+@keyframes nt-pf-hue { 0% { color: #ff7a66; } 25% { color: #ff9cc4; } 50% { color: #8ea6ff; } 75% { color: #ffa25e; } }
+.nt5-hint:not(.on) .pf, .nt5-hint:not(.on) .pf * { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .nt5-hint { transform: none; filter: none; } }
 @media (max-width: 640px) { .nt5-hint { bottom: calc(var(--dock, 22px) + 58px); } }
 /* the dock at night: dark glass, the about half clear, the work half lit cream (outranks core.js's old pixel-button colours) */
@@ -193,6 +198,9 @@ export function createScene(N, cfg = {}) {
   let gl = false, lightOk = false, lightSized = false, loadingShown = false, nightClearShown = false;
   // the hint is only in the page while the night is
   const hintEl = document.createElement('div'); hintEl.className = 'nt5-hint'; hintEl.setAttribute('aria-hidden', 'true');
+  const hintWords = document.createElement('span'), pf = document.querySelector('#hint .pf');
+  if (pf) hintEl.append(pf.cloneNode(true));
+  hintEl.append(hintWords);
   let hintDone = false, nightPlants = 0;
   let fullSaid = false;
   // unified top-left clear handler (claims index.astro's #clear while night is active)
@@ -202,6 +210,7 @@ export function createScene(N, cfg = {}) {
     if (!n) return;
     btn.classList.remove('dig'); void btn.offsetWidth; btn.classList.add('dig');
     hintDone = false; hintStep = hintMore = 0; nightPlants = 0; nightClearShown = false; fullSaid = false;
+    dockAway(false);
     clearCtrl?.resetHint?.(); clearCtrl?.show?.(false); X.dirty = true;
   };
   // the i of the name: each square of the sunflower knows its part, so it can shut into a bud and open as a moonflower
@@ -389,7 +398,7 @@ export function createScene(N, cfg = {}) {
       if (!showClear && document.activeElement?.id === 'clear') N.toggleEl.focus();
       clearCtrl?.show?.(showClear);
     }
-    if (showClear && flowers.count() >= Math.ceil(flowers.cap() * .75)) clearCtrl?.hint?.('meadow’s full:clear to plant fresh');
+    if (showClear && flowers.count() >= flowers.cap()) clearCtrl?.hint?.('meadow’s full:clear to plant fresh');
     hint();
     // the pixel world steps: it repaints when the evening moves, eight times a second for its own life, or at once
     // after input
@@ -414,6 +423,9 @@ export function createScene(N, cfg = {}) {
     light.end({ bk: .95, fade: 1, shade: X.nav().map(nb => [nb[0] - 6, nb[1] - 6, nb[2] + 6, nb[3] + 10, .62]) });
   }
 
+  // the dock leaves the meadow to them once they're playing in it (js/dock/aside.js)
+  const dockAway = on => dispatchEvent(new CustomEvent('night:play', { detail: on }));
+
   // one line at a time: plant one; once that flower has opened, burst it; then it leaves them to it
   let hintStep = 0, hintLine = '', hintT = 0, hintMore = 0;
   function hint() {
@@ -425,7 +437,7 @@ export function createScene(N, cfg = {}) {
     const was = hintLine; hintLine = line;
     clearTimeout(hintT); hintEl.classList.remove('on');
     // the one before has gone by the time the next comes
-    if (line) hintT = setTimeout(() => { hintEl.textContent = line; hintEl.classList.add('on'); }, was ? 420 : 0);
+    if (line) hintT = setTimeout(() => { hintWords.textContent = line; hintEl.dataset.step = hintStep; hintEl.classList.add('on'); }, was ? 420 : 0);
   }
 
   // what the world paints the day's flowers from: hidden and still while the day garden shows; falling from FALL0 when
@@ -520,6 +532,7 @@ export function createScene(N, cfg = {}) {
     return out;
   }
   function finish() {
+    dockAway(false);
     active = false; X.active = false; stopLoop = null;
     // back to plain day: another drift needs another long stretch of planting
     X.drift = false; fallOff = 0; drifted = []; world.canvas.style.opacity = '';
@@ -634,6 +647,7 @@ export function createScene(N, cfg = {}) {
       const burst = flowers.at?.(q.x, q.y), n = flowers.count();
       if (burst) poked = { x: q.x, y: q.y, t: performance.now() };
       flowers.tap(q.x, q.y, X); nightPlants++;
+      dockAway(true);
       // the line moves on with what they do. a few more planted instead of bursting one: they've got it
       if (burst) hintDone = true; else if (hintStep === 0) hintStep = 1; else if (++hintMore > 3) hintDone = true;
       // the planting that fills the meadow says so, once until it's cleared
@@ -672,6 +686,7 @@ export function createScene(N, cfg = {}) {
     // clears, and only then does the night start. a night that's ready starts at once
     const held = want && cfg.hold && !active && !X.drift && (!gl || cfg.waiting?.());
     iconTo = want ? frames.length - 1 : 0; clearTimeout(iconT); iconT = 0; if ((gl && !held) || !want) stepIcon();
+    if (!want) dockAway(false);
     tog.setAttribute('aria-pressed', String(want)); tog.setAttribute('aria-label', want ? 'Day mode' : 'Night mode');
     if (want) sound?.unlock();
     if (sound?.toggle) sound.toggle(want); else note(want ? 4 : 2, { type: 'sine', dur: .7, gain: .022 });

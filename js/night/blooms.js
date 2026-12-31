@@ -6,8 +6,9 @@
 //               room for (always one) come up as new flowers
 //   anywhere    a seed falls from where you tapped into the meadow below and grows there
 // some are shy: left alone they slip further into pixels, and turn whole again as the cursor (or a tap nearby) comes close.
-// a full garden is let be full: once it has been at the cap for TEND.rest seconds, the oldest past it goes back into the
-// soil the way it came, one every TEND.every seconds. toggle back, or clear, and they all go that way, in a wave.
+// planting fills the meadow, and nothing is taken for a while: full for TEND.rest seconds, it thins slowly, one every
+// TEND.every seconds, from the thickest patch first, until there's room to plant again (TEND.gap). toggle back, or clear,
+// and they all go that way, in a wave.
 // a flower is one quad (cells.js) and a line
 import { clamp, lerp, EASE, mulberry } from './core.js';
 import { QUAD_VS } from './shaders.js';
@@ -68,7 +69,9 @@ const NAMES = Object.keys(KIND);
 const GATHER = 1.75, BUD = 2.3, OPEN = 4.6, OUT = 1.9;
 // how long a burst is in the air, and how it lets go: quick at first, then slower and slower
 const SPAN = 3.4, RATE = 2.7;
-const TEND = { rest: 12, every: [6, 8], over: 2 };
+// full: how many fill it. gap: how much room thinning opens. most: planted past this, one leaves as each comes, still
+// by sinking, never at once
+const TEND = { desk: { full: 36, most: 46, gap: 10 }, phone: { full: 20, most: 26, gap: 6 }, rest: 40, every: [8, 12], quick: .3 };
 
 const PIX_FS = `#version 300 es
 precision highp float;
@@ -83,8 +86,8 @@ void main() { o = texture(u_t, vec2(v_uv.x, 1. - v_uv.y)); o = vec4(o.rgb * u_k,
 
 export function createBlooms(X) {
   let lands = [], calling = false;
-  let list = [], seeds = [], bits = [], id = 0, hov = null, pressed = null, starters = 0, r = mulberry(5), fullAt = -1, nextOut = 0, woke = { x: -1e4, y: -1e4, t: -1e4 };
-  const cap = () => X.mobile ? 6 : 11;
+  let list = [], seeds = [], bits = [], id = 0, hov = null, pressed = null, starters = 0, r = mulberry(5), fullAt = -1, nextOut = 0, outAt = -9, thinning = false, woke = { x: -1e4, y: -1e4, t: -1e4 };
+  const room_ = () => TEND[X.mobile ? 'phone' : 'desk'], cap = () => room_().full;
   const now = () => X.t / 1000;
   const L = () => X.light;
   const G = X.light.G, gl = G.gl, cells = createCells(G), sprout = createSprout(G);
@@ -220,7 +223,8 @@ export function createBlooms(X) {
       for (let i = 0; i < 3; i++) at(fx + (r() - .5) * X.W * .02, fy + (r() - .5) * 16, s * lerp(.95, 1.05, r()), s > 1 ? KIND[fam].w > .6 ? -.45 : .3 : 0, 0);
     }
     if (best) return best;
-    for (const loose of [0, .25, .6]) {
+    // (the last lets it stand in among them: a tap on open ground always grows something)
+    for (const loose of [0, .25, .6, 1.4]) {
       for (let i = 0; i < 30; i++) {
         const fx = clamp(x0 + (r() - .5) * reach * (.5 + i * .06), 24, X.W - 24), y = i < 18 ? y0 + (r() - .5) * reach : room(fx, r());
         const fy = clamp(y, X.world.ground(fx) + 8, X.H - 20);
@@ -236,8 +240,6 @@ export function createBlooms(X) {
     const h = size(fy) * scale, F = KIND[fam], d = X.world.depth(fy), red = X.reduced;
     const f = { id: ++id, fam, F, fx, fy, h, d, sp, starter, seed, born: now() - (sown ? .13 : 0), sink: 0, ph: r() * 6.3, lean: leanOf(seed, flip), face: faceOf(fam, seed), flip, shy: r() < .34 && !starter, awake: 1, hover: 0, press: 0, loose: 0, from: null, air: 0, mine, call: 0, sw: 0, sv: 0, burst: -1, broke: red, bl: red, path: undefined, P: {}, _pf: -1, _pr: null };
     list.push(f); seen[fam] = ++turn_;
-    const live = list.filter(up_);
-    while (live.length > cap() + TEND.over) live.shift().sink = now();
     X.world.nudge?.(fx, fy, .7, 50);
     return f;
   }
@@ -448,6 +450,21 @@ export function createBlooms(X) {
     X.sound?.chime?.('tap', { x: x / X.W });
   }
 
+  // the one to go: out of the thickest patch and the fullest third of the screen, so what stays is spread evenly. a fresh
+  // one is left alone, and between equals the older goes
+  function crowded(live, t) {
+    const settled = live.filter(f => t - f.born > 12 && f !== hov && f !== pressed);
+    const third = f => Math.min(2, Math.floor(f.fx / X.W * 3)), n = [0, 0, 0];
+    for (const f of live) n[third(f)]++;
+    let best = null, bs = -1;
+    for (const f of settled.length ? settled : live) {
+      let s = n[third(f)] / live.length * 2 + Math.min(1, (t - f.born) / 120) * .5;
+      for (const q of live) { const u = (f.h + q.h) * .5; if (q !== f) s += Math.exp(-(((q.fx - f.fx) / u) ** 2 + ((q.fy - f.fy) / u * 1.4) ** 2)); }
+      if (s > bs) { bs = s; best = f; }
+    }
+    return best;
+  }
+
   // send every standing flower back into the soil, the nearest to (x, y) first, the farthest span seconds later
   function send(x, y, span) {
     const t = now(), live = list.filter(up_), far = Math.max(1, ...live.map(f => Math.hypot(f.fx - x, f.fy - y)));
@@ -456,7 +473,7 @@ export function createBlooms(X) {
   }
   return {
     // the night's clock starts again from 0, so a picture that's already in is in from the start
-    mount() { for (const n in TILE) TILE[n].at = -9; list.forEach(drop); list = []; seeds = []; bits = []; kicks = []; lands = []; starters = 0; r = mulberry(5); hov = pressed = null; fullAt = -1; nextOut = 0; },
+    mount() { for (const n in TILE) TILE[n].at = -9; list.forEach(drop); list = []; seeds = []; bits = []; kicks = []; lands = []; starters = 0; r = mulberry(5); hov = pressed = null; fullAt = -1; nextOut = 0; outAt = -9; thinning = false; },
     unmount() { list.forEach(drop); list = []; seeds = []; bits = []; kicks = []; },
     resize() {},
     tick(X) {
@@ -498,10 +515,16 @@ export function createBlooms(X) {
         f.press += ((f === pressed ? 1 : 0) - f.press) * Math.min(1, dt * 16);
       }
       list = list.filter(f => { const stay = f.burst >= 0 && !f.sink ? t < f.burst + SPAN : !f.sink || t < f.sink + (X.reduced ? .8 : (f.a0 ?? OPEN + .4) / OUT + .5); if (!stay) drop(f); return stay; });
-      // full, it's let be: the wait counts from reaching the cap, and starts again if it drops below
-      const live = list.filter(up_), c = cap();
-      if (live.length < c) fullAt = -1; else if (fullAt < 0) fullAt = t;
-      if (live.length > c && t - fullAt >= TEND.rest && t >= nextOut) { live[0].sink = t; nextOut = t + lerp(TEND.every[0], TEND.every[1], r()); }
+      // full, it's let be: the wait counts from filling up. then it thins, slowly, until there's room again
+      const live = list.filter(up_), { full, most, gap } = room_();
+      if (live.length >= full && fullAt < 0) fullAt = t;
+      if (live.length < full && !thinning) fullAt = -1;
+      if (fullAt >= 0 && t - fullAt >= TEND.rest) thinning = true;
+      if (thinning && live.length <= full - gap) { thinning = false; fullAt = -1; }
+      const over = live.length > most;
+      if (over && t - outAt >= TEND.quick || thinning && t >= nextOut) {
+        crowded(live, t).sink = t; outAt = t; nextOut = t + lerp(TEND.every[0], TEND.every[1], r());
+      }
     },
     // the night going: every flower goes back into the soil, in a wave out from the toggle in the corner
     turn(on) {
