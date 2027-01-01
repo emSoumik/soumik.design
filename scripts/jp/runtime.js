@@ -3,7 +3,7 @@
 (() => {
   const D = __DICT__;
   const ROUTE = new RegExp(__ROUTES__);
-  const norm = (s) => s.replace(/[ \t\r\n]+/g, ' ').trim();
+  const norm = (s) => s.replace(/[ \t\r\n\u00a0]+/g, ' ').trim();
   const hour = (h, ap) => `${(+h % 12) + (ap === 'pm' ? 12 : 0)}時`;
   const DAY = { today: '今日', tomorrow: '明日', now: '今', Monday: '月曜', Tuesday: '火曜', Wednesday: '水曜', Thursday: '木曜', Friday: '金曜', Saturday: '土曜', Sunday: '日曜' };
   const H = '(\\d{1,2}) (am|pm)';
@@ -16,7 +16,12 @@
     [`^at ${H}$`, (h, a) => hour(h, a)],
     [`^right now$`, () => 'いま'],
     [`^Cleanest hours ahead in (.+)$`, (c) => `${one(c)}の、この先のきれいな時間帯`],
+    [`^AQI (\\d+), still (.+)\\.$`, (n, b) => `AQI ${n}、まだ${one(cap(b))}。`],
+    [`^AQI (\\d+), only a little better than the rest\\.$`, (n) => `AQI ${n}、ほかの時間帯より少し良い程度。`],
+    [`^AQI (\\d+), against (\\d+) at its worst\\.$`, (n, w) => `AQI ${n}（最も悪い時間帯は${w}）。`],
     [`^(.+?) (?:person|people) found this page\\.$`, (n) => `${n}人がこのページを見つけました。`],
+    [`^(.+?) (?:person|people) visited$`, (n) => `${n}人が訪れました`],
+    [`^(\\S+) here right now$`, (n) => `いま${n}人がここにいます`],
     [`^(\\S+) of us are still reading\\.$`, (n) => `${n}人がまだ読んでいます。`],
     [`^Now it’s just you\\.$`, () => '今はあなただけです。'],
     [`^(\\S+) of them from (.+), like you\\.$`, (n, c) => `そのうち${n}人は、あなたと同じ${one(c)}からです。`],
