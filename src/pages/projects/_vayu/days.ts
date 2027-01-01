@@ -20,7 +20,7 @@ export const calm = (aqi: readonly number[], from = 0, to = aqi.length) => { let
 export const span = (k: number) => `${hourName(k % 24)} to ${hourName((k + 2) % 24)}`;
 // the app's own lines for each level, * marks the words it sets in ink
 const SAY = ['{p} air is *good company for a run* right now.', '{p} air is *fine company for nearly everyone* right now.', '*Kids, elders and people with asthma* feel the load first right now.', '{p} air can *bother anyone* right now. Go easy outside.', '{p} air is *risky for everyone* right now. Skip hard exercise outside.', '{p} air is *serious for everyone* right now. Please stay in.'];
-export const say = (band: number, place: string, now = true) => SAY[band].replace('{p}', place).replace(' right now', now ? ' right now' : '').replace(/\*(.+?)\*/g, '<b>$1</b>');
+export const say = (band: number, place: string, now = true) => ((globalThis as any).__jp?.(SAY[band]) ?? SAY[band]).replace(/いま/, now ? 'いま' : '').replace('{p}', (globalThis as any).__jp?.(place) ?? place).replace(' right now', now ? ' right now' : '').replace(/\*(.+?)\*/g, '<b>$1</b>');
 
 let asked: Promise<boolean> | null = null;
 /** asks once for all three cities. true if the air is now live */

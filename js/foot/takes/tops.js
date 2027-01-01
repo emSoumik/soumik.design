@@ -17,6 +17,8 @@ const CSS = `
 @keyframes tp-blink { 50% { opacity: 0; } }
 `;
 const COL = [['#1f1d1b', '#fff'], ['#e8412f', '#fff'], ['#2f6fdb', '#fff'], ['#ffc42e', '#2a1d00'], ['#1f8a4c', '#fff']];
+// __jp is only there on /jp pages: it hands back the japanese for a finished sentence
+const t = (s) => globalThis.__jp?.(s) ?? s;
 const tint = (i) => { const [c, on] = COL[i % COL.length]; return i ? `--c:${c};--on:${on}` : '--c:var(--f-ink);--on:var(--f-paper)'; };
 const hidden = (x) => `<p class="tp-sr">${x.came}.${x.here ? ` ${x.here}.` : ''}</p>`;
 const seen = (el, f) => { const io = new IntersectionObserver(([e]) => f(e.isIntersecting)); io.observe(el); return () => io.disconnect(); };
@@ -24,9 +26,10 @@ const seen = (el, f) => { const io = new IntersectionObserver(([e]) => f(e.isInt
 // ---- carets: the sentence is a document, and the people here are writing it. someone selects a few words, types over them, and
 // another picks up from there. when the map settles on a place, you write that part yourself
 function carets(el, x) {
-  const now = Math.min(4, x.d?.now || 1), main = `${people(x.total)} found this page.${x.d?.now ? ` ${x.d.now === 1 ? 'Now it’s just you.' : `${x.d.now} of us are still reading.`}` : ''}`, first = `${people(x.total)} found this page.`;
+  const gap = globalThis.__jp ? '' : ' '; // __jp: only on /jp
+  const now = Math.min(4, x.d?.now || 1), first = t(`${people(x.total)} found this page.`), main = `${first}${x.d?.now ? `${gap}${t(x.d.now === 1 ? 'Now it’s just you.' : `${x.d.now} of us are still reading.`)}` : ''}`;
   el.innerHTML = `${hidden(x)}<p class="tp-doc" aria-hidden="true"><span></span></p>`; const doc = el.querySelector('.tp-doc'), words = doc.firstChild, txt = document.createTextNode(''); words.append(txt);
-  const C = Array.from({ length: Math.max(now, 1) }, (_, i) => { const e = document.createElement('i'); e.className = 'tp-car'; e.style.cssText = tint(i); e.innerHTML = `<span>${i ? 'Someone' : 'You'}</span>`; e.setAttribute('data-idle', ''); doc.append(e); return { e, at: 0 }; });
+  const C = Array.from({ length: Math.max(now, 1) }, (_, i) => { const e = document.createElement('i'); e.className = 'tp-car'; e.style.cssText = tint(i); e.innerHTML = `<span>${t(i ? 'Someone' : 'You')}</span>`; e.setAttribute('data-idle', ''); doc.append(e); return { e, at: 0 }; });
   let run = 0, dead = false, on = false, started = false, hop = 0, mark = [];
   // each sentence is typed out once. after that it's simply there, however often you come back to it
   const typed = new Set();
@@ -52,7 +55,7 @@ function carets(el, x) {
     for (let i = 0; i <= mid.length; i++) { txt.data = to.slice(0, a) + mid.slice(0, i) + tail; c.at = a + i; lay(); await wait(mid[i - 1] === ' ' ? 54 : 24 + Math.random() * 26); if (!ok()) return; }
     c.e.removeAttribute('data-busy'); c.e.setAttribute('data-idle', '');
   };
-  const place = (o) => { const p = x.pts[o.i], mine = o.kind === 'you'; if (!p) return null; return mine ? `${fmt(p.n)} of them from ${country(p.code)}, like you.` : `${people(p.n)} came from ${country(p.code)}.`; };
+  const place = (o) => { const p = x.pts[o.i], mine = o.kind === 'you'; if (!p) return null; return t(mine ? `${fmt(p.n)} of them from ${country(p.code)}, like you.` : `${people(p.n)} came from ${country(p.code)}.`); };
   // the map's own tour (your country, the world again, the replay when you come back down) moves the sentence only to say
   // something new. a place you pick always shows, and leaving it brings the sentence back
   let on0 = null, picked = false; const say = (o) => {

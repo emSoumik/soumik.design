@@ -33,6 +33,11 @@
   Link: </assets/fonts/allo-core.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin
   Link: </assets/fonts/allo-display-core.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin
 
+# the japanese pages, cached like the english ones
+/jp/*
+  ! Cache-Control
+  Cache-Control: public, max-age=30
+
 # override /projects/* so /projects/reader/ static assets are cached properly
 /projects/reader/assets/*
   ! Cache-Control

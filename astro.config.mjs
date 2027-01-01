@@ -2,6 +2,7 @@
 import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
 import preloadGraph from './scripts/preload-graph.mjs';
+import japanese from './scripts/jp/build.mjs';
 
 // a workers builds run on any branch but main is the dev preview (labs, drafts, dev bars); see wrangler.preview.jsonc
 if (process.env.WORKERS_CI_BRANCH && process.env.WORKERS_CI_BRANCH !== 'main') process.env.PUBLIC_PREVIEW = '1';
@@ -119,7 +120,7 @@ const minifyGlsl = {
 
 export default defineConfig({
   site: 'https://soumik.design',
-  integrations: [mdx(), preloadGraph()],
+  integrations: [mdx(), preloadGraph(), japanese()],
   // lossless whitespace, as the hand-written html had it (astro 7's default 'jsx' rules drop spaces between lines)
   compressHTML: true,
   // every page's css rides inline in its html so cross-document view transitions paint in one round trip with zero blocking css fetches

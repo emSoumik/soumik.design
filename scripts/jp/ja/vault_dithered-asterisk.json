@@ -1,0 +1,19 @@
+{
+ "Dithered asterisk · Vault · Soumik Halder": "ディザのアスタリスク · Vault · Soumik Halder",
+ "A slowly turning asterisk with a dithered dot halo, drawn in a WebGL shader. How it works, with the code.": "ディザの点の光輪を持つ、ゆっくり回るアスタリスクをWebGLシェーダーで描画。仕組みをコードとともに紹介します。",
+ "Dithered asterisk · Vault": "ディザのアスタリスク · Vault",
+ "Dither": "ディザ",
+ "An asterisk for the beta pass, slowly turning, with a halo drawn the way old printers and one-bit screens drew grey: as a pattern of dots. It uses the same hash and value noise as the riso glyphs.": "ベータ版パス用の、ゆっくり回るアスタリスク。古いプリンターや1ビット画面がグレーを描いたように、点の模様で光輪を描いています。リソグリフと同じハッシュとバリューノイズを使っています。",
+ "The asterisk": "アスタリスク",
+ "Seven arms, each made of three ellipses that get smaller as they go out. The shader folds every angle into one sector, so it only has to measure the distance to one arm:": "7本の腕はそれぞれ、外へいくほど小さくなる3つの楕円でできています。シェーダーはすべての角度を1つの扇形に折りたたむので、1本の腕との距離を測るだけで済みます：",
+ "is still known after the fold, so each arm’s ellipses can breathe on their own phase (": "は折りたたんだあともわかるので、各腕の楕円は独自の位相で呼吸できます（",
+ "), and the arms swell one after another instead of all at once. The whole thing turns at 0.22 radians a second.": "）。そのため腕は一斉にではなく、順番にふくらみます。全体は毎秒0.22ラジアンで回ります。",
+ "A halo from dots": "点でできた光輪",
+ "The halo starts as a soft value: the distance to a copy of the asterisk offset down and to the right, falling off as": "光輪はまず柔らかな値として計算します：右下にずらしたアスタリスクの複製との距離で、次の式で弱まります",
+ ". Rather than paint that value as grey, the shader compares it against an ordered dither threshold and draws a dot only where the halo is stronger:": "。この値をグレーで塗る代わりに、シェーダーは組織的ディザのしきい値と比較し、光輪が強い場所にだけ点を打ちます：",
+ "The threshold is an 8×8 Bayer matrix, the classic pattern that spreads 64 levels of grey evenly so no two neighbouring thresholds are close. GLSL ES 1.0 has no constant arrays to look it up in, so it’s built by recursion from a 2×2 step:": "しきい値は8×8のベイヤー行列です。64段階のグレーを均等に散らし、隣り合うしきい値が近くならない定番のパターンです。GLSL ES 1.0には参照用の定数配列がないので、2×2の手順を再帰させて作ります：",
+ "Dividing the pixel position by": "ピクセル位置を次の値で割ることで",
+ "makes each dot two CSS pixels on any screen, big enough to read as separate dots. The dots are masked out wherever the asterisk itself is, so they only ever sit around it.": "どの画面でも点がCSS 2ピクセルになり、粒として見える大きさになります。アスタリスク自体の場所は点を隠すので、点は常にその周りにだけ現れます。",
+ "Turn Dither off under the demo and the same halo is drawn as a plain soft shadow. Most of the look is the dots.": "デモの下でディザをオフにすると、同じ光輪が普通の柔らかい影として描かれます。見た目のほとんどは点が作っています。",
+ "Ordered dither is fixed to the screen, not to the shape. As the asterisk turns, its halo moves across a pattern that stays still, so the dots flicker on and off rather than travel with it. On a small, slow shape that reads as a shimmer. On a larger or faster one it would crawl.": "組織的ディザは形ではなく画面に固定されます。アスタリスクが回ると、光輪は動かないパターンの上を通るので、点は一緒に移動せず、点滅します。小さくゆっくりした形ではきらめきに見えますが、大きく速い形では模様が這うように見えるでしょう。"
+}
