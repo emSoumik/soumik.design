@@ -1,6 +1,7 @@
 // who came, under the footer's world: a sentence the visitors write themselves, never a plain status line
 import { useCss } from '../counter/shared.js';
 import { country, fmt, people } from './world.js';
+import { isJa, t } from '../../lang.js';
 
 const CSS = `
 .tp { position: relative; text-align: center; color: var(--f-ink); }
@@ -17,11 +18,9 @@ const CSS = `
 @keyframes tp-blink { 50% { opacity: 0; } }
 `;
 const COL = [['#1f1d1b', '#fff'], ['#e8412f', '#fff'], ['#2f6fdb', '#fff'], ['#ffc42e', '#2a1d00'], ['#1f8a4c', '#fff']];
-// __jp is only there on /jp pages: it hands back the japanese for a finished sentence
-const t = (s) => globalThis.__jp?.(s) ?? s;
 const tint = (i) => { const [c, on] = COL[i % COL.length]; return i ? `--c:${c};--on:${on}` : '--c:var(--f-ink);--on:var(--f-paper)'; };
 const hidden = (x) => {
-  const jp = Boolean(globalThis.__jp), dot = jp ? '。' : '.', gap = jp ? '' : ' ';
+  const ja = isJa(), dot = ja ? '。' : '.', gap = ja ? '' : ' ';
   return `<p class="tp-sr">${t(x.came)}${dot}${x.here ? `${gap}${t(x.here)}${dot}` : ''}</p>`;
 };
 const seen = (el, f) => { const io = new IntersectionObserver(([e]) => f(e.isIntersecting)); io.observe(el); return () => io.disconnect(); };
@@ -29,7 +28,7 @@ const seen = (el, f) => { const io = new IntersectionObserver(([e]) => f(e.isInt
 // ---- carets: the sentence is a document, and the people here are writing it. someone selects a few words, types over them, and
 // another picks up from there. when the map settles on a place, you write that part yourself
 function carets(el, x) {
-  const gap = globalThis.__jp ? '' : ' '; // __jp: only on /jp
+  const gap = isJa() ? '' : ' ';
   const now = Math.min(4, x.d?.now || 1), first = t(`${people(x.total)} found this page.`), main = `${first}${x.d?.now ? `${gap}${t(x.d.now === 1 ? 'Now it’s just you.' : `${x.d.now} of us are still reading.`)}` : ''}`;
   el.innerHTML = `${hidden(x)}<p class="tp-doc" aria-hidden="true"><span></span></p>`; const doc = el.querySelector('.tp-doc'), words = doc.firstChild, txt = document.createTextNode(''); words.append(txt);
   const C = Array.from({ length: Math.max(now, 1) }, (_, i) => { const e = document.createElement('i'); e.className = 'tp-car'; e.style.cssText = tint(i); e.innerHTML = `<span>${t(i ? 'Someone' : 'You')}</span>`; e.setAttribute('data-idle', ''); doc.append(e); return { e, at: 0 }; });
