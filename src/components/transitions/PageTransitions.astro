@@ -51,7 +51,7 @@ const raw = String.raw`
     document.addEventListener('prerenderingchange', function () { root.classList.remove('pt-held'); }, { once: true });
   }
   function path(url) {
-    try { var p = new URL(url, location.href).pathname; return p.slice(-1) === '/' ? p : p + '/'; } catch (e) { return null; }
+    try { var p = new URL(url, location.href).pathname.replace(/^\/jp(?=\/)/, ''); return p.slice(-1) === '/' ? p : p + '/'; } catch (e) { return null; }
   }
   function slugOf(p) { var m = /^\/projects\/([^/]+)\/$/.exec(p || ''); return m ? m[1] : null; }
   function postOf(p) { var m = /^\/blog\/([^/]+)\/$/.exec(p || ''); return m ? m[1] : null; }

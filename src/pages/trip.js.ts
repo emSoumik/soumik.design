@@ -20,7 +20,7 @@ const js = `(function () {
 }`))};
   document.head.appendChild(css);
   function name(el, n, c) { el.style.viewTransitionName = n; if (c) el.style.viewTransitionClass = c; named.push(el); }
-  function path(u) { var p = new URL(u, location.href).pathname; return p.slice(-1) === '/' ? p : p + '/'; }
+  function path(u) { var p = new URL(u, location.href).pathname.replace(/^\\/jp(?=\\/)/, ''); return p.slice(-1) === '/' ? p : p + '/'; }
   function clean() { named.forEach(function (el) { el.style.viewTransitionName = el.style.viewTransitionClass = ''; }); named = []; root.classList.remove('pt-leaving'); delete root.dataset.pt; }
   addEventListener('pageswap', function (e) {
     var to = e.viewTransition && e.activation && e.activation.entry && path(e.activation.entry.url);

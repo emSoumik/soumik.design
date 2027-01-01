@@ -13,7 +13,7 @@ const LINKS: [string, string, string][] = [['projects', '/projects/', '/projects
 const dockJs = minJs(`(function () {
   var html = document.documentElement, dock = document.querySelector('.rdock');
   if (!dock) return;
-  var study = /^\\/projects\\/./.test(location.pathname);
+  var study = /^(\\/jp)?\\/projects\\/./.test(location.pathname);
   if (study) dock.classList.add('rd-study');
   var night = Infinity, up = false, mark = 0, y0 = 0, sh = 0, ih = 0, tl = null, quiet = false, ticking = false, isNight = false;
   function lift(v) { if (v === up) return; up = v; dock.classList.toggle('rd-up', v); }
