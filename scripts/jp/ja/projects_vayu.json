@@ -117,7 +117,7 @@
  "I dropped": "外したのは",
  "a five-step welcome": "5ステップの案内画面",
  "rows of icons": "アイコンの列",
- "and": "と",
+ "and": "、そして",
  "gauges and masks": "ゲージとマスク",
  "One screen is enough.": "画面は1つで十分。",
  "Share a rough location or pick a place, and you have your answer.": "おおよその現在地を共有するか場所を選べば、答えが出ます。",
@@ -140,7 +140,7 @@
  "Bring Bengaluru forward": "ベンガルールを手前に表示",
  "Vayu in Delhi": "デリーのVayu",
  "Delhi": "デリー",
- "Delhi air can": "デリーの空気は、",
+ "Delhi air can": "デリーの空気は、いま",
  "Bring Delhi forward": "デリーを手前に表示",
  "The app itself, in three cities. Press a phone to bring it forward, then turn the hours.": "アプリそのものを3都市で。スマホを押して手前に出し、時刻を回してみてください。",
  "Product design and build": "プロダクトデザインと開発",
@@ -240,5 +240,6 @@
  "35 min": "35分",
  "+7 min · 6.9 km": "+7分 · 6.9 km",
  "AQI · 29 min": "AQI · 29分",
- "AQI · 22 min": "AQI · 22分"
+ "AQI · 22 min": "AQI · 22分",
+ ",": "、"
 }

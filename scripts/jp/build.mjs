@@ -11,7 +11,7 @@ import { parse, serialize, getAttr, setAttr } from './html.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SITE = 'https://soumik.design';
 // fragments that only make sense on their own page never go into the runtime dictionary
-const LOCAL = new Set(['one', 'and', 'pick', 'button', 'View', 'Buy', 'menu', 'shirt', 'password', 'top', 'your size', 'add it', 'and pay', 'real people buy', 'a shirt.']);
+const LOCAL = new Set([',', 'one', 'and', 'pick', 'button', 'View', 'Buy', 'menu', 'shirt', 'password', 'top', 'your size', 'add it', 'and pay', 'real people buy', 'a shirt.']);
 
 async function walk(dir, base = dir) {
   const out = [];
@@ -64,6 +64,7 @@ export default function japanese() {
             if (n.tag) {
               const tag = n.tag.toLowerCase();
               if (tag === 'html') setAttr(n, 'lang', 'ja');
+              if (tag === 'script' && getAttr(n, 'type') === 'application/ld+json' && n.kids[0]) n.kids[0].text = n.kids[0].text.replaceAll('"inLanguage":"en"', '"inLanguage":"ja"');
               if (tag === 'link' && getAttr(n, 'rel') === 'canonical') setAttr(n, 'href', getAttr(n, 'href').replace(SITE, `${SITE}/jp`));
               if (tag === 'meta' && getAttr(n, 'property') === 'og:url') setAttr(n, 'content', getAttr(n, 'content').replace(SITE, `${SITE}/jp`));
               // the reader is a plain page with addresses relative to its own folder
