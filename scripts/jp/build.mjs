@@ -32,7 +32,7 @@ export default function japanese() {
         const dist = fileURLToPath(dir);
         const dicts = {};
         for (const f of (await fs.readdir(path.join(here, 'ja'))).sort()) dicts[f.replace(/\.json$/, '')] = JSON.parse(await fs.readFile(path.join(here, 'ja', f), 'utf8'));
-        const all = Object.assign({}, ...Object.values(dicts));
+        const all = Object.fromEntries(Object.values(dicts).flatMap((d) => Object.entries(d)).filter(([k, v]) => v && !LOCAL.has(k)));
 
         // pages: everything built except the lab and the embedded demos
         const pages = (await walk(dist)).filter((f) => /(^|\/)index\.html$/.test(f) && !/^(jp|lab|assets|pages)\//.test(f) || f === '404.html');

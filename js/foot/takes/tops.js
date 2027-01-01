@@ -20,7 +20,10 @@ const COL = [['#1f1d1b', '#fff'], ['#e8412f', '#fff'], ['#2f6fdb', '#fff'], ['#f
 // __jp is only there on /jp pages: it hands back the japanese for a finished sentence
 const t = (s) => globalThis.__jp?.(s) ?? s;
 const tint = (i) => { const [c, on] = COL[i % COL.length]; return i ? `--c:${c};--on:${on}` : '--c:var(--f-ink);--on:var(--f-paper)'; };
-const hidden = (x) => `<p class="tp-sr">${x.came}.${x.here ? ` ${x.here}.` : ''}</p>`;
+const hidden = (x) => {
+  const jp = Boolean(globalThis.__jp), dot = jp ? '。' : '.', gap = jp ? '' : ' ';
+  return `<p class="tp-sr">${t(x.came)}${dot}${x.here ? `${gap}${t(x.here)}${dot}` : ''}</p>`;
+};
 const seen = (el, f) => { const io = new IntersectionObserver(([e]) => f(e.isIntersecting)); io.observe(el); return () => io.disconnect(); };
 
 // ---- carets: the sentence is a document, and the people here are writing it. someone selects a few words, types over them, and

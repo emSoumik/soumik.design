@@ -152,11 +152,13 @@ export function mountReel(host, pool, { reduced = false, duration = 760, toggleD
 
 // a country as you'd say it in a sentence: 'the US', 'the Netherlands', 'India'
 const SAY = { US: 'the US', GB: 'the UK', AE: 'the UAE', NL: 'the Netherlands', PH: 'the Philippines', CZ: 'Czechia', KR: 'South Korea', RU: 'Russia', HK: 'Hong Kong', TW: 'Taiwan', CD: 'DR Congo' };
-let names;
+let names, namesLang;
 export function country(code) {
-  if (SAY[code]) return SAY[code];
+  const ja = typeof document !== 'undefined' && document.documentElement.lang === 'ja';
+  if (!ja && SAY[code]) return SAY[code];
   try {
-    names ||= new Intl.DisplayNames(['en'], { type: 'region' });
+    const lang = ja ? 'ja' : 'en';
+    if (!names || namesLang !== lang) { names = new Intl.DisplayNames([lang], { type: 'region' }); namesLang = lang; }
     return names.of(code) || code;
   } catch {
     return code;

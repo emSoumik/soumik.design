@@ -23,8 +23,7 @@ function phrase(node) {
     return `<${i}>${walk(k.kids)}</${i}>`;
   }).join('');
   const key = norm(walk(node.kids));
-  const own = node.kids.some((k) => k.text !== undefined && wordy(decode(k.text)));
-  return bad || !tags.length || !own ? null : { key, tags };
+  return bad || !tags.length || !key ? null : { key, tags };
 }
 
 function rebuild(value, tags) {
