@@ -256,5 +256,15 @@
  "yay": "やった",
  "bzz!": "ぶん！",
  "bzzt": "ぶぶっ",
- "bzz…": "ぶん…"
+ "bzz…": "ぶん…",
+ "Face": "スタイル",
+ "Sizes": "サイズ",
+ "Character set": "文字セット",
+ "Glyphs": "グリフ",
+ "Light background": "明るい背景",
+ "Dark background": "暗い背景",
+ "macOS on its own shows one line.": "macOS単体では1行だけ表示されます。",
+ "running stitch": "ランニングステッチ",
+ "back stitch": "バックステッチ",
+ "chain stitch": "チェーンステッチ"
 }

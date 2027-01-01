@@ -7,7 +7,7 @@ const SKIP = new Set(['script', 'style', 'code', 'pre', 'svg', 'noscript-never']
 const ATTRS = ['aria-label', 'alt', 'title', 'placeholder', 'data-label', 'data-cap', 'data-caption', 'data-name', 'data-title', 'data-say', 'data-alt'];
 const META = /^(description|twitter:title|twitter:description|twitter:image:alt|og:title|og:description|og:image:alt)$/;
 export const norm = (s) => s.replace(/[ \t\r\n]+/g, ' ').trim();
-const wordy = (s) => /[A-Za-z]{2}|^\s*[A-Za-z]\s*$/.test(s.replace(/<\/?\d+\/?>/g, ''));
+const wordy = (s) => /[A-Za-z]{2}|[A-Za-z]’[a-z]|^\s*[A-Za-z]\s*$/.test(s.replace(/<\/?\d+\/?>/g, ''));
 
 // the numbered-tag form of an element's insides, or null when it holds a block or nothing but one text node
 function phrase(node) {
@@ -70,7 +70,7 @@ export function translatePage(html, dict, { missing = new Set(), link = (h) => h
       else if (k.text !== undefined) {
         const raw = decode(k.text), punct = norm(raw);
         // a full stop or comma left on its own between two tags belonged to the english sentence around it
-        if (punct === '.' || punct === ',') { k.text = punct === ',' || /[。？！]$/.test(last) ? '' : '。'; continue; }
+        if (punct === '.' || punct === ',') { k.text = punct === ',' ? dict[','] ?? '' : /[。？！]$/.test(last) ? '' : '。'; continue; }
         const j = punct ? t(raw) : null;
         if (punct) last = j ?? punct;
         if (j !== null) k.text = escText((/^\s/.test(raw) ? ' ' : '') + j + (/\s$/.test(raw) ? ' ' : ''));

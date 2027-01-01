@@ -55,14 +55,33 @@
     [`^(click|tap) the flower to burst it$`, (v) => `花を${v === 'tap' ? 'タップ' : 'クリック'}すると弾けます`],
     [`^your basket’s full \\((\\d+)\\)\\. unpick one to make room$`, (n) => `かごがいっぱいです（${n}）。1つほどいて空きを作ってください`],
     [`^Copy failed\\. The address is (.+)$`, (e) => `コピーできませんでした。アドレス：${e}`],
+    [`^(.+) is at (\\d{1,2}:\\d{2})\\.$`, (x, y) => `${one(x)}は${y}です。`],
+    [`^(.+?) · (\\d+) faces? · (.+)$`, (f, n, by) => `${one(f)} · ${n}スタイル · ${by}`],
+    [`^(.+)\\. macOS on its own shows only the icon\\.$`, (k) => `${one(k)}。macOS単体ではアイコンしか表示されません。`],
+    [`^(\\d+) of (\\d+) selected$`, (i, n) => `${n}項目中${i}項目を選択`],
+    [`^(\\d+) items?$`, (n) => `${n}項目`],
+    [`^(.+\\.\\w+) selected$`, (x) => `${x}を選択中`],
+    [`^(.+)\\. hold shift for a straight one$`, (x) => `${one(x)}。まっすぐ縫うにはShiftを押しながら`],
+    [`^lovely\\. keys 1–6 switch stitches, (.+)z undoes$`, (k) => `いいね。1〜6キーでステッチを切り替え、${k}Zで元に戻せます`],
+    [`^piece from (.+)$`, (d) => `${d}の作品`],
   ].map(([re, f]) => [new RegExp(re), f]);
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-  function t(s) {
-    const k = norm(String(s));
-    if (!k) return null;
+  // canvas text and animated labels ask for the same words many times a second, so each answer is remembered
+  const known = new Map();
+  function find(k) {
     if (Object.hasOwn(D, k)) return D[k];
     for (const [re, f] of P) { const m = re.exec(k); if (m) return f(...m.slice(1)); }
     return null;
+  }
+  function t(s) {
+    const k = norm(String(s));
+    if (!k) return null;
+    let j = known.get(k);
+    if (j === undefined) {
+      if (known.size > 2000) known.clear();
+      known.set(k, (j = find(k)));
+    }
+    return j;
   }
   window.__jp = (s) => t(s) ?? s;
 
