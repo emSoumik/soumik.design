@@ -1,9 +1,9 @@
 // one html page, english in, japanese out. a phrase is looked up by its english words; a phrase with markup inside it
 // is keyed with numbered tags ("Things I designed, <0>then built.</0>") so classes and links never enter the dictionary.
-import { parse, serialize, decode, escText, getAttr, setAttr } from './html.mjs';
+import { decode, escText, getAttr, setAttr } from './html.mjs';
 
 const INLINE = new Set('a abbr b br button cite code em i kbd mark q s small span strong sub sup time u wbr'.split(' '));
-const SKIP = new Set(['script', 'style', 'code', 'pre', 'svg', 'noscript-never']);
+const SKIP = new Set(['script', 'style', 'code', 'pre', 'svg']);
 const ATTRS = ['aria-label', 'alt', 'title', 'placeholder', 'data-label', 'data-cap', 'data-caption', 'data-name', 'data-title', 'data-say', 'data-alt'];
 const META = /^(description|twitter:title|twitter:description|twitter:image:alt|og:title|og:description|og:image:alt)$/;
 export const norm = (s) => s.replace(/[ \t\r\n]+/g, ' ').trim();
@@ -40,7 +40,8 @@ function rebuild(value, tags) {
   return out;
 }
 
-export function translatePage(html, dict, { missing = new Set(), link = (h) => h } = {}) {
+// translates a parsed page where it stands, so the build reads each page once
+export function translateTree(root, dict, { missing = new Set(), link = (h) => h } = {}) {
   const t = (s) => { const k = norm(s); if (k in dict) return dict[k]; if (wordy(k)) missing.add(k); return null; };
   const attrs = (n) => {
     const tag = n.tag.toLowerCase();
@@ -77,7 +78,5 @@ export function translatePage(html, dict, { missing = new Set(), link = (h) => h
       }
     }
   };
-  const root = parse(html);
   walk(root);
-  return serialize(root);
 }

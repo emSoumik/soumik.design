@@ -266,5 +266,11 @@
  "macOS on its own shows one line.": "macOS単体では1行だけ表示されます。",
  "running stitch": "ランニングステッチ",
  "back stitch": "バックステッチ",
- "chain stitch": "チェーンステッチ"
+ "chain stitch": "チェーンステッチ",
+ "{p} air is *good company for a run*.": "{p}の空気は*ランニングにぴったり*です。",
+ "{p} air is *fine company for nearly everyone*.": "{p}の空気は*ほとんどの人にとって快適*です。",
+ "*Kids, elders and people with asthma* feel the load first.": "*子ども、高齢者、ぜんそくのある人*から影響を受けます。",
+ "{p} air can *bother anyone*. Go easy outside.": "{p}の空気は*誰の体にも影響*するかもしれません。外では無理をしないで。",
+ "{p} air is *risky for everyone*. Skip hard exercise outside.": "{p}の空気は*誰にとっても危険*です。屋外の激しい運動は控えて。",
+ "{p} air is *serious for everyone*. Please stay in.": "{p}の空気は*誰にとっても深刻*です。屋内にいてください。"
 }

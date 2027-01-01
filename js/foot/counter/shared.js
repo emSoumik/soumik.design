@@ -1,4 +1,6 @@
 // shared pieces for the footer visit counter: formatting, dates, the reveal observer, the rolling-digit reel, country names
+import { isJa } from '../../lang.js';
+
 const nf = new Intl.NumberFormat('en');
 export const fmt = (n) => nf.format(n);
 export const plural = (n, one, many) => (n === 1 ? one : many);
@@ -154,7 +156,7 @@ export function mountReel(host, pool, { reduced = false, duration = 760, toggleD
 const SAY = { US: 'the US', GB: 'the UK', AE: 'the UAE', NL: 'the Netherlands', PH: 'the Philippines', CZ: 'Czechia', KR: 'South Korea', RU: 'Russia', HK: 'Hong Kong', TW: 'Taiwan', CD: 'DR Congo' };
 let names, namesLang;
 export function country(code) {
-  const ja = typeof document !== 'undefined' && document.documentElement.lang === 'ja';
+  const ja = isJa();
   if (!ja && SAY[code]) return SAY[code];
   try {
     const lang = ja ? 'ja' : 'en';
